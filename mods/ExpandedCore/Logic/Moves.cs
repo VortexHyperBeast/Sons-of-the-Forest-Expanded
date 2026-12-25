@@ -42,7 +42,7 @@ public static class Moves
             return Move.Closer;
         if (Starts("HoldPosition") || name is "StepBack" or "BackAway")
             return Move.Wait;
-        if (name is "FleeFrom" or "BackupRunAway" || Starts("RunBack_"))
+        if (name is "FleeFromStimuli" or "BackupRunAway" || Starts("RunBack_"))
             return Move.Flee;
         if (name is "SeenTargetAlertOthers" or "TargetSightedAlert" or "RunToAndSearch")
             return Move.Notice;

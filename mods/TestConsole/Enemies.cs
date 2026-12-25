@@ -1,5 +1,6 @@
 using Sons.Ai;
 using Sons.Ai.Vail;
+using Sons.Physics;
 using TheForest.Utils;
 using UnityEngine;
 
@@ -9,7 +10,7 @@ namespace ExpandedTestConsole;
 internal static class Enemies
 {
     private const float Around = 120f;
-    private const float WaitingDistance = 42f;
+    private const float WaitingDistance = 52f;
 
     public static IEnumerable<Step> Run(string[] words)
     {
@@ -19,11 +20,12 @@ internal static class Enemies
         return words.FirstOrDefault() switch
         {
             "near" => Near(number == 0 ? 20 : number),
+            "angry" => Near(number == 0 ? 20 : number, true),
             "calm" => Calm(number == 0 ? 2 : number),
             "hurt" => Hurt(number is > 0 and < 100 ? number : 25),
             "clear" => Clear(),
             "seen" => Seen(Math.Max(1, number)),
-            _ => throw new CommandFailed("enemies near [how many], enemies calm 2, enemies hurt 25 (percent of health left), enemies clear or enemies seen 3"),
+            _ => throw new CommandFailed("enemies near [how many], enemies angry [how many], enemies calm 2, enemies hurt 25 (percent of health left), enemies clear or enemies seen 3"),
         };
     }
 
@@ -42,7 +44,7 @@ internal static class Enemies
         return Vector3.Distance(partner, Me) < 40f ? (partner + Me) / 2f : Me;
     }
 
-    private static IEnumerable<Step> Near(int most)
+    private static IEnumerable<Step> Near(int most, bool provoked = false)
     {
         var enemies = Living().Take(most).ToList();
         if (enemies.Count == 0)
@@ -52,6 +54,11 @@ internal static class Enemies
         {
             Put(enemy, middle, new Vector2(11f, 16f));
             enemy.SetCurrentState(State.Combat, false);
+            if (provoked)
+            {
+                Stat(enemy, "AngerStat", 85f);
+                Stat(enemy, "FearStat", 0f);
+            }
         }
 
         yield return Step.Wait(1f);
@@ -71,16 +78,23 @@ internal static class Enemies
         {
             enemy.InterruptCurrentAction(InterruptReason.Unknown);
             enemy.SetCurrentState(State.World, false);
-            Put(enemy, Me + way.normalized * WaitingDistance, new Vector2(0f, 8f));
+            Put(enemy, Endnight.Environment.TerrainUtilities.GetTerrainPosition(Me + way.normalized * WaitingDistance), new Vector2(0f, 5f));
+            // What he saw and wanted would bring him right back.
+            enemy.ClearSeenCache();
+            Stat(enemy, "AngerStat", 0f);
+            Stat(enemy, "FearStat", 0f);
+            enemy.SetCurrentState(State.World, false);
         }
 
         yield return Step.Wait(0.5f);
         ConsoleLog.Info($"{count} wait: {Describe(calm)}");
+        if (calm.Any(a => a == null || a.GetState()?._name != "World"))
+            throw new CommandFailed("they noticed the fight again, so the checks for help and for joining prove nothing now");
     }
 
     private static IEnumerable<Step> Hurt(int percent)
     {
-        var enemy = Living().FirstOrDefault(a => a.GetHealth() > a.GetMaxHealth() * percent / 100f) ?? throw new CommandFailed("nobody with more health is here");
+        var enemy = Living().FirstOrDefault(a => a.GetHealth() > a.GetMaxHealth() * Math.Min(percent + 25, 99) / 100f && a.GetState()?._name != "Dying") ?? throw new CommandFailed("nobody with more health is here");
         var damage = enemy.GetHealth() - enemy.GetMaxHealth() * percent / 100f;
         enemy._damageByPlayer += damage;
         enemy.DamageActor(damage, false);
@@ -123,8 +137,7 @@ internal static class Enemies
 
     private static void Put(VailActor enemy, Vector3 middle, Vector2 ring)
     {
-        if (!AiUtilities.RandomPointOnNavMeshRing(middle, ring, out var place, true))
-            throw new CommandFailed($"no ground to stand on {ring.x:0} to {ring.y:0} m around {World.Format(middle)}");
+        var place = DryPlace(middle, ring) ?? throw new CommandFailed($"no dry ground {ring.x:0} to {ring.y:0} m around {World.Format(middle)}");
         var look = Me - place;
         look.y = 0f;
         enemy.SetPositionAndRotation(place, look == Vector3.zero ? enemy.transform.rotation : Quaternion.LookRotation(look), true);
@@ -134,7 +147,31 @@ internal static class Enemies
     public static Vector3 Apart()
     {
         var partner = World.Partner().position;
-        return AiUtilities.RandomPointOnNavMeshRing(partner, new Vector2(13f, 16f), out var place, true) ? place + Vector3.up * 0.5f : throw new CommandFailed("no ground to stand on around the partner");
+        var place = DryPlace(partner, new Vector2(13f, 16f)) ?? DryPlace(partner, new Vector2(8f, 25f)) ?? throw new CommandFailed("no dry ground around the partner");
+        return place + Vector3.up * 0.5f;
+    }
+
+    private static Vector3? DryPlace(Vector3 middle, Vector2 ring)
+    {
+        for (var tries = 0; tries < 30; tries++)
+        {
+            if (AiUtilities.RandomPointOnNavMeshRing(middle, ring, out var place, true) && WaterUtilities.WorldPositionDepthInWater(place, false) < 0.2f)
+                return place;
+        }
+
+        return null;
+    }
+
+    private static void Stat(VailActor enemy, string name, float value)
+    {
+        var stats = enemy.GetStatsManager()?.GetStatsManager()?.Stats;
+        if (stats == null)
+            return;
+        foreach (var stat in stats)
+        {
+            if (stat != null && (string.IsNullOrEmpty(stat._statName) ? stat.GetName() : stat._statName) == name)
+                stat._currentValue = value;
+        }
     }
 
     private static string Describe(List<VailActor> enemies) => string.Join(", ", enemies.Where(a => a != null).Select(a =>

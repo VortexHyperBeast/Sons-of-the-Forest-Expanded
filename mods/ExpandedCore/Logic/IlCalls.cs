@@ -55,13 +55,19 @@ public static class IlCalls
         }
     }
 
+    /// <summary>Lists and searches of .NET over our own or the game's value types exist nowhere yet, unlike all others.</summary>
+    private static bool HasOwnNumbers(MethodBase method) =>
+        (method.DeclaringType is { IsGenericType: true } type ? type.GetGenericArguments() : Type.EmptyTypes)
+        .Concat(method.IsGenericMethod ? method.GetGenericArguments() : Type.EmptyTypes)
+        .Any(t => t is { IsValueType: true, IsPrimitive: false });
+
     /// <returns>How many were compiled.</returns>
     public static int Compile(IEnumerable<MethodBase> methods, Func<Assembly, bool> wanted)
     {
         var done = new HashSet<MethodBase>();
         foreach (var called in methods.SelectMany(In))
         {
-            if (called.IsAbstract || called.ContainsGenericParameters || called.DeclaringType is not { ContainsGenericParameters: false } type || !wanted(type.Assembly) || !done.Add(called))
+            if (called.IsAbstract || called.ContainsGenericParameters || called.DeclaringType is not { ContainsGenericParameters: false } type || !(wanted(type.Assembly) || HasOwnNumbers(called)) || !done.Add(called))
                 continue;
             try
             {
