@@ -1,7 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.(ActorMover|VailActor\.MoveState|VailActor/MoveState)::.*(Move|KeepAbove|Collision|Cast|Step|Clamp).*
-Sons\.Ai\.Vail\.VailActor::(Tick|OnActorEnabled|UpdateTransform|EnableController|IsInteracting|GotPathResult|IsPlayerFriendly)
-Sons\.Ai\.Vail\.VailWorldSimulation::(MoveActor|GetNavGraphMaskForArea|GetAreaMaskFromNavMask)
-Sons\.Physics\.WaterUtilities::.*
-Sons\.Gameplay\.Robby::.*GetFollowTarget
+Sons\.Ai\.Vail\.VailActor::.*(Damage|Hit|Dismember|Armou?r).*
+Sons\.Ai\.Vail\.DamageNode::.*
+Sons\.Ai\.Vail\.NpcArmourSystem::.*
+Sons\.Weapon\.(Bullet|Projectile|RangedWeapon)[^:]*::.*(Hit|Damage|Fire|Launch|Impact|Spawn|Collision).*
+callers Sons\.Ai\.Vail\.(VailActor|DamageNode)::.*Damage.*

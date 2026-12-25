@@ -1,9 +1,8 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Gameplay\.Robby/.*
-.*/(OrderType|InjuredState|PadState|RunningRobbyOrder|DropLocationType)
-(Sons\..*\.)?(RunningRobbyOrder|OrderType|InjuredState|RobbyOrderSaveData|MoveToParams|ActorMoverSettings)
-Sons\.Physics\.WaterUtilities
-Sons\.Ai\.Vail\.StimuliTypes\.(PlayerStimuli|VirginiaStimuli)
-Pathfinding\.GraphNode
-Endnight\.Utilities\.PlayerLocation/ViewerInfo
+names .*(Weapon|Ammo|Bullet|Projectile|Damage|Hitbox|HitInfo|Armou?r|Gun|Firearm|Ballistic|Buckshot).*
+Sons\.Ai\.Vail\.(DamageNode|NpcArmourSystem|VailActor|VailActorClassId|VailActorTypeId)
+.*DamageNode.*
+.*NpcArmou?r.*
+Sons\.Weapon\.(RangedWeapon|Bullet|Projectile|RangedWeaponController|RangedWeaponProjectile).*
+(.*\.)?(DamageTypes|DamageType|IDamageable|HitData|DamageData|WeaponDamageData)
