@@ -87,6 +87,7 @@ jobs:
           ./round7-guest.txt
           ./round7-host.txt
           ./round7-solo.txt
+          ./track-check.txt
           F
           (cd player && zip -qr ../ExpandedCore.zip .)
           (cd test && zip -qr ../ExpandedTest.zip .)

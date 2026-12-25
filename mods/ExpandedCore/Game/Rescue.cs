@@ -346,6 +346,7 @@ internal sealed class Rescue : IFeature
         {
             if (actor._waitingForPath)
                 actor.CancelFindPath();
+            Orders.Told(actor, "rescue", "nudge");
             actor.InterruptCurrentAction(InterruptReason.MovementStuck);
         }
         finally

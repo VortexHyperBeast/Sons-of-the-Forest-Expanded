@@ -51,6 +51,7 @@ public sealed class ConsoleMod : SonsMod, IOnUpdateReceiver
             return;
         Clicks.Update();
         Hold.Update();
+        Tracker.Update();
         var now = Time.realtimeSinceStartup;
         if (_job == null)
         {
