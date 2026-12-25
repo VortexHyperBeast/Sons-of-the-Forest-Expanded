@@ -1,4 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-.*Solar[A-Za-z]*::(Awake|Start|OnEnable|OnDisable|Update|.*(Sound|Audio|Loop|Fmod|FMOD|Sfx|SFX).*)
-TheForest\.DebugConsole::_(.*[Ss]tructure.*|.*[Ss]olar.*|.*[Bb]lueprint.*|.*[Cc]onstruct.*)
+Sons\.Electricity\.SolarPanel::(Refresh|UpdatePanelReadout)
+Construction\.PlaceSolarPanelOnGroundModule::OnPlace
+Construction\.SolarPanelStructure::(OnElementsChanged|OnPostLoad|SetupElectricitySystem)
+callers Sons\.Electricity\.SolarPanel::(UpdateSfx|Refresh)
