@@ -25,6 +25,6 @@ At the end on each PC: close the game, `ally check`, `console report`.
 
 Pictures: do the four logs lie neatly together, do they float or stick into the head, and how much of the view do they hide? If it looks right, four can be drawn by default.
 
-Not tested here: a real save and reload with four logs, dying, the log sled, leaving a game with logs in hand and coming back, picking up with the real button.
+Not tested here: a real save and reload with four logs, dying, the log sled, leaving a game with logs in hand and coming back, picking up with the real button, free building with four logs in hand (place one fence rail and one floor log by hand and count with `core logs status`: each may cost only one log; players of another mod lost all logs at a fence).
 
 Report: the FAIL lines, both lines `core logs status`, all lines `logs:` of `core.log`, the pictures, and `core.log` and `console.log` as files.
