@@ -1,8 +1,11 @@
-# Game types to print in the build log when the commit message has [api]
-# "names <regex>" prints only the type names
-Sons\.Characters\.VailWorldEventData(/.*)?
-Sons\.Ai\.Vail\.(DamageReceivedStimuli|StatsManagerDefinition|VailStatsManager|VailActorTypeId|VailActorClassId)
-Sons\.StatSystem\.StatsManager
-Sons\.Wearable\.WearablePiece
-Sons\.Ai\.Vail\.StimuliTypes\.(PlayerStimuli|SearchParty.*)
-Sons\.Ai\.Vail\.Memory\.MemoryEvent
+# One regex per line, matched against the full type name
+names .*[Nn]ight[Vv]ision.*
+names .*[Gg]oggle.*
+names .*(Vignette|Overlay|Rebreather|HeadLamp|Headlight).*
+names .*(FullScreen|Fullscreen|PostProcess|CustomPass).*
+names .*(ScreenDamage|Binocular|ThermalV|Infrared|XRay|Outline).*
+.*\.?[A-Za-z]*NightVision[A-Za-z]*
+.*Goggles[A-Za-z]*
+UnityEngine\.Rendering\.HighDefinition\.(CustomPass|CustomPassVolume|DrawRenderersCustomPass|CustomPassInjectionPoint|FullScreenCustomPass|Vignette|VignetteMode|Exposure|ExposureMode|ColorAdjustments|HDAdditionalCameraData)
+UnityEngine\.Rendering\.(Volume|VolumeProfile|CompareFunction|CustomPassInjectionPoint)
+Sons\.Input\.InputSystem
