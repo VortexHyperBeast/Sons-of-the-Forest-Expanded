@@ -1,1 +1,4 @@
-.*(RainCatch|WaterCollector)[A-Za-z]*::.*
+Sons\.Gameplay\.RainCatcher::(UpdateWetnessAndRain|SeasonChanged|SetFrozen|GetSerializedData)
+TheForest\.World\.WeatherSystem::(Update[A-Za-z]*|Register)
+Construction\.(FireStructure|FireFuelSource)::(Awake|OnEnable|Start|OnDisable|Light[A-Za-z]*|Ignite[A-Za-z]*|Extinguish[A-Za-z]*|Set[A-Za-z]*(Lit|Burning|State)[A-Za-z]*)
+TheForest\.DebugConsole::_(season|finishblueprints|spawnprefab|addprefab|ignite|lightfires|resetprefab)

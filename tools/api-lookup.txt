@@ -1,4 +1,7 @@
-names .*(RainCatch|WaterCollect|Freez|Frozen|Season).*
-names (Sons|TheForest|Construction)\..*(Fire|Ice|Melt|Rain)[A-Za-z]*
-.*(RainCatch|WaterCollector)[A-Za-z]*
-Sons\.Atmosphere\.SeasonsManager
+TheForest\.World\.WeatherSystem
+Sons\.Atmosphere\.(SeasonProperties|SeasonsManager/Season|FreezeWater)
+Construction\.(FireStructure|FireFuelSource|FireMpProxy|FireSerializer|CookingFireNew|FuelFireModule)
+FreezeFire
+names Sons\.Crafting\.Structures\.(ScrewStructure[A-Za-z]*|Structure[A-Za-z]*Manager|StructureRecipe[A-Za-z]*|StructureCraftingSystem)
+names Construction\.[A-Za-z]*(Manager|Spawner|Fire)[A-Za-z]*
+names Sons\.[A-Za-z.]*Fire[A-Za-z]*
