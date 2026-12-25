@@ -185,9 +185,11 @@ internal sealed class Virginia : IFeature
         var her = Body;
         foreach (var location in Endnight.Utilities.PlayerLocation._players)
         {
-            if (location == null || !location.IsActive || (her != null && location.AreaMask != (int)her.AreaMask))
+            if (location == null || (her != null && location.AreaMask != (int)her.AreaMask))
                 continue;
-            Players.Add(new Player(location.transform.position, IsDying(location.gameObject)));
+            var dying = IsDying(location.gameObject);
+            if (dying || location.IsActive)
+                Players.Add(new Player(location.transform.position, dying));
         }
     }
 
@@ -340,7 +342,7 @@ internal sealed class Virginia : IFeature
             case "last":
                 return $"INFO {string.Join(" | ", Lines.TakeLast(5))}";
             case "guarded":
-                return $"{(VirginiaGuard.Served > 0 ? "PASS" : "FAIL")} players she stood guard for until they were up again: {VirginiaGuard.Served}";
+                return $"{(VirginiaGuard.Served > 0 ? "PASS" : "FAIL")} players she stood guard for until they were no longer on the ground: {VirginiaGuard.Served}";
         }
 
         if (Body == null)

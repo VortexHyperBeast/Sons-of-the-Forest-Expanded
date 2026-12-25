@@ -151,10 +151,10 @@ internal sealed class VirginiaFall
             // The game heals her a little and may let her stand up, or something brought her into another state.
             if (_health._currentValue > LeftOver)
                 _health.SetCurrentValue(LeftOver);
-            if (actor.GetState()?._name != "Dying" && _putBack < 5)
+            if (actor.GetState()?._name != "Dying")
             {
-                _putBack++;
-                CoreLog.Info($"virginia: was {actor.GetState()?._name} while down, put back ({_putBack})");
+                if (++_putBack <= 5)
+                    CoreLog.Info($"virginia: was {actor.GetState()?._name} while down, put back ({_putBack})");
                 actor.SetCurrentState(State.Dying, false);
             }
 

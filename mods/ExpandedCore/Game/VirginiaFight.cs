@@ -482,8 +482,9 @@ internal sealed class VirginiaFight
         var groups = her._controller?.GetStateSet(state)?._groupsList;
         if (groups == null)
             yield break;
-        foreach (var group in groups)
+        foreach (var item in groups)
         {
+            var group = item?._group;
             if (group == null)
                 continue;
             var names = new List<string>();

@@ -58,6 +58,20 @@ internal static class Commands
                 return rest.FirstOrDefault() == "off" ? Do(Stuck.RemovePen) : Stuck.Put(ParseCompanion(rest.FirstOrDefault()), rest.Skip(1).FirstOrDefault());
             case "rescued":
                 return Stuck.Rescued(ParseCompanion(rest.FirstOrDefault()));
+            case "virginia":
+                return rest.FirstOrDefault() switch
+                {
+                    "gun" => Virginia.Gun(rest.Skip(1).FirstOrDefault()),
+                    "knock" => Virginia.Knock(),
+                    "help" => Virginia.Help(),
+                    _ => throw new CommandFailed("virginia gun pistol, virginia gun shotgun, virginia knock or virginia help"),
+                };
+            case "down":
+                return Virginia.Down();
+            case "revived":
+                return Virginia.Revived();
+            case "revive":
+                return Virginia.Revive();
             case "shoot":
                 return Shooting.Shoot(rest);
             case "armour":
@@ -131,9 +145,11 @@ internal static class Commands
     {
         if (words.Length == 1 && words[0] == "partner")
             return World.PartnerPosition();
+        if (words.Length == 1 && words[0] == "virginia")
+            return Virginia.Body().transform.position + Vector3.right * 3f + Vector3.up * 0.5f;
         if (words.Length == 3 && World.TryNumber(words[0], out var x) && World.TryNumber(words[1], out var y) && World.TryNumber(words[2], out var z))
             return new Vector3(x, y, z);
-        throw new CommandFailed("goto X Y Z or goto partner");
+        throw new CommandFailed("goto X Y Z, goto partner or goto virginia");
     }
 
     private static (int Hour, int Minute) ParseTime(string text)
