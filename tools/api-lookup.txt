@@ -1,4 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-.*CoopMecanim.*
-.*Mecanim(Sync|State|Replic|Layer|Event|Transition).*
+(.*\.)?HudGui
+.*GeneralMessage.*
+(.*\.)?IMecanim[A-Za-z]*State
+names .*IMecanim.*

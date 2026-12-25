@@ -1,6 +1,5 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-CoopMecanimReplicator::.*
-.*CoopMecanim.*::.*
-Sons\.Ai\.Vail\.VailActor::(OnEnterDying|OnExitDying|OnActorEnabled|PlayAnimationState)
-callers CoopMecanimReplicator::.*
+(.*\.)?HudGui::.*GeneralMessage.*
+.*GeneralMessage.*::.*
+callers (.*\.)?HudGui::DisplayGeneralMessage
