@@ -2,15 +2,16 @@
 """Prints names of scenes, addressable assets and objects inside the free dedicated server that match a pattern.
 Only names are printed ("AST ..."), nothing is kept.
   asset-lookup.py <server folder> <file with one regex per line; "tree <file regex> <regex>" prints the objects below matching ones,
-  "roots <file regex>" the top objects of a scene>"""
+  "roots <file regex>" the top objects of a scene, "from <regex>" by which Resources path matching objects can be loaded>"""
 import collections, glob, json, os, re, sys
 import UnityPy
 
 root = sys.argv[1]
 lines = [l.strip() for l in open(sys.argv[2]) if l.strip() and not l.startswith("#")]
-want = [re.compile(l, re.I) for l in lines if not l.startswith(("tree ", "roots "))]
+want = [re.compile(l, re.I) for l in lines if not l.startswith(("tree ", "roots ", "from "))]
 trees = [tuple(re.compile(p, re.I) for p in l.split(" ", 2)[1:]) for l in lines if l.startswith("tree ")]
 roots = [re.compile(l[6:], re.I) for l in lines if l.startswith("roots ")]
+sources = [re.compile(l[5:], re.I) for l in lines if l.startswith("from ")]
 MOST_TREES, MOST_DEEP, MOST_LINES = 4, 8, 260
 data = glob.glob(os.path.join(root, "*_Data"))[0]
 
@@ -43,6 +44,63 @@ def loadable(env, where):
 
 
 loadable(main, "Resources")
+
+
+
+def by_path():
+    """Follows what every Resources path needs, down to the objects that were asked for."""
+    import numpy as np
+    paths = {}
+    for obj in main.objects:
+        if obj.type.name == "ResourceManager":
+            for path, pointer in obj.read_typetree()["m_Container"]:
+                name = main.file.externals[pointer["m_FileID"] - 1].path if pointer["m_FileID"] else ""
+                if "resources.assets" in name:
+                    paths[pointer["m_PathID"]] = path
+    env = UnityPy.load(os.path.join(data, "resources.assets"))
+    objects = {o.path_id: o for o in env.objects}
+    ids = np.array(sorted(objects), dtype=np.int64)
+    back = collections.defaultdict(list)
+    for i, o in objects.items():
+        if o.type.name in ("Texture2D", "Mesh", "AudioClip", "Shader", "AnimationClip", "ComputeShader", "TerrainData"):
+            continue
+        raw = o.get_raw_data()
+        a = np.frombuffer(raw[:len(raw) // 4 * 4], dtype=np.int32).astype(np.int64)
+        if len(a) < 3:
+            continue
+        to = ((a[1:-1] & 0xFFFFFFFF) | (a[2:] << 32))[a[:-2] == 0]
+        for t in np.unique(to[np.isin(to, ids)]):
+            back[int(t)].append(i)
+
+    def name(i):
+        try:
+            return objects[i].type.name + ":" + (objects[i].peek_name() or "")
+        except Exception:
+            return objects[i].type.name
+
+    for i, o in objects.items():
+        if o.type.name not in ("GameObject", "Mesh") or not any(s.search(o.peek_name() or "") for s in sources):
+            continue
+        came, queue, found = {i: None}, collections.deque([i]), 0
+        while queue and found < 6:
+            at = queue.popleft()
+            if at in paths:
+                found += 1
+                chain, x = [], at
+                while x is not None:
+                    chain.append(name(x))
+                    x = came[x]
+                print("AST from", name(i), i, "<-", paths[at], "|", " > ".join(chain))
+                continue
+            for b in back[at]:
+                if b not in came:
+                    came[b] = at
+                    queue.append(b)
+        print("AST from", name(i), i, "found", found, "looked at", len(came))
+
+
+if sources:
+    by_path()
 
 for catalog in glob.glob(os.path.join(data, "StreamingAssets", "**", "catalog*.*"), recursive=True):
     print("AST catalog", os.path.relpath(catalog, data), os.path.getsize(catalog))

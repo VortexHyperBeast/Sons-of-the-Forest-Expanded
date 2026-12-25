@@ -1,17 +1,8 @@
 # Regexes for names of scenes, assets and objects, printed when the commit message has [assets]
-# "tree <file regex> <regex>" prints what is below matching objects, "roots <file regex>" the top objects of a scene
+# "tree <file regex> <regex>" prints what is below matching objects, "roots <file regex>" the top objects of a scene,
+# "from <regex>" by which Resources path something can be loaded
 # The next line says which bundles are downloaded too
-# bundles .*(cutscenehelicopter|helicopterseat|gettothechopper|chopperleave|unitybuiltinshaders).*\.bundle$
+# bundles .*(cutscenehelicopter|unitybuiltinshaders).*\.bundle$
 helicopter
-(^|/)ocean
-crest
-rain(?!ing)
-lightning
-water
-cloud
-flood
-tree ^level1$ ^(FakeWater|CliffBModel \(5\)|CaveFloorA_LOD0|Quad \(1\)|Post)$
-tree ^resources ^Helicopter(Exterior|Landed|.*Opening.*)?$
-tree ^sharedassets7 ^.*(Helicopter|Opening).*$
-tree ^level7$ ^(CutsceneManager|CrestOcean|.*Opening.*)$
-tree bundle$ ^(Helicopter.*|ChopperLeaveIslandActors)$
+from ^(DroppedHelicopter|HelicopterExterior|HelicopterMainRotor|HelicopterTailRotor|HelicopterDoor\d)$
+tree ^resources ^DroppedHelicopter$
