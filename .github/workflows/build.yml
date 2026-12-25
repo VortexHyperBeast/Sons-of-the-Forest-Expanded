@@ -1,4 +1,5 @@
 name: build
+# [skip ci] = no build, [release] = publish the package as a pre-release, [api] = print game types
 on:
   push:
     branches: ['claude/**', main]
@@ -9,10 +10,17 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  scripts:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the script for the test PCs
+        shell: powershell
+        run: ./tests/ally-test.ps1
   build:
-    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -27,3 +35,38 @@ jobs:
         run: dotnet run --project tools/ApiDump -c Release -- .work/refs/_Redloader/Game tools/api-lookup.txt
       - name: Build the mod
         run: dotnet build mods/ExpandedProof -c Release
+      - name: Pack
+        run: |
+          out=mods/ExpandedProof/bin/Release/net6.0
+          mkdir -p package/Mods/ExpandedProof
+          cp $out/ExpandedProof.dll $out/ExpandedProof.pdb package/Mods/
+          cp $out/manifest.json package/Mods/ExpandedProof/
+          cp tools/ally.ps1 docs/TEST-PROOF.md package/
+          # Only these files may ever leave the build: nothing made from the game.
+          diff <(cd package && find . -type f | sort) - <<'F'
+          ./Mods/ExpandedProof.dll
+          ./Mods/ExpandedProof.pdb
+          ./Mods/ExpandedProof/manifest.json
+          ./TEST-PROOF.md
+          ./ally.ps1
+          F
+          cd package && zip -r ../ExpandedProof.zip . && sha256sum ../ExpandedProof.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ExpandedProof
+          path: ExpandedProof.zip
+  release:
+    if: ${{ contains(github.event.head_commit.message, '[release]') }}
+    needs: [scripts, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ExpandedProof
+      - name: Publish the test build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create proof-run${{ github.run_number }} ExpandedProof.zip --repo ${{ github.repository }}
+          --target ${{ github.sha }} --prerelease --title "Proof test build ${{ github.run_number }}"
+          --notes "Test build for our own test PCs. It only checks messages, the allowlist and saving, and it blocks existing saves. Not for playing."
