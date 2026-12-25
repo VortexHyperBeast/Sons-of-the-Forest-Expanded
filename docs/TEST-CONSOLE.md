@@ -39,13 +39,16 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `rescued kelvin` | host | waits up to 200 s for the core's rescue, and checks that the character is really out |
 | `where kelvin` | both | where this PC sees them |
 | `kill 2` | host | nearest cannibals die, and the game counts them as killed by a player |
+| `shoot pistol body 1-2`, `shoot rifle head 1 heavy` | both | gives and holds the gun, aims by itself at the nearest enemy (of that type) and fires real bullets until it is dead. Guns: `pistol`, `revolver`, `rifle`, `shotgun`, `slug`. Parts: `head`, `body`, `arm`, `leg`, `helmet`, `plate` (armour elsewhere). Then how many shots it may take, `lives` (one shot, must live) or `any` |
+| `armour any 2` | both | puts armour of tier 1 to 4 with a helmet on the nearest enemy (or a type), on this PC only |
+| `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |
 | `clicks on`, `clicks report`, `clicks off` | both | writes why a mouse click in a menu worked or not |
 | `wait 60` | both | seconds, for step files |
 | `list items axe`, `list characters` | both | prints names |
 | `title` | both | main menu is back |
-| `menu`, `press <button>` | both | prints or presses the buttons on the screen |
+| `menu`, `press <button>` | both | prints or presses the buttons on the screen; a mod's message box comes first, `press cancel` closes it |
 | `game <text>` | both | the game's own console command, **not checked**: PASS only means it was sent |
 
 Cheats can cause bugs of their own. Repeat a bug by normal play before fixing it.

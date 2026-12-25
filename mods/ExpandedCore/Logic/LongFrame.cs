@@ -39,18 +39,18 @@ public readonly struct LongFrameProbe
     private readonly TimeSpan _compiling;
     private readonly int _cleanups;
     private readonly ulong _cycles;
-    private readonly long _gameMemory;
+    private readonly int _gameCleanups;
 
-    /// <param name="gameMemory">Memory the game uses: it only gets less by a clean-up.</param>
-    public LongFrameProbe(long gameMemory)
+    /// <param name="gameCleanups">How often the game cleared its memory so far.</param>
+    public LongFrameProbe(int gameCleanups)
     {
-        _gameMemory = gameMemory;
+        _gameCleanups = gameCleanups;
         _compiling = JitInfo.GetCompilationTime(currentThread: true);
         _cleanups = GC.CollectionCount(0);
         _cycles = Cycles();
     }
 
-    public LongFrame Explain(double totalMs, long gameMemory)
+    public LongFrame Explain(double totalMs, int gameCleanups)
     {
         var cycles = Cycles() - _cycles;
         var pause = 0.0;
@@ -62,7 +62,7 @@ public readonly struct LongFrameProbe
 
         var waiting = _cyclesPerMs > 0 ? Math.Max(0, totalMs - cycles / _cyclesPerMs) : 0;
         return new LongFrame(totalMs, (JitInfo.GetCompilationTime(currentThread: true) - _compiling).TotalMilliseconds,
-            Math.Min(pause, totalMs), waiting, gameMemory < _gameMemory);
+            Math.Min(pause, totalMs), waiting, gameCleanups != _gameCleanups);
     }
 
     /// <summary>How fast the processor counts. Takes about 10 ms, call it once at the start.</summary>

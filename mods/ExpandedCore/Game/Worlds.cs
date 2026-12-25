@@ -128,7 +128,7 @@ internal sealed class Worlds : ICustomSaveable<WorldData>
             if (refusal == null)
                 return true;
             CoreLog.Pass("load menu: a world of a newer version was refused");
-            SonsTools.ShowMessageBox("World not loaded", refusal);
+            Box.Show("World not loaded", refusal);
             return false;
         }
     }

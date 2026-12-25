@@ -3,7 +3,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -31,6 +31,8 @@
     <Reference Include="$(Refs)/Game/udpkit.common.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.InputSystem.dll" Private="false" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

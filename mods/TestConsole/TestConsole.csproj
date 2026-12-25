@@ -6,13 +6,16 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ExpandedTestConsole</AssemblyName>
     <RootNamespace>ExpandedTestConsole</RootNamespace>
-    <Version>0.4.1</Version>
+    <Version>0.5.2</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
     <Refs Condition="'$(Refs)' == ''">$(MSBuildThisFileDirectory)../../.work/refs/_Redloader</Refs>
   </PropertyGroup>
   <ItemGroup>
+    <!-- What is a head: the same rule as in the core. -->
+    <Compile Include="../ExpandedCore/Logic/GunRules.cs" LinkBase="Core" />
+    <Compile Include="../ExpandedCore/Game/KelvinOrders.cs" LinkBase="Core" />
     <Reference Include="$(Refs)/net6/RedLoader.dll" Private="false" />
     <Reference Include="$(Refs)/net6/SonsSdk.dll" Private="false" />
     <Reference Include="$(Refs)/net6/0Harmony.dll" Private="false" />
@@ -24,6 +27,8 @@
     <Reference Include="$(Refs)/Game/Sons.Atmosphere.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Settings.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Weapon.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/BulletBallistics.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Item.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gui.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gui.Multiplayer.dll" Private="false" />
@@ -46,6 +51,7 @@
     <Reference Include="$(Refs)/Game/UnityEngine.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.TextMeshPro.dll" Private="false" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

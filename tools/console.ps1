@@ -83,7 +83,8 @@ function Send-GameCommand([string]$Text, [int]$Limit) {
 # "wait 300" takes longer than other commands.
 function Get-Limit([string]$Text) {
     if ($Text -match '^wait (\d+)') { return [int]$Matches[1] + 60 }
-    if ($Text -match '^(rescued|stuck|follow) ') { return [Math]::Max($Seconds, 240) }
+    if ($Text -match '^until (\d+) ') { return [int]$Matches[1] + 60 }
+    if ($Text -match '^(rescued|stuck|follow|shoot) ') { return [Math]::Max($Seconds, 240) }
     return $Seconds
 }
 

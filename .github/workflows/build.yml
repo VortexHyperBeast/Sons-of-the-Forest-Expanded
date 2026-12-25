@@ -73,6 +73,7 @@ jobs:
           ./Mods/ExpandedTestConsole/manifest.json
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
+          ./TEST-GUNS.md
           ./TEST-PROOF.md
           ./TEST-RESCUE.md
           ./ally.ps1
@@ -81,6 +82,8 @@ jobs:
           ./core-host-1.txt
           ./core-host-2.txt
           ./core-retest.txt
+          ./guns-guest.txt
+          ./guns-host.txt
           ./round2-guest.txt
           ./round2-host.txt
           F

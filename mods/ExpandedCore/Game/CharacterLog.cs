@@ -70,7 +70,7 @@ internal sealed class CharacterLog : IFeature
     /// <summary>Call while the world loads.</summary>
     public static void Warm()
     {
-        foreach (var type in GameTypes.Concat(Rescue.GameTypes))
+        foreach (var type in GameTypes.Concat(Rescue.GameTypes).Concat(Guns.GameTypes))
             RuntimeHelpers.RunClassConstructor(type.TypeHandle);
         KillWatch.Warm();
     }
@@ -118,6 +118,10 @@ internal sealed class CharacterLog : IFeature
             Add(_todo.Dequeue());
         AddWorld();
         TryAddPlayers();
+        // The first look at another player would come when somebody joins. The own state is of the same kind.
+        var me = LocalPlayer.Entity;
+        if (BoltNetwork.isRunning && me != null && me.isAttached && me.GetState<IPlayerState>().PlayerArmourIds is { Length: > 0 } armour)
+            _ = armour[0];
         Finish();
         return true;
     }

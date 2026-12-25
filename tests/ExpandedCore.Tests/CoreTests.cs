@@ -74,12 +74,12 @@ public sealed class CoreTests : IDisposable
         Assert.Equal(1, new LongFrame(40, 0, 38, 39, false).Own); // The thread waited for the clean-up: counted once.
         Assert.Equal(0, new LongFrame(40, 0, 0, 0, true).Own);
 
-        var probe = new LongFrameProbe(100);
+        var probe = new LongFrameProbe(7);
         GC.Collect();
-        var frame = probe.Explain(1000, 50);
+        var frame = probe.Explain(1000, 8);
         Assert.True(frame.ModCleanup > 0);
         Assert.True(frame.GameCleanup);
-        Assert.False(new LongFrameProbe(100).Explain(5, 101).GameCleanup);
+        Assert.False(new LongFrameProbe(7).Explain(5, 7).GameCleanup);
     }
 
     [Fact]

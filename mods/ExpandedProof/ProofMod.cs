@@ -55,6 +55,7 @@ public sealed class ProofMod : SonsMod, IOnUpdateReceiver
         try
         {
             BlockedLoad.Update();
+            Box.Update();
             Network.Update();
             Saves.Update();
             RunCommand();

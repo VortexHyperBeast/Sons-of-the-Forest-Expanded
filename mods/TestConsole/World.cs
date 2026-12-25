@@ -219,8 +219,29 @@ internal static class World
             var found = FindCompanion(type);
             return found != null && Near(found);
         });
+        foreach (var step in GiveBody(type))
+            yield return step;
         var companion = FindCompanion(type);
         ConsoleLog.Info($"{type} {companion.UniqueId} is {Vector3.Distance(companion.Position(), Position):0} m away");
+    }
+
+    /// <summary>Usually the game waits until nobody looks there. That can take long, so it is asked to do it now.</summary>
+    private static IEnumerable<Step> GiveBody(VailActorTypeId type)
+    {
+        bool Has() => VailActorManager.FindActiveActor(type) != null;
+        yield return Step.WaitUpTo(2f, Has);
+        var reason = "";
+        for (var tries = 0; !Has() && tries < 5; tries++)
+        {
+            var data = FindCompanion(type) ?? throw new CommandFailed($"{type} is gone");
+            Bring(data, Position + LocalPlayer.Transform.forward * CompanionDistance);
+            VailWorldSimulation.Instance().ConvertToRealActor(data, out var failed, null, false, false);
+            reason = failed.ToString();
+            yield return Step.WaitUpTo(2f, Has);
+        }
+
+        if (!Has())
+            throw new CommandFailed($"{type} has no body near the player, the game says: {reason}, area {FindCompanion(type)?.AreaMask}");
     }
 
     public static string List(string what, string filter)
@@ -255,9 +276,9 @@ internal static class World
             throw new CommandFailed("only the host can do this");
     }
 
-    private static int Amount(int id) => LocalPlayer.Inventory.AmountOf(id, true, true);
+    public static int Amount(int id) => LocalPlayer.Inventory.AmountOf(id, true, true);
 
-    private static ItemData FindItem(string text)
+    public static ItemData FindItem(string text)
     {
         if (int.TryParse(text, out var id))
             return Items().FirstOrDefault(i => i._id == id) ?? throw new CommandFailed($"no item {id}");

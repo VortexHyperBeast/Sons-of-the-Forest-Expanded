@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Text;
-using Il2CppInterop.Runtime;
 
 namespace ExpandedCore;
 
@@ -53,7 +52,7 @@ internal sealed class Features
                 continue;
             if (!entry.Prepared && !Prepare(entry, now))
                 continue;
-            var probe = new LongFrameProbe(IL2CPP.il2cpp_gc_get_used_size());
+            var probe = new LongFrameProbe(Il2CppSystem.GC.CollectionCount(0));
             entry.Cost.Begin();
             try
             {
@@ -74,7 +73,7 @@ internal sealed class Features
                 continue;
             }
 
-            var frame = probe.Explain(ms, IL2CPP.il2cpp_gc_get_used_size());
+            var frame = probe.Explain(ms, Il2CppSystem.GC.CollectionCount(0));
             entry.Cost.Own(frame.Own);
             var text = $"{entry.Feature.Doing} {frame}".TrimStart();
             if (longest)
