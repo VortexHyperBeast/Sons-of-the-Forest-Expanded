@@ -51,6 +51,10 @@ internal static class Commands
                     "virginia" => World.Companion(VailActorTypeId.Virginia),
                     _ => World.Spawn(name, count),
                 };
+            case "strength":
+                return Scooter.Strength(int.TryParse(rest.FirstOrDefault(), out var level) && level is >= 0 and <= 100 ? level : throw new CommandFailed("strength 25"));
+            case "knightv":
+                return Scooter.Run(rest);
             case "kill":
                 return World.Kill(rest.Length == 0 ? 1 : int.TryParse(rest[0], out var kills) ? kills : throw new CommandFailed("kill 2"));
             case "enemies":

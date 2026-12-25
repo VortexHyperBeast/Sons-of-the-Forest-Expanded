@@ -19,11 +19,27 @@ public static class Settings
     public static ConfigEntry<bool> TribeNews;
     public static ConfigEntry<bool> Repairs;
     public static ConfigEntry<int> RepairHours;
+    public static ConfigEntry<bool> KnightV;
+    public static ConfigEntry<int> KnightVStrength;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
     internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
     internal static bool GunsOn => Shared("guns", Guns);
+
+    private static int OwnKnightV => KnightV.Value ? KnightVStrength.Value : 0;
+
+    /// <summary>The host's percent, 0 when switched off.</summary>
+    internal static int KnightVPercent
+    {
+        get
+        {
+            if (!BoltNetwork.isClient)
+                return OwnKnightV;
+            var part = Session.State.Get(SharedName)?.Split(';').FirstOrDefault(p => p.StartsWith("knightV=", StringComparison.Ordinal));
+            return part != null && int.TryParse(part["knightV=".Length..], out var percent) ? percent : 0;
+        }
+    }
 
     internal static void Init()
     {
@@ -52,6 +68,11 @@ public static class Settings
         RepairHours = category.CreateEntry("repair_hours", RepairPlan.UsualHours, "Hours until repaired",
             "Host: how long the worst damage takes, in hours of the game's clock. Sleeping counts too. Small damage is gone sooner.");
         RepairHours.SetRange(RepairPlan.LeastHours, RepairPlan.MostHours);
+        KnightV = category.CreateEntry("knight_v", true, "Strength holds you on the Knight V",
+            "Host: the stronger you are, the more it takes to throw you off the Knight V: hits, hard landings, jumps. A hard crash still does. Each player counts with their own Strength.");
+        KnightVStrength = category.CreateEntry("knight_v_strength", KnightVRules.UsualPercent, "How much Strength holds (%)",
+            "Host: 100 is as designed, 200 twice as much, 0 nothing.");
+        KnightVStrength.SetRange(KnightVRules.LeastPercent, KnightVRules.MostPercent);
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
@@ -60,7 +81,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};knightV={OwnKnightV}");
 
     private static bool Shared(string name, ConfigEntry<bool> own)
     {

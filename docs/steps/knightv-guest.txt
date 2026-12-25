@@ -1,0 +1,9 @@
+# Co-op, both in the game: guest console run knightv-guest.txt while the host runs knightv-host.txt
+core ready
+god on
+strength 0
+  knightv on
+    core knightv status
+    knightv limit hit
+    knightv limit landing
+knightv off

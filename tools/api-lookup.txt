@@ -1,4 +1,8 @@
-names .*(Strength|Athletic|PlayerStat|VitalStat|SkillStat).*
-.*(Strength|Athletic|PlayerStats)[A-Za-z]*
-Vitals
-Sons\.StatSystem\.(Stat|StatModifier)
+# Game types to print in the build log when the commit message has [api]
+# "names <regex>" prints only the type names
+Sons\.Characters\.VailWorldEventData(/.*)?
+Sons\.Ai\.Vail\.(DamageReceivedStimuli|StatsManagerDefinition|VailStatsManager|VailActorTypeId|VailActorClassId)
+Sons\.StatSystem\.StatsManager
+Sons\.Wearable\.WearablePiece
+Sons\.Ai\.Vail\.StimuliTypes\.(PlayerStimuli|SearchParty.*)
+Sons\.Ai\.Vail\.Memory\.MemoryEvent

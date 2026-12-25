@@ -73,6 +73,7 @@ jobs:
           ./Mods/ExpandedTestConsole/manifest.json
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
+          ./TEST-KNIGHTV.md
           ./TEST-PROOF.md
           ./TEST-REPAIR.md
           ./TEST-ROUND6.md
@@ -83,6 +84,9 @@ jobs:
           ./core-host-1.txt
           ./core-host-2.txt
           ./core-retest.txt
+          ./knightv-guest.txt
+          ./knightv-host.txt
+          ./knightv-solo.txt
           ./repair-guest.txt
           ./repair-host.txt
           ./repair-solo.txt

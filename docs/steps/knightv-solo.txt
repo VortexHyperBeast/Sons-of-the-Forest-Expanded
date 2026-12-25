@@ -1,0 +1,49 @@
+# One PC alone, new world (console host alone): console run knightv-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+time day
+core ready
+core cannibals level off
+core tribes off
+enemies clear
+goto apart
+core costreset
+# PART 1: what throws the rider, asked from the game's own checks
+god on
+strength 0
+  knightv on
+    core knightv status
+    knightv limit hit
+    knightv limit landing
+# Strength goes up while riding: must still be on afterwards
+knightv on
+  strength 30
+    wait 3
+    knightv riding
+    core knightv status
+    knightv limit hit
+    knightv limit landing
+# PART 2: real drops and sudden stops, falls counted
+god off
+knightv countreset
+strength 0
+  knightv drop 2
+  knightv drop 4
+  knightv drop 8
+  knightv drop 3 12
+  knightv stop 8
+  knightv stop 14
+  knightv stop 20
+  knightv count
+knightv countreset
+strength 30
+  knightv drop 2
+  knightv drop 4
+  knightv drop 8
+  knightv drop 3 12
+  knightv stop 8
+  knightv stop 14
+  knightv stop 20
+  knightv count
+god on
+knightv off
+core cost
