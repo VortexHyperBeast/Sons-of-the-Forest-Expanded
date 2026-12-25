@@ -117,9 +117,122 @@ core tribes last
 # PART 8: kept in the world, and the cost
 core tribes saved
 core cost
-# As players will have it
+# From here on without the tribes, so that nothing disturbs the retests
 enemies clear
 core tribes unwatch
 core tribes force calm
-core cannibals level smart
+core tribes off
 core note tribes5
+# PART 9: cannibals again: more join, a hurt one runs far and comes back with help
+goto apart
+core costreset
+core cannibals watch
+core cannibals level off
+core cannibals count
+spawn MaleCannibal 5
+enemies angry 3
+  enemies calm 2
+    core cannibals level smart
+    until 20 cannibals joined
+enemies clear
+core cannibals level smart
+spawn MaleCannibal 5
+core cannibals count
+enemies angry
+  until 15 cannibals steers
+  core cannibals always
+  enemies calm 2
+    enemies hurt 25
+      until 20 cannibals retreats
+      until 45 cannibals returns
+      core cannibals helped
+core cannibals status
+core cannibals last
+core cannibals unwatch
+core cannibals level off
+core cost
+# PART 10: guns. First the guest shoots, this PC decides
+enemies clear
+time day
+core costreset
+core guns watch
+# The guest comes here first
+until 300 guns guest
+core guns count
+spawn MaleCannibal
+  core note guns1
+  until 60 guns kills guest 1
+core guns fell
+core guns count
+spawn MaleCannibal
+  core note guns2
+  until 60 guns kills guest 1
+core guns count
+spawn MaleCannibal
+  core note guns3
+  until 60 guns kills guest 1
+core guns count
+spawn heavy
+  core note guns4
+  until 60 guns kills guest 1
+core note guns5
+core cost
+# Now this player shoots
+core guns count
+spawn MaleCannibal
+  shoot pistol leg lives
+  core guns fell
+  shoot pistol head 1
+core guns count
+spawn heavy
+  shoot pistol leg lives heavy
+  core guns staggered
+  shoot pistol head 1 heavy
+spawn MaleCannibal
+  armour any 2
+  shoot pistol helmet 1
+spawn MaleCannibal
+  armour any 2
+  shoot pistol plate lives
+  shoot pistol body 1-2
+spawn heavy
+  shoot pistol body 3-4 heavy
+spawn heavy
+  shoot shotgun body 1-2 heavy
+spawn heavy
+  shoot rifle body 1-2 heavy
+# The game's own damage, to compare
+core guns off
+spawn MaleCannibal
+  shoot pistol body any
+core guns on
+shoot pistol head 1
+core cost
+# PART 11: Virginia
+enemies clear
+time day
+core virginia watch
+core guns watch
+core costreset
+# She goes down. Does she lie on both PCs? This player is near, so it helps at once
+follow virginia
+  virginia knock
+    until 4 virginia lies
+core virginia status
+virginia help
+until 20 virginia up
+# The guest looks and helps. This player goes away first, because somebody within 1.8 m helps her up
+follow virginia
+  virginia knock
+    until 4 virginia lies
+goto partner
+until 10 virginia down
+  core note virginia1
+  until 90 virginia up
+core virginia status
+core cost
+# As players will have it
+enemies clear
+core cannibals level smart
+core tribes on
+core logcheck
