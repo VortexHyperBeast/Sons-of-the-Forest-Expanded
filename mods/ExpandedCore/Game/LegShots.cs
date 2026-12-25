@@ -84,7 +84,7 @@ internal static class LegShots
     private static void Begin(VailActor actor, Way way, bool trial)
     {
         var head = HeadOf(actor);
-Falls.Add(new Fall { Actor = actor, Head = head, Name = $"{actor.TypeId} {actor.UniqueId}", Standing = HeadHeight(actor, head), Since = Time.realtimeSinceStartup, Way = way, Trial = trial });
+        Falls.Add(new Fall { Actor = actor, Head = head, Name = $"{actor.TypeId} {actor.UniqueId}", Standing = HeadHeight(actor, head), Since = Time.realtimeSinceStartup, Way = way, Trial = trial });
     }
 
     /// <returns>What was done, for the log.</returns>
@@ -95,7 +95,14 @@ Falls.Add(new Fall { Actor = actor, Head = head, Name = $"{actor.TypeId} {actor.
         {
             var (group, thought) = Find(actor, GunRules.SoundsLikeFalling);
             if (thought == null)
-                return " (no such action)";
+            {
+                if (fall.Trial)
+                    return " (no such action)";
+                fall.Way = Way.Blast;
+                BestWay[actor.TypeId] = (int)Way.Blast;
+                return Do(fall);
+            }
+
             // The bullet would start the usual twitch in the middle of the fall.
             actor.ClearImmediateStimuli();
             Perform(fall, group, thought, actor.ActorStimuli?.Cast<IStimuli>());

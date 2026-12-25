@@ -23,7 +23,7 @@ Part 1, rescue. The game never holds these two with walls, so the console takes 
 
 Part 2, guns:
 - `core guns fell`: he was brought to the ground by a leg shot. The answer says by which way of the game, after how long, and when he was up again.
-- `until 80 guns fallen`: four ways are tried on one enemy, one after the other. PASS if at least one works. One that says `no` is a finding, not a bug.
+- `until 80 guns fallen`: three ways (`Slip`, `Blast`, `BlastDirect`) are tried on one enemy, one after the other. PASS if at least one works. One that says `no` is a finding, not a bug. Big ones may only stagger: copy the lines `by Blast`, they say how low the head went.
 - `shoot pistol leg lives`: one leg shot never kills somebody healthy, also in a tree.
 - `shoot pistol plate lives`, then `body 1-2`: armour costs one shot more. The `guns: shot at` line must say `armour True`.
 - `too late, the host is already at ...`: the guest was slower than the host's wait.
