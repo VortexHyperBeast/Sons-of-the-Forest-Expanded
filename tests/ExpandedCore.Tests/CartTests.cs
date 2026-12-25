@@ -198,4 +198,19 @@ public sealed class CartTests
                 Assert.True(MathF.Sqrt(MathF.Pow(places[i].X - places[j].X, 2) + MathF.Pow(places[i].Y - places[j].Y, 2)) > 0.295f);
         }
     }
+
+    [Fact]
+    public void ACartThatIsMovedKeepsItsThings()
+    {
+        var book = new CartBook();
+        var cart = book.Add(CartKind.Cargo, "a", (0f, 0f, 0f));
+        book.Put(cart.Id, "392", 5, 40);
+        book.Wrecked(cart.Id);
+        Assert.Equal(CartKind.Pile, book.Carts[cart.Id].Kind);
+        var moved = book.Moved(cart.Id, "b", (9f, 0f, 0f));
+        Assert.Equal((cart.Id, CartKind.Cargo, 5, "b"), (moved.Id, moved.Kind, moved.CountOf(392), moved.Net));
+        // An empty one left nothing behind: it is a new cart.
+        Assert.Equal(CartKind.Cargo, book.Moved(77, "c", (0f, 0f, 0f)).Kind);
+        Assert.Equal(2, book.Carts.Count);
+    }
 }

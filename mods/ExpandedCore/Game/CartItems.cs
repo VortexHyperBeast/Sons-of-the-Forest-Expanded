@@ -53,11 +53,17 @@ internal static class CartItems
     /// <summary>Carried in the arms, such as logs.</summary>
     public static bool InArms(int item) => Find(item)?._canNotBeStored == true;
 
+    /// <summary>Sticks and stones are also weapons for the game, but nobody looks for them there.</summary>
+    private static bool IsMaterial(ItemData data) =>
+        Is(data, Types.CraftingMaterial) && data._maxAmount != 1 && !Is(data, Types.Ammo | Types.Projectile | Types.RangedWeapon | Types.Edible);
+
     public static Group GroupOf(int item)
     {
         var data = Find(item);
         if (data == null)
             return Group.Other;
+        if (IsMaterial(data))
+            return Group.Materials;
         if (Is(data, Types.Weapon | Types.RangedWeapon | Types.Ammo | Types.Projectile))
             return Group.Weapons;
         if (Is(data, Types.Edible))
@@ -66,7 +72,7 @@ internal static class CartItems
     }
 
     /// <summary>What a player wants to keep when everything is stored at once.</summary>
-    public static bool IsTool(int item) => Find(item) is { } data && Is(data, Types.Weapon | Types.RangedWeapon | Types.Equippable | Types.Special);
+    public static bool IsTool(int item) => Find(item) is { } data && !IsMaterial(data) && Is(data, Types.Weapon | Types.RangedWeapon | Types.Equippable | Types.Special);
 
     /// <summary>Clothes are worn, blueprints and things of the story belong to the player who found them.</summary>
     private static bool MayGoIn(ItemData data) =>
