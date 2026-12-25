@@ -1,3 +1,8 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Sons\.Ai\.Vail\.VailActor
+names Sons\.(Inventory|Items|Items\.Core|Gui\.Input|Gui\.Inventory|StatSystem)\..*
+names .*(KnightV|LinkUi|HeldOnly|HeldController|HeldItem|LayoutItem|ItemPickup|PickUp|InventoryDrop|ActionIcon|InputPrompt).*
+Sons\.Items\.Core\.(ItemData|ItemDatabaseManager|ItemInstance|EquippableData|HeldOnlyItemData|ItemUiData|ItemInstanceManager|Types)
+Sons\.Inventory\.(PlayerInventory|ItemInstanceManager|ItemInstance|InventoryLayoutItem.*|LayoutItem|LayoutItemGroup|PlayerInventory/.*)
+TheForest\.Items\.Inventory\.(PlayerInventory|LayoutItem.*|ItemInstanceManager|HeldOnlyItemController|InventoryLayout.*)
+.*\.(HeldControllerBase|HeldOnlyItemController|KnightVPickup.*|PickUp|LinkUiElement|ItemInstanceManager|LayoutItem|LayoutItemGroup)

@@ -1,2 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
+Sons\.Gameplay\.KnightVItemController::.*
+.*PlayerInventory::(AddItem|RemoveItem|TryEquip|DropHeldItem|DropEquippedItem|UnequipItem.*|StashHeldItems|TryEquipPreviousWeapon|Drop.*|OnStash.*|MemorizeItem|Open|Close|.*Stash.*|.*HeldOnly.*)
+.*HeldControllerBase::.*
+.*LayoutItemGroup::.*
+callers .*PlayerInventory::(DropHeldItem|DropEquippedItem|UnequipItemAtSlot|StashHeldItems|.*Stash.*)
