@@ -1,6 +1,16 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-[^:]*Trap[^:]*::.*(Reset|Trigger|Trip|Arm|Set|Attached|State|Spring|Serialize|Deserialize|Save|Load|Awake|Enable|Release|Collect|Take).*
-[^:]*Sleep[^:]*::.*(Start|Begin|End|Finish|Complete|Wake|Can|Update|Sleep|Skip).*
-callers [^:]*Trap[^:]*::.*(Reset|Trigger|Arm|Spring).*
-callers [^:]*Sleep[^:]*::.*(Start|Begin|End|Finish|Complete|Wake|Skip).*
+Sons\.Gameplay\.Traps\.BoneMakerTrap(/.*|\..*)?::.*
+Sons\.Gameplay\.Traps\.SmallAnimalCatcherTrap::(CheckKillActors|FreeAnimal|GrabCaptured|GrabCapturedRemotely|ClearCapturedAnimal|HasCapturedAnimal|set_Captured.*)
+Sons\.Gameplay\.Traps\.(SpinTrap|GrindTrap)::(StopTrap|ForceReset|UpdateStopping|UpdateRunning|SetTrigger.*|FixedUpdate|ForceTriggerTrap|TryTriggerTrapMechanics|OnReset)
+Sons\.Gameplay\.Traps\.(FlySwatterTrap|UberTrap|MaceTrap|RadioTrap)(\..*)?::.*
+Sons\.Gameplay\.Traps\.BaseTrapController\..*::MoveNext
+Sons\.Gameplay\.Traps\.TrapSaveManager::.*
+.*OnTriggerProxy::.*
+Sons\.Gameplay\.SleepingManager::(OnEnable|OnDisable|Awake|Start|Register.*|Unregister.*|SetSleepCooldown|DropHomeGoto)
+Sons\.Environment\.TimeOfDayHolder::JumpTime
+callers Sons\.Environment\.TimeOfDayHolder::JumpTime
+callers Sons\.Gameplay\.SleepingManager::(DoSleep|InterruptSleep|OnWakeUp|DoSleepInternal)
+callers Sons\.Gameplay\.Traps\.BaseTrapController::(ResetTrap|TriggerTrap|SetTriggered|TestTrigger|ResetTrapRemotely|OnTrapTriggeredRemotely)
+callers Sons\.Gameplay\.Traps\.SmallAnimalCatcherTrap::(FreeAnimal|GrabCaptured|GrabCapturedRemotely|ClearCapturedAnimal)
+callers Sons\.Gameplay\.Traps\.(SpinTrap|GrindTrap)::(ForceReset|StopTrap|ForceTriggerTrap)
