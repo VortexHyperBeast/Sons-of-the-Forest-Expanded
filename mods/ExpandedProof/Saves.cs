@@ -192,7 +192,7 @@ internal sealed class Saves : ICustomSaveable<ProofSaveData>
         {
             if (Allowed("load menu", SaveGameManager.GetSaveFolderForId(GameSetupManager.GetSaveGameType(), saveId), _lock.MayTouch))
                 return true;
-            SonsTools.ShowMessageBox("World not loaded", Protected);
+            Box.Show("World not loaded", Protected);
             return false;
         }
     }

@@ -1,3 +1,4 @@
+using SotfExpanded.Shared;
 using Bolt;
 using Sons.Gui;
 using Sons.Multiplayer;
@@ -327,7 +328,7 @@ internal sealed class Session : IFeature
             _showRefusalAt = now + ShowRefusalAfter;
         if (now < _showRefusalAt)
             return;
-        SonsTools.ShowMessageBox("Could not join", _refusal);
+        Box.Show("Could not join", _refusal);
         _refusal = null;
     }
 

@@ -44,13 +44,14 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             Settings.ReportKey.Notify(Report.FromKey);
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();
             CompileAhead();
+            LongFrameProbe.Calibrate();
             _ready = true;
             CoreLog.Pass($"loaded: Sons of the Forest Expanded {Manifest.Version}");
         }
         catch (Exception e)
         {
             CoreLog.Fail($"start: {e}");
-            SonsTools.ShowMessageBox("Sons of the Forest Expanded", "The mod could not start and does nothing now. UserData/ExpandedCore/core.log says why.");
+            Box.Show("Sons of the Forest Expanded", "The mod could not start and does nothing now. UserData/ExpandedCore/core.log says why.");
         }
     }
 
@@ -78,6 +79,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
     public void OnUpdate()
     {
         Freeze.Beat(DateTime.UtcNow);
+        Box.Update();
         if (!_ready)
             return;
         BlockedLoad.Update();
@@ -85,10 +87,10 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
     }
 
     [ModPanelAction("Allow players in game")]
-    private void AllowPlayers(SBgButtonOptions button) => SonsTools.ShowMessageBox("Allowed players", Session.AllowEverybodyHere());
+    private void AllowPlayers(SBgButtonOptions button) => Box.Show("Allowed players", Session.AllowEverybodyHere());
 
     [ModPanelAction("Save a bug report")]
-    private void SaveReport(SBgButtonOptions button) => SonsTools.ShowMessageBox("Bug report", $"Saved as UserData/ExpandedCore/reports/{Report.Make()}");
+    private void SaveReport(SBgButtonOptions button) => Box.Show("Bug report", $"Saved as UserData/ExpandedCore/reports/{Report.Make()}");
 
     /// <summary>Otherwise every method is compiled at its first use, in the middle of the game.</summary>
     private static void CompileAhead()

@@ -33,6 +33,14 @@ internal static class KillWatch
         _count = 0;
     }
 
+    /// <summary>Goes through everything once with made-up characters, so that a real kill finds it compiled.</summary>
+    public static void Warm()
+    {
+        var moods = new Dictionary<int, CharacterLog.Mood> { [1] = new(true, 1, 0f, 0f, Vector3.zero), [2] = new(true, 2, 0f, 0f, Vector3.zero) };
+        var kill = new Kill { Family = 1, Before = Around(moods, 0, Vector3.zero) };
+        Describe(kill, moods);
+    }
+
     public static void Update(float now, Dictionary<int, CharacterLog.Mood> moods)
     {
         for (var i = Kills.Count - 1; i >= 0; i--)
@@ -40,12 +48,18 @@ internal static class KillWatch
             var kill = Kills[i];
             if (now < kill.Time + LookAfter[kill.Next])
                 continue;
-            CoreLog.Info(FormattableString.Invariant($"kill {kill.Number}, {LookAfter[kill.Next]:0.#} s later: ") +
-                         $"family {Compare(kill, moods, true)}, others {Compare(kill, moods, false)}");
+            CoreLog.Info(Describe(kill, moods));
             if (++kill.Next == LookAfter.Length)
                 Kills.RemoveAt(i);
         }
     }
+
+    private static string Describe(Kill kill, Dictionary<int, CharacterLog.Mood> moods) =>
+        FormattableString.Invariant($"kill {kill.Number}, {LookAfter[kill.Next]:0.#} s later: ") +
+        $"family {Compare(kill, moods, true)}, others {Compare(kill, moods, false)}";
+
+    private static Dictionary<int, CharacterLog.Mood> Around(Dictionary<int, CharacterLog.Mood> moods, int except, Vector3 place) =>
+        moods.Where(m => m.Value.Cannibal && m.Key != except && Vector3.Distance(m.Value.Position, place) < Near).ToDictionary(m => m.Key, m => m.Value);
 
     private static string Compare(Kill kill, Dictionary<int, CharacterLog.Mood> moods, bool family)
     {
@@ -73,14 +87,12 @@ internal static class KillWatch
                              FormattableString.Invariant($"island anger {__state:0.###} -> {__instance.GetCannibalAngerLevel():0.###}, killed by players in all {__instance.GetCannibalsKilledByPlayerCount():0.#}"));
                 if (!killedByPlayer || Kills.Count >= MostAtOnce)
                     return;
-                var place = deadActor.Position();
                 Kills.Add(new Kill
                 {
                     Number = _count,
                     Time = Time.realtimeSinceStartup,
                     Family = deadActor.FamilyId,
-                    Before = CoreMod.Characters.Moods.Where(m => m.Value.Cannibal && m.Key != deadActor.UniqueId && Vector3.Distance(m.Value.Position, place) < Near)
-                        .ToDictionary(m => m.Key, m => m.Value),
+                    Before = Around(CoreMod.Characters.Moods, deadActor.UniqueId, deadActor.Position()),
                 });
             }
             catch (Exception e)

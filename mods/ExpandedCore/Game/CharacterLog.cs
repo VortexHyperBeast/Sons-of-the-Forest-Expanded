@@ -72,6 +72,7 @@ internal sealed class CharacterLog : IFeature
     {
         foreach (var type in GameTypes.Concat(Rescue.GameTypes).Concat(Guns.GameTypes))
             RuntimeHelpers.RunClassConstructor(type.TypeHandle);
+        KillWatch.Warm();
     }
 
     /// <summary>Everybody seen in the last finished pass, by unique id.</summary>
@@ -94,12 +95,43 @@ internal sealed class CharacterLog : IFeature
         KillWatch.Reset();
     }
 
+    /// <summary>One whole pass in one frame, right after loading: the first look at a character and at the players takes up to 50 ms each.</summary>
+    public bool Prepare()
+    {
+        if (!Active)
+            return false;
+        Start();
+        Collect();
+        if (_todo.Count == 0)
+        {
+            // Nobody is near, then somebody far away will do.
+            foreach (var actor in VailActorManager.GetActiveActors())
+            {
+                if (actor == null)
+                    continue;
+                _todo.Enqueue(actor);
+                break;
+            }
+        }
+
+        while (_todo.Count > 0)
+            Add(_todo.Dequeue());
+        AddWorld();
+        TryAddPlayers();
+        // The first look at another player would come when somebody joins. The own state is of the same kind.
+        var me = LocalPlayer.Entity;
+        if (BoltNetwork.isRunning && me != null && me.isAttached && me.GetState<IPlayerState>().PlayerArmourIds is { Length: > 0 } armour)
+            _ = armour[0];
+        Finish();
+        return true;
+    }
+
+    private static bool Active => Settings.CharacterLogOn && Session.Ready && LocalPlayer.IsInWorld;
+
     public void Update(float now)
     {
-        if (!Settings.CharacterLogOn || !Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Active)
             return;
-        if (_file == null)
-            Start();
         Doing = "kill watch";
         KillWatch.Update(now, Moods);
 

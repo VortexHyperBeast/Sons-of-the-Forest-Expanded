@@ -48,7 +48,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `wait 60` | both | seconds, for step files |
 | `list items axe`, `list characters` | both | prints names |
 | `title` | both | main menu is back |
-| `menu`, `press <button>` | both | prints or presses the buttons on the screen |
+| `menu`, `press <button>` | both | prints or presses the buttons on the screen; a mod's message box comes first, `press cancel` closes it |
 | `game <text>` | both | the game's own console command, **not checked**: PASS only means it was sent |
 
 Cheats can cause bugs of their own. Repeat a bug by normal play before fixing it.

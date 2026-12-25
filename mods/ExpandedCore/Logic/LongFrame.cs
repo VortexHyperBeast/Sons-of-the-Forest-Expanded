@@ -1,0 +1,91 @@
+using System.Diagnostics;
+using System.Runtime;
+using System.Runtime.InteropServices;
+
+namespace ExpandedCore;
+
+/// <summary>Where the time of one long frame went.</summary>
+/// <param name="Total">All of it, in ms.</param>
+/// <param name="Compiling">First use of a method: ours to avoid.</param>
+/// <param name="ModCleanup">.NET clears memory, for all mods together.</param>
+/// <param name="Waiting">The thread did not run: Windows gave the processor to something else.</param>
+/// <param name="GameCleanup">The game cleared its memory meanwhile. How long that took cannot be measured.</param>
+public readonly record struct LongFrame(double Total, double Compiling, double ModCleanup, double Waiting, bool GameCleanup)
+{
+    /// <summary>What the feature itself took. With a clean-up of the game in it there is no telling, so nothing is held against the feature.</summary>
+    // The clean-up runs on this thread or this thread waits for it, so both can be the same time.
+    public double Own => GameCleanup ? 0 : Math.Max(0, Total - Math.Max(ModCleanup, Waiting));
+
+    public override string ToString()
+    {
+        var parts = new List<string> { FormattableString.Invariant($"own {Own:0.0}") };
+        if (Compiling >= 0.05)
+            parts.Add(FormattableString.Invariant($"of it compiling {Compiling:0.0}"));
+        if (ModCleanup > 0)
+            parts.Add(FormattableString.Invariant($"mods' memory clean-up {ModCleanup:0.0}"));
+        if (Waiting >= 0.5)
+            parts.Add(FormattableString.Invariant($"processor busy elsewhere {Waiting:0.0}"));
+        if (GameCleanup)
+            parts.Add("game's memory clean-up in it");
+        return FormattableString.Invariant($"{Total:0.0} ms: ") + string.Join(", ", parts);
+    }
+}
+
+/// <summary>Taken before some work; says afterwards where the time went. Cheap enough for every frame.</summary>
+public readonly struct LongFrameProbe
+{
+    private static double _cyclesPerMs;
+
+    private readonly TimeSpan _compiling;
+    private readonly int _cleanups;
+    private readonly ulong _cycles;
+    private readonly int _gameCleanups;
+
+    /// <param name="gameCleanups">How often the game cleared its memory so far.</param>
+    public LongFrameProbe(int gameCleanups)
+    {
+        _gameCleanups = gameCleanups;
+        _compiling = JitInfo.GetCompilationTime(currentThread: true);
+        _cleanups = GC.CollectionCount(0);
+        _cycles = Cycles();
+    }
+
+    public LongFrame Explain(double totalMs, int gameCleanups)
+    {
+        var cycles = Cycles() - _cycles;
+        var pause = 0.0;
+        if (GC.CollectionCount(0) != _cleanups)
+        {
+            foreach (var part in GC.GetGCMemoryInfo(GCKind.Any).PauseDurations)
+                pause += part.TotalMilliseconds;
+        }
+
+        var waiting = _cyclesPerMs > 0 ? Math.Max(0, totalMs - cycles / _cyclesPerMs) : 0;
+        return new LongFrame(totalMs, (JitInfo.GetCompilationTime(currentThread: true) - _compiling).TotalMilliseconds,
+            Math.Min(pause, totalMs), waiting, gameCleanups != _gameCleanups);
+    }
+
+    /// <summary>How fast the processor counts. Takes about 10 ms, call it once at the start.</summary>
+    public static void Calibrate()
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            var clock = Stopwatch.StartNew();
+            var start = Cycles();
+            while (clock.Elapsed.TotalMilliseconds < 2)
+            {
+            }
+
+            // The best of the tries: in the others something else ran in between.
+            _cyclesPerMs = Math.Max(_cyclesPerMs, (Cycles() - start) / clock.Elapsed.TotalMilliseconds);
+        }
+    }
+
+    private static ulong Cycles() => OperatingSystem.IsWindows() && QueryThreadCycleTime(GetCurrentThread(), out var cycles) ? cycles : 0;
+
+    [DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentThread();
+
+    [DllImport("kernel32.dll")]
+    private static extern bool QueryThreadCycleTime(IntPtr thread, out ulong cycles);
+}

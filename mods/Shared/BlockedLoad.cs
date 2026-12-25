@@ -62,7 +62,7 @@ internal static class BlockedLoad
         }
         else if (_atTitle && now >= _showAt)
         {
-            SonsTools.ShowMessageBox("World not loaded", _message + "\n\nNothing was changed in the saved world.");
+            Box.Show("World not loaded", _message + "\n\nNothing was changed in the saved world.");
             _message = null;
         }
     }

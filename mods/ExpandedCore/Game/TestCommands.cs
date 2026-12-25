@@ -39,12 +39,13 @@ public static class TestCommands
             "families" => Families(),
             "anger" => Anger(),
             "format" => Format(),
+            "box" => ShowBox(),
             "block" => Block(),
             "version" => SetVersion(rest),
             "rescue" => RescueOf(rest),
             "guns" => Guns.Test(rest),
             "allow" => SetAllow(rest),
-            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, guns watch, allow on, allow off",
+            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, guns watch, allow on, allow off",
         };
     }
 
@@ -83,6 +84,12 @@ public static class TestCommands
         return CoreMod.Characters.Passes > 0 && moods.Count > 0 && complete ? $"PASS {text}" : $"FAIL {text}";
     }
 
+    private static string ShowBox()
+    {
+        Box.Show("Test box", "Close me with the mouse, the console or a gamepad.");
+        return "PASS the box is on the screen";
+    }
+
     private static string ResetCost()
     {
         CoreMod.Features.ResetCosts();
@@ -91,10 +98,10 @@ public static class TestCommands
 
     private static string Cost()
     {
-        var (average, worst) = (CoreMod.Features.AverageMs, CoreMod.Features.WorstMs);
+        var (average, worst, own) = (CoreMod.Features.AverageMs, CoreMod.Features.WorstMs, CoreMod.Features.WorstOwnMs);
         CoreLog.Info("time per frame:\n" + CoreMod.Features.Describe());
-        var good = average < AverageLimitMs && worst < WorstLimitMs;
-        return FormattableString.Invariant($"{(good ? "PASS" : "FAIL")} {average:0.000} ms per frame (limit {AverageLimitMs}), longest {worst:0.00} ms (limit {WorstLimitMs}); {CoreMod.Features.Describe().Replace(Environment.NewLine, "; ")}");
+        var good = average < AverageLimitMs && own < WorstLimitMs;
+        return FormattableString.Invariant($"{(good ? "PASS" : "FAIL")} {average:0.000} ms per frame (limit {AverageLimitMs}), longest of its own {own:0.00} ms (limit {WorstLimitMs}), longest with the game's and Windows' stalls {worst:0.00} ms; {CoreMod.Features.Describe().Replace(Environment.NewLine, "; ")}");
     }
 
     private static string SetNote(string note)

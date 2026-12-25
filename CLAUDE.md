@@ -40,10 +40,12 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - `TimeOfDayHolder.GetHoursCached()` gives whole hours only, use `GetTimeOfDay()`. Item and character names have no spaces.
 - `LobbyInviteDialogController.OnOption2` ERASES the guest's save for that world. Only options 1 and 3 just join.
 - Lobby: Steam announces the start once (`LobbyGameCreated`), and only menus that are open by then hear it (`CoopLobbyBrowser` joins, `CoopLobbyDialogGui` only shows it). A guest who just joined can miss it and waits for ever; `CoopLobbyManager.ActiveServerId()` is valid once the game runs, `CoopLobbyManager.OnActiveGameStarted.Invoke()` tells them again (read in the calls, not yet run).
-- Island anger = formula of days, **all** cannibals ever killed by players, times seen in a village, trees cut. Measured: +0.05 per kill, +0.02 per village sighting, most is 1. It also rises with the days (0 on day 0, 0.1 on day 5, 0.6 on day 20) and never falls by itself.
+- Island anger (0 to 1) only ever rises, confirmed in the game: +0.05 per cannibal a player kills (for good, also after reloading), +0.02 per village sighting, +0.033 per day after day 2 (0.14 on day 1, 0.24 on day 5, 0.273 on day 6, same kills); trees cut add too (formula). Peace needs a layer of our own.
+- After 2 kills the 2 family members near: fear 22 to 58 within 60 s, anger 50 to 45 (one measurement, killed by command, the player stood near).
 - A family id is made per village, patrol, search party and spawner point. Measured: 239 families for 931 cannibals and 59 villages, largest 12, none in two villages. A tribe needs a layer of our own.
+- RedLoader's message box (`GenericModalDialog`) is no dialog of the game and has no gamepad support: always use `Box.Show` (`mods/Shared/Box.cs`).
 - Stats of a character have the type's name: `AngerStat`, `FearStat` (0 to 100, both fade by themselves), `HealthStat`.
-- The first use of a game type can cost up to 80 ms: do it while loading (`CharacterLog.Warm`).
+- The first use of a game type can cost up to 80 ms: do it while loading (`CharacterLog.Warm`) or in `IFeature.Prepare`. `core cost` splits a frame over 1 ms (`LongFrame.cs`) and only fails for the feature's own part, compiling included; each one is a `long frame` line in `core.log`.
 - Guests only get "is angry" and "is scared" of a character over the network, no numbers. `IPlayerState.PlayerArmourIds` = armour of other players.
 - Refusing `SaveGameManager.Load` makes the game go on with an empty world under the refused number.
 - Mod data is loaded with the world on the host, and guests save and load their own copy: ignore it there.
@@ -61,6 +63,6 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - 2026-12-25: core 0.1.0 passed on both test PCs (join, late join, refusals, blocked load, backup, save). 0.1.1 fixes: fear and anger were not read, long frames, the game's "kicked" box over ours, clicks not seen. Next: "Retest of 0.1.1" in `docs/TEST-CORE.md`.
 - Open: RedLoader's MODS window did not react to the mouse on one test PC; `clicks on` shows why.
 - First game test of the rescue (test-run30): turn B, fear, anger and kill numbers passed; **no rescue was tested**, because the console could not hold Kelvin (still injured) nor give Virginia a body.
-- Core 0.3.1, console 0.5.1 fix that, hold the lobby repair (host waits for the guest, guest repairs a missed start) and count memory clean-ups apart from a feature's time (that these cause the 40 ms frames is a guess until the next test). NPC steps 2 (rescue: nudge, hop, teleport) and 3 (guns, headshots) are both in it: compiled, rules have unit tests, **not proven in the game**. Next: `docs/TEST-ROUND3.md` on both test PCs.
+- Core 0.3.2, console 0.5.1 fix that, hold the lobby repair (host waits for the guest, guest repairs a missed start) and count memory clean-ups apart from a feature's time (that these cause the 40 ms frames is a guess until the next test). NPC steps 2 (rescue: nudge, hop, teleport) and 3 (guns, headshots) are both in it: compiled, rules have unit tests, **not proven in the game**. Next: `docs/TEST-ROUND3.md` on both test PCs.
 - Left from step 3 for later: gunshots that attract tribes, fear of guns, panic after a headshot (5 and 6), Virginia's own shots (4).
 - Next feature after that: step 4, Virginia.
