@@ -1,7 +1,13 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Gameplay\.KnightVItemController::.*
-.*PlayerInventory::(AddItem|RemoveItem|TryEquip|DropHeldItem|DropEquippedItem|UnequipItem.*|StashHeldItems|TryEquipPreviousWeapon|Drop.*|OnStash.*|MemorizeItem|Open|Close|.*Stash.*|.*HeldOnly.*)
-.*HeldControllerBase::.*
-.*LayoutItemGroup::.*
-callers .*PlayerInventory::(DropHeldItem|DropEquippedItem|UnequipItemAtSlot|StashHeldItems|.*Stash.*)
+.*PlayerInventory::(SanityCheckItems|.*OnDeserialize|.*OnSerialize|RemoveAllItemsOnDeath|RemoveAllItems|DropItemFromInventory|HasRoomFor|GetMaxAmountOf|EquipPrevious.*|ReceiveItems|Update)
+fields .*PlayerInventory::(UnequipItemAtSlot|AddItem|TryEquip)
+Sons\.Inventory\.ItemInstanceManager::(TryAddItem.*|Deserialize.*|GetSerialized.*|SetItemMaxCount)
+Sons\.Inventory\.LayoutItemGroup.*::(Awake|OnEnable|SetItem.*|TryAddItem|GetItemData|Initialize.*|Refresh.*)
+Sons\.Inventory\.(LayoutItem|InventoryLayoutItem)::(Initialize|SetItemInstance|OnEnable|ForceNewVisuals|OnAddedToLayoutGroup|RefreshInteractionComponents|LinkCollidersInteraction)
+Sons\.Gameplay\.KnightVItemController::(OnActivateRidingTriggered|Initialize)
+HudGui::(.*Drop.*|.*Held.*|.*Equip.*|.*Prompt.*|.*GotItem.*|.*FullCapacity.*|Update)
+Sons\.Input\.SonsInputMapping::\.ctor
+callers .*ItemData::get_(AlwaysDropOnUnequip|CanNotBeStored|AlwaysLoadStashedFromSaves|DropsOnDeath|PreventEquipFromInventoryView)
+callers .*PlayerInventory::(get_DontShowDrop|set_DontShowDrop|get_BlockDrop|RemoveAllItemsOnDeath|SanityCheckItems|DropRightHandItem|DropItemFromInventory|StashRightHandItem)
+callers .*HudGui::.*(Drop|Held|Equip).*

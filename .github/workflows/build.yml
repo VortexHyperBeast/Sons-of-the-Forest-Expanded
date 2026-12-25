@@ -37,7 +37,7 @@ jobs:
         run: ./tools/get-references.sh
       - name: Look up game types
         if: ${{ contains(github.event.head_commit.message, '[api]') }}
-        run: dotnet run --project tools/ApiDump -c Release -- .work/refs/_Redloader/Game tools/api-lookup.txt
+        run: for d in Game net6; do dotnet run --project tools/ApiDump -c Release -- .work/refs/_Redloader/$d tools/api-lookup.txt; done
       - name: Build the mods
         run: for m in ExpandedCore ExpandedProof TestConsole; do dotnet build mods/$m -c Release || failed=1; done; [ -z "${failed:-}" ]
       - name: Pack

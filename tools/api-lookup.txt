@@ -1,8 +1,13 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Sons\.(Inventory|Items|Items\.Core|Gui\.Input|Gui\.Inventory|StatSystem)\..*
-names .*(KnightV|LinkUi|HeldOnly|HeldController|HeldItem|LayoutItem|ItemPickup|PickUp|InventoryDrop|ActionIcon|InputPrompt).*
-Sons\.Items\.Core\.(ItemData|ItemDatabaseManager|ItemInstance|EquippableData|HeldOnlyItemData|ItemUiData|ItemInstanceManager|Types)
-Sons\.Inventory\.(PlayerInventory|ItemInstanceManager|ItemInstance|InventoryLayoutItem.*|LayoutItem|LayoutItemGroup|PlayerInventory/.*)
-TheForest\.Items\.Inventory\.(PlayerInventory|LayoutItem.*|ItemInstanceManager|HeldOnlyItemController|InventoryLayout.*)
-.*\.(HeldControllerBase|HeldOnlyItemController|KnightVPickup.*|PickUp|LinkUiElement|ItemInstanceManager|LayoutItem|LayoutItemGroup)
+names .*(Hud|InputSystem|InputManager|InputAction).*
+names SonsSdk\..*
+names SUI\..*
+HudGui
+HudGui/.*
+Sons\.Input\.(InputSystem|SonsInputMapping/(PlayerActions|InventoryActions|WorldActions)|InputActionMapState)
+Sons\.Gui\.Input\.(DynamicInputIcon|InputBindingDefinition|InputBindingData|LinkToInput|UiIconElement|UiTextElement|IconAssetDatabase)
+Sons\.Inventory\.(LayoutItemGroup.*|InventoryLayoutItemGroup|InventoryEnableLayoutGroups|InventoryCameraController)
+Sons\.Items\.Core\.(ItemRenderable|ItemUiData|ItemDatabase|ItemPrefabs)
+.*\.(AssetReferenceRenderable|ItemUiData|InventoryHud.*|InventoryGui|ItemTools.*|InventoryManipulator|ItemUtils)
+Sons\.Player\.InventoryProps
