@@ -1,3 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Gui\.(SaveLoadMenuBase|LoadMenu)
+Sons\.Ai\.Vail\.(VailActor|WorldSimActor|VailWorldSimulation|VailActorManager|VailFollower.*|Robby.*|Virginia.*|Follower.*|Companion.*|State|StateDefinition|ActorState|State[A-Z].*Type)
+names Sons\.Ai\..*
+names .*(Follower|Companion|Robby|Virginia|NavMesh|Navigat|Pathfind|NavGraph|AstarPath|Stuck|Recast|Teleport|InCave|CaveEntr).*
+(Pathfinding\.)?(AstarPath|NNConstraint|NNInfo|NNInfoInternal|GraphMask)

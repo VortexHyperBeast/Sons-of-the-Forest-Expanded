@@ -1,9 +1,5 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-(.*\.)?LoadMenu::.*(Activat|Load|Slot).*
-(.*\.)?PauseMenu::(QuitToTitle.*|Quit.*)
-(.*\.)?LoadSave::.*
-Sons\.Characters\.CannibalVillage::(GetFamilyId|InitializeStimuli|Awake|UpdateSpawning)
-Sons\.Input\.InputManager::.*
-callers Sons\.Save\.SaveGameManager::Load
-callers (.*\.)?LoadMenu::LoadSlotActivated
+Sons\.Ai\.Vail\.(VailActor|WorldSimActor)::.*(Teleport|SetPositionAndRotation|Stuck|Repath|SetDestination|MoveTo|Unstuck).*
+.*::.*Stuck.*
+callers Sons\.Ai\.Vail\.(VailActor|WorldSimActor)::.*(Teleport|SetPositionAndRotation).*
