@@ -1,12 +1,10 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Construction\.(StructureDestructionManager|StructureDestruction|StructureDamageProcessor|AllowStructureDamageValidator|RepairTool|RockStructureUtils|SimulatedEventsManager)(/.*)?::.*
-Construction\.(Structure|FloorStructure|WallStructure|BeamStructure|PilarStructure|DefensiveWallStructure|ApexStructure|RockWallStructure)::.*(Repair|Damag|Destr|Collaps).*
-Construction\.RuntimeStructureDatabase::.*
-Sons\.Crafting\.Structures\.ScrewStructureDestruction(/.*)?::.*
-Sons\.Environment\.TimeOfDayHolder::(GetTimeOfDay|GetTotal.*|SetDirect)
-callers Construction\.StructureDestructionManager::.*
-callers Construction\.Structure::ApplyRepair
-callers Construction\.StructureDamageProcessor::.*
-callers Sons\.Crafting\.Structures\.ScrewStructureDestruction::.*
-callers Sons\.Crafting\.Structures\.ScrewStructureManager::.*
+Construction\.(StructureDistortionProcessor|StructureElementCollapseProcessor|Structure[A-Za-z]*Processor|ConstructionVailActions|CombinedLodsSwitchQueue)(/.*)?::.*
+Construction\.Multiplayer\.FreeFormStructure(DistortedStatus|EditedElements)Command::.*
+Construction\.Multiplayer\.FreeFormSystemNetworkProxy(Server|Client|Base)::.*
+TheForest\.DebugConsole::.*([Bb]uild|[Ss]truct|[Cc]onstr).*
+callers TheForest\.DebugConsole::RegisterCommand
+callers Construction\.RuntimeStructureDatabase::(EditedStructureElements|ImportFromSaveData|TryImportPrefabFromSaveData|RegisterStructure)
+Construction\.RuntimeStructureDatabase::(EditedStructureElements|ImportFromSaveData|TryImportPrefabFromSaveData|LoadStructuresFromData|DestroyStructure|RegisterStructure)
+Sons\.Crafting\.Structures\.StructureCraftingSystem::.*(Debug|Spawn|Complete|Create).*

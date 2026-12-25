@@ -1,10 +1,9 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Construction\.(StructureDestructionManager|StructureDestruction|StructureDamageProcessor|AllowStructureDamageValidator|RuntimeStructureDatabase|Structure|SuperStructure|SuperStructureManager|StructureElement|RepairTool|RepairResult|BreakableStructure|SimulatedEventsManager|ConstructionManager|ConstructionSystem|ConstructionVailActions|RockStructureUtils|StructureType|StructureTypes|ScrewStructureImpactForwarder|FenceStructure|FloorStructure|DefensiveWallStructure|ElementProfile)(/.*)?
-Sons\.Crafting\.Structures\.(ScrewStructureDestruction|ScrewStructure|ScrewStructureManager|StructureCraftingSystem|StructureRecipe|StructureRecipeDatabase|StructureDestructionProfile.*|ScrewStructureDestruction.*)(/.*)?
-Sons\.Environment\.TimeOfDayHolder
-Sons\.Ai\.Vail\.(IVailDamageableStructure|IConstructionVailActions)
-FreeFormStructureDamagedStatus
-StructureHitEvent
-(I)?ScrewStructureState
-names (Construction|Sons\.Crafting\.Structures)\..*
+Construction\.(StructureInfo|StructureType|StructureTypeID|StructureTypeUtils|StructureDistortionProcessor|StructureImpactProcessingData|CombinedLodsSwitchQueue|IStructureImpactProcessor|PresetStructure|CompoundStructure|TreeStructure|StackStructure|ConstructionUtils|PresetStructureUtils)
+Construction\.Utils\..*(Structure|Type|Preset).*
+Sons\.Environment\.TimeOfDay
+TheForest\.DebugConsole
+Sons\.Crafting\.Structures\.(StructureCraftingSystem|StructureRecipeDatabase)
+Sons\.Weapon\.(IImpactData|ImpactData|ImpactType)
+names .*(StructureType|ImpactData|ImpactType|PresetStructure|TimeOfDay|StructuresUtil|StructureUtils).*
