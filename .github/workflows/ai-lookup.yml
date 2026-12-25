@@ -24,3 +24,6 @@ jobs:
           ./depot/DepotDownloader -app 2465200 -os windows -osarch 64 -filelist files.txt -dir server | tail -3
       - name: Look
         run: python3 tools/ai-lookup.py server "$(sed -n 1p tools/ai-lookup.txt)" "$(sed -n 2p tools/ai-lookup.txt)"
+      - name: Look for names
+        if: ${{ contains(github.event.head_commit.message, '[names]') }}
+        run: python3 tools/names-lookup.py server "$(sed -n 1p tools/names-lookup.txt)" "$(sed -n 2p tools/names-lookup.txt)" | head -c 400000

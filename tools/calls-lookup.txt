@@ -1,9 +1,4 @@
-Sons\.Ai\.Vail\.VailActor::(SetSkinned|BeginInteraction|Interact|EndInteraction|OnAttackDamageSuccess|IsEnemy|GetDamageMultiplier|SetPositionAndRotation|AttachIfNeeded|OnInteractAnimEvent|OnEnterDying|SetDead)
-Sons\.Gameplay\.ZipLines\.ActorZiplineInteraction::.*
-Sons\.Gameplay\.ZipLines\.ZipLineController::(CreateAndAttachToHook|DetachRiderFromHook|OnHookDetachRequested|LateUpdate)
-Sons\.Gameplay\.ZipLines\.ZiplineHook::(Initialize|LateUpdate|DetachRider|OnDestroy|SelectHarness)
-Sons\.Gameplay\.[A-Za-z]*Skin[A-Za-z]*::.*
-Sons\.Ai\.Vail\.WorldSimActor::(OnConvertSpawnPosition|SetLifetimeEnd|IsTemporaryActor|get_IsTemporaryActor|GetSaveData|LoadPreSpawn|Spawn)
-callers Sons\.Ai\.Vail\.VailActor::SetSkinned
-callers Sons\.Gameplay\.ZipLines\.ActorZiplineInteraction::.*
-implements .*(IVailInteract|IActorInteract|IInteract).*
+Sons\.Gameplay\.PickUp::(Collect|MainEffect|Awake|Take|SetupLinkUi|InitializeItemInstance)
+Sons\.Ai\.Vail\.VailActor::(CheckSnapToNavMesh|TrySnapToNavMesh|SnapToNavMesh|Tick|OnAnimatorMove|SetPositionAndRotation|InterruptCurrentAction|SetCurrentState|CheckFalling.*|UpdateFall.*|ShouldSnapToGround.*|get_UseNavMesh|set_UseNavMesh|SetUseNavMesh)
+Sons\.Ai\.Vail\.VailActor/MoveState::.*
+Sons\.Ai\.Vail\.WorldSimActor::(LoadPreSpawn|LoadPostSpawn|Tick|SetVariationSubset)

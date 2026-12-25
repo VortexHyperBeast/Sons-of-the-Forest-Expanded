@@ -1,2 +1,2 @@
-^(MaleCannibal|MuddyVail|HeavyVail|MooseVail)
-Any|Dead|World|Combat|Dying|Sleeping|OnZipline
+^(MaleCannibal|MooseVail)
+OnTree|Sleeping
