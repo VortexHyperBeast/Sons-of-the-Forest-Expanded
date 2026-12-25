@@ -1,8 +1,8 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Construction\.(StructureCreationUtils|StructureTransformationUtils|FreeFormGhostPrefab|FreeFormStructureNodeLinker|ElementProfileDatabase|ProceduralStructure|AutoFoundations|PilarStructure|BeamStructure|FloorStructure|ConstructionVailActions|ScrewGhostExportUtils|Counter)
-Sons\.Crafting\.Structures\.(StructureCraftingNode|IScrewStructure)
-MeleeImpactData
-ExplosionImpactData
-Sons\.Weapon\.IImpactData
-IImpactData
+Sons\.Characters\.VailWorldEventData(/.*)?
+Sons\.Ai\.Vail\.(DamageReceivedStimuli|StatsManagerDefinition|VailStatsManager|VailActorTypeId|VailActorClassId)
+Sons\.StatSystem\.StatsManager
+Sons\.Wearable\.WearablePiece
+Sons\.Ai\.Vail\.StimuliTypes\.(PlayerStimuli|SearchParty.*)
+Sons\.Ai\.Vail\.Memory\.MemoryEvent

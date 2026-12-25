@@ -10,7 +10,7 @@ namespace ExpandedTestConsole;
 internal static class Buildings
 {
     private const float Around = 40f;
-    private const float Bent = 0.02f; // Metres, or the same share of a turn.
+    private const float Bent = 0.02f; // Metres, or the same share of a quarter turn.
     private const float Straight = 0.05f;
     private const float WantedDamage = 0.4f;
     private const int MostHits = 25;
@@ -33,7 +33,7 @@ internal static class Buildings
         }
         else
         {
-            var system = StructureCraftingSystem.Instance;
+            var system = StructureCraftingSystem.TryGetInstance(out var crafting) ? crafting : throw new CommandFailed("the game's building system was not found");
             var recipes = new List<StructureRecipe>();
             foreach (var recipe in system._recipeDatabase.Recipes)
             {
@@ -83,6 +83,9 @@ internal static class Buildings
             throw new CommandFailed($"the clock went on by {passed:0.00} h, not {hours}");
         ConsoleLog.Info($"the clock went on by {passed:0.00} h");
     }
+
+    private static StructureDestructionManager Damage() =>
+        StructureDestructionManager.TryGetInstance(out var damage) ? damage : throw new CommandFailed("the game's damage to buildings was not found");
 
     private static double Clock()
     {
@@ -134,7 +137,7 @@ internal static class Buildings
                 continue;
             var now = ShapeOf(structure);
             found.Add((old.Name, now.Elements.Count != old.Elements.Count ? 1f : now.Elements.Count == 0 ? 0f : now.Elements
-                .Zip(old.Elements, (a, b) => Math.Max(Vector3.Distance(a.Place, b.Place), Quaternion.Angle(a.Turn, b.Turn) / 360f)).Max()));
+                .Zip(old.Elements, (a, b) => Math.Max(Vector3.Distance(a.Place, b.Place), Quaternion.Angle(a.Turn, b.Turn) / 90f)).Max()));
         }
 
         return found;
@@ -163,7 +166,7 @@ internal static class Buildings
     private static IEnumerable<Step> Hit(int count)
     {
         World.RequireHost();
-        var damage = StructureDestructionManager.Instance;
+        var damage = Damage();
         var targets = Near().Where(s => Health(s) is { Max: > 0f } h && h.Now >= h.Max).Take(count).ToList();
         if (targets.Count < count)
             throw new CommandFailed($"only {targets.Count} whole piece(s) near");
@@ -199,7 +202,7 @@ internal static class Buildings
         var near = Near();
         foreach (var structure in near)
         {
-            var info = StructureDestructionManager.Instance.GetStructureInfo(structure, false);
+            var info = Damage().GetStructureInfo(structure, false);
             info.Health = info.MaxHealth * percent / 100f;
         }
 

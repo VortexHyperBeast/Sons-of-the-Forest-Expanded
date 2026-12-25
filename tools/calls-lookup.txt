@@ -1,12 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Construction\.FreeFormGhostPrefab(/.*)?::.*
-Construction\.StructureCreationUtils::GetNew(Pilar|Beam|Floor|Wall).*
-Construction\.StructureTransformationUtils::.*Pilar.*
-Construction\.ConstructionVailActions(/.*)?::.*
-Construction\.ConstructionManager::(InitCommands|.*Import.*|.*Export.*)
-Sons\.Crafting\.Structures\.StructureCraftingNode::.*(Complete|Create|Finish|Build).*
-Sons\.Crafting\.Structures\.StructureCraftingSystem::.*
-callers Construction\.FreeFormGhostPrefab::.*
-callers Sons\.Crafting\.Structures\.StructureCraftingNode::.*(Complete|Create|Finish|Build).*
-callers Sons\.Weapon\.DamageController::.*
+Sons\.Characters\.VailWorldEventData.*::.*
+Sons\.Ai\.Vail\.VailActor::(Deactivate|HasReceivedDamage|GetDamagedBy|UpdateDamageTakenStats|ReceivedDamage|ApplyImpactStats|OnDeath|TriggerOnHitEventStimuli|DamageActor)
+callers Sons\.Characters\.VailWorldEvents::(RunEvent|StartFindSearchGroupPath|TryGetSleepInterruptEvent|SleepInterruptEvent)
+callers Sons\.Ai\.Vail\.VailWorldSimulation::(OnActorDied|ConvertToWorldSimActor|OnPlayerSighted)
+callers Sons\.Ai\.Vail\.VailActor::(Deactivate|SetIsScared)

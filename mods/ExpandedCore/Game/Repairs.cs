@@ -60,9 +60,11 @@ internal sealed class Repairs : IFeature
     {
         if (!LocalPlayer.IsInWorld)
             return false;
-        _damage = StructureDestructionManager.Instance;
+        FindDamage();
         return true;
     }
+
+    private static void FindDamage() => _damage = StructureDestructionManager.TryGetInstance(out var damage) ? damage : null;
 
     public void Reset()
     {
@@ -77,7 +79,7 @@ internal sealed class Repairs : IFeature
 
     public void Update(float now)
     {
-        if (BoltNetwork.isClient || !LocalPlayer.IsInWorld)
+        if (Due.Count == 0 && now < _nextPass || BoltNetwork.isClient || !LocalPlayer.IsInWorld)
             return;
         if (_readFrom != Worlds.Data)
         {
@@ -96,7 +98,7 @@ internal sealed class Repairs : IFeature
             if (Due.Count == 0)
                 Again();
         }
-        else if (now >= _nextPass)
+        else
         {
             _nextPass = now + PassEvery;
             Doing = "looking for damage";
@@ -112,7 +114,7 @@ internal sealed class Repairs : IFeature
         Waiting.Clear();
         _wokeSomebody = false;
         if (_damage == null)
-            _damage = StructureDestructionManager.Instance;
+            FindDamage();
         // Most of the time nothing is damaged and this is all there is to do.
         var damaged = Settings.Repairs.Value && _damage != null && _damage._structureHealth.Count > 0 ? Damaged(true) : new List<Piece>();
         if (damaged.Count == 0 && _plan.Count == 0)
@@ -222,8 +224,8 @@ internal sealed class Repairs : IFeature
             return "FAIL the game's list of damaged buildings was not found";
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var number = words.Length > 1 && int.TryParse(words[1], out var n) ? n : 1;
-        var own = Damaged(true);
-        var others = Damaged(false);
+        var own = Damaged(true).Where(p => p.Missing > 0.001f).ToList();
+        var others = Damaged(false).Where(p => p.Missing > 0.001f).ToList();
         var state = FormattableString.Invariant($"{own.Count} damaged piece(s) of a base, most missing {(own.Count == 0 ? 0f : own.Max(p => p.Missing)):0.00}, {others.Count} other damaged thing(s); repairs {_steps}, made whole {_finished}, had to wait {_blocked}; clock {Hours:0.00} h, {(Settings.Repairs.Value ? $"on, {Settings.RepairHours.Value} h" : "off")}");
         switch (words.FirstOrDefault())
         {
