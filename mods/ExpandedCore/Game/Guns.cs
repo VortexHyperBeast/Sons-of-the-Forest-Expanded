@@ -43,6 +43,7 @@ internal sealed class Guns : IFeature
         public VailActor Actor;
         public float Share;
         public Zone Zone;
+        public bool Armoured;
         public bool Lethal;
         public bool OnlyWatched;
         public bool ByVirginia;
@@ -260,7 +261,7 @@ internal sealed class Guns : IFeature
             var lethal = share >= GunRules.Kill;
             if (gun == Gun.Buckshot && !lethal)
                 share = Blasts.Add(__instance.UniqueId, sourceStimuli == null ? 0 : sourceStimuli.GetInstanceID(), share, Time.realtimeSinceStartup);
-            _hit = new Hit { Actor = __instance, Share = share, Zone = zone, Lethal = lethal, ByVirginia = byVirginia };
+            _hit = new Hit { Actor = __instance, Share = share, Zone = zone, Armoured = armoured, Lethal = lethal, ByVirginia = byVirginia };
             // Bullets are not stopped by a raised arm or club, and a hit of nothing would be left out by the game.
             wasBlocked = false;
             blockedByArmor = false;
@@ -289,7 +290,7 @@ internal sealed class Guns : IFeature
                 return;
             }
 
-            damage = hit.Lethal ? hit.Before + 1f : GunRules.Damage(hit.Share, hit.Zone, game, __instance.GetMaxHealth());
+            damage = hit.Lethal ? hit.Before + 1f : GunRules.Damage(hit.Share, hit.Zone, hit.Armoured, game, __instance.GetMaxHealth());
             hit.Dealt = damage;
             if (hit.Lethal)
                 preventDeath = false;

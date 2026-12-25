@@ -1,5 +1,5 @@
 using Sons.Ai.Vail;
-using Sons.Gameplay;
+using Sons.Ai.Vail.StimuliQueries;
 using Sons.Weapon;
 using UnityEngine;
 
@@ -7,23 +7,27 @@ namespace ExpandedCore;
 
 /// <summary>
 /// A leg shot brings a living enemy to the ground for a moment. Host only, guests see it like everything he does.
-/// The game has several ways to do it and not every kind of enemy knows each, so a way that did nothing is not used again for his kind.
+/// Big ones do not know how to fall; they are staggered as hard as the game can.
 /// Never a ragdoll: that is death for somebody living.
 /// </summary>
 internal static class LegShots
 {
-    private const float LieFor = 2.5f;
-    private const float FallTime = 1.5f;
+    private const float StartAfter = 0.1f; // All pellets of a blast have to be in first, each one starts an action of its own.
+    private const float FallTime = 2f;
     private const float WatchTime = 12f;
-    private const float Low = 0.6f; // Of the height of his head before.
+    private const float Low = 0.45f; // Of the height of his head before. Crouching is higher.
     private const float BetweenTries = 4f;
 
-    /// <summary>In the order they are tried.</summary>
-    private enum Way { Status, StatusDirect, Action, Stagger }
+    /// <summary>
+    /// In the order they are tried. Slip: the action "Slip And Fall" that normal cannibals have. Big ones do not have it; the hardest
+    /// thing they know is being hit by an explosion: Blast lets their own mind choose it, BlastDirect starts it.
+    /// The knock down status and the staggers of the game do nothing to cannibals (run in the game).
+    /// </summary>
+    private enum Way { Slip, Blast, BlastDirect }
 
     private static readonly Way[] Ways = Enum.GetValues<Way>();
 
-    public static readonly Type[] GameTypes = { typeof(StatusEffectType), typeof(StatusEffectManager), typeof(StaggerController), typeof(StaggerController.StaggerLocation) };
+    public static readonly Type[] GameTypes = { typeof(ImpactStimuli), typeof(ExplosionImpactStimuli), typeof(ImpactExplosionType), typeof(ImpactMeleeType) };
 
     private sealed class Fall
     {
@@ -33,6 +37,9 @@ internal static class LegShots
         public float Standing;
         public float Lowest = 1f;
         public float Since;
+        public bool Started;
+        public Thought Thought;
+        public bool Ran;
         public float DownAt;
         public Way Way;
         public string Did;
@@ -77,44 +84,65 @@ internal static class LegShots
     private static void Begin(VailActor actor, Way way, bool trial)
     {
         var head = HeadOf(actor);
-        var fall = new Fall { Actor = actor, Head = head, Name = $"{actor.TypeId} {actor.UniqueId}", Standing = HeadHeight(actor, head), Since = Time.realtimeSinceStartup, Way = way, Trial = trial };
-        fall.Did = Do(actor, way);
-        Falls.Add(fall);
+Falls.Add(new Fall { Actor = actor, Head = head, Name = $"{actor.TypeId} {actor.UniqueId}", Standing = HeadHeight(actor, head), Since = Time.realtimeSinceStartup, Way = way, Trial = trial });
     }
 
-    private static string Do(VailActor actor, Way way)
+    /// <returns>What was done, for the log.</returns>
+    private static string Do(Fall fall)
     {
-        switch (way)
+        var actor = fall.Actor;
+        if (fall.Way == Way.Slip)
         {
-            case Way.Status:
-                actor.AddStatusEffect(StatusEffectType.KnockDown, LieFor);
-                return "";
-            case Way.StatusDirect:
-                // Without the game's factor for his kind, which can be 0.
-                actor._statusEffectManager.Add(StatusEffectType.KnockDown, LieFor);
-                return "";
-            case Way.Action:
-                foreach (var (group, _) in KnockGroups(actor))
-                {
-                    if (actor.TryRunGroup(group))
-                        return $" \"{group._name}\"";
-                }
-
-                return " (none)";
-            default:
-                var controller = actor._staggerController;
-                if (controller == null || controller._locations == null)
-                    return " (none)";
-                foreach (var location in controller._locations)
-                {
-                    if (location == null || GunRules.ZoneOf(location.Name) != Zone.Leg)
-                        continue;
-                    controller.DoStagger(location.LocationAnimParam);
-                    return $" \"{location.Name}\"";
-                }
-
-                return " (none)";
+            var (group, thought) = Find(actor, GunRules.SoundsLikeFalling);
+            if (thought == null)
+                return " (no such action)";
+            // The bullet would start the usual twitch in the middle of the fall.
+            actor.ClearImmediateStimuli();
+            Perform(fall, group, thought, actor.ActorStimuli?.Cast<IStimuli>());
+            return $" \"{group._name}\"";
         }
+
+        var blast = VailActor.CreateStimuli(fall.Head, actor.transform.forward, ImpactType.Explosion, ImpactProjectileType.None, ImpactMeleeType.None, ImpactExplosionType.Bomb,
+            -actor.transform.forward * 5f, 1f, true, null, false);
+        if (blast == null)
+            return " (no blast)";
+        actor.ClearImmediateStimuli();
+        var (hit, reaction) = Find(actor, GunRules.SoundsLikeBlast);
+        fall.Thought = reaction;
+        if (fall.Way == Way.Blast)
+        {
+            actor.AddImmediateStimuli(blast);
+            return "";
+        }
+
+        if (reaction == null)
+            return " (no such action)";
+        Perform(fall, hit, reaction, blast.Cast<IStimuli>());
+        return $" \"{hit._name}\"";
+    }
+
+    private static void Perform(Fall fall, Group group, Thought thought, IStimuli stimuli)
+    {
+        fall.Thought = thought;
+        fall.Actor.PerformAction(group, stimuli, thought, false);
+    }
+
+    /// <summary>An action of his mind, those of his state first.</summary>
+    private static (Group Group, Thought Thought) Find(VailActor actor, Func<string, bool> sounds)
+    {
+        foreach (var state in new[] { actor.GetState(), State.Combat, State.Any })
+        foreach (var (group, _) in VirginiaFight.GroupsOf(actor, state))
+        {
+            if (!sounds(group._name) || group._thoughts == null)
+                continue;
+            foreach (var thought in group._thoughts)
+            {
+                if (thought?.GetSequence() != null)
+                    return (group, thought);
+            }
+        }
+
+        return (null, null);
     }
 
     public static void Update(float now)
@@ -133,7 +161,22 @@ internal static class LegShots
     {
         var actor = fall.Actor;
         if (actor == null || !actor.isActiveAndEnabled || actor.IsDead() || actor.GetHealth() <= 0f)
+        {
+            if (fall.DownAt > 0f)
+                Tell(fall, true, FormattableString.Invariant($"fell after {fall.DownAt - fall.Since:0.0} s and died on the ground"));
             return true;
+        }
+
+        if (!fall.Started)
+        {
+            if (now < fall.Since + StartAfter)
+                return false;
+            fall.Started = true;
+            fall.Did = Do(fall);
+            return false;
+        }
+
+        fall.Ran |= fall.Thought != null && actor._activeThought != null && actor._activeThought.Pointer == fall.Thought.Pointer;
         var height = fall.Standing <= 0.1f ? 1f : HeadHeight(actor, fall.Head) / fall.Standing;
         fall.Lowest = Math.Min(fall.Lowest, height);
         var low = height < Low || actor.IsProne();
@@ -141,7 +184,7 @@ internal static class LegShots
         {
             if (low && now < fall.DownAt + WatchTime)
                 return false;
-            Tell(fall, true, FormattableString.Invariant($"fell after {fall.DownAt - fall.Since:0.0} s, {(low ? "still down" : "up again")} after {now - fall.DownAt:0.0} s"));
+            Tell(fall, true, FormattableString.Invariant($"fell after {fall.DownAt - fall.Since:0.0} s, {(low ? "still down" : "up again")} after {now - fall.DownAt:0.0} s, head down to {fall.Lowest * 100f:0} %"));
             return true;
         }
 
@@ -149,16 +192,16 @@ internal static class LegShots
         {
             fall.DownAt = now;
             LastFell = true;
-            Last = $"{fall.Name} is on the ground";
+            Last = $"{fall.Name}, by {fall.Way}{fall.Did}: is on the ground";
             return false;
         }
 
         if (now < fall.Since + FallTime)
             return false;
-        Tell(fall, false, FormattableString.Invariant($"stayed on the feet, head at {fall.Lowest * 100f:0} % of its height, state {actor.GetState()._name}, action \"{actor.GetActiveGroup()?._name}\", status {actor.HasStatusEffect(StatusEffectType.KnockDown)}, enabled {actor._knockdownEnabled}"));
+        Tell(fall, false, FormattableString.Invariant($"stayed on the feet, head down to {fall.Lowest * 100f:0} % of its height, the action {(fall.Ran ? "ran" : "did NOT run")}, state {actor.GetState()._name}, now \"{actor.GetActiveGroup()?._name}\""));
         var best = BestWay.GetValueOrDefault(actor.TypeId);
         if (Ways[Math.Min(best, Ways.Length - 1)] == fall.Way)
-            BestWay[actor.TypeId] = (best + 1) % Ways.Length;
+            BestWay[actor.TypeId] = Math.Min(best + 1, (int)Way.Blast);
         return true;
     }
 
@@ -192,31 +235,11 @@ internal static class LegShots
 
     private static float HeadHeight(VailActor actor, DamageNode head) => head == null ? 0f : head.transform.position.y - actor.transform.position.y;
 
-    /// <summary>Actions of his mind that sound like falling, those of his state first.</summary>
-    private static IEnumerable<(Group Group, State State)> KnockGroups(VailActor actor)
-    {
-        foreach (var state in new[] { actor.GetState(), State.Any, State.Hit })
-        foreach (var (group, thoughts) in VirginiaFight.GroupsOf(actor, state))
-        {
-            if (GunRules.SoundsLikeFalling(group._name) || thoughts.Any(GunRules.SoundsLikeFalling))
-                yield return (group, state);
-        }
-    }
-
     // ---- tests ----
 
     /// <summary>Tries every way on one enemy, one after the other.</summary>
     public static string StartTrial(VailActor actor)
     {
-        var groups = KnockGroups(actor).Select(g => $"{g.State._name}: \"{g.Group._name}\"").ToList();
-        var places = new List<string>();
-        if (actor._staggerController != null && actor._staggerController._locations != null)
-        {
-            foreach (var location in actor._staggerController._locations)
-                places.Add($"\"{location.Name}\" at {location._damageToStagger:0}");
-        }
-
-        CoreLog.Info($"guns: trial with {actor.TypeId} {actor.UniqueId}, actions that sound like falling: {(groups.Count == 0 ? "none" : string.Join(", ", groups))}; places to stagger: {(places.Count == 0 ? "none" : string.Join(", ", places))}");
         // All names once, in case the ones we look for are called something else.
         foreach (var state in new[] { State.Combat, State.Any, State.Hit })
             CoreLog.Info($"guns: actions of {actor.TypeId} in {state._name}: {string.Join(", ", VirginiaFight.GroupsOf(actor, state).Select(g => $"{g.Group._name} ({string.Join(" ", g.Thoughts)})"))}");
