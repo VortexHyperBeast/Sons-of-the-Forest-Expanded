@@ -22,7 +22,7 @@ internal sealed class Traps : IFeature
     public static readonly Type[] GameTypes =
     {
         typeof(SleepingManager), typeof(TrapSaveManager), typeof(BaseTrapController), typeof(SmallAnimalCatcherTrap), typeof(SpinTrap), typeof(GrindTrap),
-        typeof(SpearThrowerTrap), typeof(LeafPileTrap), typeof(TripwireExplosiveTrap), typeof(TripwireMolotovTrap), typeof(Sons.Physics.OnTriggerProxy),
+        typeof(SpearThrowerTrap), typeof(LeafPileTrap), typeof(TripwireExplosiveTrap), typeof(TripwireMolotovTrap), typeof(Sons.Physics.OnTriggerProxy), typeof(VailTypes),
         typeof(Collider), typeof(Physics),
     };
 
@@ -295,12 +295,23 @@ internal sealed class Traps : IFeature
             foreach (var hit in Physics.OverlapBox(bounds.center, bounds.extents, Quaternion.identity, trap._triggerLayers.value, QueryTriggerInteraction.Collide))
             {
                 var actor = hit == null ? null : hit.GetComponentInParent<VailActor>();
-                if (actor != null && !trap.IgnoreActor(actor))
+                if (actor != null && SetsOff(trap, actor))
                     return $"{actor.TypeId}{(actor.IsDead() ? " (dead)" : "")}";
             }
         }
 
         return null;
+    }
+
+    /// <summary>The same questions as in the game's OnTrapTriggered.</summary>
+    private static bool SetsOff(BaseTrapController trap, VailActor actor)
+    {
+        if (trap.IgnoreActor(actor) || trap._ignoreDeadBodies && actor.IsDead() || actor.IsImmuneToPlayerTraps(trap._triggerIgnoreSmallAnimals))
+            return false;
+        var types = trap._validActorTypes;
+        var classes = trap._validActorClasses;
+        var everybody = (types == null || types.Count == 0) && (classes == null || classes.Count == 0);
+        return everybody || VailTypes.MatchesFilter(actor.TypeId, types, classes);
     }
 
     private static bool IsNear(Vector3 place, List<Vector3> players, float distance) => players.Any(p => Vector3.Distance(p, place) <= distance);
