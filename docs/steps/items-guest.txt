@@ -1,0 +1,8 @@
+# Guest, joins the host of items-host.txt: console run items-guest.txt
+god on
+until 900 expect items-ready
+goto partner
+wait 30
+items count
+frames 30
+frames 30

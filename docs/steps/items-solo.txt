@@ -1,0 +1,58 @@
+# One PC alone, new world (console host alone): console run items-solo.txt
+# VSync and any frame rate cap OFF first, or every frame time reads the same. Do not move or turn the player.
+# PART 1: the game's own limits
+god on
+time day
+core ready
+core items status
+core items limit Game
+items clear
+wait 20
+frames 30
+items scatter Log 600 near
+items scatter Stick 600 near
+items scatter Rock 400 near
+wait 120
+items count
+frames 30
+frames 30
+# PART 2: twice and five times as many
+core items limit 2x
+items scatter Log 600 near
+items scatter Stick 600 near
+items scatter Rock 400 near
+wait 120
+items count
+frames 30
+frames 30
+core items limit 5x
+items scatter Log 1500 near
+items scatter Stick 1500 near
+items scatter Rock 1000 near
+wait 120
+items count
+frames 30
+frames 30
+core cost
+# PART 3: back to nothing and to the game's limit, to see what heat did
+core items limit Game
+items clear
+wait 30
+frames 30
+# PART 4: far away, with and without resting
+core items limit 5x
+items scatter Log 1000 far
+items scatter Stick 1000 far
+wait 60
+items count
+frames 30
+core items rest off
+wait 30
+items count
+frames 30
+core items rest on
+# PART 5: the other two kinds
+items scatter Fish 30 near
+items scatter Bone 50 near
+wait 10
+items count

@@ -73,6 +73,7 @@ jobs:
           ./Mods/ExpandedTestConsole/manifest.json
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
+          ./TEST-ITEMS.md
           ./TEST-PROOF.md
           ./TEST-RETEST.md
           ./TEST-ROUND6.md
@@ -84,6 +85,9 @@ jobs:
           ./core-host-2.txt
           ./core-retest.txt
           ./guns-solo.txt
+          ./items-guest.txt
+          ./items-host.txt
+          ./items-solo.txt
           ./retest-solo.txt
           ./round6-guest.txt
           ./round6-host.txt
