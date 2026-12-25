@@ -141,8 +141,9 @@ internal static class MapDevice
     private static Placing Measure(GPSTrackerSystem system)
     {
         const float far = 1000f;
-        system.World2DToMap2D(new Vector2(0f, 0f), out var middle);
-        system.World2DToMap2D(new Vector2(far, far), out var corner);
+        Vector2 middle = default, corner = default;
+        system.World2DToMap2D(new Vector2(0f, 0f), ref middle);
+        system.World2DToMap2D(new Vector2(far, far), ref corner);
         var placing = new Placing((corner.x - middle.x) / far, (corner.y - middle.y) / far, middle.x, middle.y);
         if (placing.ScaleX == 0f || placing.ScaleZ == 0f)
             throw new InvalidOperationException("the map of the GPS has no size");

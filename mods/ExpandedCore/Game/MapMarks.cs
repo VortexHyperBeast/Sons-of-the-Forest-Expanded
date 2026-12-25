@@ -78,7 +78,8 @@ internal sealed class MapMarks : IFeature
     /// <summary>From the key in the settings. It only counts with the GPS in the hand.</summary>
     public static void OpenFromKey()
     {
-        if (!MapScreen.IsOpen)
+        // The controls for walking are off in menus and while somebody writes in the chat.
+        if (!MapScreen.IsOpen && MapDevice.InHand != null && Sons.Input.InputSystem.InputMapping.@default.enabled)
             _wantOpen = true;
     }
 

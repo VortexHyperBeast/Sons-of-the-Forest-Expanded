@@ -31,6 +31,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `goto 100 50 -200`, `goto partner`, `goto apart` (about 15 m from the partner, on dry ground; alone: dry ground close by), `goto virginia` | both | the player is within 10 m |
 | `time 14:30`, `time day`, `time night` | host | the clock |
 | `give modern axe 1`, `give 379` (name or id, then how many) | both | the number in the inventory |
+| `hold GPS Tracker` | both | takes it into the hand, and gives it first if it is missing |
 | `spawn MaleCannibal 3` | host | new living characters near the player; a FAIL says what the game did instead |
 | `spawn kelvin`, `spawn virginia` | host | brings the living one, makes a new one only if there is none |
 | `day 5` | host | the day the characters count with |

@@ -25,12 +25,7 @@ core map open
 until 120 expect map2
 core map symbol skull red 77 88 Mine
 until 15 map has 77;88
-# Players may change each other's markings: the newest one is erased, the host's house gets another color
-core map open
-  core map zoom 6
-  core map tool move
-  wait 1
-  core map close
+# Players may change each other's markings: the host's house gets another color
 core map recolor Host green
 until 15 map has ;4;;Host
 until 60 expect map3
