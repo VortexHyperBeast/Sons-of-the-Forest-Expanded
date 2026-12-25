@@ -1,4 +1,7 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*(HeldOnly|Loghack|LogHack|LogSled|LogHolder|CarriedLog|HeldLog).*
-.*HeldOnly.*
+names .*(IPlayerState|PlayerState).*
+TheForest\.Items\.Inventory\.PlayerInventory
+Sons\.Items\.Core\.ItemData
+IPlayerState
+Bolt\.IPlayerState
