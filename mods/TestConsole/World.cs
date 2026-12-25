@@ -59,13 +59,15 @@ internal static class World
         ConsoleLog.Info($"now at {Format(Position)}");
     }
 
-    public static Vector3 PartnerPosition()
+    public static Vector3 PartnerPosition() => Partner().position + Vector3.up * 0.5f;
+
+    public static Transform Partner()
     {
         RequireWorld();
         foreach (var entity in MultiplayerUtilities._playerEntities)
         {
             if (entity != null && entity.gameObject != LocalPlayer.GameObject && !entity.isOwner)
-                return entity.transform.position + Vector3.up * 0.5f;
+                return entity.transform;
         }
 
         throw new CommandFailed("the other player was not found");
@@ -219,7 +221,7 @@ internal static class World
 
     private static Vector3 Position => LocalPlayer.Transform.position;
 
-    private static void RequireWorld()
+    public static void RequireWorld()
     {
         if (LocalPlayer._instance == null || !LocalPlayer.IsInWorld)
             throw new CommandFailed("the player is not in a world (or in a menu or cutscene)");

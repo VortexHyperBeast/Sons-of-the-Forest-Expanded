@@ -49,7 +49,9 @@ internal static class Commands
             case "kill":
                 return World.Kill(rest.Length == 0 ? 1 : int.TryParse(rest[0], out var kills) ? kills : throw new CommandFailed("kill 2"));
             case "follow":
-                return Stuck.Follow(ParseCompanion(rest.FirstOrDefault()));
+                return Stuck.Follow(ParseCompanion(rest.FirstOrDefault()), rest.Skip(1).FirstOrDefault() == "partner");
+            case "where":
+                return Do(() => ConsoleLog.Info(Stuck.Where(ParseCompanion(rest.FirstOrDefault()))));
             case "stuck":
                 return rest.FirstOrDefault() == "off" ? Do(Stuck.RemovePen) : Stuck.Put(ParseCompanion(rest.FirstOrDefault()), rest.Skip(1).FirstOrDefault());
             case "rescued":

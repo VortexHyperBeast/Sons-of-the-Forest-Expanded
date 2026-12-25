@@ -1,0 +1,30 @@
+# Rescue of Kelvin and Virginia, host, guest in the game: console run rescue-host.txt  (about 20 minutes)
+god on
+time day
+follow kelvin
+wait 10
+core costreset
+stuck kelvin pen
+rescued kelvin
+stuck kelvin map
+rescued kelvin
+# Left alone when nothing is wrong
+follow kelvin
+core rescue forget kelvin
+wait 120
+core rescue quiet kelvin
+# With the guest as the followed player
+follow kelvin partner
+stuck kelvin map
+rescued kelvin
+where kelvin
+follow virginia
+stuck virginia map
+rescued virginia
+# These two may end with "left ... before any rescue" or "no rescue": he can swim out, she may not want to walk
+stuck kelvin water
+rescued kelvin
+stuck virginia pen
+rescued virginia
+stuck off
+core cost

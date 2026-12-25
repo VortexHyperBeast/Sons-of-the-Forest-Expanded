@@ -43,7 +43,7 @@ public static class TestCommands
             "version" => SetVersion(rest),
             "rescue" => RescueOf(rest),
             "allow" => SetAllow(rest),
-            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, allow on, allow off",
+            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, allow on, allow off",
         };
     }
 
@@ -120,7 +120,7 @@ public static class TestCommands
         return $"PASS only allowed players: {Settings.OnlyAllowed.Value}";
     }
 
-    /// <summary>"kelvin": did the last rescue work? "look kelvin": what the rescue sees now. "forget kelvin": before a new test.</summary>
+    /// <summary>"kelvin": did the last rescue work? "look kelvin": what the rescue sees now. "quiet kelvin": was it left alone? "forget kelvin": before a new test.</summary>
     private static string RescueOf(string text)
     {
         var problem = RequireHost();
@@ -137,6 +137,8 @@ public static class TestCommands
             case "forget":
                 who.Forget();
                 return $"PASS the last rescue of {who.Name} is forgotten";
+            case "quiet":
+                return who.Steps.Count == 0 ? $"PASS {who.Name} was left alone; now {who.Seen}" : $"FAIL {who.Name} was rescued: {string.Join(", ", who.Steps)}";
             case "look":
                 return $"INFO {who.Name}: {who.Seen}";
             default:

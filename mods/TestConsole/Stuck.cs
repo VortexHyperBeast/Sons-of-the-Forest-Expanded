@@ -23,10 +23,11 @@ internal static class Stuck
     private static string _how;
 
     /// <summary>Kelvin gets up if he is still hurt from the crash, and follows. Virginia is made a friend.</summary>
-    public static IEnumerable<Step> Follow(VailActorTypeId type)
+    public static IEnumerable<Step> Follow(VailActorTypeId type, bool partner)
     {
         foreach (var step in World.Companion(type))
             yield return step;
+        yield return Step.Until($"{type} to have a body", 10f, () => VailActorManager.FindActiveActor(type) != null);
         var actor = Body(type);
         if (type == VailActorTypeId.Virginia)
         {
@@ -45,9 +46,9 @@ internal static class Stuck
             yield return Step.Wait(2f);
         }
 
-        kelvin.ServerGiveOrders(Robby.OrderType.Follow, 0, 0, LocalPlayer.Transform);
+        kelvin.ServerGiveOrders(Robby.OrderType.Follow, 0, 0, partner ? World.Partner() : LocalPlayer.Transform);
         yield return Step.Until("Kelvin to follow", 5f, () => kelvin.Sons_Ai_Vail_IRobbyCallbacks_GetFollowTarget() != null);
-        ConsoleLog.Info($"Kelvin follows, state {actor.GetState()._name}");
+        ConsoleLog.Info($"Kelvin follows {(partner ? "the partner" : "this player")}, state {actor.GetState()._name}");
     }
 
     /// <summary>The player is moved away, so that there is somewhere to go.</summary>
@@ -59,6 +60,7 @@ internal static class Stuck
         RemovePen();
         foreach (var step in World.Companion(type))
             yield return step;
+        yield return Step.Until($"{type} to have a body", 10f, () => VailActorManager.FindActiveActor(type) != null);
         yield return Step.Wait(1f);
         var actor = Body(type);
         CoreCommands.Run($"rescue forget {NameOf(type)}");
@@ -81,8 +83,7 @@ internal static class Stuck
             actor.SetPositionAndRotation(_place, actor.transform.rotation, true);
         yield return Step.Wait(1f);
 
-        var away = Vector3.zero;
-        if (!AiUtilities.RandomPointOnNavMeshRing(Flat(_place, LocalPlayer.Transform.position.y), new Vector2(35f, 45f), ref away, true))
+        if (!AiUtilities.RandomPointOnNavMeshRing(Flat(_place, LocalPlayer.Transform.position.y), new Vector2(35f, 45f), out var away, true))
             throw new CommandFailed("found no place 40 m away for the player, start somewhere else");
         foreach (var step in World.GoTo(away + Vector3.up))
             yield return step;
@@ -111,6 +112,14 @@ internal static class Stuck
             throw new CommandFailed($"{type} left the {_how} before any rescue, so this proves nothing: do it again");
         ConsoleLog.Info($"{type} is out of the {_how}, now {Vector3.Distance(_place, Body(type).transform.position):0} m from it and {Vector3.Distance(LocalPlayer.Transform.position, Body(type).transform.position):0} m from the player");
         RemovePen();
+    }
+
+    /// <summary>For host and guest: both must see the character at the same place.</summary>
+    public static string Where(VailActorTypeId type)
+    {
+        World.RequireWorld();
+        var position = Body(type).transform.position;
+        return $"{type} is at {World.Format(position)}, {Vector3.Distance(position, LocalPlayer.Transform.position):0} m away";
     }
 
     public static void RemovePen()
