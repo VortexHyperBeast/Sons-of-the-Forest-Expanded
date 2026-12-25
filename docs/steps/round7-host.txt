@@ -1,0 +1,106 @@
+# Host, guest in the game, new world: console run round7-host.txt
+# Indented lines belong to the line above them and are skipped when it failed
+# PART 1: basics
+god on
+time day
+core ready
+core status
+core cannibals level off
+enemies clear
+goto apart
+core costreset
+core tribes on
+core tribes watch
+core tribes force calm
+# PART 2: they see a kill, one runs home, his tribe hears of it
+spawn MaleCannibal 4
+enemies near
+  wait 3
+  kill 1
+    until 10 tribes saw
+    until 10 tribes ran
+    until 90 tribes away
+    until 120 tribes home
+core tribes knows host
+core tribes status
+core tribes last
+core note tribes1
+core cost
+# PART 3: the runner is stopped
+enemies clear
+wait 3
+core tribes force calm
+core tribes count
+spawn MaleCannibal 2
+enemies near
+  wait 3
+  kill 1
+    until 10 tribes ran
+      core tribes stop
+      until 5 tribes stopped
+core tribes last
+core note tribes2
+wait 12
+# PART 4: the same while they fight cleverly
+enemies clear
+core cannibals level smart
+core tribes force calm
+core tribes count
+spawn MaleCannibal 4
+enemies near
+  wait 8
+  kill 1
+    until 10 tribes ran
+    until 90 tribes away
+    until 120 tribes home
+core tribes last
+core cannibals level off
+# PART 5: the guest kills one. The tribe must remember the guest, not the host
+enemies clear
+wait 3
+core tribes force calm
+core tribes count
+spawn MaleCannibal 4
+enemies near
+  core note tribes3
+  until 90 tribes saw
+  until 15 tribes ran
+  until 90 tribes away
+  until 120 tribes home
+core tribes knows guest
+core tribes last
+core note tribes4
+# PART 6: raids. Asked for as the game does it by itself
+enemies clear
+core tribes count
+core tribes force afraid
+core tribes raid
+core tribes refused
+core tribes force calm
+core tribes raid
+core tribes allowed
+wait 15
+core tribes force hateful
+core tribes raid
+  until 30 tribes larger
+core tribes last
+# PART 7: armour. Both put it on; somebody alone whose tribe is afraid runs at the sight of it
+enemies clear
+wear
+until 60 tribes armour 2
+core tribes force afraid
+core tribes count
+spawn MaleCannibal
+enemies near 1
+  until 20 tribes ran
+  until 90 tribes away
+core tribes last
+# PART 8: kept in the world, and the cost
+core tribes saved
+core cost
+# As players will have it
+enemies clear
+core tribes unwatch
+core tribes force calm
+core cannibals level smart
+core note tribes5

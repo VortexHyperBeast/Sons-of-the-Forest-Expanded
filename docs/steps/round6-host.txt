@@ -4,6 +4,7 @@
 god on
 time day
 core cannibals level off
+core tribes off
 core ready
 core status
 core logcheck
@@ -199,4 +200,5 @@ core cost
 # As players will have it
 enemies clear
 core cannibals level smart
+core tribes on
 core logcheck

@@ -1,0 +1,20 @@
+# Guest, started together with round7-host.txt: console run round7-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core status
+core costreset
+# PART 2: the news reach this PC
+until 900 expect tribes1
+  core tribes news has heard of you
+# PART 3
+until 300 expect tribes2
+  core tribes news did not get home
+# PART 5: this player kills one
+until 600 expect tribes3
+  shoot pistol head 1
+until 400 expect tribes4
+  core tribes news has heard of you
+# PART 7
+wear
+until 600 expect tribes5
+core cost

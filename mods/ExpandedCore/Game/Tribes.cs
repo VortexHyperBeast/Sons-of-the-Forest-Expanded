@@ -146,7 +146,7 @@ internal sealed class Tribes : IFeature
     public string Doing { get; private set; } = "";
     private static Counts Count { get; set; } = new();
     private static bool Watching { get; set; }
-    /// <summary>For tests: whatever may happen by chance happens, and the way home is short.</summary>
+    /// <summary>For tests: whatever may happen by chance happens, the way home is short, and in a village they run too.</summary>
     private static bool Certain { get; set; }
     private static bool Usable => _patched && !Safe.Off && Settings.Tribes.Value && Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld;
     private static float Hours => VailWorldSimulation.Instance().TimeInHours;
@@ -655,7 +655,7 @@ internal sealed class Tribes : IFeature
         }
 
         Count.Saw += saw.Count;
-        foreach (var member in saw.Where(m => m.Way == Way.Stays && Vector3.Distance(m.Position, m.HomeIs) < Home))
+        foreach (var member in saw.Where(m => !Certain && m.Way == Way.Stays && Vector3.Distance(m.Position, m.HomeIs) < Home))
         {
             member.Way = Way.IsHome;
             member.SecondsLeft = TellsAtHome;
@@ -1020,6 +1020,12 @@ internal sealed class Tribes : IFeature
 
         if (BoltNetwork.isClient)
             return "FAIL only the host knows";
+        if (words.FirstOrDefault() is "on" or "off")
+        {
+            Settings.Tribes.Value = words[0] == "on";
+            return $"PASS tribes talk about players: {Settings.Tribes.Value}";
+        }
+
         if (!Usable || _book == null)
             return $"FAIL the tribes are off: setting {Settings.Tribes.Value}, patched {_patched}, too many errors {Safe.Off}, connection {Session.Ready}";
         var number = words.Length > 1 && int.TryParse(words[1], out var n) ? n : 1;
@@ -1091,7 +1097,7 @@ internal sealed class Tribes : IFeature
                 var saved = Worlds.Data.Parts[DataName];
                 return Check(TribeBook.Load(saved, out var onTheWay)?.Save(onTheWay) == saved, $"{saved.Length} characters, {onTheWay.Count} on the way");
             default:
-                return "FAIL core tribes watch, unwatch, count, last, status, armour, saw, ran, away, home, stopped, stop, knows host, knows guest, news X, force calm|afraid|hateful|afraidandhateful, raid, refused, allowed, larger, saved";
+                return "FAIL core tribes on, off, watch, unwatch, count, last, status, armour, saw, ran, away, home, stopped, stop, knows host, knows guest, news X, force calm|afraid|hateful|afraidandhateful, raid, refused, allowed, larger, saved";
         }
     }
 
