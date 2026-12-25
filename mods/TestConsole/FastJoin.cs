@@ -15,6 +15,9 @@ namespace ExpandedTestConsole;
 /// </summary>
 internal static class FastJoin
 {
+    /// <summary>Instead of a partner: the host starts alone and invites nobody. "invite" can still bring the partner in later.</summary>
+    public const ulong Nobody = 0;
+
     private const float MenuTime = 60f;
     private const float StartTime = 600f; // The first start with the loader takes minutes.
     private const float PartnerTime = 900f;
@@ -59,21 +62,16 @@ internal static class FastJoin
             Lobby.RequireNoStrangers(partner);
             ConsoleLog.Info($"host: private lobby for {Lobby.Players} is open, new world, {mode}");
 
-            var end = Time.realtimeSinceStartup + PartnerTime;
-            while (!Lobby.Members().Contains(partner))
+            if (partner == Nobody)
             {
-                Lobby.RequireNoStrangers(partner);
-                if (Time.realtimeSinceStartup > end)
-                    throw new CommandFailed($"the partner did not join within {PartnerTime:0} s");
-                if (!SteamMatchmaking.InviteUserToLobby(Lobby.Id, Lobby.ToSteamId(partner)))
-                    throw new CommandFailed("Steam did not send the invite");
-                yield return Step.WaitUpTo(InviteEvery, () => Lobby.Members().Contains(partner));
+                ConsoleLog.Info("host: alone, nobody is invited");
+            }
+            else
+            {
+                foreach (var step in WaitForPartner(partner))
+                    yield return step;
             }
 
-            // Being a member is too early: the guest's lobby window must be open to hear that the game starts.
-            ConsoleLog.Info("host: the partner is in the lobby");
-            yield return Step.WaitUpTo(ReadyTime, () => Lobby.IsReady(partner));
-            ConsoleLog.Info(Lobby.IsReady(partner) ? "host: the partner is ready" : $"host: the partner did not say it is ready within {ReadyTime:0} s, starting anyway");
             yield return Step.Until("the Start button", MenuTime, () => Menu.CanPress("StartGameButton"));
             yield return Step.Wait(2f);
             Lobby.RequireNoStrangers(partner);
@@ -95,8 +93,34 @@ internal static class FastJoin
             yield return step;
         if (CoopLobbyManager.ActiveIsValid())
             LockLobby();
+        if (partner == Nobody)
+        {
+            if (World.ConnectedGuests() > 0)
+                throw new CommandFailed("somebody is connected, but nobody was invited");
+            yield break;
+        }
+
         yield return Step.Until("the partner in the game", WorldTime, () => World.ConnectedGuests() == 1);
         ConsoleLog.Info("host: the partner is connected");
+    }
+
+    private static IEnumerable<Step> WaitForPartner(ulong partner)
+    {
+        var end = Time.realtimeSinceStartup + PartnerTime;
+        while (!Lobby.Members().Contains(partner))
+        {
+            Lobby.RequireNoStrangers(partner);
+            if (Time.realtimeSinceStartup > end)
+                throw new CommandFailed($"the partner did not join within {PartnerTime:0} s");
+            if (!SteamMatchmaking.InviteUserToLobby(Lobby.Id, Lobby.ToSteamId(partner)))
+                throw new CommandFailed("Steam did not send the invite");
+            yield return Step.WaitUpTo(InviteEvery, () => Lobby.Members().Contains(partner));
+        }
+
+        // Being a member is too early: the guest's lobby window must be open to hear that the game starts.
+        ConsoleLog.Info("host: the partner is in the lobby");
+        yield return Step.WaitUpTo(ReadyTime, () => Lobby.IsReady(partner));
+        ConsoleLog.Info(Lobby.IsReady(partner) ? "host: the partner is ready" : $"host: the partner did not say it is ready within {ReadyTime:0} s, starting anyway");
     }
 
     /// <summary>Lets the partner come (back) into the game that is running.</summary>

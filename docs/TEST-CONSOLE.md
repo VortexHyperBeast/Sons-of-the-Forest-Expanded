@@ -12,6 +12,7 @@ It does nothing unless the save lock of Expanded Proof is active, so existing wo
 
 ## Start a test game
 - Guest PC: `console guest`. Host PC: `console host` (or `console host peaceful`). The order does not matter.
+- One PC only: `console host alone` (or `console host "peaceful alone"`): the same private new world for two, but nobody is invited and it starts at once. `console do invite` lets the partner in later.
 - Both start the game if it is closed, and end with one line: `PASS host`, `PASS guest`, or `FAIL` with the reason and what was on the screen.
 - Stopping the script (Ctrl+C, or closing its window) cancels its command within 30 seconds. `console cancel` does it at once, from another window.
 - Keep the game open and do all checks in it. `console do title` goes back to the menu.
@@ -27,7 +28,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `status` | both | prints role, lobby members, cutscene, guests, position, clock, god mode, health |
 | `skip` | both | ends the cutscene that is playing; `host` and `guest` do it by themselves |
 | `god on`, `god off` | each player for themselves | the game's god mode switch |
-| `goto 100 50 -200`, `goto partner`, `goto apart` (about 15 m from the partner, on dry ground), `goto virginia` | both | the player is within 10 m |
+| `goto 100 50 -200`, `goto partner`, `goto apart` (about 15 m from the partner, on dry ground; alone: dry ground close by), `goto virginia` | both | the player is within 10 m |
 | `time 14:30`, `time day`, `time night` | host | the clock |
 | `give modern axe 1`, `give 379` (name or id, then how many) | both | the number in the inventory |
 | `spawn MaleCannibal 3` | host | new living characters near the player; a FAIL says what the game did instead |

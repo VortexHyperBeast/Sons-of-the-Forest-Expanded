@@ -47,6 +47,7 @@
     <Reference Include="$(Refs)/Game/Unity.InputSystem.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.AnimationModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.UI.dll" Private="false" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />

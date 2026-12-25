@@ -143,9 +143,16 @@ internal static class Enemies
         enemy.SetPositionAndRotation(place, look == Vector3.zero ? enemy.transform.rotation : Quaternion.LookRotation(look), true);
     }
 
-    /// <summary>For a player: a place next to the partner, but not beside him.</summary>
+    /// <summary>For a player: a place next to the partner, but not beside him. Alone: dry ground close by.</summary>
     public static Vector3 Apart()
     {
+        if (BoltNetwork.isServer && World.ConnectedGuests() == 0)
+        {
+            World.RequireWorld();
+            var near = DryPlace(Me, new Vector2(2f, 25f)) ?? DryPlace(Me, new Vector2(25f, 90f)) ?? throw new CommandFailed("no dry ground around this player");
+            return near + Vector3.up * 0.5f;
+        }
+
         var partner = World.Partner().position;
         var place = DryPlace(partner, new Vector2(13f, 16f)) ?? DryPlace(partner, new Vector2(8f, 25f)) ?? throw new CommandFailed("no dry ground around the partner");
         return place + Vector3.up * 0.5f;
