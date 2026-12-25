@@ -1,2 +1,3 @@
-^(MaleCannibal|MooseVail)
-OnTree|Sleeping
+^(MuddyVail)
+Sleeping
+Armsy|CreepyVirginia|Holey|Fingers|Twins|Moose|MalePuffy

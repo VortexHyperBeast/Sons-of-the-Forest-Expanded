@@ -1,4 +1,6 @@
-Sons\.Gameplay\.PickUp::(Collect|MainEffect|Awake|Take|SetupLinkUi|InitializeItemInstance)
-Sons\.Ai\.Vail\.VailActor::(CheckSnapToNavMesh|TrySnapToNavMesh|SnapToNavMesh|Tick|OnAnimatorMove|SetPositionAndRotation|InterruptCurrentAction|SetCurrentState|CheckFalling.*|UpdateFall.*|ShouldSnapToGround.*|get_UseNavMesh|set_UseNavMesh|SetUseNavMesh)
-Sons\.Ai\.Vail\.VailActor/MoveState::.*
-Sons\.Ai\.Vail\.WorldSimActor::(LoadPreSpawn|LoadPostSpawn|Tick|SetVariationSubset)
+Sons\.Ai\.Vail\.VailActor::(SetScaleMult|InitAnimatorParams|MeleeActivatedAudio|PlayDistantYellAudio|OnDeathAudio)
+Sons\.Ai\.Vail\.VailActorAnimEvents::(PlayAudioEvent|PlayOneshotUnmanaged|MeleeWeaponOn)
+callers Sons\.Ai\.Vail\.VailActor::SetScaleMult
+callers .*Vitals::(ApplyDamage|.*Hit.*|.*Damage.*)
+CoopServerCallbacks::OnEvent
+.*::OnImpact(Local)?Player.*

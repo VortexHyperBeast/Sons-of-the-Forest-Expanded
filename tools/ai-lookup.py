@@ -114,3 +114,61 @@ for obj, title in sorted(found["VailController"].values(), key=lambda c: c[1]):
             for thought in group["_thoughts"]:
                 _, sequence = follow(group_obj, thought["_action"]["_sequence"])
                 print(f"AI      -> {sequence} at {thought['_stimuliTargetId']}/{thought['_stimuliQueryType']} {thought['_maxDistance']:.3g} m sort {thought['_stimuliSort']}{' visible' if thought['_visibleCheck'] else ''} prio {thought['_runPriority']}/{thought['_runPriorityDelay']:.2g} state {short(thought['_state'])} next {len(thought['_nextGroups'])}: {short(thought['_conditions'])}")
+
+# What can be taken from a body, and what everybody of a kind is made with.
+if len(sys.argv) > 4 and sys.argv[4]:
+    bodies = re.compile(sys.argv[4], re.I)
+    everything = {(o.assets_file.name, o.path_id): o for o in env.objects}
+
+    def target(owner, pointer):
+        if not pointer or not pointer.get("m_PathID"):
+            return None
+        name = owner.assets_file.name if pointer["m_FileID"] == 0 else os.path.basename(owner.assets_file.externals[pointer["m_FileID"] - 1].path)
+        return next((o for (file, path), o in everything.items() if path == pointer["m_PathID"] and file.lower() == name.lower()), None)
+
+    def parts_of(go, depth=0):
+        """The game object and everything below it."""
+        tree_ = go.read_typetree()
+        yield go, tree_
+        for part in tree_["m_Component"]:
+            component = target(go, part.get("component", part))
+            if component is not None and component.type.name == "Transform" and depth < 6:
+                for child in component.read_typetree()["m_Children"]:
+                    below = target(component, child)
+                    if below is not None:
+                        yield from parts_of(target(below, below.read_typetree()["m_GameObject"]), depth + 1)
+
+    for obj, _ in found["VailActor"].values():
+        try:
+            holder = target(obj, {"m_FileID": 0, "m_PathID": obj.parse_monobehaviour_head().m_GameObject.m_PathID})
+            title = holder.peek_name()
+            if not bodies.search(title):
+                continue
+            actor = tree(obj)
+            print("AI body", title, "type", actor.get("_typeId", actor.get("_actorTypeId")), "scale", actor.get("_minMaxScale"), "capsule", actor.get("_capsuleRadius"), actor.get("_capsuleHeight"))
+            for field in ("_skinningPickup", "_dyingObject", "_deadObject", "_lootSpawnerObject"):
+                go = target(obj, actor.get(field))
+                if go is None:
+                    print("AI   ", field, "none")
+                    continue
+                for child, child_tree in parts_of(go):
+                    names_ = []
+                    for part in child_tree["m_Component"]:
+                        component = target(child, part.get("component", part))
+                        if component is None or component.type.name != "MonoBehaviour":
+                            continue
+                        (_, script), _ = script_of(component)
+                        names_.append(script)
+                        if "PickUp" in script:
+                            try:
+                                data_ = component.parse_as_dict()
+                                names_[-1] += f"(item {data_.get('_itemId')} amount {data_.get('_amount')} add {data_.get('_amountToAdd')} more {short(data_.get('_additionalItems'))} picked {short(data_.get('OnPickedUp'))[:300]})"
+                            except Exception as e:
+                                names_[-1] += f"({type(e).__name__})"
+                    print("AI   ", field, child_tree["m_Name"], names_)
+            for field in ("_health", "_healthSettings"):
+                if field in actor:
+                    settings = target(obj, actor[field]) if isinstance(actor[field], dict) and "m_PathID" in actor[field] else None
+                    print("AI   ", field, short(settings.parse_as_dict())[:400] if settings is not None else actor[field])
+        except Exception as e:
+            print("AI body error", type(e).__name__, str(e)[:120])

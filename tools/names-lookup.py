@@ -20,6 +20,12 @@ def look(env, where):
                 name = obj.peek_name() or ""
                 if want.search(name):
                     print("NAMES", where, obj.type.name, name)
+            elif obj.type.name == "Material" and bodies.search(obj.peek_name() or ""):
+                tree = obj.read_typetree()
+                shader = tree["m_Shader"]
+                print("NAMES material", tree["m_Name"], "shader", shader["m_FileID"], shader["m_PathID"], "keywords", tree.get("m_ValidKeywords"), "queue", tree.get("m_CustomRenderQueue"))
+                print("NAMES   textures", [k for k, v in tree["m_SavedProperties"]["m_TexEnvs"] if v["m_Texture"]["m_PathID"]], "floats", {k: round(v, 3) for k, v in tree["m_SavedProperties"]["m_Floats"] if re.search("Alpha|Double|Smooth|Metal|Cull|Surface|Normal|Fur|Blood|Snow|Wet", k)})
+                print("NAMES   colors", [k for k, v in tree["m_SavedProperties"]["m_Colors"]])
             elif obj.type.name == "AnimatorController":
                 tree = obj.read_typetree()
                 texts = [t[1] if isinstance(t, (list, tuple)) else t for t in tree.get("m_TOS", [])]
