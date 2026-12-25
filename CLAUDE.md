@@ -54,5 +54,5 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - 2026-12-25: proof mod passed on both test PCs. Test console 0.3.0: all host menu pages, intro skipping, clock, names and spawn messages fixed after its first game test; these fixes, the invite and the join are **not yet run in the game**.
 - 2026-12-25: core 0.1.0 passed on both test PCs (join, late join, refusals, blocked load, backup, save). 0.1.1 fixes: fear and anger were not read, long frames, the game's "kicked" box over ours, clicks not seen. Next: "Retest of 0.1.1" in `docs/TEST-CORE.md`.
 - Open: RedLoader's MODS window did not react to the mouse on one test PC; `clicks on` shows why.
-- 2026-12-25: core 0.2.0, NPC mod step 2: automatic rescue of a stuck Kelvin or Virginia (nudge, hop, teleport). Compiles, decision logic has unit tests, **not yet run in the game**. Next: `docs/TEST-RESCUE.md` on both test PCs (it includes the core's retest).
+- 2026-12-25: core 0.2.0, NPC mod step 2: automatic rescue of a stuck Kelvin or Virginia (nudge, hop, teleport). Compiles, decision logic has unit tests, build test-run30, **not yet run in the game**. Next: `docs/TEST-RESCUE.md` on both test PCs (it includes the core's retest).
 - Next feature after that: step 3, guns and headshots.
