@@ -56,7 +56,8 @@ public readonly struct LongFrameProbe
         _cycles = Cycles();
     }
 
-    public LongFrame Explain(double totalMs, int gameCleanups)
+    /// <param name="earlierMs">The part of the time that was before the probe.</param>
+    public LongFrame Explain(double totalMs, int gameCleanups, double earlierMs = 0)
     {
         var cycles = Cycles() - _cycles;
         var pause = 0.0;
@@ -66,7 +67,7 @@ public readonly struct LongFrameProbe
                 pause += part.TotalMilliseconds;
         }
 
-        var waiting = _cyclesPerMs > 0 ? Math.Max(0, totalMs - cycles / _cyclesPerMs) : 0;
+        var waiting = _cyclesPerMs > 0 ? Math.Max(0, totalMs - earlierMs - cycles / _cyclesPerMs) : 0;
         return new LongFrame(totalMs, (JitInfo.GetCompilationTime(currentThread: true) - _compiling).TotalMilliseconds,
             Math.Min(pause, totalMs), waiting, gameCleanups != _gameCleanups, LoadedCode.Since(_loaded));
     }

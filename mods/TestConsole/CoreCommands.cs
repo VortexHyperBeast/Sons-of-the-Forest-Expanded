@@ -18,6 +18,10 @@ internal static class CoreCommands
         return (string)run.Invoke(null, new object[] { line });
     }
 
+    /// <summary>One of the core's methods for tracking. It is called often, so it is looked up once.</summary>
+    public static T Bind<T>(string name) where T : Delegate =>
+        (T)(Commands?.GetMethod(name) ?? throw new CommandFailed($"this Expanded Core has no {name}")).CreateDelegate(typeof(T));
+
     public static void Run(string line)
     {
         var answer = Ask(line);

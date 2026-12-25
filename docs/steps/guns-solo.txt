@@ -1,0 +1,43 @@
+# One PC alone, new world (console host alone): console run guns-solo.txt
+# Only what changed in the guns: is he really down after a leg shot, and does a hit piece of armour come off
+god on
+time day
+core ready
+core cannibals level off
+enemies clear
+goto apart
+core guns watch
+core guns count
+# A leg shot, three times, each on somebody else
+spawn MaleCannibal
+  shoot pistol leg lives
+  core guns fell
+enemies clear
+spawn MaleCannibal
+  shoot pistol leg lives
+  core guns fell
+enemies clear
+spawn MaleCannibal
+  shoot pistol leg lives
+  core guns fell
+enemies clear
+spawn heavy
+  shoot pistol leg lives heavy
+  core guns staggered
+enemies clear
+# The plate has to be off after one hit, then the body is free
+spawn MaleCannibal
+  armour any 2
+  shoot pistol plate lives
+  shoot pistol body 1-2
+enemies clear
+spawn MaleCannibal
+  armour any 2
+  shoot pistol plate lives
+  shoot pistol body 1-2
+enemies clear
+spawn MaleCannibal
+  armour any 2
+  shoot pistol helmet 1
+enemies clear
+core status

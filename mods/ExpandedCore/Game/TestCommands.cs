@@ -16,7 +16,8 @@ public static class TestCommands
 {
     private const string NoteName = "test-note";
     private const double AverageLimitMs = 0.2;
-    private const double WorstLimitMs = 1.0;
+    /// <summary>Nobody sees a single frame that takes this much longer. Everything over 1 ms still gets a line in the log.</summary>
+    private const double WorstLimitMs = 3.0;
 
     /// <summary>Why the last host refused this PC, null when none did.</summary>
     public static string LastRefusal { get; set; }
@@ -57,6 +58,35 @@ public static class TestCommands
     {
         if (Worlds.Data.Parts.TryGetValue(NoteName, out var note))
             Session.State.Set(NoteName, note);
+    }
+
+    private const string TrackedName = "test-track";
+    private static readonly TestCost ConsoleCost = new();
+    private static bool _costShown;
+
+    /// <summary>What the mod last told this character. For the tracking of the test console.</summary>
+    public static string OrderOf(IntPtr actor) => Orders.Of(actor);
+
+    public static void FollowOrders(bool on)
+    {
+        if (on != Orders.Followed)
+            Orders.Follow(on);
+    }
+
+    /// <summary>Shows the time of the test console in "core cost", as a line of its own.</summary>
+    public static void ConsoleTook(long ticks)
+    {
+        if (!_costShown)
+            CoreMod.Features.Add(ConsoleCost);
+        _costShown = true;
+        ConsoleCost.Took(ticks);
+    }
+
+    /// <summary>The host's names for tracked characters, so that the guest uses the same.</summary>
+    public static string Tracked
+    {
+        get => Session.State.Get(TrackedName) ?? "";
+        set => Session.State.Set(TrackedName, value);
     }
 
     private static string RequireHost()

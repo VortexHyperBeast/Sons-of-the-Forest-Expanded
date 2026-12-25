@@ -92,7 +92,11 @@ internal sealed class Virginia : IFeature
             return false;
         WarmMessage();
         if (BoltNetwork.isClient)
+        {
+            _pose.Warm();
             return true;
+        }
+
         FindPlayers();
         _fight.Warm();
         Falls.Warm();
@@ -231,6 +235,7 @@ internal sealed class Virginia : IFeature
     {
         if (actor._waitingForPath)
             actor.CancelFindPath();
+        Orders.Told(actor, "virginia", $"walk to {to.x:0} {to.y:0} {to.z:0}");
         actor.InterruptCurrentAction(InterruptReason.Unknown);
         actor.SetupMoveToWorld(new MoveToParams { Speeds = SpeedRangeSet.Convert(speed), StopMinDistance = stopAt, StopMaxDistance = stopAt, MaxPathEndDistance = 5f }, to);
     }
