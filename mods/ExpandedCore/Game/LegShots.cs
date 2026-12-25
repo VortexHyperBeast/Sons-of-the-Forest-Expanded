@@ -41,6 +41,10 @@ internal static class LegShots
         public Thought Thought;
         public bool Ran;
         public float DownAt;
+        public bool HeadLow;
+        public float Prone;
+        public Animator Animator;
+        public AnimatorCullingMode Culling;
         public Way Way;
         public string Did;
         public bool Trial;
@@ -94,7 +98,15 @@ internal static class LegShots
     private static void Begin(VailActor actor, Way way, bool trial)
     {
         var head = HeadOf(actor);
-        Falls.Add(new Fall { Actor = actor, Head = head, Name = $"{actor.TypeId} {actor.UniqueId}", Standing = HeadHeight(actor, head), Since = Time.realtimeSinceStartup, Way = way, Trial = trial });
+        var fall = new Fall { Actor = actor, Head = head, Name = $"{actor.TypeId} {actor.UniqueId}", Standing = HeadHeight(actor, head), Since = Time.realtimeSinceStartup, Way = way, Trial = trial };
+        // Unity does not move the bones of somebody who is on no screen, then his head seems to stay where it was. Only tests look at it.
+        if ((trial || Guns.Watching) && actor.GetAnimator() is { } animator && animator != null)
+        {
+            fall.Animator = animator;
+            fall.Culling = animator.cullingMode;
+        }
+
+        Falls.Add(fall);
     }
 
     /// <returns>What was done, for the log.</returns>
@@ -148,7 +160,12 @@ internal static class LegShots
     {
         for (var i = Falls.Count - 1; i >= 0; i--)
         {
-            if (Finished(Falls[i], now))
+            var fall = Falls[i];
+            var finished = Finished(fall, now);
+            // Every frame, because the game sets it too.
+            if (fall.Animator != null)
+                fall.Animator.cullingMode = finished ? fall.Culling : AnimatorCullingMode.AlwaysAnimate;
+            if (finished)
                 Falls.RemoveAt(i);
         }
 
@@ -162,7 +179,7 @@ internal static class LegShots
         if (actor == null || !actor.isActiveAndEnabled || actor.IsDead() || actor.GetHealth() <= 0f)
         {
             if (fall.DownAt > 0f)
-                Tell(fall, true, FormattableString.Invariant($"fell after {fall.DownAt - fall.Since:0.0} s and died on the ground"));
+                Tell(fall, fall.HeadLow, FormattableString.Invariant($"down after {fall.DownAt - fall.Since:0.0} s and died there, head down to {fall.Lowest * 100f:0} %"));
             return true;
         }
 
@@ -171,6 +188,7 @@ internal static class LegShots
             if (now < fall.Since + StartAfter)
                 return false;
             fall.Started = true;
+            fall.Standing = Math.Max(fall.Standing, HeadHeight(actor, fall.Head));
             fall.Did = Do(fall);
             return false;
         }
@@ -178,20 +196,29 @@ internal static class LegShots
         fall.Ran |= fall.Thought != null && actor._activeThought != null && actor._activeThought.Pointer == fall.Thought.Pointer;
         var height = fall.Standing <= 0.1f ? 1f : HeadHeight(actor, fall.Head) / fall.Standing;
         fall.Lowest = Math.Min(fall.Lowest, height);
-        var low = height < Low || actor.IsProne();
+        // The game's own flag says which animation runs, only the head shows that he is really down.
+        var prone = actor.IsProne();
+        if (prone)
+            fall.Prone += Time.unscaledDeltaTime;
+        var low = height < Low || prone;
+        if (height < Low && !fall.HeadLow)
+        {
+            fall.HeadLow = true;
+            LastFell = LastReacted = true;
+            Last = $"{fall.Name}, by {fall.Way}{fall.Did}: is on the ground";
+        }
+
         if (fall.DownAt > 0f)
         {
             if (low && now < fall.DownAt + WatchTime)
                 return false;
-            Tell(fall, true, FormattableString.Invariant($"fell after {fall.DownAt - fall.Since:0.0} s, {(low ? "still down" : "up again")} after {now - fall.DownAt:0.0} s, head down to {fall.Lowest * 100f:0} %"));
+            Tell(fall, fall.HeadLow, FormattableString.Invariant($"{(fall.HeadLow ? "fell" : "lies for the game, but his head stayed up,")} after {fall.DownAt - fall.Since:0.0} s, {(low ? "still down" : "up again")} after {now - fall.DownAt:0.0} s, head down to {fall.Lowest * 100f:0} % of {fall.Standing:0.00} m, lying for the game {fall.Prone:0.0} s{(fall.Animator == null ? "" : $", bones were {fall.Culling}")}"));
             return true;
         }
 
         if (low)
         {
             fall.DownAt = now;
-            LastFell = LastReacted = true;
-            Last = $"{fall.Name}, by {fall.Way}{fall.Did}: is on the ground";
             return false;
         }
 

@@ -152,7 +152,7 @@ internal sealed class Guns : IFeature
             OwnZone = ZoneOf(__instance);
             if (!On)
                 return;
-            var piece = __instance.GetComponentInParent<NpcArmourPiece>();
+            var piece = PieceOf(__instance, actor);
             // The body part is looked up now: when the armour breaks it lets go of him.
             _shot = new Shot { Node = __instance, Body = BodyOf(__instance), Actor = actor, Piece = piece, Armour = piece != null || __instance.IsArmour(), Velocity = data.Velocity, Bullet = data.GetUniqueId() };
             __state = true;
@@ -191,10 +191,18 @@ internal sealed class Guns : IFeature
             }
 
             // What the game does itself when armour breaks: everybody hears of it.
-            if (shot.Piece != null && shot.Node != null && !shot.Node.IsBroken)
+            // A piece that broke is no longer part of him; the flag of its node alone does not say that it came off.
+            if (shot.Piece != null && shot.Actor != null && shot.Piece.transform.IsChildOf(shot.Actor.transform))
             {
+                var flag = shot.Node != null && shot.Node.IsBroken;
                 shot.Piece.SendArmourBreakEvent(shot.Velocity);
                 shot.Piece.BreakArmorPiece(shot.Velocity);
+                if (Watching)
+                    Note($"armour taken off, broken for the game before: {flag}, off now: {shot.Piece == null || !shot.Piece.transform.IsChildOf(shot.Actor.transform)}");
+            }
+            else if (Watching && shot.Armour)
+            {
+                Note($"armour {(shot.Piece == null ? "is gone or has no piece" : "came off by itself")}");
             }
         }
         catch (Exception e)
@@ -365,6 +373,21 @@ internal sealed class Guns : IFeature
         },
         _ => Victim.Other,
     };
+
+    /// <summary>The piece that a hit collider belongs to. Its node does not have to be below the piece.</summary>
+    private static NpcArmourPiece PieceOf(DamageNode node, VailActor actor)
+    {
+        var above = node.GetComponentInParent<NpcArmourPiece>();
+        if (above != null || !node.IsArmour())
+            return above;
+        foreach (var piece in actor.GetComponentsInChildren<NpcArmourPiece>())
+        {
+            if (piece.DamageNode != null && piece.DamageNode.Pointer == node.Pointer)
+                return piece;
+        }
+
+        return null;
+    }
 
     /// <summary>The body part under a piece of armour, or the part itself.</summary>
     private static DamageNode BodyOf(DamageNode node)
