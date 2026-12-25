@@ -49,6 +49,7 @@ internal sealed class Goggles : IFeature
     private static float _gameExposure;
     private static Look _shown;
     private static bool _on;
+    private static bool _enabled = true;
     private static bool _thermal;
     private static int _switches;
 
@@ -108,6 +109,12 @@ internal sealed class Goggles : IFeature
         {
             Doing = on ? "putting on" : "taking off";
             Show(on);
+        }
+
+        if (Settings.Goggles.Value != _enabled)
+        {
+            _enabled = Settings.Goggles.Value;
+            ShowEdge(on);
         }
 
         if (!on)

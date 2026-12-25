@@ -84,11 +84,11 @@ jobs:
           ./core-host-1.txt
           ./core-host-2.txt
           ./core-retest.txt
-          ./guns-solo.txt
-          ./retest-solo.txt
           ./goggles-guest.txt
           ./goggles-host.txt
           ./goggles-solo.txt
+          ./guns-solo.txt
+          ./retest-solo.txt
           ./round6-guest.txt
           ./round6-host.txt
           ./round7-guest.txt

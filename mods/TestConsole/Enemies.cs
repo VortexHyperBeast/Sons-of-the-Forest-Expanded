@@ -107,7 +107,7 @@ internal static class Enemies
         throw new CommandFailed($"no dry ground {WaitingDistance:0} m from this player");
     }
 
-    /// <summary>One at each distance, side by side in front of the camera, for a picture. They do not stay there for long.</summary>
+    /// <summary>One at each distance, side by side in front of the camera, for a picture. Straight ahead stays free for a companion. They do not stay there for long.</summary>
     private static IEnumerable<Step> Ahead(string[] words)
     {
         var distances = words.Select(w => World.TryNumber(w, out var d) && d is >= 3 and <= 100 ? d : throw new CommandFailed("enemies ahead 10 30 60")).ToList();
@@ -119,7 +119,7 @@ internal static class Enemies
         way.y = 0f;
         for (var i = 0; i < distances.Count; i++)
         {
-            var side = Quaternion.Euler(0f, (i - (distances.Count - 1) / 2f) * 12f + 4f, 0f) * way.normalized;
+            var side = Quaternion.Euler(0f, i == 0 ? -14f : 2f + 10f * i, 0f) * way.normalized;
             enemies[i].InterruptCurrentAction(InterruptReason.Unknown);
             Put(enemies[i], Endnight.Environment.TerrainUtilities.GetTerrainPosition(Me + side * distances[i]), new Vector2(0f, 2f));
         }
