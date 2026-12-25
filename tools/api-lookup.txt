@@ -1,5 +1,4 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Construction\..*(Fence|DefensiveWall|Held|Load).*
-.*IConstructionInventory.*
-Construction\..*(Fence|DefensiveWall)[^/]*(Action|Module|Controller|Placement|Interaction)[^/]*
+Construction\.ConstructionManager/PlayerInfo
+Construction\.HeldItemUpdater
