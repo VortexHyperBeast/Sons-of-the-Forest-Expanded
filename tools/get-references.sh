@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Makes .work/refs/_Redloader (net6 + Game): everything the mods compile against.
 # The game files come from Steam's free dedicated server and are never committed or published.
+# LOOKUP_CALLS=<file> also prints what the methods named in it call.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REDLOADER_VERSION=0.8.6
@@ -31,5 +32,5 @@ dotnet run --project tools/InteropGen -c Release -- \
   "$W/server/GameAssembly.dll" \
   "$(find $W/server -name global-metadata.dat | head -1)" \
   "$(find $W/server -name globalgamemanagers | head -1)" \
-  "$W/refs/_Redloader"
+  "$W/refs/_Redloader" ${LOOKUP_CALLS:-}
 rm -rf $W/server

@@ -1,8 +1,10 @@
 // Makes the C# reference files a mod compiles against, the way RedLoader does on a
 // player's PC at first start, but without starting the game.
-//   InteropGen <GameAssembly.dll> <global-metadata.dat> <globalgamemanagers> <output folder>
+//   InteropGen <GameAssembly.dll> <global-metadata.dat> <globalgamemanagers> <output folder> [file with method names]
+// With a file, it also prints what those methods call (see Calls.cs).
 using System.IO.Compression;
 using System.Text;
+using System.Text.RegularExpressions;
 using AssetRipper.Primitives;
 using Cpp2IL.Core;
 using Cpp2IL.Core.Api;
@@ -14,9 +16,9 @@ using Il2CppInterop.Generator;
 using Il2CppInterop.Generator.Runners;
 using LibCpp2IL;
 
-if (args.Length != 4)
+if (args.Length is not (4 or 5))
 {
-    Console.Error.WriteLine("usage: InteropGen <GameAssembly> <metadata> <globalgamemanagers> <output>");
+    Console.Error.WriteLine("usage: InteropGen <GameAssembly> <metadata> <globalgamemanagers> <output> [calls]");
     return 2;
 }
 
@@ -43,6 +45,12 @@ LibCpp2IlBinaryRegistry.RegisterBuiltInBinarySupport();
 Cpp2IL.Core.Logging.Logger.ErrorLog += (message, source) => Console.WriteLine($"[{source}] {message.Trim()}");
 
 Cpp2IlApi.InitializeLibCpp2Il(gameAssembly, metadata, version, false);
+if (args.Length == 5)
+{
+    Calls.Print(Cpp2IlApi.CurrentAppContext, File.ReadAllLines(args[4])
+        .Where(l => l.Trim() != "" && !l.StartsWith('#')).Select(l => new Regex($"^({l.Trim()})$")).ToList());
+}
+
 var layers = new List<Cpp2IlProcessingLayer> { new AttributeInjectorProcessingLayer() };
 foreach (var layer in layers) layer.PreProcess(Cpp2IlApi.CurrentAppContext, layers);
 foreach (var layer in layers) layer.Process(Cpp2IlApi.CurrentAppContext);

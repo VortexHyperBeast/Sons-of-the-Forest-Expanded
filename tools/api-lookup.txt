@@ -1,21 +1,10 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Sons\.Gui\..*
-names Sons\.Multiplayer\..*
-names .*(TitleScreen|MainMenu|TitleMenu|NewGame|GameSetup).*
-names .*(Cutscene|Intro).*
-names Sons\.Characters\..*
-TheForest\.DebugConsole
-Sons\.Cutscenes\.CutsceneManager
-Sons\.Characters\.CharacterManager
-Sons\.Characters\.CharacterDefinition
-Sons\.Gui\..*(Host|NewGame|GameSetup|ModeSelect|Difficulty|ServerSettings|MultiplayerSettings|LobbySettings)[A-Za-z]*
-Sons\.Gui\.(DynamicModalDialogGui|MultiplayerMenuGui|ModalDialogManager|ModalDialog.*|DialogManager.*)
-.*\.(SonsServerMono|ServerStarterSteam|ClientStarterSteam|GameServerStarter.*|HostStarter.*)
-Sons\.Multiplayer\.(CoopLobbyMember|Gui\..*Host.*)
-Steamworks\.(SteamMatchmaking|SteamFriends|SteamUser|LobbyInvite_t|GameLobbyJoinRequested_t|ELobbyType|SteamUtils)
-Sons\.Ai\.Vail\.(VailActorManager|VailWorldSimulation|WorldSimActor|VailActorTypeId|VailActorClassId)
-TheForest\.Utils\.LocalPlayer
-Sons\.Gameplay\.GameSetup\.(Mode|GameSetupManager/Mode)
-Sons\.Items\.Core\.ItemDatabaseManager
-.*\.(PlayerInventory|TimeOfDayHolder|PlayerStats|Vitals)
+Sons\.Gui\.(LobbyInviteDialogController|DynamicModalDialogController|NewSlot|SaveSlotBase)
+Sons\.Multiplayer\.(PrepareMicrophonePanel|ServerState|MultiplayerServerIsPrivateHelper)
+Sons\.Cutscenes\.(OpeningCutscene|Cutscene|IntroLaptopController)
+Sons\.Environment\.TimeOfDayHolder
+Sons\.Ai\.Vail\.WorldSimActor
+MainMenu
+names Vitals|.*\.(Vitals|PlayerVitals|PlayerStats)
+.*\.Vitals
