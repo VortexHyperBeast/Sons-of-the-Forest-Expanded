@@ -2,3 +2,5 @@
 # "callers <regex>" prints which methods call them
 Sons\.Gameplay\.SpawnedObjectManager.*::.*
 callers Sons\.Gameplay\.SpawnedObjectManager.*::(?!\.ctor).*
+TheForest\.DebugConsole::(_spawnitem|SpawnItemInternal)
+TheForest\.Items\.Utils\.ItemUtils::SpawnItemPickup
