@@ -197,7 +197,7 @@ internal sealed class Virginia : IFeature
     }
 
     /// <summary>In a multiplayer game every player tells the others about it. Alone there is nobody who could help.</summary>
-    private static bool IsDying(GameObject player)
+    internal static bool IsDying(GameObject player)
     {
         if (!BoltNetwork.isRunning)
             return false;

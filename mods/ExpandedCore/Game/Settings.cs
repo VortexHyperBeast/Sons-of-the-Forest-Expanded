@@ -14,6 +14,7 @@ public static class Settings
     public static ConfigEntry<bool> Guns;
     public static ConfigEntry<bool> Virginia;
     public static ConfigEntry<bool> VirginiaCanDie;
+    public static ConfigEntry<string> Cannibals;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
@@ -35,6 +36,9 @@ public static class Settings
             "Host: Virginia shoots at enemies with the guns you gave her, has more health than a player, and guards a player on the ground while a friend helps them up.");
         VirginiaCanDie = category.CreateEntry("virginia_can_die", false, "Virginia can die",
             "Host: off means that Virginia only goes down. Stay next to her for 5 seconds to help her up, or she gets up alone after 3 minutes.");
+        Cannibals = category.CreateEntry("cannibals", nameof(Cunning.Smart), "Cannibals in fights",
+            "Host: how clever cannibals fight. They split between players, take turns, go around you, hesitate less, run away when hurt and come back with help. They get no extra health. Off: as in the game.");
+        Cannibals.SetOptions(Enum.GetNames<Cunning>());
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",

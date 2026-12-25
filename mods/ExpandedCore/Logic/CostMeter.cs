@@ -17,7 +17,8 @@ public sealed class CostMeter
     public double Average => Frames == 0 ? 0 : _ticks * MsPerTick / Frames;
     public double Worst => _worst * MsPerTick;
 
-    public void Begin() => _start = Stopwatch.GetTimestamp();
+    /// <param name="already">Time it took outside of its turn in this frame, inside the game's own work.</param>
+    public void Begin(long already = 0) => _start = Stopwatch.GetTimestamp() - already;
 
     /// <summary>True if this was the longest so far.</summary>
     public bool End() => Add(Stopwatch.GetTimestamp() - _start);

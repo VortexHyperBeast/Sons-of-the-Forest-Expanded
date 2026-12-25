@@ -10,6 +10,9 @@ internal interface IFeature
     /// <summary>What it did last, to know where a long frame came from.</summary>
     string Doing => "";
 
+    /// <summary>Time its patches took inside the game's own work since the last call, in ticks of the stopwatch.</summary>
+    long TakeHooked() => 0;
+
     /// <summary>Called every frame until it says true, then <see cref="Update"/> begins. For everything whose first use is slow.</summary>
     bool Prepare() => true;
 
@@ -53,7 +56,7 @@ internal sealed class Features
             if (!entry.Prepared && !Prepare(entry, now))
                 continue;
             var probe = new LongFrameProbe(Il2CppSystem.GC.CollectionCount(0));
-            entry.Cost.Begin();
+            entry.Cost.Begin(entry.Feature.TakeHooked());
             try
             {
                 entry.Feature.Update(now);
