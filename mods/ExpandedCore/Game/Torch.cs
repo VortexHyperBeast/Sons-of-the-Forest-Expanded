@@ -24,6 +24,7 @@ internal sealed class Torch : IFeature
     private const float LookEvery = 0.1f;
     private const float OthersEvery = 0.25f;
     private const float EquipFor = 8f;
+    private const float SettleFor = 3f; // The game may still be putting the torch of the right hand away, and the lighter with it.
     private const float EquipEvery = 0.8f;
     private const float TakeOverEvery = 2f;
     private const float KeepEvery = 0.25f;
@@ -43,6 +44,7 @@ internal sealed class Torch : IFeature
     private static bool _ready;
     private static bool _want;
     private static bool _ours;
+    private static bool _dressed;
     private static TorchOutfit _mine;
     private static float _nextLook;
     private static float _nextOthers;
@@ -136,7 +138,7 @@ internal sealed class Torch : IFeature
 
     // ---- this player ----
 
-    private static bool Free => LocalPlayer.IsInWorld && !LocalPlayer.IsInInventory && !LocalPlayer.IsInMidAction && !LocalPlayer.InWater &&
+    private static bool Free => LocalPlayer.IsInWorld && !LocalPlayer.IsInInventory && !LocalPlayer.IsInMidAction && !LocalPlayer.IsUnderwater &&
                                 LocalPlayer.Inventory.CurrentView == PlayerInventory.PlayerViews.World;
 
     /// <summary>The key: takes the torch out, or puts it away.</summary>
@@ -161,6 +163,7 @@ internal sealed class Torch : IFeature
         if (inventory.AmountOf(_lighterId, true, true) == 0)
             return "You need your lighter to light the torch.";
         _want = true;
+        _dressed = false;
         _equipUntil = Time.realtimeSinceStartup + EquipFor;
         _nextEquip = 0f;
         return null;
@@ -212,7 +215,7 @@ internal sealed class Torch : IFeature
         }
 
         var lighter = _want ? LighterInHand(inventory) : null;
-        if (_want && lighter == null && now < _equipUntil && now >= _nextEquip && Free)
+        if (_want && lighter == null && now < _equipUntil && now >= _nextEquip && Free && (!_dressed || inventory.IsLeftHandEmpty()))
         {
             _nextEquip = now + EquipEvery;
             Toggle();
@@ -226,7 +229,9 @@ internal sealed class Torch : IFeature
 
         if (lighter != null && _mine == null)
         {
-            _equipUntil = 0f;
+            if (!_dressed)
+                _equipUntil = now + SettleFor;
+            _dressed = true;
             _mine = new TorchOutfit(lighter, LocalPlayer.Animator, true, now);
         }
 
