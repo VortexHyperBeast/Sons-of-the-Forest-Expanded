@@ -1,16 +1,9 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-.*(VailRangedWeapon|VailWeapon|VailGun).*::.*
-Sons\.Gameplay\.ReviveVailActor::.*
-Sons\.Ai\.Vail\.VailActor::(DrainHealth|UpdateNearbyInfluence|SwitchStateFromThought|InitWorldActorMemory|GetMaxHealth|GetHealth|SetMaxHealthStat|InitStatsFromWorldSim|InitializeStatsManager|UpdateDamageTakenStats|MoveAlignedToTarget|MoveBehindCover|SetupMoveToWorld|MoveToTarget|IsInCombatAwareState|SetIsAngry|GetClosestValidStimuliInRange|IsStimuliInRange|OnOutfitChanged|UpdateTargetDir|GetAlignToDir|SetArmorLevel)
-Sons\.Ai\.Vail\.VailStatsManager::(UpdateStats|AdjustStat|SetStatValue)
-Sons\.Ai\.Vail\.Thought::(CanRun|ActorPassesConditions|GetSequence)
-Sons\.Ai\.Vail\.Stimuli::.*
-Sons\.Weapon\.DamageNode::(OnImpact|GetSourceStimuli)
-PlayerStats::(SetDyingState|HealedMp|StartDeathRoutine|Hit|HitFromEnemy|FallDownDead|KillMeFast|CheckDeath|Update.*Dying.*|.*Dying.*|.*Downed.*|KillPlayer|JustGotUp.*)
-BoltPlayerSetup::OnDyingChanged
-TheForest\.DebugConsole::_(hitlocalplayer|killlocalplayer|killplayer|virginia.*|robby.*|aighostplayer|aigodmode|vail.*|give.*actor.*)
-callers Sons\.Ai\.Vail\.VailActor::(SetCurrentState|OnDeath|SwitchStateFromThought|IsValidStimuli|MoveAlignedToTarget|SetupMoveToWorld|DrainHealth|DamageActor|ServerProcessImpact|SetIsAngry|OnImpactServer|IsEnemy)
-callers Sons\.Save\.GameState::SetIsVirginiaDead
-callers Sons\.Ai\.Vail\.WorldSimActor::(SetState|IsDead)
-implements .*IVailRangedWeapon
+Sons\.Weapon\.RangedWeapon::(Sons\..*|ShootInternal)
+Sons\.StatSystem\.(HealthStat|Stat)::(SetMax|SetCurrentValue|SetMin|Adjust.*)
+Sons\.Ai\.Vail\.VailActorNetworked::(OnVailState|TickServer|ClientApplyStateVars)
+Sons\.Multiplayer\.MultiplayerRespawnTimer::.*
+CoopServerCallbacks::OnEvent
+callers Sons\.Ai\.Vail\.VailActor::(ChooseNextAction|InterruptCurrentAction|GroupInCooldown|OnEnterDying|get_CurrentThoughtPriority)
+callers Sons\.Ai\.Vail\.Thought::(SetMute|get_IsMuted|CanRun)

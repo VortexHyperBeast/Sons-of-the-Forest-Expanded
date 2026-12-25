@@ -1,15 +1,4 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-.*(IVailRangedWeapon|VailRangedWeapon|VailWeapon|VailGun).*
-Sons\.Gameplay\.ReviveVailActor
-VailReviveEvent
-Sons\.Ai\.Vail\.(Stimuli|ActorHealthSettings|ThoughtAction|ThoughtAction/.*|VailStatsManager|Attention|StimuliQueries\.ImmediateStimuli|StimuliQueries\.StimuliQueryNone|SortValueDelegate|MoveAlignedParams|AlignToParams|AlignType|MoveTargetType|SnapToParams)
-Sons\.Animation\.Mae\.(ActionTemplate|IMaeAnimator|MoveToParams|MoveAlignedParams|AlignToParams|SpeedRangeSet|AnimationParameter|AlignType|MoveTargetType|.*Speed.*)
-Sons\.Ai\.AiRandom
-PlayerStats
-PlayerStats/.*State.*
-BoltPlayerSetup
-PlayerHealed
-Sons\.Gameplay\.StatusEffect(Type|Manager)?
-Sons\.Areas\.AreaMask
-names .*(Weapon|Dying|ActionTemplate|Action)$
+Sons\.StatSystem\.HealthStat
+Sons\.Multiplayer\.MultiplayerRespawnTimer
