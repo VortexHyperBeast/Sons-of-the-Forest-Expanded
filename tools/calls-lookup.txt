@@ -1,8 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-.*Coop.*::.*(HeldItem|Equipped|Equip|ItemsInHand|HandItem).*
-.*Remote.*::.*(HeldItem|Equipped|Equip|ItemInHand|HandItem).*
-.*HeldItem.*::.*
-TheForest\.Items\.Inventory\.PlayerInventory::(Equip|TryEquip|UnequipItemAtSlot|EquipPreviousUtility)
-callers TheForest\.Items\.Inventory\.PlayerInventory::(Equip|TryEquip|HasInSlot)
-UnityEngine\.Rendering\.HighDefinition\.DrawRenderersCustomPass::.*
+Sons\.Gameplay\.FlashlightController::.*
+UnityEngine\.Rendering\.HighDefinition\.(CustomPassVolume::AddPassOfType|DrawRenderersCustomPass::Execute|HDMaterial::.*)
+Sons\.Player\.InventoryProps::(TryCreateHeldInstance|TryRemoveHeldInstance)
+Sons\.Input\.InputSystem::(IsGamePad|get_IsGamePad)

@@ -1,14 +1,11 @@
 # One regex per line, matched against the full type name
-names .*(HeldItem|HeldView|RemoteItem|RemoteHeld|EquippedItem|PlayerItemView|HeldOnly|CoopPlayer|NetPlayer|ItemReplic).*
-names .*(BatteryIndicator|DynamicResolution|ActionBar|Radial).*
-Sons\.Weapon\.HeldControllerBase
-Sons\.Inventory\.VolumeContainerItemInstanceModule
-Sons\.Input\.InputState
-Sons\.Input\.Action|InputActions|TheForest\.Utils\.Input.*
-Sons\.Rendering\..*DynamicRes.*
-TheForest\.Utils\.LocalPlayer
-UnityEngine\.Rendering\.HighDefinition\.CustomPass/.*
-UnityEngine\.MaterialPropertyBlock
+Sons\.Ai\.Vail\.VailActorClassId
+UnityEngine\.Rendering\.HighDefinition\.(HDAdditionalLightData|LightUnit|GameObjectExtension|HDLightTypeAndShape|FilmGrain|Bloom|DrawRenderersCustomPass/.*|HDMaterial)
+UnityEngine\.Rendering\.(VolumeComponent|VolumeParameter|FloatParameter|ClampedFloatParameter)
+UnityEngine\.Rendering\.VolumeParameter`1
+UnityEngine\.UI\.RawImage
 UnityEngine\.ScreenCapture
-UnityEngine\.CustomYieldInstruction
-UnityEngine\.Profiling\.(Recorder|FrameTimingManager)|UnityEngine\.(FrameTimingManager|FrameTiming)
+TheForest\.Items\.Inventory\.PlayerInventory
+TheForest\.Items\.Inventory\.PlayerInventory/PlayerViews
+TheForest\.Items\.(EquipmentSlot|.*/EquipmentSlot)|.*EquipmentSlot
+Sons\.Quality\.DynamicResolutionScaler
