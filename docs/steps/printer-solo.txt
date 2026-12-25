@@ -1,0 +1,92 @@
+# One PC alone, new world (console host alone): console run printer-solo.txt  (about 10 minutes)
+# Indented lines belong to the line above them and are skipped when it failed
+# PART 1: the page is closed, also in creative mode, and nothing but the print opens it
+god on
+time day
+enemies clear
+core cannibals level off
+core tribes off
+core printers status
+until 90 core printers ready
+core printers page closed
+core printers place
+# (the line above must FAIL with "the page is closed")
+# PART 2: print the blueprint on a printer in a bunker: 100 ml, one minute
+core costreset
+core printers goto bunker
+wait 5
+core printers resin bunker
+wait 2
+core printers print bunker
+  wait 5
+  core printers printing bunker
+  # A printer that is busy does not break
+  core printers break bunker
+  wait 2
+  core printers back
+  until 120 core printers printed bunker
+  core printers take bunker
+  wait 3
+  core printers own paper 1
+  until 10 core printers page open
+# PART 3: break it, take the laptop
+core printers break bunker
+wait 2
+core printers laptop bunker
+wait 2
+core printers gone
+core printers loose 2
+core printers collect
+  wait 2
+  core printers own parts 1
+  core printers own laptop 1
+  core printers loose 0
+# PART 4: build both, with two solar panels
+goto apart
+wait 5
+give 416 2
+give 418 4
+give 419 2
+core printers place
+  wait 3
+  core printers plans 2
+  core printers build
+    wait 4
+    core printers plans 0
+    until 20 core printers homes 2
+    core printers power off
+    core printers linked 0
+    core printers wire
+    wait 4
+    core printers wire
+    until 20 core printers power on
+    until 20 core printers linked 1
+    # PART 5: it prints at home; without power it waits
+    core printers resin home
+    wait 2
+    core printers print home
+      wait 10
+      core printers printing home
+      core printers unwire
+      until 10 core printers power off
+      wait 5
+      core printers wire
+      until 10 core printers power on
+      core printers printing home
+      core printers saved
+      until 120 core printers printed home
+      core printers take home
+      wait 3
+      core printers own paper 2
+    # PART 6: destroyed, everything comes back as parts
+    core printers break home
+    core printers laptop home
+    wait 3
+    core printers homes 0
+    core printers loose 2
+    core printers saved
+    core printers collect
+# PART 7: the bunker has its printer again, because everybody is far away
+until 30 core printers back
+core printers status
+core cost

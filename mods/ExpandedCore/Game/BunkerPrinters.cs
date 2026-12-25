@@ -51,7 +51,7 @@ internal static class BunkerPrinters
 
     public static void Seen(Resin3dPrinter printer)
     {
-        if (!printer || !printer.gameObject.scene.IsValid() || Printers.Any(p => p.Pointer == printer.Pointer))
+        if (!printer || !printer.gameObject.scene.IsValid() || printer.transform.parent == PrinterItems.Holder || Printers.Any(p => p.Pointer == printer.Pointer))
             return;
         Printers.Add(printer);
         _new = true;
@@ -59,7 +59,7 @@ internal static class BunkerPrinters
 
     public static void Seen(Resin3dPrinterLaptop laptop)
     {
-        if (!laptop || !laptop.gameObject.scene.IsValid())
+        if (!laptop || !laptop.gameObject.scene.IsValid() || laptop.transform.parent == PrinterItems.Holder)
             return;
         PrinterPaper.Offer(laptop);
         if (Laptops.Any(l => l.Pointer == laptop.Pointer))

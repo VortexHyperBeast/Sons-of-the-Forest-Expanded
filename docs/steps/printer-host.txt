@@ -1,0 +1,52 @@
+# Host, guest in the game, new world, after printer-solo.txt went well: console run printer-host.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+enemies clear
+core cannibals level off
+core tribes off
+until 90 core printers ready
+core costreset
+core printers goto bunker
+wait 5
+core printers resin bunker
+wait 60
+core note printer1
+# PART 1: the guest prints, takes the blueprint, breaks the printer and takes the laptop. The host sees it
+until 60 core printers printing bunker
+until 240 core printers gone
+core printers page closed
+core note printer2
+wait 60
+# PART 2: the host builds with things of its own
+core printers print bunker
+# (FAIL is right when the bunker's printer is still broken)
+goto apart
+wait 5
+give 8392 1
+until 10 core printers page open
+give 8390 1
+give 8391 1
+give 416 2
+give 418 4
+give 419 2
+core printers place
+  wait 3
+  core printers build
+  until 20 core printers homes 2
+  core printers wire
+  wait 4
+  core printers wire
+  until 20 core printers power on
+  until 20 core printers linked 1
+  core printers resin home
+  wait 2
+  core note printer3
+  # PART 3: the guest prints at the base
+  until 180 core printers printing home
+  until 150 core printers printed home
+wait 60
+core note printer4
+wait 30
+core printers status
+core cost

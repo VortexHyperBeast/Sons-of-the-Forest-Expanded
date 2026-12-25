@@ -55,11 +55,14 @@ jobs:
           add test ExpandedProof ExpandedProof
           add test TestConsole ExpandedTestConsole
           cp tools/ally.ps1 tools/console.ps1 docs/TEST-*.md docs/steps/*.txt test/
+          cp THIRD-PARTY-NOTICES.md player/
+          cp THIRD-PARTY-NOTICES.md test/
           # Only these files may ever leave the build: nothing made from the game.
           diff <(cd player && find . -type f | LC_ALL=C sort) - <<'F'
           ./Mods/ExpandedCore.dll
           ./Mods/ExpandedCore.pdb
           ./Mods/ExpandedCore/manifest.json
+          ./THIRD-PARTY-NOTICES.md
           F
           diff <(cd test && find . -type f | LC_ALL=C sort) - <<'F'
           ./Mods/ExpandedCore.dll
@@ -73,10 +76,12 @@ jobs:
           ./Mods/ExpandedTestConsole/manifest.json
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
+          ./TEST-PRINTER.md
           ./TEST-PROOF.md
           ./TEST-RETEST.md
           ./TEST-ROUND6.md
           ./TEST-ROUND7.md
+          ./THIRD-PARTY-NOTICES.md
           ./ally.ps1
           ./console-check.txt
           ./console.ps1
@@ -84,6 +89,9 @@ jobs:
           ./core-host-2.txt
           ./core-retest.txt
           ./guns-solo.txt
+          ./printer-guest.txt
+          ./printer-host.txt
+          ./printer-solo.txt
           ./retest-solo.txt
           ./round6-guest.txt
           ./round6-host.txt

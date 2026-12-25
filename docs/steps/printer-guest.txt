@@ -1,0 +1,39 @@
+# Guest, started together with printer-host.txt: console run printer-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core costreset
+until 120 core printers ready
+core printers page closed
+until 600 expect printer1
+  goto partner
+  wait 5
+  core printers status
+  core printers print bunker
+    wait 5
+    core printers printing bunker
+    until 120 core printers take bunker
+    wait 3
+    core printers own paper 1
+    until 10 core printers page open
+  core printers break bunker
+  wait 3
+  core printers laptop bunker
+  until 15 core printers gone
+  core printers collect
+  wait 2
+  core printers own parts 1
+  core printers own laptop 1
+until 600 expect printer3
+  goto partner
+  until 30 core printers homes 2
+  until 20 core printers power on
+  until 20 core printers linked 1
+  core printers print home
+    wait 5
+    core printers printing home
+    until 120 core printers take home
+    wait 3
+    core printers own paper 2
+until 300 expect printer4
+core printers status
+core cost

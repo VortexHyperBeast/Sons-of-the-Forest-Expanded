@@ -16,7 +16,7 @@ namespace ExpandedCore;
 internal static class PrinterChecks
 {
     private const string Usage = "FAIL printers status, ready, page open/closed, goto bunker/home, resin, print, printing, printed, waits (bunker/home), take, own parts/laptop/paper N, " +
-        "collect, place, plans N, build, homes N, wire, unwire, power on/off, linked N, break/laptop/gone/back (bunker/home), loose N, on/off";
+        "collect, place, plans N, build, homes N, wire, unwire, power on/off, linked N, break/laptop/gone/back (bunker/home), loose N, saved, on/off";
     private const float Ahead = 3f;
     private const float Beside = 1.5f;
     private const float CollectFrom = 12f;
@@ -62,6 +62,7 @@ internal static class PrinterChecks
             "laptop" => Break(which, true),
             "gone" => Shown(false),
             "back" => Shown(true),
+            "saved" => Saved(),
             "loose" => Count(which, HomePrinters.LooseItems, "things on the ground"),
             _ => Usage,
         };
@@ -159,9 +160,23 @@ internal static class PrinterChecks
         if (offers[at].RequiredResin != PrinterPaper.Resin)
             return $"FAIL it costs {offers[at].RequiredResin} ml";
         _resinBefore = printer.CurrentResinVolume;
-        laptop._currentBlueprintIndex = at;
-        laptop.SetBlueprintId();
-        laptop.DisplayBlueprintDetails();
+        if (BoltNetwork.isClient)
+        {
+            // Local at once, and the host is told, as with the key.
+            laptop._currentBlueprintIndex = at;
+            laptop.DisplayBlueprintDetails();
+            var choice = Resin3dPrinterSetRecipeIdEvent.Create(Bolt.GlobalTargets.OnlyServer);
+            choice.Target = laptop.GetComponent<BoltEntity>();
+            choice.RecipeId = PrinterPaper.Job;
+            choice.Send();
+        }
+        else
+        {
+            laptop.SetCurrentBlueprintIdRemotely(PrinterPaper.Job);
+            if (laptop._currentBlueprintIndex != at)
+                return $"FAIL the laptop shows offer {laptop._currentBlueprintIndex} instead of {at}";
+        }
+
         laptop.OnStart3dPrintJob(default);
         return $"PASS started for {offers[at].RequiredResin} ml: {Describe(printer)}";
     });
@@ -313,6 +328,15 @@ internal static class PrinterChecks
         var busy = station.Busy;
         BunkerPrinters.HasBroken(station, laptop);
         return $"PASS hit until it broke{(busy ? ", but it is busy" : "")}{(BoltNetwork.isClient ? ", the host was asked" : "")}";
+    }
+
+    /// <summary>What would be written into the world now, read again.</summary>
+    private static string Saved()
+    {
+        var text = HomePrinters.Save().Write();
+        var book = PrinterBook.Read(text);
+        return Judge(book.Write() == text && book.Devices.Count == HomePrinters.All.Count && book.Items.Count == HomePrinters.LooseItems,
+            FormattableString.Invariant($"{book.Devices.Count} rebuilt with {book.Devices.Sum(d => d.Resin):0} ml, {book.Items.Count} loose, {book.Plans.Count} unfinished"));
     }
 
     private static string Shown(bool wanted)
