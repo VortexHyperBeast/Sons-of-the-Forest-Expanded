@@ -1,10 +1,9 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*Impact.*
-(.*\.)?(IImpactData|IImpactSender|ImpactData|MeleeImpactData|ProjectileImpactData|ImpactType|ImpactProjectileType|ImpactMeleeType|ImpactExplosionType|VirtualImpact|IDamageCallbackSender|IBreakSender)
-(.*\.)?(AmmoProperties|ProjectileInfo|ProxyBulletOnImpact|ProjectileNetworkProxy|VirtualProjectileWeapon|IProxyBulletImpactReceiver|VailHitEvent|ProjectileItemInstance)
-Ballistics\.(Bullet|BulletInfo|BulletImpact|ImpactInfo|SurfaceImpactInfo|BulletData|Weapon|BulletHandler)
-Sons\.Weapon\.(DamageController|DamageCallbackMono|ImpactEffectManager)
-Sons\.Ai\.Vail\.(ActorHealthSettings|DismembermentController|StaggerController|VailActorNetworked|DamageReceivedStimuli|VailStatsManager|DismemberPartId|ActorTools|VailActorManager|HitReactType)(/.*)?
-.*VailHitEventReceiver.*
-Sons\.Gameplay\.GameSetup\.(GameSettingsManager|GameSettings).*
+(.*\.)?(ProjectileImpactObject|ImpactObject|IImpactReceiver|IImpactSender|ProjectileImpactData|ProjectileInfo|BulletInfo|BulletData)
+Sons\.Weapon\.(RangedWeapon|RangedWeaponController|HeldControllerBase|IHeldItem|WeaponMods|RangedWeapon/Ammo)
+TheForest\.Items\.Inventory\.PlayerInventory
+Sons\.Items\.Core\.(ItemData|ItemPrefabs)
+Sons\.Ai\.Vail\.(State|VailTypes.*|GibSystem|MonoBehaviourStimuli|IStimuli|ProjectSettings|DismembermentController|StaggerController)
+Sons\.Ai\.Vail\.StimuliTypes\.(PlayerStimuli|VirginiaStimuli)
+Sons\.Weapon\.(DamageController|DamageCallbackMono)

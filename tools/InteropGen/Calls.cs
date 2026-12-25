@@ -11,14 +11,18 @@ internal static class Calls
 {
     private const int MaxLines = 80;
     private const string CallersOf = "callers ";
+    private const string TypesWith = "implements ";
 
-    /// <param name="lines">Regexes for "Namespace.Type::Method", "callers " in front prints who calls them instead. Names are as in the game, so an async body is in "Type/&lt;Method&gt;d__1::MoveNext".</param>
+    /// <param name="lines">Regexes for "Namespace.Type::Method", "callers " in front prints who calls them instead, "implements " in front of a regex for an interface prints the types that have it. Names are as in the game, so an async body is in "Type/&lt;Method&gt;d__1::MoveNext".</param>
     public static void Print(ApplicationAnalysisContext app, IReadOnlyCollection<string> lines)
     {
-        PrintCalls(app, lines.Where(l => !l.StartsWith(CallersOf)).Select(ToRegex).ToList());
+        PrintCalls(app, lines.Where(l => !l.StartsWith(CallersOf) && !l.StartsWith(TypesWith)).Select(ToRegex).ToList());
         var callersOf = lines.Where(l => l.StartsWith(CallersOf)).Select(l => ToRegex(l.Substring(CallersOf.Length))).ToList();
         if (callersOf.Count > 0)
             PrintCallers(app, callersOf);
+        foreach (var pattern in lines.Where(l => l.StartsWith(TypesWith)).Select(l => ToRegex(l.Substring(TypesWith.Length))))
+        foreach (var type in app.AllTypes.Where(t => t.InterfaceContexts.Any(i => pattern.IsMatch(i.FullName))))
+            Console.WriteLine($"API implements {type.FullName}: {string.Join(", ", type.InterfaceContexts.Select(i => i.FullName))}");
     }
 
     private static Regex ToRegex(string line) => new($"^({line.Trim()})$");

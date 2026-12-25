@@ -1,13 +1,14 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-# "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.VailActor::(OnImpact.*|ReceivedImpactFromClient|ServerProcessImpact|CheckRagdollImpact|ApplyImpactData|CreateStimuli|HandleKnockBack|UpdateStagger|ApplyImpactStats|OnDismembered|ReceivedDismember.*|SetDead|OnDeath|ForceDeath|TickNetworkActorServer|OnHitStructure|SetMaxHealthStat|DrainHealth)
-Sons\.Weapon\.(DamageNode|DamageController|DamageCallbackMono)::.*
-Sons\.Wearable\.Armour\.(NpcArmourSystem|NpcArmourPiece|NpcArmourSystem/ArmourSlotInfo)::.*
-Sons\.Weapon\.RangedWeapon::(Shoot.*|Sons_Ai.*)
-.*(ProxyBulletOnImpact|ProjectileNetworkProxy|ProjectileImpactData|Ballistics\.Bullet)::.*
-Sons\.Ai\.Vail\.ActorHealthSettings::.*
-callers Sons\.Ai\.Vail\.VailActor::(OnImpact.*|ServerProcessImpact|ReceivedImpactFromClient|SetDead|ForceDeath|CreateStimuli)
-callers Sons\.Weapon\.(DamageNode|DamageController)::(OnImpact|HandleImpact|ApplyNodeDamage.*|ForceBreak|CheckBreak|GetDamageMultiplier|WasImpactBlocked|IsValidImpact)
-callers Sons\.Weapon\.RangedWeapon::(Shoot|GetProjectileDamageMultiplier)
-callers VailHitEvent::.*
-callers Sons\.Weapon\.RangedWeaponController::(FireWeapon|OnFireWeaponNetwork|SpawnCasing)
+# "callers <regex>" prints which methods call them, "implements <regex>" which types have an interface
+ProjectileImpactObject::.*
+Ballistics\.(ImpactObject|BulletHandler)::(checkPath|surfaceImpact|impact|AddBullet|Hit|Impact.*|UpdateBullets)
+Sons\.Weapon\.(RangedWeapon|RangedWeaponController)::(Awake|Start|OnRenderableLoaded|GetAmmo|GetProjectileTransform|SetIsLocalPlayer|OnEnable|OnDisable)
+Sons\.Ai\.Vail\.VailActor::(IsDead|OnEnterDying|DyingRecoverHealth|OnEnterState|SetCurrentState|ReceivedMessage|SetArmorLevel|IsCriticalHit|OnImpact|AddKnockUpVelocity|OnBreak)
+Sons\.Ai\.Vail\.State::.*
+TheForest\.Items\.Inventory\.PlayerInventory::(TryEquip|Equip.*|TryAdd.*|UnequipItemAtSlot|StashEquipedWeapon)
+Sons\.Wearable\.Armour\.NpcArmourSystem::.*
+callers Sons\.Ai\.Vail\.VailActor::(OnDeath|OnEnterDying|DyingRecoverHealth|SetArmorLevel|IsDead)
+callers ProjectileImpactObject::.*
+callers TheForest\.Items\.Inventory\.PlayerInventory::TryEquip
+implements IImpactSender
+implements IImpactReceiver

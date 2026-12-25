@@ -27,7 +27,7 @@ foreach (var file in Directory.GetFiles(args[0], "*.dll").OrderBy(f => f))
             Console.WriteLine($"API    field {f.FieldType.Name} {f.Name}");
         foreach (var p in type.Properties)
             Console.WriteLine($"API    prop {p.PropertyType.Name} {p.Name}");
-        foreach (var m in type.Methods.Where(m => !m.IsGetter && !m.IsSetter && !m.IsConstructor))
+        foreach (var m in type.Methods.Where(m => !m.IsGetter && !m.IsSetter && !(m.IsConstructor && m.IsStatic)))
             Console.WriteLine($"API    {(m.IsStatic ? "static " : "")}{m.ReturnType.Name} {m.Name}({string.Join(", ", m.Parameters.Select(a => a.ParameterType.Name + " " + a.Name))})");
     }
 }
