@@ -2,19 +2,22 @@
 # Indented lines belong to the line above them and are skipped when it failed
 god on
 core ready
-until 180 core expect goggles-on
-  wait 3
-  core goggles seen
-  picture 1-host-with-goggles
+goto partner
+until 240 goggles seen
   # The host's goggles must not change this player's view
   core goggles clean
+goto facing
 goggles on
   core goggles worn
+until 240 expect host-in-front
+  wait 4
+  core goggles seen
+  picture 1-host-with-goggles
   core goggles mode thermal
   wait 3
   core goggles marked friend 1
   picture 2-host-warm
-wait 45
+wait 30
 goggles off
 core goggles clean
 core cost

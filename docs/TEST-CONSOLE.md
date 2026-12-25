@@ -56,6 +56,11 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `revived` | both | waits up to 3 minutes until this player is helped up at the same place, then god mode on |
 | `revive` | both | helps up the partner next to this player |
 | `build base`, `build fire`, `build X` | host | a house of logs, a campfire, or a blueprint by its name, finished at once, 8 to 20 m away |
+| `goggles on`, `goggles off` | both | gives, puts on or takes off the game's night vision goggles, with batteries |
+| `picture NAME` | both | the game saves a picture of the screen in `UserData/ExpandedTestConsole/pictures` |
+| `frames NAME 8`, `frames compare A B 2` | both | time per frame for 8 s without a frame limit; later: B takes at most 2 ms longer than A |
+| `enemies ahead 10 30 60` | host | one living cannibal at each distance in front of the camera |
+| `goto facing` | both | 3 m in front of the other player |
 | `base remember`, `base bent 2`, `base straight` | both | remembers the shape of all pieces within 40 m; later at least 2 are crooked, or all are as they were (waits up to 30 s) |
 | `base hit 3` | host | real damage to the 3 nearest whole pieces, by the game's own test command, until 40 % of their health is gone |
 | `base hurt 10` | host | everything built within 40 m has 10 % health, only the number |

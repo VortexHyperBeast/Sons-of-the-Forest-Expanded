@@ -1,7 +1,6 @@
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Sons.Gameplay;
-using Sons.Input;
 using Sons.Multiplayer;
 using TheForest.Utils;
 using UnityEngine;
@@ -9,6 +8,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.UI;
+using InputSystem = Sons.Input.InputSystem;
 
 namespace ExpandedCore;
 

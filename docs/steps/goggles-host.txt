@@ -6,19 +6,20 @@ core cannibals level off
 core tribes off
 enemies clear
 time 23:30
-goto partner
 goggles on
   core goggles worn
-  core note goggles-on
-  until 180 core expect goggles-on
-# The guest looks at the host now, then puts on goggles too
-wait 45
-core goggles seen
-picture 1-guest-with-goggles
-core goggles mode thermal
-wait 3
-core goggles marked friend 1
-picture 2-guest-warm
+# The guest comes, looks at the host without goggles, puts on goggles and stands in front of the host
+until 240 goggles seen
+  wait 4
+  picture 1-guest-with-goggles
+  core goggles mode thermal
+  wait 3
+  core goggles marked friend 1
+  picture 2-guest-warm
+# Now the host stands in front of the guest
+goto facing
+  core note host-in-front
+wait 40
 goggles off
 core goggles clean
 core cost
