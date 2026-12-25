@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Sons.Ai.Vail;
@@ -19,9 +20,18 @@ internal sealed class CharacterLog : IFeature
     private const float PassEvery = 2f;
     private const float WorldEvery = 30f;
     private const float Range = 100f;
+    private const string FearName = "FearStat";
+    private const string AngerName = "AngerStat";
     private const int MostCharacters = 40;
     private const int PerFrame = 3;
     private const string Head = "time;role;kind;uid;net;type;class;family;state;health;max;fear;anger;scared;angry;likes_player;x;y;z;distance;armour;dead";
+
+    /// <summary>The first use of a game type costs up to 80 ms. Done while the loading screen is up, nobody notices.</summary>
+    private static readonly Type[] GameTypes =
+    {
+        typeof(VailActorManager), typeof(VailActor), typeof(WorldSimActor), typeof(State), typeof(VailStatsManager), typeof(StatsManager), typeof(Stat),
+        typeof(VailWorldSimulation), typeof(BoltEntity), typeof(MultiplayerUtilities), typeof(IPlayerState), typeof(Bolt.NetworkArray_Integer), typeof(PlayerArmourSystem),
+    };
 
     /// <summary>What does not change for a character, so that it is looked up only once.</summary>
     private sealed class Known
@@ -34,6 +44,7 @@ internal sealed class CharacterLog : IFeature
         public Stat Anger;
     }
 
+    /// <param name="Fear">0 to 100, or -1 when unknown, as always on a guest.</param>
     public readonly record struct Mood(bool Cannibal, int Family, float Fear, float Anger, Vector3 Position);
 
     private readonly string _folder;
@@ -45,12 +56,23 @@ internal sealed class CharacterLog : IFeature
     private string _file;
     private float _nextPass;
     private float _nextWorld;
-    private bool _writing;
+    private volatile bool _writing;
     private bool _playersFailed;
+    private bool _playersNext;
+    private PlayerArmourSystem _armour;
 
     public CharacterLog(string folder) => _folder = folder;
 
     public string Name => "character log";
+
+    public string Doing { get; private set; } = "";
+
+    /// <summary>Call while the world loads.</summary>
+    public static void Warm()
+    {
+        foreach (var type in GameTypes)
+            RuntimeHelpers.RunClassConstructor(type.TypeHandle);
+    }
 
     /// <summary>Everybody seen in the last finished pass, by unique id.</summary>
     public Dictionary<int, Mood> Moods { get; private set; } = new();
@@ -67,6 +89,8 @@ internal sealed class CharacterLog : IFeature
         _building.Clear();
         Moods.Clear();
         Passes = 0;
+        _armour = null;
+        _playersFailed = false;
         KillWatch.Reset();
     }
 
@@ -76,11 +100,15 @@ internal sealed class CharacterLog : IFeature
             return;
         if (_file == null)
             Start();
+        Doing = "kill watch";
         KillWatch.Update(now, Moods);
 
         if (_todo.Count > 0)
         {
-            for (var i = 0; i < PerFrame && _todo.Count > 0; i++)
+            Doing = "characters";
+            var met = _known.Count;
+            // A new character takes longer, so it is the last one in this frame.
+            for (var i = 0; i < PerFrame && _todo.Count > 0 && met == _known.Count; i++)
                 Add(_todo.Dequeue());
             if (_todo.Count == 0)
                 Finish();
@@ -88,14 +116,21 @@ internal sealed class CharacterLog : IFeature
         else if (now >= _nextPass)
         {
             _nextPass = now + PassEvery;
+            Doing = "who is near";
             Collect();
         }
         else if (now >= _nextWorld)
         {
             _nextWorld = now + WorldEvery;
+            _playersNext = !_playersFailed;
+            Doing = "island anger";
             AddWorld();
-            if (!_playersFailed)
-                TryAddPlayers();
+        }
+        else if (_playersNext)
+        {
+            _playersNext = false;
+            Doing = "players";
+            TryAddPlayers();
         }
     }
 
@@ -157,6 +192,8 @@ internal sealed class CharacterLog : IFeature
         var stats = actor.GetStatsManager()?.GetStatsManager()?.Stats;
         if (stats == null)
             return known;
+        // Once per type: how fast fear and anger go away by themselves is what the later features build on.
+        var describe = _described.Add(known.Type);
         var all = new List<string>();
         foreach (var stat in stats)
         {
@@ -165,19 +202,20 @@ internal sealed class CharacterLog : IFeature
             var name = stat._statName ?? "";
             if (string.IsNullOrEmpty(name))
                 name = stat.GetName() ?? "?";
-            if (name.Equals("Fear", StringComparison.OrdinalIgnoreCase))
+            // On a guest they stay at their start value for ever: no number is better than a wrong one.
+            if (name == FearName && !BoltNetwork.isClient)
                 known.Fear = stat;
-            else if (name.Equals("Anger", StringComparison.OrdinalIgnoreCase))
+            else if (name == AngerName && !BoltNetwork.isClient)
                 known.Anger = stat;
-            all.Add(FormattableString.Invariant($"{name} {stat._currentValue:0.#} (base {stat.GetBase():0.#}, fades {stat.GetFadeRate():0.###}, grows {stat.GetRegenRate():0.###}, {stat._min:0.#} to {stat._max:0.#})"));
+            if (describe)
+                all.Add(FormattableString.Invariant($"{name} {stat._currentValue:0.#} (base {stat.GetBase():0.#}, fades {stat.GetFadeRate():0.###}, grows {stat.GetRegenRate():0.###}, {stat._min:0.#} to {stat._max:0.#})"));
         }
 
-        // Once per type: how fast fear and anger go away by themselves is what the later features build on.
-        if (_described.Add(known.Type))
-        {
-            File.AppendAllText(Path.Combine(_folder, "stats.txt"), $"{Role} {known.Type}: {string.Join(", ", all)}{Environment.NewLine}");
-            CoreLog.Info($"character log: {known.Type} has {all.Count} stats, fear {(known.Fear == null ? "missing" : "found")}, anger {(known.Anger == null ? "missing" : "found")}");
-        }
+        if (!describe)
+            return known;
+        Append(Path.Combine(_folder, "stats.txt"), $"{Role} {known.Type}: {string.Join(", ", all)}{Environment.NewLine}");
+        if (!BoltNetwork.isClient && (known.Fear == null || known.Anger == null))
+            CoreLog.Fail($"character log: {known.Type} has no {FearName} or {AngerName}");
 
         return known;
     }
@@ -192,22 +230,25 @@ internal sealed class CharacterLog : IFeature
         var (file, text) = (_file, _lines.ToString());
         _lines.Clear();
         _writing = true;
-        Task.Run(() =>
-        {
-            try
-            {
-                File.AppendAllText(file, text);
-            }
-            catch (IOException e)
-            {
-                CoreLog.WriteFile("INFO", $"character log: lines lost, {e.Message}");
-            }
-            finally
-            {
-                _writing = false;
-            }
-        });
+        Append(file, text, () => _writing = false);
     }
+
+    /// <summary>Writes from another thread: the disk may take its time.</summary>
+    private static void Append(string file, string text, Action done = null) => Task.Run(() =>
+    {
+        try
+        {
+            File.AppendAllText(file, text);
+        }
+        catch (IOException e)
+        {
+            CoreLog.Info($"character log: lines lost, {e.Message}");
+        }
+        finally
+        {
+            done?.Invoke();
+        }
+    });
 
     /// <summary>The anger of the whole island. Only the host knows it.</summary>
     private void AddWorld()
@@ -234,8 +275,10 @@ internal sealed class CharacterLog : IFeature
     private void AddPlayers()
     {
         var me = LocalPlayer.Transform.position;
-        var armour = LocalPlayer.GameObject.GetComponentInChildren<PlayerArmourSystem>(true);
-        AddPlayer("me", LocalPlayer.Entity, me, armour == null ? null : armour.GetCurrentArmourIds(), 0f);
+        // Searching the whole player is slow, once is enough.
+        if (_armour == null)
+            _armour = LocalPlayer.GameObject.GetComponentInChildren<PlayerArmourSystem>(true);
+        AddPlayer("me", LocalPlayer.Entity, me, _armour == null ? null : _armour.GetCurrentArmourIds(), 0f);
         if (!BoltNetwork.isRunning)
             return;
         foreach (var entity in MultiplayerUtilities._playerEntities)

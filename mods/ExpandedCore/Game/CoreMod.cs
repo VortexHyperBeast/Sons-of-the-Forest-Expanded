@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using RedLoader.Utils;
 using SonsSdk;
 using SonsSdk.Attributes;
@@ -15,7 +18,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
 
     internal static Features Features { get; } = new();
     internal static CharacterLog Characters { get; private set; }
-    internal static FreezeWatch Freeze { get; } = new(FrozenAfter, text => CoreLog.WriteFile("INFO", text));
+    internal static FreezeWatch Freeze { get; } = new(FrozenAfter, CoreLog.Info);
     internal static bool AtTitle { get; private set; }
 
     protected override void OnInitializeMod() => Settings.Init();
@@ -37,6 +40,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();
+            CompileAhead();
             _ready = true;
             CoreLog.Pass($"loaded: Sons of the Forest Expanded {Manifest.Version}");
         }
@@ -51,8 +55,18 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
     {
         AtTitle = sonsScene == ESonsScene.Title;
         Freeze.Doing = sonsScene.ToString();
-        if (!_ready || !AtTitle)
+        if (!_ready)
             return;
+        var clock = Stopwatch.StartNew();
+        if (AtTitle)
+            BackAtTitle();
+        else if (sonsScene == ESonsScene.Game)
+            CharacterLog.Warm();
+        CoreLog.Info($"scene {sonsScene}, the mod took {clock.ElapsedMilliseconds} ms");
+    }
+
+    private static void BackAtTitle()
+    {
         BlockedLoad.AtTitle();
         Features.Reset();
         Worlds.Reset();
@@ -72,6 +86,25 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
 
     [ModPanelAction("Save a bug report")]
     private void SaveReport(SBgButtonOptions button) => SonsTools.ShowMessageBox("Bug report", $"Saved as UserData/ExpandedCore/reports/{Report.Make()}");
+
+    /// <summary>Otherwise every method is compiled at its first use, in the middle of the game.</summary>
+    private static void CompileAhead()
+    {
+        const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+        foreach (var method in typeof(CoreMod).Assembly.GetTypes().Where(t => !t.ContainsGenericParameters).SelectMany(t => t.GetMethods(all)))
+        {
+            if (method.IsAbstract || method.ContainsGenericParameters)
+                continue;
+            try
+            {
+                RuntimeHelpers.PrepareMethod(method.MethodHandle);
+            }
+            catch (Exception)
+            {
+                // Then it is compiled when it is used, as usual.
+            }
+        }
+    }
 
     private static void WatchForFreezes()
     {

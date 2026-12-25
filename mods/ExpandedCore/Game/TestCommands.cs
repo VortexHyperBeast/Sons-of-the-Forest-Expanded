@@ -74,7 +74,11 @@ public static class TestCommands
         var cannibals = moods.Where(m => m.Cannibal).ToList();
         var text = $"{CoreMod.Characters.Passes} passes, {moods.Count} characters near, {cannibals.Count} cannibals, " +
                    $"{cannibals.Count(m => m.Fear >= 0 && m.Anger >= 0)} of them with fear and anger";
-        return CoreMod.Characters.Passes > 0 && moods.Count > 0 ? $"PASS {text}" : $"FAIL {text}";
+        // The numbers do not go over the network, so a guest never has them.
+        var complete = BoltNetwork.isClient || cannibals.All(m => m.Fear >= 0 && m.Anger >= 0);
+        if (cannibals.Count > 0 && !BoltNetwork.isClient)
+            text += FormattableString.Invariant($", highest fear {cannibals.Max(m => m.Fear):0.#}, highest anger {cannibals.Max(m => m.Anger):0.#}");
+        return CoreMod.Characters.Passes > 0 && moods.Count > 0 && complete ? $"PASS {text}" : $"FAIL {text}";
     }
 
     private static string ResetCost()

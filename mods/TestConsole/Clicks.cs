@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
 using HarmonyLib;
 using Sons.Input;
 using UnityEngine;
@@ -15,6 +16,7 @@ namespace ExpandedTestConsole;
 internal static class Clicks
 {
     private const int WaitFrames = 5;
+    private const int LeftButton = 1;
 
     private sealed class Click
     {
@@ -29,6 +31,7 @@ internal static class Clicks
     private static bool _on;
     private static Click _click;
     private static string _fired;
+    private static bool _seen;
     private static int _count;
     private static int _worked;
 
@@ -36,6 +39,7 @@ internal static class Clicks
     {
         _on = on;
         (_click, _count, _worked) = (null, 0, 0);
+        GetAsyncKeyState(LeftButton); // Forgets a press from before.
     }
 
     public static string Summary() => _count == 0 ? throw new CommandFailed("no clicks seen, use \"clicks on\" first") : $"{_worked} of {_count} clicks reached a button";
@@ -45,15 +49,23 @@ internal static class Clicks
         var mouse = _on ? Mouse.current : null;
         if (mouse == null)
             return;
-        if (mouse.leftButton.wasPressedThisFrame)
+        // Windows remembers a press since the last question. The game's input misses scripted clicks that end within one frame.
+        var state = GetAsyncKeyState(LeftButton);
+        var held = (state & 0x8000) != 0;
+        if (_click == null && (held || (state & 1) != 0))
         {
-            _fired = null;
+            _seen = false;
             _click = new Click { DownFrame = Time.frameCount, Under = Under(mouse), Selected = Selected(), Mode = Mode() };
         }
 
         if (_click == null)
+        {
+            _fired = null;
             return;
-        if (_click.UpFrame < 0 && !mouse.leftButton.isPressed)
+        }
+
+        _seen |= mouse.leftButton.wasPressedThisFrame;
+        if (_click.UpFrame < 0 && !held)
         {
             _click.UpFrame = Time.frameCount;
             _click.UnderAtUp = Under(mouse);
@@ -65,9 +77,12 @@ internal static class Clicks
         if (_fired != null)
             _worked++;
         ConsoleLog.Info($"click {_count}: {(_fired == null ? "NO BUTTON GOT IT" : $"button {_fired}")}; under the mouse {_click.Under} -> {_click.UnderAtUp}; " +
-                        $"selected {_click.Selected} -> {Selected()}; {_click.Mode} -> {Mode()}; held {_click.UpFrame - _click.DownFrame} frames");
+                        $"selected {_click.Selected} -> {Selected()}; {_click.Mode} -> {Mode()}; held {_click.UpFrame - _click.DownFrame} frames, the game's input {(_seen ? "saw" : "did NOT see")} the button go down");
         _click = null;
     }
+
+    [DllImport("user32.dll")]
+    private static extern ushort GetAsyncKeyState(int key);
 
     private static string Under(Mouse mouse)
     {

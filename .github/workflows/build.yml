@@ -79,6 +79,7 @@ jobs:
           ./console.ps1
           ./core-host-1.txt
           ./core-host-2.txt
+          ./core-retest.txt
           F
           (cd player && zip -qr ../ExpandedCore.zip .)
           (cd test && zip -qr ../ExpandedTest.zip .)

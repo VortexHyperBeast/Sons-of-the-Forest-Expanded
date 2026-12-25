@@ -1,4 +1,5 @@
 using Bolt;
+using Sons.Gui;
 using Sons.Multiplayer;
 using SonsSdk;
 using SonsSdk.Networking;
@@ -17,7 +18,8 @@ internal sealed class Session : IFeature
     private const float KickWithoutMod = 150f;
     private const float KickAfterRefusal = 8f;
     private const float HostSilent = 60f;
-    private const float ShowRefusalAfter = 3f;
+    private const float GameBoxWithin = 8f;
+    private const float ShowRefusalAfter = 0.5f;
     private const float WaitForHello = 3f; // Without it the host cannot tell a guest why it is refused.
 
     private static class Topic
@@ -312,17 +314,32 @@ internal sealed class Session : IFeature
         }
     }
 
-    /// <summary>The game only says "disconnected". The reason follows as soon as the main menu is there.</summary>
+    /// <summary>
+    /// The game only says "kicked", in a box that lies on top of ours. The reason follows as soon as that box is there and closed.
+    /// </summary>
     private static void ShowRefusal(float now)
     {
         if (_refusal == null || !CoreMod.AtTitle)
             return;
         if (_showRefusalAt == 0)
+            _showRefusalAt = now + GameBoxWithin;
+        if (CloseGameBox())
             _showRefusalAt = now + ShowRefusalAfter;
         if (now < _showRefusalAt)
             return;
         SonsTools.ShowMessageBox("Could not join", _refusal);
         _refusal = null;
+    }
+
+    private static bool CloseGameBox()
+    {
+        var dialogs = ModalDialogManager._instance;
+        var box = dialogs == null ? null : dialogs.Current;
+        if (box == null || !box.isActiveAndEnabled || (box != dialogs.KickedFromGameDialog && box != dialogs.HostLeftLobbyDialog))
+            return false;
+        ModalDialogManager.ForceClose();
+        CoreLog.Info($"guest: closed the game's box {box.name}, the reason follows");
+        return true;
     }
 
     // ---- both ----

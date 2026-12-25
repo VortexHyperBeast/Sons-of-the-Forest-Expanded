@@ -6,6 +6,9 @@ internal interface IFeature
 {
     string Name { get; }
 
+    /// <summary>What it did last, to know where a long frame came from.</summary>
+    string Doing => "";
+
     /// <summary>Every frame. An error is written to the log; five in a minute switch the feature off until the main menu.</summary>
     void Update(float now);
 
@@ -24,6 +27,7 @@ internal sealed class Features
         public readonly CostMeter Cost = new();
         public string LastError;
         public int Errors;
+        public string WorstDoing = "";
     }
 
     private readonly List<Entry> _entries = new();
@@ -47,7 +51,8 @@ internal sealed class Features
                 Failed(entry, now, e);
             }
 
-            entry.Cost.End();
+            if (entry.Cost.End())
+                entry.WorstDoing = entry.Feature.Doing;
         }
     }
 
@@ -76,7 +81,7 @@ internal sealed class Features
         var text = new StringBuilder();
         foreach (var e in _entries)
         {
-            text.Append(FormattableString.Invariant($"{e.Feature.Name}: {e.Cost.Average:0.000} ms per frame, longest {e.Cost.Worst:0.00} ms, {e.Cost.Frames} frames, {e.Errors} errors"));
+            text.Append(FormattableString.Invariant($"{e.Feature.Name}: {e.Cost.Average:0.000} ms per frame, longest {e.Cost.Worst:0.00} ms{(e.WorstDoing == "" ? "" : $" ({e.WorstDoing})")}, {e.Cost.Frames} frames, {e.Errors} errors"));
             text.AppendLine(e.Safe.Off && !e.Vital ? ", SWITCHED OFF" : "");
         }
 

@@ -33,6 +33,8 @@ internal static class Commands
             case "time":
                 var (hour, minute) = ParseTime(rest.FirstOrDefault());
                 return World.SetTime(hour, minute);
+            case "day":
+                return World.SetDay(int.TryParse(rest.FirstOrDefault(), out var day) && day is >= 0 and < 1000 ? day : throw new CommandFailed("day 5"));
             case "give":
                 var (item, amount) = ParseCount(rest);
                 return World.Give(item, amount);

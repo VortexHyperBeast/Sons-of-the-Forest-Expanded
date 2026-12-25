@@ -1,0 +1,24 @@
+# Host in a village, retest of core 0.1.1: console run core-retest.txt  (about 10 minutes)
+god on
+wait 10
+core logcheck
+core costreset
+wait 60
+core cost
+core anger
+kill 2
+wait 65
+core cost
+core anger
+day 1
+wait 35
+core anger
+day 5
+wait 35
+core anger
+day 6
+wait 35
+core anger
+wait 200
+core cost
+core logcheck
