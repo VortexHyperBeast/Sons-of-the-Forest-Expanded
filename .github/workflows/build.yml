@@ -77,6 +77,7 @@ jobs:
           ./TEST-RETEST.md
           ./TEST-ROUND6.md
           ./TEST-ROUND7.md
+          ./TEST-TORCH.md
           ./ally.ps1
           ./console-check.txt
           ./console.ps1
@@ -90,6 +91,10 @@ jobs:
           ./round7-guest.txt
           ./round7-host.txt
           ./round7-solo.txt
+          ./torch-guest.txt
+          ./torch-host.txt
+          ./torch-reload.txt
+          ./torch-solo.txt
           ./track-check.txt
           F
           (cd player && zip -qr ../ExpandedCore.zip .)

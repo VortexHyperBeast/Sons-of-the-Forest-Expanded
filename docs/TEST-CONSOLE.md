@@ -54,6 +54,8 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `track status`, `track summary`, `track off` | both | now; everything since the mark; the summary and the end |
 | `shoot pistol body 1-2`, `shoot rifle head 1 heavy` | both | gives and holds the gun, aims by itself at the nearest enemy (of that type; `heavy` is what `spawn heavy` makes, `big` any big cannibal) and fires real bullets until it is dead. Guns: `pistol`, `revolver`, `rifle`, `shotgun`, `slug`. Parts: `head`, `body`, `arm`, `leg`, `helmet`, `plate` (armour elsewhere). Then how many shots it may take, `lives` (one shot, must live) or `any` |
 | `armour any 2` | both | puts armour of tier 1 to 4 with a helmet on the nearest enemy (or a type), on this PC only |
+| `torch`, `torch right`, `torch with modern axe`, `torch bag`, `torch swim` | both | the burning torch is in the left hand: taken out by our key, taken out as from the inventory, with something in the right hand, after the inventory was open, after deep water |
+| `torch build standing`, `torch build wall` | host | that torch stands near the player |
 | `wear` | both | this player puts on the strongest armour, up to 10 pieces |
 | `virginia gun pistol`, `virginia gun shotgun` | host | she has it |
 | `virginia knock` | host | more damage than she can take; she must not be dead |

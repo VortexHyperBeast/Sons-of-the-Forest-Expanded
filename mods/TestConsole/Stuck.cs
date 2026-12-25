@@ -183,7 +183,7 @@ internal static class Stuck
         return actor != null ? actor : throw new CommandFailed($"{type} has no body near the player");
     }
 
-    private static Vector3 FindWater(Vector3 from)
+    public static Vector3 FindWater(Vector3 from)
     {
         for (var ring = 20f; ring <= 400f; ring += 20f)
         {

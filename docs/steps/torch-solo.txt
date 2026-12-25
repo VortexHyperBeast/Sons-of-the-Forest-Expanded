@@ -1,0 +1,66 @@
+# One PC alone, new world (console host alone): console run torch-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+enemies clear
+time night
+core ready
+goto apart
+core costreset
+# PART 1: the torch in the left hand, made once
+give torch 1
+torch
+  # The torch in the left hand, right hand empty: take a picture now (20 s)
+  wait 20
+core torch status
+core torch owned 1
+# As from the inventory: it must not stay in the right hand
+core torch away
+wait 3
+core torch gone
+torch right
+core torch owned 1
+# With a weapon in the right hand
+torch with modern axe
+  # Axe right, torch left: take a picture now (20 s)
+  wait 20
+torch with pistol
+torch bag
+torch swim
+core torch owned 1
+# It must still burn after a while
+wait 90
+core torch held
+core torch away
+wait 3
+core torch gone
+core torch owned 1
+# PART 2: placed torches. First as in the game, to see that the fuel does go down
+goto apart
+core torch placed off
+torch build standing
+  core torch placed light
+  wait 3
+  core torch placed lit
+  core torch placed remember
+  wait 60
+  core torch placed fell
+  # Now for ever
+  core torch placed on
+  wait 2
+  core torch placed forever
+  core torch placed remember
+  wait 90
+  core torch placed kept
+  # Also when it is lit again while the setting is on
+torch build standing
+  core torch placed light
+  wait 3
+  core torch placed forever
+torch build wall
+  wait 5
+  core torch placed walls
+  # Both kinds of torches at night: take a picture now (20 s)
+  wait 20
+  core torch placed walls
+core cost
+core torch status

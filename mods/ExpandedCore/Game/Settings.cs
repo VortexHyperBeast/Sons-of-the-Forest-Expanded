@@ -17,11 +17,15 @@ public static class Settings
     public static ConfigEntry<string> Cannibals;
     public static ConfigEntry<bool> Tribes;
     public static ConfigEntry<bool> TribeNews;
+    public static ConfigEntry<bool> LeftTorch;
+    public static KeybindConfigEntry TorchKey;
+    public static ConfigEntry<bool> PlacedTorches;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
     internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
     internal static bool GunsOn => Shared("guns", Guns);
+    internal static bool PlacedTorchesOn => Shared("placedTorches", PlacedTorches);
 
     internal static void Init()
     {
@@ -45,6 +49,12 @@ public static class Settings
             "Host: cannibals get scared when they see a kill or strong armour. One may run home, and if you do not stop him his tribe hears of it. Tribes that are afraid raid less, tribes that also hate you come rarely but with more. Stories fade over some days. Off: as in the game.");
         TribeNews = category.CreateEntry("tribe_news", true, "News of the tribes",
             "For you alone: a short message when somebody runs home to warn his tribe, and what became of it.");
+        LeftTorch = category.CreateEntry("left_torch", true, "Torch in the left hand",
+            "For you alone: a torch is held in the left hand like the lighter, so the right hand stays free. Make one torch and keep it: it never burns down, and it is lit again by itself after you stored it away or dived. Off: as in the game.");
+        TorchKey = category.CreateKeybindEntry("torch_key", EInputKey.j, "Take out or put away the torch",
+            "You can also choose the torch in the inventory. The lighter's key puts it away too.");
+        PlacedTorches = category.CreateEntry("placed_torches", true, "Placed torches burn forever",
+            "Host: standing torches never burn down and the rain does not put them out. Campfires stay as they are.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
@@ -53,7 +63,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};placedTorches={PlacedTorches.Value}");
 
     private static bool Shared(string name, ConfigEntry<bool> own)
     {

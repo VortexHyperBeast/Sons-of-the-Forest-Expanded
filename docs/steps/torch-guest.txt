@@ -1,0 +1,23 @@
+# Co-op, guest: console run torch-guest.txt (the host runs torch-host.txt at the same time)
+god on
+until 300 expect torch1
+goto partner
+wait 5
+core costreset
+until 60 torch others
+  # The host with the torch in the left hand: take a picture now (20 s)
+  wait 20
+torch
+until 180 expect torch2
+core torch away
+wait 3
+core torch gone
+core torch owned 1
+until 180 expect torch3
+wait 10
+core torch placed lit
+core torch placed remember
+wait 60
+core torch placed kept
+core cost
+core torch status
