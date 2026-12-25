@@ -1,13 +1,3 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Gameplay\.(SleepingManager|SleepInteract|ISleepingReceiver|GrabNode)(/.*)?
-Sons\.Gameplay\.Traps\.(TrapSaveManager|BaseTrapController|TrappedAnimalProfile|BoneMakerTrap)(/.*)?
-.*OnTriggerProxy
-TrapStructureState
-TrapResetEvent
-TrapActivateEvent
-Sleep
-Bolt\.GlobalTargets
-Sons\.Environment\.TimeOfDay(Holder)?
-Sons\.Crafting\.Structures\.(StructureCraftingSystem|StructureRecipe|StructureRecipeDatabase|ScrewStructure|ScrewStructureManager)
-Endnight\.Types\.SingletonBehaviour`1
+Sons\.Gameplay\.Traps\.(TrappedAnimalProfileDatabase|TrapSaveManager)

@@ -60,6 +60,12 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `base hit 3` | host | real damage to the 3 nearest whole pieces, by the game's own test command, until 40 % of their health is gone |
 | `base hurt 10` | host | everything built within 40 m has 10 % health, only the number |
 | `hours 4` | host | the clock goes on by 4 hours at once |
+| `trap place spring` | host | builds that trap, 8 to 25 m away; kinds: animal, spring, mace, spin, grind, bone, swatter, uber, spear, radio |
+| `trap trigger mace`, `trap hand mace` | host, both | the nearest one goes off with nobody in it; is reset as by hand |
+| `trap lure mace`, `trap stand mace`, `trap away` | host | puts the nearest cannibal into it; puts this player into it; takes this player 25 to 60 m away from all traps |
+| `trap catch`, `trap take`, `trap holds` | host, both, both | an animal is caught; this player takes it; it is still there |
+| `trap set mace`, `trap sprung all 60`, `trap list` | both | that is how it is, or becomes within 15 (or 60) seconds; all traps within 60 m |
+| `sleep` | host | everybody sleeps until the morning, with the game's own checks for enemies |
 | `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC; ends at once when the host is already further |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |

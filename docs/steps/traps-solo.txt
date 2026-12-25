@@ -1,0 +1,138 @@
+# One PC alone, new world (console host alone): console run traps-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+# PART 1: every kind of trap once. Which of them can be built and set off?
+god on
+time day
+core ready
+core cannibals level off
+core tribes off
+enemies clear
+goto apart
+core costreset
+core traps on
+core traps distance 100
+core traps count
+trap place spring
+trap place mace
+trap place swatter
+trap place animal
+trap place spin
+trap place grind
+trap place bone
+trap place uber
+trap list
+trap trigger spring
+trap trigger mace
+trap trigger swatter
+trap trigger spin
+trap trigger grind
+trap trigger bone
+trap trigger uber
+wait 20
+# PART 2: one is reset by hand before the night. Nobody else may touch it, and it must not go off
+trap hand spring
+wait 6
+trap set spring
+trap catch
+core traps list
+core traps resets 0
+time night
+enemies clear
+sleep
+  core traps slept 1
+  until 60 core traps done
+  trap set spring
+  trap set mace
+  trap set swatter
+  trap set spin
+  trap set grind
+  trap set bone
+  trap set uber
+  # The caught animal is still there
+  trap holds
+  trap sprung animal
+wait 8
+core traps quiet
+core traps status
+trap list
+# PART 3: the animal is taken, after the next night that trap is set too
+trap take
+core traps count
+time night
+enemies clear
+sleep
+  until 30 core traps resets 1
+  trap set all
+wait 8
+core traps quiet
+# PART 4: this player sleeps right in a sprung trap. It is set only when the player has left
+trap trigger mace
+core traps count
+time night
+enemies clear
+trap stand mace
+  sleep
+    wait 5
+    core traps waits 1
+    trap sprung mace
+    goto apart
+    until 20 core traps resets 1
+    trap set mace
+    wait 8
+    core traps quiet
+# PART 5: the waiting one is reset by hand and goes off again: that is none of our business
+trap trigger mace
+core traps count
+time night
+enemies clear
+trap stand mace
+  sleep
+    wait 5
+    core traps waits 1
+    trap hand mace
+    wait 3
+    goto apart
+    wait 3
+    core traps resets 0
+# PART 6: a real cannibal sets one off
+enemies clear
+goto apart
+spawn MaleCannibal
+  trap lure swatter
+    core traps list
+enemies clear
+core traps count
+time night
+sleep
+  core traps list
+  core traps status
+# PART 7: too far away, then near enough, then switched off
+trap list
+trap trigger spring
+  trap away
+    core traps distance 20
+    core traps count
+    time night
+    enemies clear
+    sleep
+      wait 5
+      core traps resets 0
+      trap sprung spring
+    core traps distance 100
+    core traps off
+    time night
+    enemies clear
+    sleep
+      wait 5
+      core traps resets 0
+      trap sprung spring
+    core traps on
+    time night
+    enemies clear
+    sleep
+      until 30 core traps done
+      trap set spring
+core traps distance 100
+core traps on
+core traps status
+core cost

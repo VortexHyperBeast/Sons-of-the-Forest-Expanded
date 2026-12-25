@@ -89,6 +89,10 @@ internal static class Commands
                 return Buildings.Run(rest);
             case "hours":
                 return Buildings.Hours(int.TryParse(rest.FirstOrDefault(), out var hours) && hours is > 0 and <= 48 ? hours : throw new CommandFailed("hours 3, up to 48"));
+            case "trap":
+                return Traps.Run(rest);
+            case "sleep":
+                return Traps.Sleep();
             case "until":
                 return rest.Length > 1 && World.TryNumber(rest[0], out var most) && most is > 0 and <= 1200 ? Until(most, string.Join(' ', rest.Skip(1))) : throw new CommandFailed("until 600 expect ready");
             case "core":

@@ -1,0 +1,17 @@
+# Guest, started together with traps-host.txt: console run traps-guest.txt
+god on
+until 400 expect traps1
+  goto partner
+trap sprung spring
+trap sprung mace
+trap sprung spin
+trap hand mace
+wait 3
+trap set mace
+# Now the host lets everybody sleep
+until 300 expect traps2
+trap set spring
+trap set mace
+trap set spin
+trap holds
+core cost

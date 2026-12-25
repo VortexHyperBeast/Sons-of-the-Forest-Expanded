@@ -47,7 +47,7 @@ internal sealed class Repairs : IFeature
 
     public string Doing { get; private set; } = "";
 
-    private static double Hours
+    internal static double Hours
     {
         get
         {
