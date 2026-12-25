@@ -128,7 +128,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             {
                 CoreLog.Info($"not compiled ahead: {e.Message}");
             }
-        }) { IsBackground = true, Priority = ThreadPriority.Lowest }.Start();
+        }) { IsBackground = true, Priority = System.Threading.ThreadPriority.Lowest }.Start();
     }
 
     private static void WatchForFreezes()

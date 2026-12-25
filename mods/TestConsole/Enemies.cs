@@ -13,7 +13,8 @@ internal static class Enemies
 
     public static IEnumerable<Step> Run(string[] words)
     {
-        World.RequireHost();
+        if (words.FirstOrDefault() != "seen")
+            World.RequireHost();
         var number = words.Length > 1 && int.TryParse(words[1], out var n) && n > 0 ? n : 0;
         return words.FirstOrDefault() switch
         {
@@ -21,7 +22,8 @@ internal static class Enemies
             "calm" => Calm(number == 0 ? 2 : number),
             "hurt" => Hurt(number is > 0 and < 100 ? number : 25),
             "clear" => Clear(),
-            _ => throw new CommandFailed("enemies near [how many], enemies calm 2, enemies hurt 25 (percent of health left) or enemies clear"),
+            "seen" => Seen(Math.Max(1, number)),
+            _ => throw new CommandFailed("enemies near [how many], enemies calm 2, enemies hurt 25 (percent of health left), enemies clear or enemies seen 3"),
         };
     }
 
@@ -103,6 +105,20 @@ internal static class Enemies
         if (left.Count > 0)
             throw new CommandFailed($"still alive: {Describe(left)}");
         ConsoleLog.Info($"{before} removed");
+    }
+
+    /// <summary>On the guest: the fight must be visible there too, and move.</summary>
+    private static IEnumerable<Step> Seen(int least)
+    {
+        World.RequireWorld();
+        yield return Step.Until($"{least} living cannibals near this player", 20f, () => Living().Count >= least);
+        var before = Living().Where(a => a != null).ToDictionary(a => a.Pointer, a => a.transform.position);
+        yield return Step.Wait(4f);
+        var now = Living();
+        var moved = now.Count(a => before.TryGetValue(a.Pointer, out var place) && Vector3.Distance(place, a.transform.position) > 0.5f);
+        if (moved == 0)
+            throw new CommandFailed($"none of {now.Count} moved in 4 s: {Describe(now)}");
+        ConsoleLog.Info($"{moved} of {now.Count} moved in 4 s: {Describe(now)}");
     }
 
     private static void Put(VailActor enemy, Vector3 middle, Vector2 ring)
