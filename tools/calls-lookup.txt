@@ -1,4 +1,4 @@
-# Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-# "callers <regex>" prints which methods call them
-.*Knight.*::.*(Fall|Crash|Collision|Collide|Impact|Eject|Dismount|Exit|Throw|Ragdoll|Balance|Damage|Fixed|Update|Enter|Mount).*
-callers .*Knight.*::.*(Fall|Crash|Eject|Dismount|Throw|Ragdoll|Exit|Stop).*
+Sons\.Gameplay\.PlayerKnightVAction::(OnKnockDownStarted|SetActive|StartRiding)
+callers Sons\.Gameplay\.PlayerKnightVAction::(TriggerWipeout|SetActive|OnKnockDownStarted)
+Vitals::.*Strength.*
+callers Vitals::.*Strength.*
