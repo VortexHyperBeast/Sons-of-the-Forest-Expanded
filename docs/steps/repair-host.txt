@@ -1,0 +1,25 @@
+# Host, guest in the game, after repair-solo.txt went well: console run repair-host.txt
+god on
+time day
+core ready
+core cannibals level off
+core tribes off
+enemies clear
+goto apart
+core repair on
+core repair hours 8
+build base
+# The guest comes here and remembers the shape
+core note repair1
+wait 25
+base remember
+base hit 3
+  base bent
+core note repair2
+wait 45
+hours 9
+until 120 repair whole 3
+base straight
+core note repair3
+core repair status
+core cost

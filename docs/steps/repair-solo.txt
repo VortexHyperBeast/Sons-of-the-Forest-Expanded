@@ -1,0 +1,71 @@
+# One PC alone, new world (console host alone): console run repair-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+# PART 1: a house of logs and a campfire
+god on
+time day
+core ready
+core cannibals level off
+core tribes off
+enemies clear
+goto apart
+core repair on
+core repair hours 8
+core costreset
+build base
+  base remember
+build fire
+# PART 2: real damage, crooked logs. Slowly better, and whole and straight after 8 hours
+base remember
+base hit 3
+  core repair count
+  core repair damaged 3
+  base bent
+  wait 12
+  hours 2
+    until 30 repair begun
+    core repair saved
+  hours 7
+    until 120 repair whole 3
+    base straight
+core cost
+# PART 3: the whole house and the fire at 5 % health. One piece rests on the other, still all whole after 8 hours
+core costreset
+core repair count
+base hurt 5
+  wait 12
+  hours 4
+    until 60 repair begun
+  wait 20
+  core repair damaged 1
+  hours 4
+    until 180 repair whole 5
+  core repair others
+core repair status
+core cost
+# PART 4: switched off it stays as it is
+core repair off
+core repair count
+base hurt 50
+  wait 12
+  hours 12
+  wait 12
+  core repair untouched
+core repair on
+wait 12
+hours 9
+until 180 repair whole 5
+core repair status
+core cost
+# PART 5: every piece of the house is hit, to find the logs the game itself cannot repair. Whole without errors is what counts,
+# "base straight" may FAIL here: it names the logs that stay crooked
+core costreset
+core repair count
+base remember
+base hit all
+  base bent
+  wait 12
+  hours 9
+    until 240 repair whole 5
+    base straight
+core repair status
+core cost

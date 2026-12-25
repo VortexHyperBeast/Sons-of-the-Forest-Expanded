@@ -74,6 +74,7 @@ jobs:
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
           ./TEST-PROOF.md
+          ./TEST-REPAIR.md
           ./TEST-RETEST.md
           ./TEST-ROUND6.md
           ./TEST-ROUND7.md
@@ -84,6 +85,9 @@ jobs:
           ./core-host-2.txt
           ./core-retest.txt
           ./guns-solo.txt
+          ./repair-guest.txt
+          ./repair-host.txt
+          ./repair-solo.txt
           ./retest-solo.txt
           ./round6-guest.txt
           ./round6-host.txt
