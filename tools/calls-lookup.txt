@@ -1,7 +1,16 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.VailActorManager::(Update|LateUpdate|Tick.*|UpdateActors.*)
-Sons\.Ai\.Vail\.VailActor::(ValidateCurrentState|AllowVeryHighPriorityInterrupts|OnActorEnabled|GetGroupFearMultiplier)
-callers Sons\.Ai\.Vail\.VailControllerBase::(Run|RunGroup)
-callers Sons\.Ai\.Vail\.StateSet::Run
-callers Sons\.Ai\.Vail\.VailActor::(ValidateCurrentState|UpdateActiveAction|Tick|UpdateAlignTo|PerformAction)
+Sons\.Ai\.Vail\.StaggerController::.*
+Sons\.Ai\.Vail\.VailActor::(UpdateStagger|SetRagdoll|HandleRagdollChanged|OnRagdoll|SetRagdollSpringTrap|HandleKnockBack|IsStaggered|IsProne|SetProne|UpdateLimp.*|.*Knockdown.*|.*Limp.*|.*Trip.*|.*Stagger.*|SetCurrentState|RunGroup|TryRunGroup|IsDead|OnCaught.*|SetTrapped.*|.*OnTree.*|TestActiveRagdoll)
+Sons\.Ai\.Vail\.VailActor\.MoveState::StartKnockBack
+Sons\.Ai\.Vail\.VailActor/MoveState::StartKnockBack
+Sons\.Weapon\.DamageNode::.*
+Sons\.Weapon\.DamageController::.*
+Sons\.Weapon\.DamageCallbackMono::.*
+Sons\.Wearable\.Armour\.NpcArmourPiece::.*
+Sons\.Ai\.Vail\.VailActor::(OnImpact|OnImpactClient|OnImpactServer|OnArmou?r.*|GetHitNode.*)
+callers Sons\.Ai\.Vail\.VailActor::(SetRagdoll|UpdateStagger|SetRagdollSpringTrap)
+callers Sons\.Ai\.Vail\.StaggerController::(DoStagger|OnHitNode)
+callers Sons\.Weapon\.DamageNode::(OnImpact|HandleImpact)
+callers Sons\.Ai\.Vail\.ActorHealthSettings::GetMultiplierForImpact
+Sons\.Ai\.Vail\.ActorHealthSettings::.*
