@@ -21,6 +21,7 @@ public sealed class ConsoleMod : SonsMod, IOnUpdateReceiver
         var folder = Path.Combine(LoaderEnvironment.UserDataDirectory, "ExpandedTestConsole");
         Directory.CreateDirectory(folder);
         ConsoleLog.Open(Path.Combine(folder, "console.log"));
+        Goggles.Init(folder);
         try
         {
             _allowFile = Path.Combine(LoaderEnvironment.UserDataDirectory, "ExpandedProof", "allow.txt");

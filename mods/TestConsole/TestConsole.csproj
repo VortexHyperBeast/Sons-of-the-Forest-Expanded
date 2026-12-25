@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ExpandedTestConsole</AssemblyName>
     <RootNamespace>ExpandedTestConsole</RootNamespace>
-    <Version>0.11.0</Version>
+    <Version>0.12.0</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -58,6 +58,8 @@
     <Reference Include="$(Refs)/Game/UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.UI.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Quality.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.ScreenCaptureModule.dll" Private="false" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

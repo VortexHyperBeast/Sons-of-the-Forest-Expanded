@@ -23,9 +23,10 @@ internal static class Enemies
             "angry" => Near(number == 0 ? 20 : number, true),
             "calm" => Calm(number == 0 ? 2 : number),
             "hurt" => Hurt(number is > 0 and < 100 ? number : 25),
+            "ahead" => Ahead(words.Skip(1).ToArray()),
             "clear" => Clear(),
             "seen" => Seen(Math.Max(1, number)),
-            _ => throw new CommandFailed("enemies near [how many], enemies angry [how many], enemies calm 2, enemies hurt 25 (percent of health left), enemies clear or enemies seen 3"),
+            _ => throw new CommandFailed("enemies near [how many], enemies angry [how many], enemies calm 2, enemies hurt 25 (percent of health left), enemies ahead 10 30 60 (metres), enemies clear or enemies seen 3"),
         };
     }
 
@@ -90,6 +91,28 @@ internal static class Enemies
         ConsoleLog.Info($"{count} wait: {Describe(calm)}");
         if (calm.Any(a => a == null || a.GetState()?._name != "World"))
             throw new CommandFailed("they noticed the fight again, so the checks for help and for joining prove nothing now");
+    }
+
+    /// <summary>One at each distance, side by side in front of the camera, for a picture. They do not stay there for long.</summary>
+    private static IEnumerable<Step> Ahead(string[] words)
+    {
+        var distances = words.Select(w => World.TryNumber(w, out var d) && d is >= 3 and <= 100 ? d : throw new CommandFailed("enemies ahead 10 30 60")).ToList();
+        var enemies = Living();
+        if (distances.Count == 0 || enemies.Count < distances.Count)
+            throw new CommandFailed($"{enemies.Count} living cannibals within {Around:0} m for {distances.Count} places");
+        var eye = LocalPlayer.MainCamTr;
+        var way = eye.forward;
+        way.y = 0f;
+        for (var i = 0; i < distances.Count; i++)
+        {
+            var side = Quaternion.Euler(0f, (i - (distances.Count - 1) / 2f) * 12f + 4f, 0f) * way.normalized;
+            enemies[i].InterruptCurrentAction(InterruptReason.Unknown);
+            Put(enemies[i], Endnight.Environment.TerrainUtilities.GetTerrainPosition(Me + side * distances[i]), new Vector2(0f, 2f));
+        }
+
+        yield return Step.Wait(0.4f);
+        var hidden = enemies.Take(distances.Count).Count(e => e != null && Physics.Linecast(eye.position + eye.forward, e.transform.position + Vector3.up * 1.3f, out var hit) && hit.transform.root != e.transform.root);
+        ConsoleLog.Info($"{Describe(enemies.Take(distances.Count).ToList())}; {hidden} hidden behind something");
     }
 
     private static IEnumerable<Step> Hurt(int percent)

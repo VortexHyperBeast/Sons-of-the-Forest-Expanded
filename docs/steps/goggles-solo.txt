@@ -1,0 +1,81 @@
+# One PC alone, new world (console host alone): console run goggles-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+# PART 1: found, put on, night vision. The pictures of one group show the same place
+god on
+core ready
+core cannibals level off
+core tribes off
+enemies clear
+goto apart
+time 23:30
+core costreset
+core goggles found
+core goggles look
+picture 1-night-without
+frames without 8
+goggles on
+  core goggles worn
+  core goggles feature off
+  wait 3
+  picture 2-game-goggles
+  frames game 8
+  core goggles feature on
+  core goggles mode night
+  wait 3
+  core goggles worn
+  picture 3-our-goggles
+  frames night 8
+  core goggles lamp off
+  wait 2
+  picture 4-without-lamp
+  core goggles lamp on
+  core goggles bright 8
+  wait 2
+  picture 5-brighter
+  core goggles bright 4
+  core goggles edge 0
+  wait 2
+  picture 6-no-edge
+  core goggles edge 100
+  frames compare game night 2
+# PART 2: thermal, enemies at three distances and Kelvin
+spawn cannibal 3
+  spawn kelvin
+  core goggles mode thermal
+  wait 3
+  enemies ahead 10 25 50
+    picture 7-thermal
+    core goggles marked enemy 3
+    core goggles marked friend 1
+  core goggles method glow
+  enemies ahead 10 25 50
+    wait 1
+    picture 8-thermal-glow
+  core goggles method paint
+  core goggles heat 100
+  enemies ahead 10 25 50
+    wait 1
+    picture 9-thermal-strong
+  core goggles heat 60
+  core goggles mode night
+  enemies ahead 10 25 50
+    wait 1
+    picture 10-night-enemies
+    frames nightmany 8
+  core goggles mode thermal
+  enemies ahead 10 25 50
+    wait 1
+    frames thermal 8
+    frames compare nightmany thermal 2
+# PART 3: the dead cool down, taken off nothing is left
+enemies clear
+wait 70
+core goggles status
+goggles off
+  core goggles clean
+  wait 2
+  picture 11-off-again
+  frames off 8
+  frames compare without off 1
+core goggles status
+core cost

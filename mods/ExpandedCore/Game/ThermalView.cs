@@ -1,0 +1,346 @@
+using Sons.Ai.Vail;
+using Sons.Multiplayer;
+using TheForest.Utils;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
+
+namespace ExpandedCore;
+
+/// <summary>
+/// Paints who is warm. The game's renderer draws the bodies a second time with one plain see-through color ("paint"). That color is clear for everything
+/// and only gets a value for those marked here, so nothing cold shows up and nothing shines through walls.
+/// If the game has no fitting shader, the bodies glow by their own material instead ("glow").
+/// </summary>
+internal sealed class ThermalView
+{
+    private const string PlainShader = "HDRP/Unlit";
+    private const string PlainPass = "ForwardOnly";
+    private const string SeeThrough = "_SURFACE_TYPE_TRANSPARENT";
+    private const string CutOut = "_ALPHATEST_ON";
+    private const float PassEvery = 0.25f;
+    private const float LookAgainAfter = 5f; // Clothes, armour and new bodies.
+    private const float MarkAgainAfter = 1f; // The game writes its own values over ours, for blood for example.
+    private const int PerFrame = 2;
+
+    private static readonly int Paint = Shader.PropertyToID("_UnlitColor");
+    private static readonly int Glow = Shader.PropertyToID("_EmissiveColor");
+    private static readonly int GlowExposure = Shader.PropertyToID("_EmissiveExposureWeight");
+
+    private sealed class Body
+    {
+        public Transform Root;
+        public VailActor Actor;
+        public Warmth Kind;
+        public readonly List<(Renderer Renderer, bool HadBlock)> Parts = new();
+        public float LookedAt = float.MinValue;
+        public float MarkedAt = float.MinValue;
+        public float DiedAt = -1f;
+        public float Heat;
+        public bool Seen;
+    }
+
+    private readonly Dictionary<IntPtr, Body> _bodies = new();
+    private readonly Queue<Body> _todo = new();
+    private readonly List<IntPtr> _gone = new();
+    private GameObject _object;
+    private DrawRenderersCustomPass _pass;
+    private Material _material;
+    private MaterialPropertyBlock _block;
+    private string _source = "not made";
+    private bool _glow;
+    private bool _on;
+    private int _layers;
+    private float _nextPass;
+    private float _exposure;
+    private bool _failedNoted;
+
+    public bool Clean => !_on && _bodies.Count == 0 && !(_object != null && _object.activeInHierarchy);
+
+    public int Count(Warmth kind) => _bodies.Values.Count(b => b.Kind == kind && b.Heat > 0f && b.Parts.Count > 0);
+
+    public string Describe() => $"heat by {(_glow ? "glow" : "paint")}, {_source}, {_bodies.Count} warm ones, {_bodies.Values.Sum(b => b.Parts.Count)} parts, layers {string.Join(" ", Enumerable.Range(0, 32).Where(l => (_layers & 1 << l) != 0).Select(l => $"{l} {LayerMask.LayerToName(l)}"))}";
+
+    public void Make()
+    {
+        _block = new MaterialPropertyBlock();
+        _material = FindMaterial();
+        _glow = _material == null;
+        CoreLog.Info($"goggles: heat by {(_glow ? "glow" : "paint")}, {_source}");
+        if (_material == null)
+            return;
+        _material.hideFlags = HideFlags.HideAndDontSave;
+        _material.SetColor(Paint, Color.clear);
+        if (_material.HasProperty(Glow))
+            _material.SetColor(Glow, Color.black);
+        if (_material.HasProperty("_UnlitColorMap"))
+            _material.SetTexture("_UnlitColorMap", null);
+        _object = new GameObject("Expanded goggles heat");
+        _object.SetActive(false);
+        _object.transform.SetParent(LocalPlayer.MainCamTr, false);
+        var volume = _object.AddComponent<CustomPassVolume>();
+        volume.isGlobal = true;
+        // Before the game scales the picture up and smooths it: later the depth would no longer fit.
+        volume.injectionPoint = CustomPassInjectionPoint.BeforePostProcess;
+        volume.targetCamera = LocalPlayer.MainCam;
+        _pass = new DrawRenderersCustomPass
+        {
+            m_Name = "Expanded heat",
+            enabled = true,
+            targetColorBuffer = CustomPass.TargetBuffer.Camera,
+            targetDepthBuffer = CustomPass.TargetBuffer.Camera,
+            clearFlags = ClearFlag.None,
+            renderQueueType = CustomPass.RenderQueueType.All,
+            layerMask = 0,
+            overrideMode = DrawRenderersCustomPass.OverrideMaterialMode.Material,
+            overrideMaterial = _material,
+            overrideMaterialPassName = PlainPass,
+            overrideDepthState = true,
+            depthCompareFunction = CompareFunction.LessEqual,
+            depthWrite = false,
+        };
+        volume.customPasses.Add(_pass);
+    }
+
+    /// <summary>
+    /// The game only ships the versions of a shader that it uses itself. A see-through material it already has works for sure, one made here may not.
+    /// </summary>
+    private Material FindMaterial()
+    {
+        var shader = Shader.Find(PlainShader);
+        if (shader == null)
+        {
+            _source = $"the game has no {PlainShader}";
+            return null;
+        }
+
+        foreach (var material in Resources.FindObjectsOfTypeAll<Material>())
+        {
+            if (material == null || material.shader == null || material.shader.Pointer != shader.Pointer || !material.IsKeywordEnabled(SeeThrough) || material.IsKeywordEnabled(CutOut) || material.FindPass(PlainPass) < 0)
+                continue;
+            _source = $"like the game's {material.name}";
+            return new Material(material);
+        }
+
+        var made = new Material(shader);
+        HDMaterial.SetSurfaceType(made, true);
+        HDMaterial.ValidateMaterial(made);
+        if (made.FindPass(PlainPass) < 0)
+        {
+            UnityEngine.Object.Destroy(made);
+            _source = $"{PlainShader} has no {PlainPass}";
+            return null;
+        }
+
+        _source = "a new material, the game had none to copy";
+        return made;
+    }
+
+    public void Destroy()
+    {
+        Show(false);
+        if (_object != null)
+            UnityEngine.Object.Destroy(_object);
+        if (_material != null)
+            UnityEngine.Object.Destroy(_material);
+        (_object, _material, _pass, _block) = (null, null, null, null);
+        _layers = 0;
+        _failedNoted = false;
+        _source = "not made";
+    }
+
+    public void Show(bool on)
+    {
+        if (_on == on)
+            return;
+        _on = on;
+        _nextPass = 0f;
+        if (_object != null)
+            _object.SetActive(on && !_glow);
+        if (on)
+            return;
+        foreach (var body in _bodies.Values)
+            Unmark(body);
+        _bodies.Clear();
+        _todo.Clear();
+    }
+
+    /// <summary>A few bodies per frame, everybody about four times a second.</summary>
+    public void Update(float now, int percent, float exposure)
+    {
+        if (exposure != _exposure)
+        {
+            _exposure = exposure;
+            foreach (var body in _bodies.Values)
+                body.MarkedAt = float.MinValue;
+        }
+
+        if (_todo.Count == 0)
+        {
+            if (now < _nextPass)
+                return;
+            _nextPass = now + PassEvery;
+            Collect();
+            return;
+        }
+
+        for (var i = 0; i < PerFrame && _todo.Count > 0; i++)
+            Look(_todo.Dequeue(), now, percent);
+    }
+
+    private void Collect()
+    {
+        var me = LocalPlayer.Transform.position;
+        foreach (var body in _bodies.Values)
+            body.Seen = false;
+        foreach (var actor in VailActorManager.GetActiveActors())
+        {
+            if (actor != null && Vector3.Distance(actor.transform.position, me) < GoggleRules.Range)
+                Add(actor.Pointer, actor.transform, actor);
+        }
+
+        foreach (var entity in MultiplayerUtilities._playerEntities)
+        {
+            if (entity != null && entity.gameObject != LocalPlayer.GameObject && !entity.isOwner && Vector3.Distance(entity.transform.position, me) < GoggleRules.Range)
+                Add(entity.Pointer, entity.transform, null);
+        }
+
+        _gone.Clear();
+        foreach (var (id, body) in _bodies)
+        {
+            if (body.Seen)
+                _todo.Enqueue(body);
+            else
+                _gone.Add(id);
+        }
+
+        foreach (var id in _gone)
+        {
+            Unmark(_bodies[id]);
+            _bodies.Remove(id);
+        }
+    }
+
+    private void Add(IntPtr id, Transform root, VailActor actor)
+    {
+        // The game uses a body again for somebody else.
+        var kind = actor == null ? Warmth.Friend : KindOf(actor);
+        if (!_bodies.TryGetValue(id, out var body))
+            _bodies[id] = body = new Body { Root = root, Actor = actor };
+        else if (body.Kind != kind)
+            body.MarkedAt = float.MinValue;
+        body.Kind = kind;
+        body.Seen = true;
+    }
+
+    private static Warmth KindOf(VailActor actor) => actor.TypeId switch
+    {
+        VailActorTypeId.Robby or VailActorTypeId.Virginia => Warmth.Friend,
+        _ => actor.ClassId is VailActorClassId.Cannibal or VailActorClassId.Creepy ? Warmth.Enemy : Warmth.Animal,
+    };
+
+    private void Look(Body body, float now, int percent)
+    {
+        if (body.Root == null)
+            return;
+        if (now >= body.LookedAt + LookAgainAfter)
+        {
+            body.LookedAt = now;
+            FindParts(body);
+        }
+
+        var dead = body.Actor != null && body.Actor.IsDead();
+        body.DiedAt = !dead ? -1f : body.DiedAt < 0f ? now : body.DiedAt;
+        var heat = GoggleRules.Heat(body.Kind, Vector3.Distance(body.Root.position, LocalPlayer.Transform.position), dead ? now - body.DiedAt : -1f, percent);
+        if (Math.Abs(heat - body.Heat) < 0.04f && now < body.MarkedAt + MarkAgainAfter)
+            return;
+        body.Heat = heat;
+        body.MarkedAt = now;
+        var (red, green, blue) = GoggleRules.Color(body.Kind, _exposure);
+        foreach (var (part, _) in body.Parts)
+        {
+            if (part == null)
+                continue;
+            part.GetPropertyBlock(_block);
+            if (_glow)
+            {
+                _block.SetColor(Glow, new Color(red * heat, green * heat, blue * heat));
+                _block.SetFloat(GlowExposure, 0f);
+            }
+            else
+            {
+                _block.SetColor(Paint, new Color(red, green, blue, heat));
+            }
+
+            part.SetPropertyBlock(_block);
+        }
+    }
+
+    /// <summary>Only skin and clothes, which move with the body. What somebody carries is cold.</summary>
+    private void FindParts(Body body)
+    {
+        var known = body.Parts.ToDictionary(p => p.Renderer.Pointer, p => p.HadBlock);
+        body.Parts.Clear();
+        foreach (var part in body.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            if (part == null)
+                continue;
+            body.Parts.Add((part, known.TryGetValue(part.Pointer, out var had) ? had : part.HasPropertyBlock()));
+            _layers |= 1 << part.gameObject.layer;
+        }
+
+        body.MarkedAt = float.MinValue;
+        if (body.Parts.Count == 0 && !_failedNoted)
+        {
+            _failedNoted = true;
+            CoreLog.Info($"goggles: {body.Root.name} has no skin to paint");
+        }
+
+        if (_pass != null && _pass.layerMask.value != _layers)
+            _pass.layerMask = _layers;
+    }
+
+    private void Unmark(Body body)
+    {
+        foreach (var (part, hadBlock) in body.Parts)
+        {
+            if (part == null)
+                continue;
+            if (!hadBlock)
+            {
+                part.SetPropertyBlock(null);
+                continue;
+            }
+
+            part.GetPropertyBlock(_block);
+            if (_glow)
+            {
+                var own = part.sharedMaterial;
+                _block.SetColor(Glow, own != null && own.HasProperty(Glow) ? own.GetColor(Glow) : Color.black);
+                _block.SetFloat(GlowExposure, own != null && own.HasProperty(GlowExposure) ? own.GetFloat(GlowExposure) : 1f);
+            }
+            else
+            {
+                _block.SetColor(Paint, Color.clear);
+            }
+
+            part.SetPropertyBlock(_block);
+        }
+
+        body.Parts.Clear();
+    }
+
+    /// <summary>For tests: compare both ways in the same scene.</summary>
+    public string UseMethod(string method)
+    {
+        if (method is not ("paint" or "glow"))
+            return "FAIL core goggles method paint or glow";
+        if (method == "paint" && _material == null)
+            return $"FAIL no paint: {_source}";
+        var on = _on;
+        Show(false);
+        _glow = method == "glow";
+        Show(on);
+        return $"PASS {method}, {_source}";
+    }
+}

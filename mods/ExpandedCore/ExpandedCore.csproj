@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ExpandedCore</AssemblyName>
     <RootNamespace>ExpandedCore</RootNamespace>
-    <Version>0.8.0</Version>
+    <Version>0.9.0</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -53,6 +53,10 @@
     <Reference Include="$(Refs)/Game/UnityEngine.AnimationModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Input.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.RenderPipelines.HighDefinition.Runtime.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.UIModule.dll" Private="false" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

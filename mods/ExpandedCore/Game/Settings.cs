@@ -19,6 +19,12 @@ public static class Settings
     public static ConfigEntry<bool> TribeNews;
     public static ConfigEntry<bool> Repairs;
     public static ConfigEntry<int> RepairHours;
+    public static ConfigEntry<bool> Goggles;
+    public static ConfigEntry<int> GoggleEdge;
+    public static ConfigEntry<int> GoggleBrightness;
+    public static ConfigEntry<int> GoggleHeat;
+    public static ConfigEntry<bool> GoggleLamp;
+    public static KeybindConfigEntry GoggleKey;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
@@ -52,6 +58,17 @@ public static class Settings
         RepairHours = category.CreateEntry("repair_hours", RepairPlan.UsualHours, "Hours until repaired",
             "Host: how long the worst damage takes, in hours of the game's clock. Sleeping counts too. Small damage is gone sooner.");
         RepairHours.SetRange(RepairPlan.LeastHours, RepairPlan.MostHours);
+        Goggles = category.CreateEntry("goggles", true, "Better night vision goggles",
+            "For you alone: the game's night vision goggles show much more in the dark and have a second, thermal mode. Off: as in the game.");
+        GoggleKey = category.CreateKeybindEntry("goggle_key", EInputKey.n, "Goggles: night vision or thermal",
+            "Switches while you wear the goggles. On a gamepad press both bumpers (LB and RB) at the same time.");
+        GoggleBrightness = category.CreateEntry("goggle_brightness", GoggleRules.UsualBrightness, "Goggles: brightness", "For you alone: how much brighter the goggles make the dark.");
+        GoggleBrightness.SetRange(0, GoggleRules.MostBrightness);
+        GoggleLamp = category.CreateEntry("goggle_lamp", true, "Goggles: infrared lamp", "For you alone: a weak light that only you see, for caves without any light. Others and enemies do not notice it.");
+        GoggleHeat = category.CreateEntry("goggle_heat", GoggleRules.UsualHeat, "Goggles: strength of the thermal view", "For you alone: how strongly warm bodies stand out. Enemies are orange, friends blue, animals dim yellow.");
+        GoggleHeat.SetRange(GoggleRules.LeastHeat, 100);
+        GoggleEdge = category.CreateEntry("goggle_edge", GoggleRules.UsualEdge, "Goggles: dark edge", "For you alone: how much of the dark rounded edge you see while you wear the goggles. 0 is none.");
+        GoggleEdge.SetRange(0, GoggleRules.MostEdge);
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",

@@ -1,0 +1,149 @@
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using Sons.Items.Core;
+using Sons.Quality;
+using TheForest.Utils;
+using UnityEngine;
+
+namespace ExpandedTestConsole;
+
+/// <summary>Puts the game's night vision goggles on and off, takes pictures and measures how long a frame takes.</summary>
+internal static class Goggles
+{
+    private const string Plain = "nightvision";
+    private const int Battery = 527; // From the calls of the goggles.
+    private const float Settle = 2f;
+    private static readonly EquipmentSlot[] Slots = Enum.GetValues<EquipmentSlot>();
+    private static readonly Dictionary<string, (double Frame, double Gpu)> Measured = new();
+    private static string _folder;
+
+    public static void Init(string folder) => _folder = Path.Combine(folder, "pictures");
+
+    public static IEnumerable<Step> Run(string[] words) => words.FirstOrDefault() switch
+    {
+        "on" => On(),
+        "off" => Off(),
+        _ => throw new CommandFailed("goggles on or goggles off"),
+    };
+
+    private static int Id()
+    {
+        foreach (var item in ItemDatabaseManager.Items)
+        {
+            if (item != null && item.Name != null && Names.Plain(item.Name).Contains(Plain))
+                return item._id;
+        }
+
+        throw new CommandFailed("the game has no night vision goggles");
+    }
+
+    private static List<EquipmentSlot> Worn(int id) => Slots.Where(s => LocalPlayer.Inventory.HasInSlot(s, id)).ToList();
+
+    private static IEnumerable<Step> On()
+    {
+        World.RequireWorld();
+        var id = Id();
+        var inventory = LocalPlayer.Inventory;
+        if (World.Amount(id) < 1)
+            inventory.AddItem(id, 1, true, false, null);
+        if (World.Amount(Battery) < 2)
+            inventory.AddItem(Battery, 2, true, false, null);
+        yield return Step.WaitUpTo(3f, () => World.Amount(id) > 0);
+        if (Worn(id).Count == 0)
+            inventory.TryEquip(id, false, false, false);
+        yield return Step.Until($"the goggles ({id}) to be put on", 20f, () => Worn(id).Count > 0);
+        yield return Step.WaitUpTo(20f, () => CoreCommands.Ask("goggles status").Contains("worn True"));
+        yield return Step.Wait(1.5f); // They fade in.
+        ConsoleLog.Info($"goggles {id} in slot {string.Join(" ", Worn(id))}. {CoreCommands.Ask("goggles status")}");
+    }
+
+    private static IEnumerable<Step> Off()
+    {
+        World.RequireWorld();
+        var id = Id();
+        foreach (var slot in Worn(id))
+            LocalPlayer.Inventory.UnequipItemAtSlot(slot, false, true, false, false, false, false);
+        yield return Step.Until("the goggles to be taken off", 20f, () => Worn(id).Count == 0);
+        yield return Step.Wait(1.5f);
+    }
+
+    /// <summary>A picture of the whole screen, taken by the game itself.</summary>
+    public static IEnumerable<Step> Picture(string name)
+    {
+        World.RequireWorld();
+        if (string.IsNullOrEmpty(name) || name.Any(c => !char.IsLetterOrDigit(c) && c != '-'))
+            throw new CommandFailed("picture NAME, with letters, digits and - only");
+        Directory.CreateDirectory(_folder);
+        var file = Path.Combine(_folder, $"{name}.png");
+        File.Delete(file);
+        ScreenCapture.CaptureScreenshot(file);
+        yield return Step.Until("the picture", 10f, () => File.Exists(file) && new FileInfo(file).Length > 0);
+        ConsoleLog.Info($"pictures/{name}.png, {new FileInfo(file).Length / 1024} KB");
+    }
+
+    /// <summary>"frames NAME 8" measures, "frames compare A B 2" says whether B takes at most 2 ms longer than A.</summary>
+    public static IEnumerable<Step> Frames(string[] words)
+    {
+        if (words.Length == 4 && words[0] == "compare" && World.TryNumber(words[3], out var most))
+            return Compare(words[1], words[2], most);
+        if (words.Length == 2 && World.TryNumber(words[1], out var seconds) && seconds is >= 2 and <= 30)
+            return Measure(words[0], seconds);
+        throw new CommandFailed("frames NAME 8 or frames compare NAME NAME 2");
+    }
+
+    /// <summary>Limits on the frame rate and the game's own scaling of the picture would hide the cost, so both are held still meanwhile.</summary>
+    private static IEnumerable<Step> Measure(string name, float seconds)
+    {
+        World.RequireWorld();
+        var (sync, limit) = (QualitySettings.vSyncCount, Application.targetFrameRate);
+        var scale = DynamicResolutionScaler.GetCurrentScale();
+        var frames = 0;
+        double gpu = 0;
+        var gpuFrames = 0;
+        var timings = new Il2CppStructArray<FrameTiming>(1);
+        try
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            DynamicResolutionScaler.SetOverride(true, scale);
+            yield return Step.Wait(Settle);
+            var (start, first) = (Time.realtimeSinceStartupAsDouble, Time.frameCount);
+            yield return Step.WaitUpTo(seconds, () =>
+            {
+                FrameTimingManager.CaptureFrameTimings();
+                if (FrameTimingManager.GetLatestTimings(1, timings) > 0 && timings[0].gpuFrameTime > 0)
+                {
+                    gpu += timings[0].gpuFrameTime;
+                    gpuFrames++;
+                }
+
+                return false;
+            });
+            frames = Time.frameCount - first;
+            if (frames < 10)
+                throw new CommandFailed($"only {frames} frames");
+            Measured[name] = ((Time.realtimeSinceStartupAsDouble - start) * 1000 / frames, gpuFrames == 0 ? 0 : gpu / gpuFrames);
+        }
+        finally
+        {
+            QualitySettings.vSyncCount = sync;
+            Application.targetFrameRate = limit;
+            DynamicResolutionScaler.SetOverride(false, scale);
+        }
+
+        ConsoleLog.Info($"{name}: {Describe(name)}, {frames} frames, picture scale {scale:0.00}, {Screen.width} x {Screen.height}");
+    }
+
+    private static string Describe(string name) => FormattableString.Invariant($"{Measured[name].Frame:0.00} ms per frame, graphics chip {(Measured[name].Gpu > 0 ? $"{Measured[name].Gpu:0.00} ms" : "unknown")}");
+
+    private static IEnumerable<Step> Compare(string before, string after, float most)
+    {
+        if (!Measured.ContainsKey(before) || !Measured.ContainsKey(after))
+            throw new CommandFailed($"measure {before} and {after} first");
+        var more = Measured[after].Frame - Measured[before].Frame;
+        var text = FormattableString.Invariant($"{after} takes {more:0.00} ms more than {before} (limit {most:0.0}): {Describe(before)}; {Describe(after)}");
+        if (more > most)
+            throw new CommandFailed(text);
+        ConsoleLog.Info(text);
+        yield break;
+    }
+}

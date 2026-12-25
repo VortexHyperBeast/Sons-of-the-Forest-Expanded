@@ -85,6 +85,12 @@ internal static class Commands
                 return Wear.Best();
             case "build":
                 return Buildings.Build(string.Join(' ', rest));
+            case "goggles":
+                return Goggles.Run(rest);
+            case "picture":
+                return Goggles.Picture(rest.FirstOrDefault());
+            case "frames":
+                return Goggles.Frames(rest);
             case "base":
                 return Buildings.Run(rest);
             case "hours":

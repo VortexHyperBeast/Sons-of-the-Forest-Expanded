@@ -1,0 +1,24 @@
+# Co-op, host: console run goggles-host.txt, at the same time as goggles-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core ready
+core cannibals level off
+core tribes off
+enemies clear
+time 23:30
+goto partner
+goggles on
+  core goggles worn
+  core note goggles-on
+  until 180 core expect goggles-on
+# The guest looks at the host now, then puts on goggles too
+wait 45
+core goggles seen
+picture 1-guest-with-goggles
+core goggles mode thermal
+wait 3
+core goggles marked friend 1
+picture 2-guest-warm
+goggles off
+core goggles clean
+core cost
