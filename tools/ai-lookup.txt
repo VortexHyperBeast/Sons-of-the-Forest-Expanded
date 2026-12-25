@@ -1,2 +1,2 @@
-^(Male|Female|Fat|Cannibal|Heavy)
-Combat|LeaveCombat|Stalking
+^(MaleCannibal|FemaleCannibal|FatMale|Heavy)
+Combat|LeaveCombat|Stalking|World
