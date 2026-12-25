@@ -567,7 +567,11 @@ internal sealed class Tribes : IFeature
     private static void Refresh(Member member, float now)
     {
         if (member.Actor.IsDead())
+        {
+            Forget(member);
             return;
+        }
+
         member.Position = member.Actor.transform.position;
         var distance = Distance(member);
         switch (member.Way)
@@ -834,7 +838,7 @@ internal sealed class Tribes : IFeature
             if (Members.TryGetValue(id, out var member))
             {
                 Forget(member);
-                if (member.HasStory && member.Way != Way.Stays)
+                if (member.HasStory && (member.Told || member.Way != Way.Stays))
                 {
                     Count.Stopped++;
                     _changed = true;

@@ -12,7 +12,7 @@ public sealed class TribeTests
         Assert.Equal(TribeBook.Most, book.Count);
         Assert.Equal(book.Count, Enumerable.Range(0, book.Count).Select(book.NameOf).Distinct().Count());
         Assert.All(Enumerable.Range(0, book.Count), t => Assert.Contains(Villages, v => book.TribeAt(v.Item1, v.Item2) == t));
-        var again = TribeBook.Make(Villages.Reverse().ToArray());
+        var again = TribeBook.Make(Enumerable.Reverse(Villages).ToArray());
         Assert.All(Villages, v => Assert.Equal(book.NameOf(book.TribeAt(v.Item1, v.Item2)), again.NameOf(again.TribeAt(v.Item1, v.Item2))));
     }
 
