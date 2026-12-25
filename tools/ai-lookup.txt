@@ -1,2 +1,2 @@
-^(MaleCannibal|FemaleCannibal|FatMale|Heavy)
-Combat|LeaveCombat|Stalking|World
+^(Virginia|Robby)
+Dying|Injured|World

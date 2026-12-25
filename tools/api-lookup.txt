@@ -1,6 +1,7 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Ai\.Vail\.(ConditionType|ConditionOperator|StatDriver|GroupListItem|ThoughtAction|StateProfile|StimuliSorting\..*)
-Sons\.Ai\.Vail\.Thought.RunPriorityType
-Sons\.Ai\.Vail\.StimuliTypes\.PlayerStimuli.Flags
-Sons\.Animation\.Mae\.MaeSequence
+Sons\.Animation\.Mae\.(MaeSequence|AnimatorSetValue|AnimationParameter|AnimatorValueType|PlayAnimation.*|WaitForState)
+Endnight\.Extensions\.AnimatorExtensions
+Sons\.Ai\.Vail\.VailActor.AnimParam
+names Vail.*Event
+names .*(PlayAnim|Animation).*Event
