@@ -1,2 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
+callers UnityEngine\.QualitySettings::(set_lodBias|get_lodBias|set_maximumLODLevel)
+callers UnityEngine\.LODGroup::.*
+callers UnityEngine\.Camera::set_(farClipPlane|layerCullDistances)
+callers .*(Buoyancy|River|Floater|WaterFlow).*::.*

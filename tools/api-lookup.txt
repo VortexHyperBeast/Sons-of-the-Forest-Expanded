@@ -1,3 +1,7 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Sons\.Ai\.Vail\.VailActor
+names .*(Lod|LOD|Culling|Cull|DrawDistance|ViewDistance|Impostor|Imposter|Billboard).*
+names .*(River|Buoyan|Float(ing|er)|WaterCurrent|WaterFlow|Stream(Flow|Force)|FlowMap).*
+names Sons\.(Crafting\.)?Structures.*
+names .*(LogPickup|LogPhys|TreeLog|LogDrop|DynamicPickup|PickupPhysics|HeldLog|FallenTree|LogRoll).*
+names .*(GraphicsSettings|QualitySettings|GameSettingsManager|GraphicSettings).*
