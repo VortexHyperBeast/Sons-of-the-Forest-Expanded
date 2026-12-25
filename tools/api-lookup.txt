@@ -1,9 +1,3 @@
 # Game types to print in the build log when the commit message has [api]
-# "names <regex>" prints only the type names, "members <regex>" every Type.Member with such a name
-Sons\.Gameplay\.SpawnedObjectManager.*
-DropItem
-(.*[./+])?TagType
-Sons\.Gameplay\.SpawnedObjectTag
-Endnight\.Types\.SingletonBehaviour`1
-Sons\.Gameplay\.VirtualPickupSwitcher
-TheForest\.Items\.Utils\.ItemUtils
+# "names <regex>" prints only the type names
+names Sons\.Ai\.Vail\.VailActor

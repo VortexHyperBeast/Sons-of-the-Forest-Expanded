@@ -99,6 +99,10 @@ internal static class Commands
                 });
             case "wait":
                 return Wait(World.TryNumber(rest.FirstOrDefault(), out var seconds) && seconds is > 0 and <= 1200 ? seconds : throw new CommandFailed("wait 60, up to 1200 seconds"));
+            case "items":
+                return LooseItems.Run(rest);
+            case "frames":
+                return Frames.Measure(World.TryNumber(rest.FirstOrDefault(), out var span) && span is >= 1 and <= 600 ? span : throw new CommandFailed("frames 30, up to 600 seconds"));
             case "list":
                 return Do(() => ConsoleLog.Info(World.List(rest.FirstOrDefault(), string.Join(' ', rest.Skip(1)))));
             case "menu":

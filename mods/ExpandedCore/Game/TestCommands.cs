@@ -49,7 +49,8 @@ public static class TestCommands
             "cannibals" => Cannibals.Test(rest),
             "tribes" => Tribes.Test(rest),
             "allow" => SetAllow(rest),
-            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, cannibals status, tribes status, allow on, allow off",
+            "items" => Items(rest),
+            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, cannibals status, tribes status, items status, items limit 3x, items rest off, allow on, allow off",
         };
     }
 
@@ -135,6 +136,26 @@ public static class TestCommands
         CoreLog.Info("time per frame:\n" + CoreMod.Features.Describe());
         var good = average < AverageLimitMs && own < WorstLimitMs;
         return FormattableString.Invariant($"{(good ? "PASS" : "FAIL")} {average:0.000} ms per frame (limit {AverageLimitMs}), longest of its own {own:0.00} ms (limit {WorstLimitMs}), longest with the game's and Windows' stalls {worst:0.00} ms; {CoreMod.Features.Describe().Replace(Environment.NewLine, "; ")}");
+    }
+
+    private static string Items(string rest)
+    {
+        var words = rest.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var value = words.Length > 1 ? words[1] : "";
+        switch (words.FirstOrDefault())
+        {
+            case "status":
+                return $"INFO game's limits: {ItemLimits.Describe()}; chosen: {string.Join(", ", ItemLimitRules.Kinds.Select((name, i) => $"{name} {Settings.ItemLimit(i).Value}"))}; rest {(ItemLimits.Rest ? "on" : "off")}";
+            case "limit" when ItemLimitRules.Choices.Contains(value, StringComparer.OrdinalIgnoreCase):
+                for (var i = 0; i < ItemLimitRules.Kinds.Length; i++)
+                    Settings.ItemLimit(i).Value = ItemLimitRules.Choices.First(c => c.Equals(value, StringComparison.OrdinalIgnoreCase));
+                return $"PASS all limits {value}";
+            case "rest" when value is "on" or "off":
+                ItemLimits.Rest = value == "on";
+                return $"PASS rest {value}";
+            default:
+                return $"FAIL core items status, limit {string.Join("/", ItemLimitRules.Choices)}, rest on, rest off";
+        }
     }
 
     private static string SetNote(string note)
