@@ -83,9 +83,32 @@ internal static class FastJoin
         ConsoleLog.Info("host: the partner is connected");
     }
 
+    /// <summary>Lets the partner come (back) into the game that is running.</summary>
+    public static IEnumerable<Step> Invite(ulong partner)
+    {
+        if (!BoltNetwork.isRunning || !BoltNetwork.isServer || !CoopLobbyManager.ActiveIsValid())
+            throw new CommandFailed("only the host can do this, in a running game");
+        if (World.ConnectedGuests() > 0)
+            throw new CommandFailed("somebody is connected already");
+        Lobby.RequireNoStrangers(partner);
+        var end = Time.realtimeSinceStartup + PartnerTime;
+        while (World.ConnectedGuests() == 0)
+        {
+            if (Time.realtimeSinceStartup > end)
+                throw new CommandFailed($"the partner did not join within {PartnerTime:0} s");
+            if (!SteamMatchmaking.InviteUserToLobby(Lobby.Id, Lobby.ToSteamId(partner)))
+                throw new CommandFailed("Steam did not send the invite");
+            yield return Step.WaitUpTo(InviteEvery, () => World.ConnectedGuests() > 0);
+        }
+
+        Lobby.RequireNoStrangers(partner);
+        ConsoleLog.Info("host: the partner is connected");
+    }
+
     public static IEnumerable<Step> Guest(ulong partner)
     {
         RequireMenu();
+        CoreCommands.ForgetRefusal();
         Invites.WaitFor(partner);
         try
         {
@@ -143,7 +166,9 @@ internal static class FastJoin
 
     private static IEnumerable<Step> EnterWorld()
     {
-        yield return Step.Until("the world", PartnerTime, () => LocalPlayer._instance != null);
+        yield return Step.Until("the world", PartnerTime, () => LocalPlayer._instance != null || CoreCommands.Refusal() != null);
+        if (CoreCommands.Refusal() != null)
+            throw new CommandFailed($"refused: {CoreCommands.Refusal()}");
         ConsoleLog.Info("world loaded, skipping the intro");
 
         var end = Time.realtimeSinceStartup + IntroTime;

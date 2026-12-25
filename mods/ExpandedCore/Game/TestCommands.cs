@@ -18,6 +18,9 @@ public static class TestCommands
     private const double AverageLimitMs = 0.2;
     private const double WorstLimitMs = 1.0;
 
+    /// <summary>Why the last host refused this PC, null when none did.</summary>
+    public static string LastRefusal { get; set; }
+
     public static string Run(string line)
     {
         var words = (line ?? "").Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
@@ -126,7 +129,7 @@ public static class TestCommands
                 continue;
             var family = village.GetFamilyId();
             var center = village.GetCenterPosition();
-            villages.Add((family, FormattableString.Invariant($"village \"{village.DisplayName()}\": family {family}, {village.GetPopulation()} living, look {village.GetVariationSubset()}, creepy {village.IsCreepy}, at {center.x:0} {center.z:0}")));
+            villages.Add((family, FormattableString.Invariant($"village \"{village.DisplayName()}\": family {family}, {village.GetPopulation()} living, look {village.GetVariationSubset()}, creepy {village.IsCreepy}, at {center.x:0} {center.y:0} {center.z:0}")));
         }
 
         var cannibals = new List<(int Family, Vector3 Position)>();

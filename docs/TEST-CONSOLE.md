@@ -1,12 +1,12 @@
 # Test console
 
-For our own test PCs only: it starts a private test game without clicking and has cheats. It is a mod and a package of its own and never goes into a download for players.
+For our own test PCs only: it starts a private test game without clicking and has cheats. It is a mod of its own and never goes into a download for players.
 
 It does nothing unless the save lock of Expanded Proof is active, so existing worlds cannot be loaded or overwritten. The host always makes a new world, for two players, private. Only the partner account is invited, and the guest only follows the partner account.
 
 ## Set up (once per PC)
 1. Expanded Proof is installed (`ally.ps1 backup`, `ally.ps1 install`). Close the game.
-2. Unzip `ExpandedTestConsole.zip` and open PowerShell in that folder. `console X` below means `powershell -ExecutionPolicy Bypass -File .\console.ps1 X`.
+2. Unzip `ExpandedTest.zip` and open PowerShell in that folder. `console X` below means `powershell -ExecutionPolicy Bypass -File .\console.ps1 X`.
 3. `console install`
 4. `console partner <Steam ID of the other test account>`: on the host the guest's, on the guest the host's.
 
@@ -28,6 +28,11 @@ It does nothing unless the save lock of Expanded Proof is active, so existing wo
 | `give modern axe 1`, `give 379` (name or id, then how many) | both | the number in the inventory |
 | `spawn <character> 3` | host | new living characters near the player |
 | `spawn kelvin`, `spawn virginia` | host | brings the living one, makes a new one only if there is none |
+| `kill 2` | host | nearest cannibals die, and the game counts them as killed by a player |
+| `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
+| `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |
+| `clicks on`, `clicks report`, `clicks off` | both | writes why a mouse click in a menu worked or not |
+| `wait 60` | both | seconds, for step files |
 | `list items axe`, `list characters` | both | prints names |
 | `title` | both | main menu is back |
 | `menu`, `press <button>` | both | prints or presses the buttons on the screen |

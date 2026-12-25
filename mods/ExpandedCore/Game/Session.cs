@@ -277,7 +277,7 @@ internal sealed class Session : IFeature
             return;
         if (_toHost == null)
         {
-            _refusal = null;
+            _refusal = TestCommands.LastRefusal = null;
             _helloAt = now;
             _toHost = new Link(new System.Random().Next(), Wire.ToHost, FromHost);
             _toHost.Send(Topic.Hello, SharedState.Pack(Version));
@@ -300,7 +300,7 @@ internal sealed class Session : IFeature
                 CoreLog.Pass($"guest: the host has the same version {SharedState.Unpack(data, 1)[0]}");
                 break;
             case Topic.Refused:
-                _refusal = SharedState.Unpack(data, 1)[0];
+                _refusal = TestCommands.LastRefusal = SharedState.Unpack(data, 1)[0];
                 _showRefusalAt = 0;
                 CoreLog.Pass($"guest: refused: {_refusal}");
                 break;

@@ -1,0 +1,12 @@
+# Host, standing in or next to a village: console run core-host-2.txt  (about 7 minutes)
+god on
+wait 10
+core logcheck
+kill 1
+wait 65
+core costreset
+wait 305
+core cost
+core anger
+core families
+core report

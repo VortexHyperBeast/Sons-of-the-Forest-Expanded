@@ -18,6 +18,8 @@ internal static class Commands
                 return FastJoin.Host(Accounts.ReadPartner(allowFile), ParseMode(rest.FirstOrDefault() ?? "normal"));
             case "guest":
                 return FastJoin.Guest(Accounts.ReadPartner(allowFile));
+            case "invite":
+                return FastJoin.Invite(Accounts.ReadPartner(allowFile));
             case "title":
                 return FastJoin.ToTitle();
             case "status":

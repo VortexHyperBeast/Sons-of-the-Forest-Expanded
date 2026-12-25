@@ -1,0 +1,20 @@
+# Host, guest in the game, new world: console run core-host-1.txt  (about 4 minutes)
+status
+core status
+core ready
+core note first-note
+god on
+time 12:00
+core log on
+spawn cannibal 3
+wait 10
+core logcheck
+core families
+core anger
+core costreset
+wait 60
+core cost
+kill 1
+wait 65
+core anger
+core report

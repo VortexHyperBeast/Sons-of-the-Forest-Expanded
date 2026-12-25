@@ -51,6 +51,9 @@ try {
     Set-Content "$root/mixed.txt" 'god on', 'bad', 'time day'
     Test-Step '(?s)PASS time day.*FAIL run: 1 of 3 steps failed: bad' 'run', "$root/mixed.txt", '-NoStart', '-Seconds', '20'
     Test-Step 'PASS god on' 'report'
+    New-Item -ItemType Directory "$game/UserData/ExpandedCore" | Out-Null
+    Set-Content "$game/UserData/ExpandedCore/core.log" '2026-01-01 00:00:00 PASS loaded', '2026-01-01 00:00:01 FAIL x'
+    Test-Step '(?s)PASS god on.*core.log, 1 FAIL.*PASS loaded' 'report'
 }
 finally {
     Stop-Job $player; Remove-Job $player

@@ -14,15 +14,19 @@ Read this first every session; update it when things change (replace old lines).
 9. Test before calling something fixed, and say what was not checked. Never commit game files, tokens, Steam IDs or real names.
 
 ## Layout
-- `mods/ExpandedProof/`: the proof mod (test only, never for players). `Network.cs` messages + allowlist, `Saves.cs` save lock patches + save check, `SaveLock.cs` / `Allowlist.cs` / `Delivery.cs` plain logic with unit tests.
-- `mods/TestConsole/`: test PCs only, a package of its own, **never in a player's download**. `FastJoin.cs` main menu to a private game for two, `World.cs` cheats that check themselves, `Commands.cs` the command list, `Job.cs`/`Step.cs` commands over many frames, `Inbox.cs` commands from `tools/console.ps1`. Guide: `docs/TEST-CONSOLE.md`.
-- `tests/`: `ExpandedProof.Tests` (`dotnet test`), `ally-test.ps1` and `console-test.ps1` (test the two scripts with a made-up game folder).
-- `tools/ally.ps1`: on a test PC: backup, install, allow, command, check, report, remove. `docs/TEST-PROOF.md`: the checklist.
-- `tools/get-references.sh` + `tools/InteropGen`: make the files to compile against. `tools/ApiDump` + `tools/api-lookup.txt`: print signatures of game types. `tools/InteropGen/Calls.cs` + `tools/calls-lookup.txt`: print which game methods a method calls, to learn what a button or debug command does.
+- `mods/ExpandedCore/`: the players' mod. `Logic/` = plain C# with unit tests (`Link.cs` messages that always arrive, `SharedState.cs` host values for everybody incl. late joiners, `SaveFormat.cs`, `Backups.cs`, `SafeMode.cs`, `CostMeter.cs`, `FreezeWatch.cs`, `Redact.cs`). `Game/` = `CoreMod.cs` start, `Features.cs` (every feature is an `IFeature`), `Session.cs` version check and allowlist, `Worlds.cs` data in the save, `Settings.cs` settings page, `Report.cs` bug report (F8), `CharacterLog.cs` + `KillWatch.cs`, `TestCommands.cs` (console: `core X`).
+- `mods/Shared/BlockedLoad.cs`: built into Core and Proof: a refused world = no saving at all until the main menu, which it goes back to with a message.
+- `mods/ExpandedProof/`: test PCs only: save lock (only worlds it made can be opened), test allowlist, messages.
+- `mods/TestConsole/`: test PCs only, **never in a player's download**: `FastJoin.cs` main menu to a private game for two, `World.cs` cheats that check themselves, `Clicks.cs` why a menu click fails, `Commands.cs` the command list. Works only with Expanded Proof's save lock.
+- `tests/`: unit tests (`dotnet test tests/X`, no game files needed), `ally-test.ps1` and `console-test.ps1`.
+- `tools/ally.ps1` (backup, install, check, remove on a test PC), `tools/console.ps1` (install or update, commands, report). Checklists: `docs/TEST-*.md`, step files `docs/steps/`.
+- `tools/get-references.sh` + `tools/InteropGen`: make the files to compile against. `tools/ApiDump` + `tools/api-lookup.txt`: print signatures of game types. `tools/InteropGen/Calls.cs` + `tools/calls-lookup.txt`: print what a game method calls, or with `callers` who calls it.
+
+New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values through `Session.State.Set/Get`; saved text in `Worlds.Data.Parts`; do nothing unless `Session.Ready`; host decides (`!BoltNetwork.isClient`).
 
 ## Build (GitHub Actions only, about 3 minutes)
 - `build.yml` runs on every push to `claude/**`. It downloads 3 files of the free dedicated server (app 2465200) with DepotDownloader, makes the C# reference files with RedLoader's own Cpp2IL and Il2CppInterop, compiles, and throws them away.
-- `[release]` in the commit message publishes `ExpandedProof.zip` and `ExpandedTestConsole.zip` as pre-release `test-runN`. `[api]` prints what the two lookup files list; read them with `gh api .../actions/jobs/<id>/logs | grep API`.
+- `[release]` in the commit message publishes `ExpandedCore.zip` (players) and `ExpandedTest.zip` (test PCs: all three mods, scripts, checklists) as pre-release `test-runN`. `[api]` prints what the two lookup files list; read them with `gh api .../actions/jobs/<id>/logs | grep API`.
 - Reference files come from the server program. The proof mod built from them loads on both test PCs.
 
 ## Facts
@@ -32,8 +36,15 @@ Read this first every session; update it when things change (replace old lines).
 - All saving goes through `SaveGameManager.Save(string, string, bool)`, loading through `Load(string, SaveGameType)`.
 - Host menu by code: buttons `MultiplayerButton`, `HostButton`, `NewGameButton` (never `ContinueButton`: it opens saves), then `MultiplayerMenu.ShowNewSaveSlot()` and `ShowLobbyMenu()`; the lobby window makes the Steam lobby by itself, `OnStartClicked()` starts. Run up to `HostButton`; the pages after it are being listed.
 - `LobbyInviteDialogController.OnOption2` ERASES the guest's save for that world. Only options 1 and 3 just join.
+- Island anger = formula of days, **all** cannibals ever killed by players, times seen in a village, trees cut. So kills count for good (read in the calls, to be confirmed with `core anger`).
+- A family id is made per village, patrol, search party and spawner point. A tribe needs a layer of our own (read in the calls, to be confirmed with `core families`).
+- Guests only get "is angry" and "is scared" of a character over the network, no numbers. `IPlayerState.PlayerArmourIds` = armour of other players.
+- Refusing `SaveGameManager.Load` makes the game go on with an empty world under the refused number.
+- Mod data is loaded with the world on the host, and guests save and load their own copy: ignore it there.
 - Never use the start argument `--savegame`: it loads a single-player save.
 
 ## State
-- 2026-12-25: proof mod 0.1.0 loads on both test PCs; `docs/TEST-PROOF.md` is being worked through. If it fails, stop and rethink before building features.
-- 2026-12-25: test console 0.1.0 loads; `host` stopped after `HostButton` (fix committed, not built, waits for the list of the next pages). World commands not yet run. Next: `docs/TEST-CONSOLE.md` on both test PCs.
+- 2026-12-25: proof mod passed on both test PCs. Test console 0.2.0: gained `core`, `kill`, `invite`, `clicks`, `wait`.
+- 2026-12-25: core 0.1.0 (NPC mod step 1) compiles, unit tests pass, **not yet run in the game**. Next: `docs/TEST-CORE.md` on both test PCs.
+- Open: some menu buttons ignore a single mouse click. Our mods do nothing with menu input; suspect is the game's own switch from controller to mouse on PCs with a built-in controller. `clicks on` shows it.
+- Next feature: step 2, stuck rescue for Kelvin and Virginia.
