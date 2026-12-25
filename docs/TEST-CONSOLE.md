@@ -60,6 +60,8 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `base hit 3` | host | real damage to the 3 nearest whole pieces, by the game's own test command, until 40 % of their health is gone |
 | `base hurt 10` | host | everything built within 40 m has 10 % health, only the number |
 | `hours 4` | host | the clock goes on by 4 hours at once |
+| `strength 30` | each PC | sets your Strength level |
+| `knightv on`, `knightv limit hit`, `knightv drop 5 12`, `knightv stop 12`, `knightv count` | each PC | get on the Knight V, ask what throws you off, drop or stop the rider, count the falls (`TEST-KNIGHTV.md`) |
 | `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC; ends at once when the host is already further |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |
