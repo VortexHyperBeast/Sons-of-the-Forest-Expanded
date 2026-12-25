@@ -7,6 +7,7 @@ namespace ExpandedTestConsole;
 internal static class Lobby
 {
     public const int Players = 2;
+    private const string ReadyKey = "expanded_test_ready";
 
     public static CSteamID Id => CoopLobbyManager.ActiveLobbyId();
 
@@ -26,6 +27,11 @@ internal static class Lobby
         if (Members().Any(id => id != me && id != partner))
             throw new CommandFailed("somebody else is in the lobby, the test game was not started");
     }
+
+    /// <summary>The guest tells the host through Steam that it can hear the start of the game.</summary>
+    public static void SayReady() => SteamMatchmaking.SetLobbyMemberData(Id, ReadyKey, "1");
+
+    public static bool IsReady(ulong member) => SteamMatchmaking.GetLobbyMemberData(Id, ToSteamId(member), ReadyKey) == "1";
 
     public static CSteamID ToSteamId(ulong id)
     {

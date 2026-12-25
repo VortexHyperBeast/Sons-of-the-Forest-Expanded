@@ -35,6 +35,7 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - `CoopServerCallbacks.Connected` = a guest connected to the host; `connection.Disconnect(CoopKickToken)` = what the game uses to kick.
 - All saving goes through `SaveGameManager.Save(string, string, bool)`, loading through `Load(string, SaveGameType)`.
 - Host menu by code: `MultiplayerButton`, `HostButton`, `NewGameButton` (never `ContinueButton`: it opens saves), mode (`NormalButton`, `PeacefulButton`...), `StartHostButton` (opens the lobby), `StartGameButton`. "Friends Only" is the game's private flag, the console sets Steam's own "private" on top.
+- Lobby: Steam announces the start once (`LobbyGameCreated`), and only an enabled `CoopLobbyDialogGui` hears it. A guest who just joined misses it and waits for ever; `CoopLobbyManager.ActiveServerId()` is valid once the game runs, `OnActiveGameStarted()` starts the join again.
 - Cutscenes (`Intro.cs`): the game's skip only ends one part of the crash. `OpeningCutscene.TransitionToCrashCutscene()` and `CrashCutsceneBase.CrashWakeUpFinalize()` are their natural ends.
 - `TimeOfDayHolder.GetHoursCached()` gives whole hours only, use `GetTimeOfDay()`. Item and character names have no spaces.
 - `LobbyInviteDialogController.OnOption2` ERASES the guest's save for that world. Only options 1 and 3 just join.
@@ -59,5 +60,6 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - 2026-12-25: core 0.1.0 passed on both test PCs (join, late join, refusals, blocked load, backup, save). 0.1.1 fixes: fear and anger were not read, long frames, the game's "kicked" box over ours, clicks not seen. Next: "Retest of 0.1.1" in `docs/TEST-CORE.md`.
 - Open: RedLoader's MODS window did not react to the mouse on one test PC; `clicks on` shows why.
 - 2026-12-25: core 0.2.0, NPC mod step 2: automatic rescue of a stuck Kelvin or Virginia (nudge, hop, teleport). Compiles, decision logic has unit tests, build test-run30, **not yet run in the game**. Next: `docs/TEST-RESCUE.md` on both test PCs (it includes the core's retest).
+- Console 0.4.1 (after test-run30, also in 0.5.0): host waits until the guest is ready, guest repairs a missed start. **Not yet run in the game.**
 - 2026-12-25: core 0.3.0, console 0.5.0, NPC mod step 3: guns and headshots. Compiles, the rules have unit tests, **not yet run in the game**. Next: `docs/TEST-GUNS.md` on both test PCs. Left for later steps: gunshots that attract tribes, fear of guns, panic after a headshot (5 and 6), Virginia's own shots (4).
 - Next feature after that: step 4, Virginia.
