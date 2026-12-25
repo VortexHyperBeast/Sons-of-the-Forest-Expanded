@@ -75,6 +75,7 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - The first time our code calls a game method costs compiling (17.7 of 28 ms at the rescue's first hop, measured).
 
 ## State
+- Old mutants, zipline cannibals, brown bears (`claude/project-thread-hudzdh`): half built, does not compile yet, see `docs/CREATURES.md`.
 - 2026-12-25: proof mod passed on both test PCs. Test console 0.3.0: all host menu pages, intro skipping, clock, names and spawn messages fixed after its first game test; these fixes, the invite and the join are **not yet run in the game**.
 - 2026-12-25: core 0.1.0 passed on both test PCs (join, late join, refusals, blocked load, backup, save). 0.1.1 fixes: fear and anger were not read, long frames, the game's "kicked" box over ours, clicks not seen. Next: "Retest of 0.1.1" in `docs/TEST-CORE.md`.
 - Open: RedLoader's MODS window did not react to the mouse on one test PC; `clicks on` shows why.

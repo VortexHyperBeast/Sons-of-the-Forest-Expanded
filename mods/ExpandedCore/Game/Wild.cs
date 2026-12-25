@@ -1,0 +1,98 @@
+using Endnight.Environment;
+using Endnight.Utilities;
+using Pathfinding;
+using Sons.Ai;
+using Sons.Ai.Vail;
+using Sons.Physics;
+using Sons.StatSystem;
+using UnityEngine;
+
+namespace ExpandedCore;
+
+/// <summary>What the features with new creatures share: where players are, where somebody can live, and who is there.</summary>
+internal static class Wild
+{
+    private const float Outdoors = 4f;
+    private const float Dry = 0.3f;
+
+    /// <summary>Players under the open sky. Nobody appears because of a player in a cave.</summary>
+    public static List<Vector3> PlayersOutside()
+    {
+        var found = new List<Vector3>();
+        foreach (var location in PlayerLocation._players)
+        {
+            if (location == null || !location.IsActive || location.AreaMask != 0)
+                continue;
+            var place = location.transform.position;
+            if (TerrainUtilities.GetTerrainHeight(place) - place.y < Outdoors)
+                found.Add(place);
+        }
+
+        return found;
+    }
+
+    /// <summary>Walkable dry ground close to a point of the map, null when there is none.</summary>
+    public static Vector3? Ground(Vector3 near, float reach)
+    {
+        near.y = TerrainUtilities.GetTerrainHeight(near);
+        var rule = new NNConstraint { graphMask = (GraphMask)AiUtilities.TerrainNavGraphMask, constrainWalkability = true, walkable = true, constrainDistance = true };
+        var found = AstarPath.active.GetNearest(near, rule);
+        if (found?.node == null || Vector3.Distance(found.position, near) > reach)
+            return null;
+        var place = found.position;
+        place.y = TerrainUtilities.GetTerrainHeight(place);
+        return Mathf.Abs(place.y - found.position.y) < 2f && WaterUtilities.WorldPositionDepthInWater(place, false) < Dry ? place : null;
+    }
+
+    /// <summary>On a ring around a point, and not on an island from which nobody can walk away.</summary>
+    public static Vector3? OnRing(Vector3 middle, float least, float most)
+    {
+        var way = Quaternion.Euler(0f, UnityEngine.Random.Range(0f, 360f), 0f) * Vector3.forward * UnityEngine.Random.Range(least, most);
+        if (Ground(middle + way, 12f) is not { } place || Vector3.Distance(place, middle) < least * 0.8f)
+            return null;
+        var (here, there) = (AreaAt(place), AreaAt(middle));
+        return here == null || there == null || here == there ? place : null;
+    }
+
+    private static uint? AreaAt(Vector3 place) => AiUtilities.GetNearestNode(place, (GraphMask)AiUtilities.TerrainNavGraphMask, false)?.node?.Area;
+
+    /// <summary>A new character of the game's own world: it walks about, is saved and gets a body when a player comes near.</summary>
+    public static WorldSimActor Spawn(VailActorTypeId type, Vector3 place)
+    {
+        var prefab = SonsSdk.ActorTools.GetPrefab(type);
+        if (prefab == null)
+            throw new InvalidOperationException($"the game has no {type}");
+        var world = VailWorldSimulation.Instance();
+        var data = world.SpawnActor(prefab, place, GraphMask.everything, null, State.World, VailWorldSimulation.NewFamily(), 0);
+        if (data == null)
+            return null;
+        data.SetKeepAboveTerrain(true);
+        data.SetGraphMask((GraphMask)AiUtilities.TerrainNavGraphMask);
+        return data;
+    }
+
+    /// <summary>On both sides of the network the same, unlike the unique id. Empty when there is no network.</summary>
+    public static string NetOf(VailActor actor)
+    {
+        if (!BoltNetwork.isRunning)
+            return "";
+        var entity = actor.GetComponent<BoltEntity>();
+        return entity != null && entity.isAttached ? entity.networkId.PackedValue.ToString("x") : "";
+    }
+
+    public static Stat StatOf(VailActor actor, string name)
+    {
+        var stats = actor.GetStatsManager()?.GetStatsManager()?.Stats;
+        if (stats == null)
+            return null;
+        foreach (var stat in stats)
+        {
+            if (stat != null && (string.IsNullOrEmpty(stat._statName) ? stat.GetName() : stat._statName) == name)
+                return stat;
+        }
+
+        return null;
+    }
+
+    public static bool HasBody(VailActor actor, int id) => actor != null && actor.isActiveAndEnabled && actor.UniqueId == id;
+}

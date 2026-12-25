@@ -501,11 +501,24 @@ internal sealed class Cannibals : IFeature
 
     /// <summary>Works whether this feature is on or not.</summary>
     /// <returns>False when he is falling or hit right now, or cannot do it.</returns>
-    internal static bool RunAway(VailActor actor, PlayerStimuli from)
+    internal static bool RunAway(VailActor actor, MonoBehaviourStimuli from)
     {
         if (from == null || Busy(actor) || !MindOf(actor).Options.TryGetValue(Move.Flee, out var ways))
             return false;
         return Do(actor, Furthest(ways), from);
+    }
+
+    /// <summary>He goes for somebody who is no player, such as a bear. Works whether this feature is on or not.</summary>
+    internal static bool GoFor(VailActor actor, MonoBehaviourStimuli target, float distance)
+    {
+        if (target == null || Busy(actor))
+            return false;
+        var options = MindOf(actor).Options;
+        if (!options.TryGetValue(distance > 4f ? Move.Charge : Move.Attack, out var ways) && !options.TryGetValue(Move.Attack, out ways))
+            return false;
+        if (actor.GetState()?._name != "Combat")
+            actor.SetCurrentState(State.Combat, false);
+        return Do(actor, ways[UnityEngine.Random.Range(0, ways.Count)], target);
     }
 
     /// <summary>One way to flee is a real run, the other only backs off some metres.</summary>
@@ -521,13 +534,13 @@ internal sealed class Cannibals : IFeature
         return took;
     }
 
-    private static bool Do(VailActor actor, Option option, PlayerStimuli player)
+    private static bool Do(VailActor actor, Option option, MonoBehaviourStimuli target)
     {
         _ours = true;
         try
         {
             Orders.Told(actor, "cannibals", option.Name);
-            actor.PerformAction(option.Group, player.Cast<IStimuli>(), option.Thought, false);
+            actor.PerformAction(option.Group, target.Cast<IStimuli>(), option.Thought, false);
         }
         finally
         {
