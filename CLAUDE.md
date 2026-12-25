@@ -38,6 +38,7 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - Cutscenes (`Intro.cs`): the game's skip only ends one part of the crash. `OpeningCutscene.TransitionToCrashCutscene()` and `CrashCutsceneBase.CrashWakeUpFinalize()` are their natural ends.
 - `TimeOfDayHolder.GetHoursCached()` gives whole hours only, use `GetTimeOfDay()`. Item and character names have no spaces.
 - `LobbyInviteDialogController.OnOption2` ERASES the guest's save for that world. Only options 1 and 3 just join.
+- Lobby: Steam announces the start once (`LobbyGameCreated`), and only an enabled `CoopLobbyDialogGui` hears it. A guest who just joined misses it and waits for ever; `CoopLobbyManager.ActiveServerId()` is valid once the game runs, `OnActiveGameStarted()` starts the join again.
 - Island anger = formula of days, **all** cannibals ever killed by players, times seen in a village, trees cut. Measured: +0.05 per kill, +0.02 per village sighting, most is 1. It did not fall in 30 minutes nor by reloading; whether days change it is in the retest.
 - A family id is made per village, patrol, search party and spawner point. Measured: 239 families for 931 cannibals and 59 villages, largest 12, none in two villages. A tribe needs a layer of our own.
 - Stats of a character have the type's name: `AngerStat`, `FearStat` (0 to 100, both fade by themselves), `HealthStat`.
@@ -55,4 +56,5 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - 2026-12-25: core 0.1.0 passed on both test PCs (join, late join, refusals, blocked load, backup, save). 0.1.1 fixes: fear and anger were not read, long frames, the game's "kicked" box over ours, clicks not seen. Next: "Retest of 0.1.1" in `docs/TEST-CORE.md`.
 - Open: RedLoader's MODS window did not react to the mouse on one test PC; `clicks on` shows why.
 - 2026-12-25: core 0.2.0, NPC mod step 2: automatic rescue of a stuck Kelvin or Virginia (nudge, hop, teleport). Compiles, decision logic has unit tests, build test-run30, **not yet run in the game**. Next: `docs/TEST-RESCUE.md` on both test PCs (it includes the core's retest).
+- Console 0.4.1 (after test-run30): host waits until the guest is ready, guest repairs a missed start. **Not yet run in the game.**
 - Next feature after that: step 3, guns and headshots.

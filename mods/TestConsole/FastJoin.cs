@@ -20,6 +20,8 @@ internal static class FastJoin
     private const float PartnerTime = 900f;
     private const float InviteEvery = 15f;
     private const float WorldTime = 600f;
+    private const float ReadyTime = 60f;
+    private const float MissedStartAfter = 15f;
 
     public static IEnumerable<Step> Host(ulong partner, Mode mode)
     {
@@ -68,7 +70,10 @@ internal static class FastJoin
                 yield return Step.WaitUpTo(InviteEvery, () => Lobby.Members().Contains(partner));
             }
 
+            // Being a member is too early: the guest's lobby window must be open to hear that the game starts.
             ConsoleLog.Info("host: the partner is in the lobby");
+            yield return Step.WaitUpTo(ReadyTime, () => Lobby.IsReady(partner));
+            ConsoleLog.Info(Lobby.IsReady(partner) ? "host: the partner is ready" : $"host: the partner did not say it is ready within {ReadyTime:0} s, starting anyway");
             yield return Step.Until("the Start button", MenuTime, () => Menu.CanPress("StartGameButton"));
             yield return Step.Wait(2f);
             Lobby.RequireNoStrangers(partner);
@@ -145,8 +150,47 @@ internal static class FastJoin
         }
 
         ConsoleLog.Info("guest: in the host's lobby");
+        foreach (var step in WaitForStart())
+            yield return step;
         foreach (var step in EnterWorld())
             yield return step;
+    }
+
+    /// <summary>
+    /// Steam says only once that the game starts, and only an open lobby window hears it.
+    /// When it was missed, the window is told again: it then does what it would have done.
+    /// </summary>
+    private static IEnumerable<Step> WaitForStart()
+    {
+        bool Starting() => BoltNetwork.isRunning || LocalPlayer._instance != null || CoreCommands.Refusal() != null;
+        yield return Step.WaitUpTo(MenuTime, () => Dialog() != null || Starting());
+        if (!Starting())
+        {
+            yield return Step.WaitUpTo(2f, Starting);
+            Lobby.SayReady();
+            ConsoleLog.Info($"guest: ready in the lobby, window {(Dialog() == null ? "NOT " : "")}open");
+        }
+
+        var end = Time.realtimeSinceStartup + PartnerTime;
+        while (!Starting())
+        {
+            if (Time.realtimeSinceStartup > end)
+                throw new CommandFailed($"the host did not start the game within {PartnerTime:0} s");
+            if (!CoopLobbyManager.IsInLobby())
+                throw new CommandFailed("the lobby was closed");
+            if (!CoopLobbyManager.ActiveServerId().IsValid())
+            {
+                yield return Step.WaitUpTo(InviteEvery, () => Starting() || CoopLobbyManager.ActiveServerId().IsValid());
+                continue;
+            }
+
+            yield return Step.WaitUpTo(MissedStartAfter, Starting);
+            if (Starting() || Dialog() == null)
+                continue;
+            ConsoleLog.Info("guest: the host's game runs but the lobby window did not notice, telling it again");
+            Dialog().OnActiveGameStarted();
+            yield return Step.WaitUpTo(MissedStartAfter, Starting);
+        }
     }
 
     public static IEnumerable<Step> ToTitle()
