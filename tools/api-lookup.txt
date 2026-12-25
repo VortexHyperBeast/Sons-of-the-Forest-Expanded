@@ -1,3 +1,14 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-.*/FailReason
+Sons\.Ai\.Vail\.(Group|GroupListItem|StateSet|Thought|Priority|Condition|ConditionType|ConditionSet|RuntimeGroup.*|VailController|VailControllerOverride|VailActorAnimEvents|StimuliGroupList|StimuliGroup.*|VailLookAt|Constants|LastSeenStimuli|IStimuliQuery|VailActorVirginia.*|WorldSimActor|MaeSequence)
+Sons\.Ai\.Vail\.VailController(Base)?/.*
+Sons\.Ai\.Vail\.StimuliTypes\.(PlayerStimuli/Flags|Virginia.*|RescueDragStimuli|DownedPlayer.*|PlayerInteractStimuli|DamageReceived.*|InteractStimuli|ActorStimuli|CannibalStimuli|CreepyStimuli|EnemyStimuli|DyingActorStimuli)
+Sons\.Ai\.Vail\.Inventory\.(VailGift.*|InventoryManager)
+Sons\.Animation\.Mae\.(MaeSequence|SpeedRangeSet|MaeTrack.*)
+Sons\.Weapon\.RangedWeapon
+Sons\.Weapon\.RangedWeapon/Ammo
+.*ReviveInteract.*
+.*(PlayerRevive|RevivePlayer|ReviveTrigger|RespawnDeadTrigger|DeadPlayer|DownedPlayer|DeathManager|PlayerDown).*
+(.*\.)?Vitals
+.*Virginia.*
+names .*(Virginia|Revive|Downed|Dying|Rescue|KnockDown|Stimuli).*
