@@ -89,6 +89,21 @@ public sealed class RescueTests
     }
 
     [Fact]
+    public void Resting_after_a_teleport_and_then_walking_on_needs_no_second_one()
+    {
+        // Seen in the game: Virginia rested at her goal for 15 s, then set off, and was teleported again at once.
+        for (var step = RescueStep.Nudge; step <= RescueStep.Teleport; step++)
+        {
+            Assert.Equal(step, Run(60, _ => At(0)));
+            _watch.Took(step, _now, 0, 0, 0);
+        }
+
+        var began = _now;
+        Assert.Equal(RescueStep.None, Run(40, t => At(MathF.Max(0f, (t - began - 16f) * 2f), wants: t - began > 14f)));
+        Assert.True(_watch.Worked);
+    }
+
+    [Fact]
     public void Walking_around_in_a_pen_is_noticed_when_the_goal_is_far()
     {
         Assert.Equal(RescueStep.Nudge, Run(120, t => At(t % 4 < 2 ? 0 : 6)));
