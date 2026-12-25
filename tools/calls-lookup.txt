@@ -5,3 +5,6 @@ Sons\.Ai\.Vail\.VailActor::(Deactivate|HasReceivedDamage|GetDamagedBy|UpdateDama
 callers Sons\.Characters\.VailWorldEvents::(RunEvent|StartFindSearchGroupPath|TryGetSleepInterruptEvent|SleepInterruptEvent)
 callers Sons\.Ai\.Vail\.VailWorldSimulation::(OnActorDied|ConvertToWorldSimActor|OnPlayerSighted)
 callers Sons\.Ai\.Vail\.VailActor::(Deactivate|SetIsScared)
+# Flashlight
+Sons\.Weapon\.FlashlightController::.*
+callers Sons\.Weapon\.FlashlightController::(SetLightActive|Enable.*|Disable.*|.*Light.*)

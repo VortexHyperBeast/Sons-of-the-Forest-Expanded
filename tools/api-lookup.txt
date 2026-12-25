@@ -9,3 +9,6 @@ Sons\.Ai\.Vail\.Memory\.MemoryEvent
 # Flashlight
 names Sons\..*(Flashlight|FlashLight|LightSource|Battery|HeldLight|Torch|Lighter).*
 names .*(FlashLight|Flashlight).*
+Sons\.Weapon\.FlashlightController(/.*)?
+Sons\.Item\.LighterHeldControllerBase
+names Sons\..*(Attachment|WeaponMod|HeldOnlyItem|LightIntensity|LightFlicker|Flicker).*
