@@ -342,7 +342,7 @@ public sealed class GyroBook
 
     internal static string Number(float value) => MathF.Round(value, 2).ToString(CultureInfo.InvariantCulture);
     private static string Line(string what, params float[] numbers) => $"{what}|{string.Join('|', numbers.Select(Number))}";
-    private static bool IsNet(string net) => net.Length is > 0 and <= 20 && net.All(char.IsAsciiHexDigit);
+    private static bool IsNet(string net) => net.Length is > 0 and <= 20 && net.All(Uri.IsHexDigit);
 
     private static bool TryMaterial(string text, out int material) =>
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out material) && material < Materials.Count;
