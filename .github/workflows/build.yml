@@ -18,8 +18,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+      - name: Test what needs no game files
+        run: dotnet test tests/ExpandedProof.Tests
       - name: Make the files to compile against
         run: ./tools/get-references.sh
       - name: Look up game types
         if: ${{ contains(github.event.head_commit.message, '[api]') }}
         run: dotnet run --project tools/ApiDump -c Release -- .work/refs/_Redloader/Game tools/api-lookup.txt
+      - name: Build the mod
+        run: dotnet build mods/ExpandedProof -c Release

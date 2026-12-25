@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Version>0.1.0</Version>
+    <DebugType>portable</DebugType>
+    <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <!-- Made by tools/get-references.sh, or the _Redloader folder of a game that was started once with RedLoader. -->
+    <Refs Condition="'$(Refs)' == ''">$(MSBuildThisFileDirectory)../../.work/refs/_Redloader</Refs>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Refs)/net6/RedLoader.dll" Private="false" />
+    <Reference Include="$(Refs)/net6/SonsSdk.dll" Private="false" />
+    <Reference Include="$(Refs)/net6/0Harmony.dll" Private="false" />
+    <Reference Include="$(Refs)/net6/Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(Refs)/net6/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Gui.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Multiplayer.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Gameplay.GameSetup.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Endnight.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/bolt.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/bolt.user.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Bolt.Unity.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/udpkit.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/udpkit.common.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.CoreModule.dll" Private="false" />
+    <None Update="manifest.json" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+</Project>
