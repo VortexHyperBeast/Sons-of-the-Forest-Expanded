@@ -1,3 +1,22 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
 names Sons\.Ai\.Vail\.VailActor
+# Torch
+names .*(Torch|Burnable|Lightable|LightFire|FireLight|FireSource|Fuel|Flammable|Extinguish).*
+names Sons\..*(HeldController|Equip|HeldItem|HeldOnly|LeftHand|RightHand|OffHand).*
+names Construction\..*(Fire|Light|Torch).*
+names bolt.*|.*Torch.*
+Sons\.Weapon\.(TorchWeaponController|GenericMeleeWeaponController|FlashlightController)(/.*)?
+Sons\.Item\.(HeldControllerBase|LighterHeldControllerBase|PlasmaLighterController)(/.*)?
+Sons\.Gameplay\.HeldControllerBase
+.*\.?HeldControllerBase
+Sons\.Items\.Core\.(ItemData|EquipmentSlot|ItemInstance|ItemInstanceManager|.*Module.*)
+TheForest\.Items\.Inventory\.(PlayerInventory|EquipmentSlot|InventoryItemView|HeldItem.*)(/.*)?
+Sons\.Inventory\.(PlayerInventory|ItemInstance|ItemInstanceManager|ItemInstanceManager/.*)
+.*\.EquipmentSlot
+Sons\.Multiplayer\.Client\.CoopHeldOnlyItemsController/.*
+Sons\.Interfaces\.ILightableFire
+TheForest\.Items\.Special\.(ILightFireReceiver|LightFireReceiver)
+TheForest\.Player\.Actions\.PlayerLightFireAction
+Construction\.(FireStructure|CookingFireNew|FireFuelSource|FireMpProxy|FireSerializer|FireRenderers|FuelFireModule|FireFlamesCurves)(/.*)?
+IPlayerState

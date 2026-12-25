@@ -1,2 +1,8 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
+# Torch
+Sons\.Weapon\.TorchWeaponController.*::.*
+Sons\.Item\.(LighterHeldControllerBase|PlasmaLighterController)::.*
+Construction\.(FireStructure|FireFuelSource|FireMpProxy|FireSerializer|FuelFireModule)::.*
+implements Sons\.Interfaces\.ILightableFire
+implements TheForest\.Items\.Special\.ILightFireReceiver
