@@ -1,2 +1,5 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
+Sons\.Wearable\.Clothing\.PlayerClothingSystem::(TryWearClothingPiece|TryRemoveClothingPiece|WearClothingList|WearClothesPreviousToGoldArmour|.*OnSerialize)
+Sons\.Inventory\.InventoryClothingItem::.*
+callers Sons\.Wearable\.Clothing\.PlayerClothingSystem::(TryWearClothingPiece|TryRemoveClothingPiece)
