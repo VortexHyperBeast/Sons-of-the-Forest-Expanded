@@ -258,7 +258,7 @@ internal sealed class Session : IFeature
         return $"{added} player(s) added, {_allowlist.Count} on the list.";
     }
 
-    private static ulong SteamIdOf(BoltConnection connection)
+    internal static ulong SteamIdOf(BoltConnection connection)
     {
         var id = connection.RemoteEndPoint.SteamId.Id;
         return id != 0 ? id : MultiplayerUtilities.GetSteamId(connection);

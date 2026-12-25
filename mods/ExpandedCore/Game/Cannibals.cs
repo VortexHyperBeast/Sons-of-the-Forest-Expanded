@@ -260,7 +260,7 @@ internal sealed class Cannibals : IFeature
         {
             if (Members.Count >= MostFighters)
                 break;
-            if (actor == null || Members.ContainsKey(actor.Pointer) || actor.ClassId != VailActorClassId.Cannibal || !actor.IsInCombatAwareState() || actor.IsDead())
+            if (actor == null || Members.ContainsKey(actor.Pointer) || actor.ClassId != VailActorClassId.Cannibal || !actor.IsInCombatAwareState() || actor.IsDead() || Tribes.RunsHome(actor))
                 continue;
             var place = actor.transform.position;
             if (Players.Any(p => Vector3.Distance(p.Position, place) < Seen))
@@ -459,24 +459,41 @@ internal sealed class Cannibals : IFeature
         Perform(member, way, player);
     }
 
+    /// <summary>He has something better to do than to fight, see <see cref="Tribes"/>.</summary>
+    internal static void LetGo(VailActor actor) => Members.Remove(actor.Pointer);
+
+    /// <summary>Works whether this feature is on or not.</summary>
+    /// <returns>False when he is falling or hit right now, or cannot do it.</returns>
+    internal static bool RunAway(VailActor actor, PlayerStimuli from)
+    {
+        if (from == null || Busy(actor) || !MindOf(actor).Options.TryGetValue(Move.Flee, out var ways))
+            return false;
+        return Do(actor, ways.FirstOrDefault(w => w.Name.EndsWith("FleeFrom")) ?? ways[0], from);
+    }
+
     private static bool Perform(Member member, Option option, Player player)
+    {
+        var took = Do(member.Actor, option, player.Stimuli);
+        Count.Swapped++;
+        Count.Took += took ? 1 : 0;
+        Note($"{member.Name} is told \"{option.Name}\", {(took ? "does it" : "does NOT do it")}");
+        return took;
+    }
+
+    private static bool Do(VailActor actor, Option option, PlayerStimuli player)
     {
         _ours = true;
         try
         {
-            member.Actor.PerformAction(option.Group, player.Stimuli.Cast<IStimuli>(), option.Thought, false);
+            actor.PerformAction(option.Group, player.Cast<IStimuli>(), option.Thought, false);
         }
         finally
         {
             _ours = false;
         }
 
-        var thought = member.Actor._activeThought;
-        var took = thought != null && thought.Pointer == option.Thought.Pointer;
-        Count.Swapped++;
-        Count.Took += took ? 1 : 0;
-        Note($"{member.Name} is told \"{option.Name}\", {(took ? "does it" : "does NOT do it")}");
-        return took;
+        var thought = actor._activeThought;
+        return thought != null && thought.Pointer == option.Thought.Pointer;
     }
 
     private static void KeepAway(Member member, float now)
@@ -528,7 +545,7 @@ internal sealed class Cannibals : IFeature
         var calm = new List<(VailActor Actor, float Distance)>();
         foreach (var actor in VailActorManager.GetActiveActors())
         {
-            if (actor == null || Members.ContainsKey(actor.Pointer) || actor.ClassId != VailActorClassId.Cannibal || actor.IsDead() || (int)actor.AreaMask != (int)caller.AreaMask)
+            if (actor == null || Members.ContainsKey(actor.Pointer) || actor.ClassId != VailActorClassId.Cannibal || actor.IsDead() || (int)actor.AreaMask != (int)caller.AreaMask || Tribes.RunsHome(actor))
                 continue;
             var distance = Vector3.Distance(actor.transform.position, place);
             if (distance < Calls && actor.GetState()?._name is "World" or "LeaveCombat" or "Stalking")
