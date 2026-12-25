@@ -1,11 +1,3 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-TheForest\.Utils\.(CullingGrid|CullingGrid/.*|TreeLodGrid)
-Construction\.(StructureGenerator|StructureExtensions|DefensiveWallStructure|FloorStructure)
-Sons\.Quality\.QualityProfile
-Sons\.Lodding\.(LodSettings|CustomBillboard)
-Endnight\.Utilities\.(PlayerLocation|MainThreadRunner)
-UnityEngine\.Rendering\.HighDefinition\.HDAdditionalCameraData
-names .*(Culling|Cull)(Grid|Cell|Renderer).*
-names Sons\.Gameplay\.Water.*
-names .*LogStorage.*
+names Sons\.Ai\.Vail\.VailActor

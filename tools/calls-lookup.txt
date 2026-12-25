@@ -1,13 +1,2 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Construction\..*::(RefreshCulling|SetupCulling|RemoveFromCulling)
-TheForest\.Utils\.CullingGrid(\..*)?::.*
-Construction\.RuntimeStructureDatabase::(RegisterStructure|InsertedStructureElement|PostAwake)
-Sons\.TerrainDetail\.WorldObjectLocator::(GetLOD|ThreadedRefresh)
-Sons\.Inventory\..*StorageLods::.*
-callers Construction\..*::(RefreshCulling|SetupCulling|RemoveFromCulling)
-callers TheForest\.Utils\.CullingGrid::.*
-callers UnityEngine\.Rigidbody::(AddForce|AddForceAtPosition)
-callers Construction\.Structure::OnPostLoad
-callers Sons\.Utils\.DistanceActivationBase::(SetRadius|SetActiveRadius|GetRadius)
-callers Sons\.Crafting\.Structures\.ScrewStructureManager::(Register|Unregister)
