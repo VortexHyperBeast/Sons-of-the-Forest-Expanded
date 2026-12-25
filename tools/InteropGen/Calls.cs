@@ -12,11 +12,13 @@ internal static class Calls
     private const int MaxLines = 80;
     private const string CallersOf = "callers ";
     private const string TypesWith = "implements ";
+    private const string FieldsOf = "fields ";
 
-    /// <param name="lines">Regexes for "Namespace.Type::Method", "callers " in front prints who calls them instead, "implements " in front of a regex for an interface prints the types that have it. Names are as in the game, so an async body is in "Type/&lt;Method&gt;d__1::MoveNext".</param>
+    /// <param name="lines">Regexes for "Namespace.Type::Method", "callers " in front prints who calls them instead, "implements " in front of a regex for an interface prints the types that have it, "fields " in front also prints which fields a method may touch and which numbers it compares with. Names are as in the game, so an async body is in "Type/&lt;Method&gt;d__1::MoveNext".</param>
     public static void Print(ApplicationAnalysisContext app, IReadOnlyCollection<string> lines)
     {
-        PrintCalls(app, lines.Where(l => !l.StartsWith(CallersOf) && !l.StartsWith(TypesWith)).Select(ToRegex).ToList());
+        PrintCalls(app, lines.Where(l => !l.StartsWith(CallersOf) && !l.StartsWith(TypesWith) && !l.StartsWith(FieldsOf)).Select(ToRegex).ToList());
+        PrintCalls(app, lines.Where(l => l.StartsWith(FieldsOf)).Select(l => ToRegex(l.Substring(FieldsOf.Length))).ToList(), true);
         var callersOf = lines.Where(l => l.StartsWith(CallersOf)).Select(l => ToRegex(l.Substring(CallersOf.Length))).ToList();
         if (callersOf.Count > 0)
             PrintCallers(app, callersOf);
@@ -64,19 +66,20 @@ internal static class Calls
         }
     }
 
-    private static void PrintCalls(ApplicationAnalysisContext app, IReadOnlyCollection<Regex> patterns)
+    private static void PrintCalls(ApplicationAnalysisContext app, IReadOnlyCollection<Regex> patterns, bool fields = false)
     {
         foreach (var type in app.AllTypes)
         foreach (var method in type.Methods)
         {
             var name = NameOf(method);
             if (method.UnderlyingPointer != 0 && patterns.Any(p => p.IsMatch(name)))
-                Print(app, method, name);
+                Print(app, method, name, fields);
         }
     }
 
-    private static void Print(ApplicationAnalysisContext app, MethodAnalysisContext method, string name)
+    private static void Print(ApplicationAnalysisContext app, MethodAnalysisContext method, string name, bool withFields)
     {
+        var fields = withFields ? FieldsNear(method.DeclaringType) : null;
         Console.WriteLine($"API calls {name}");
         method.EnsureRawBytes();
         var start = method.UnderlyingPointer;
@@ -85,11 +88,17 @@ internal static class Calls
         var decoder = Decoder.Create(64, new ByteArrayCodeReader(bytes), start);
         var numbers = new List<string>();
         var lines = 0;
-        while (decoder.IP < end && lines < MaxLines)
+        while (decoder.IP < end && lines < (withFields ? MaxLines * 3 : MaxLines))
         {
             decoder.Decode(out var instruction);
             if (instruction.IsInvalid)
                 break;
+
+            if (withFields && FieldNote(instruction, fields) is { } note)
+            {
+                Console.WriteLine($"API      {note}");
+                lines++;
+            }
 
             if (instruction.IsIPRelativeMemoryOperand)
             {
@@ -116,6 +125,30 @@ internal static class Calls
 
             numbers.Clear();
         }
+    }
+
+    /// <summary>Fields of the type and of the types inside it by their place. An object of another type can have something else there, so it is only a hint.</summary>
+    private static ILookup<int, string> FieldsNear(TypeAnalysisContext type) => type.NestedTypes.Prepend(type)
+        .SelectMany(t => t.Fields.Where(f => !f.IsStatic && f.BackingData != null).Select(f => (Place: f.BackingData.FieldOffset, Name: t == type ? f.Name : $"{t.Name}.{f.Name}")))
+        .ToLookup(f => f.Place, f => f.Name);
+
+    private static string FieldNote(Instruction instruction, ILookup<int, string> fields)
+    {
+        var place = -1;
+        for (var i = 0; i < instruction.OpCount && instruction.Mnemonic != Mnemonic.Lea; i++)
+        {
+            if (instruction.GetOpKind(i) == OpKind.Memory && instruction.MemoryBase is not (Register.RIP or Register.RSP or Register.RBP or Register.None) && instruction.MemoryIndex == Register.None)
+                place = (int)instruction.MemoryDisplacement32;
+        }
+
+        var name = place == 0x18 ? "length?" : place > 0 && fields.Contains(place) ? string.Join("/", fields[place]) : null;
+        if (instruction.Mnemonic == Mnemonic.Cmp)
+        {
+            var number = instruction.Op1Kind is OpKind.Immediate8 or OpKind.Immediate8to32 or OpKind.Immediate8to64 or OpKind.Immediate32 or OpKind.Immediate32to64 ? $" with {(int)instruction.GetImmediate(1)}" : "";
+            return name == null && number is "" or " with 0" ? null : $"compares {name}{number}";
+        }
+
+        return name == null || name == "length?" ? null : $"{(instruction.Op0Kind == OpKind.Memory ? "sets" : "reads")} {name}";
     }
 
     /// <summary>A constant put into an argument register, such as "edx=1".</summary>
