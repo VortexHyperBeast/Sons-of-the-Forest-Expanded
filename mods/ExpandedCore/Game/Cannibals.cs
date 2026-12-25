@@ -193,9 +193,7 @@ internal sealed class Cannibals : IFeature
             _ = (Busy(actor), actor.FamilyId);
             _ = CanHelp(actor.transform.position, actor, true);
             _ = ByDistance(new List<(VailActor, float)> { (actor, 2f), (actor, 1f) }); // Sorting is only compiled when there is something to sort.
-            Members[actor.Pointer] = member;
-            (_seriousAt, _calledMore) = (0f, true);
-            Plan(0f);
+            WarmFight(actor, member);
             break;
         }
 
@@ -203,6 +201,32 @@ internal sealed class Cannibals : IFeature
         CoreLog.Info($"cannibals: {Level}, {Minds.Count} kinds: {string.Join(", ", Minds.Values.Select(m => string.Join("+", m.Options.Select(o => $"{o.Value.Count} {o.Key}"))))}");
         Forget();
         return true;
+    }
+
+    /// <summary>A fight of two against two on paper: sums and searches are only compiled when there is something in them.</summary>
+    private void WarmFight(VailActor actor, Member member)
+    {
+        var second = Meet(actor, 0f);
+        (member.Goes, member.Doing, second.Goes, second.Doing) = (1, Move.Attack, 2, Move.Attack);
+        second.Id++;
+        Members.Clear();
+        Members[actor.Pointer] = member;
+        Members[IntPtr.Zero] = second;
+        Player twin = null;
+        if (Players.FirstOrDefault() is { } player)
+            Players.Add(twin = new Player { Id = player.Id + 1, Location = player.Location, Stimuli = player.Stimuli, Pointer = player.Pointer });
+        try
+        {
+            (_seriousAt, _calledMore) = (0f, true); // Calls nobody.
+            Plan(0f);
+            Look(0f);
+        }
+        finally
+        {
+            if (twin != null)
+                Players.Remove(twin);
+            Count = new Counts();
+        }
     }
 
     public void Reset()

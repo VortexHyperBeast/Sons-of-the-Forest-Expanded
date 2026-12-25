@@ -87,6 +87,23 @@ internal sealed class VirginiaPose
         }
     }
 
+    /// <summary>The first look at somebody's pose is slow. Changes nothing.</summary>
+    public void Warm()
+    {
+        foreach (var actor in VailActorManager.GetActiveActors())
+        {
+            if (actor == null)
+                continue;
+            _pose = actor.GetComponentInChildren<CoopMecanimReplicator>(true) ?? actor.GetComponentInParent<CoopMecanimReplicator>();
+            if (HeadOf(actor) is not { } head || _pose == null)
+                continue;
+            _ = (Height(actor, head), Describe());
+            break;
+        }
+
+        Reset();
+    }
+
     /// <summary>The pose on this PC and the one the host sent, for the log.</summary>
     private string Describe()
     {

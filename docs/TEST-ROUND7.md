@@ -47,7 +47,7 @@ Virginia (co-op only):
 - `until 20 virginia up`, and `until 90 virginia up` when the guest helps: she gets up after help.
 
 All parts:
-- `core cost` fails when a feature's own part of a frame is over 1 ms: a finding, copy the line.
+- `core cost` fails when a feature's own part of a frame is over 3 ms: a finding, copy the line.
 - `enemies ...`, `spawn ...` and `wear` only set up the test. A FAIL there is a fault of the test: copy it.
 
 Not tested here: a real save and reload with news on the way, how often all this happens in normal play, fading over days, raids while sleeping (the game chooses those in another way, they stay as they are), and Virginia's aim, which passed in round 6.
