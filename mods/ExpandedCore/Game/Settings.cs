@@ -18,6 +18,8 @@ public static class Settings
     public static ConfigEntry<bool> Tribes;
     public static ConfigEntry<bool> TribeNews;
     public static ConfigEntry<bool> CharacterLog;
+    public static ConfigEntry<bool> DiveRebreather;
+    public static ConfigEntry<bool> DiveSuit;
     public static KeybindConfigEntry ReportKey;
 
     internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
@@ -47,6 +49,10 @@ public static class Settings
             "For you alone: a short message when somebody runs home to warn his tribe, and what became of it.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
+        DiveRebreather = category.CreateEntry("dive_rebreather", true, "Rebreather when swimming",
+            "For you alone: the rebreather goes on when you swim and off again on land, if you have one.");
+        DiveSuit = category.CreateEntry("dive_suit", true, "Wet suit when swimming",
+            "For you alone: the wet suit goes on when you swim, and your own clothes come back on land, if you have one.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
             "Saves a small report to UserData/ExpandedCore/reports. It holds no names, accounts or folders.");
     }
