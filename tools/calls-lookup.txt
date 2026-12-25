@@ -1,7 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.VailActorManager::(Update|LateUpdate|Tick.*|UpdateActors.*)
-Sons\.Ai\.Vail\.VailActor::(ValidateCurrentState|AllowVeryHighPriorityInterrupts|OnActorEnabled|GetGroupFearMultiplier)
-callers Sons\.Ai\.Vail\.VailControllerBase::(Run|RunGroup)
-callers Sons\.Ai\.Vail\.StateSet::Run
-callers Sons\.Ai\.Vail\.VailActor::(ValidateCurrentState|UpdateActiveAction|Tick|UpdateAlignTo|PerformAction)
+Sons\.Ai\.Vail\.VailActor::(Update|LateUpdate|FixedUpdate|OnAnimatorMove|CheckForMovementProgress|UpdatePathMove|UpdateMovement.*|.*RootMotion.*|.*Ground.*|.*Snap.*|Move.*|ApplyMove.*|.*Blocked.*|.*Progress.*)
+.*\.ActorMover::.*
+callers .*\.ActorMover::.*
+callers UnityEngine\.CharacterController::(Move|SimpleMove)
+callers Sons\.Ai\.Vail\.VailActor::(CheckForMovementProgress|SetPositionAndRotation|UpdatePathMove)

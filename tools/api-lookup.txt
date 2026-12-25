@@ -1,3 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Weapon\.WeaponMods
+Sons\.Ai\.Vail\.VailActor
+names .*(ActorMover|RVO|LocalAvoid|NavmeshCut|NavMeshObstacle).*
+.*\.ActorMover
+Pathfinding\.NavmeshCut
