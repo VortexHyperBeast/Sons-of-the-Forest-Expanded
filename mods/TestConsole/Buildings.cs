@@ -1,3 +1,4 @@
+using ExpandedCore;
 using Construction;
 using Sons.Crafting.Structures;
 using Sons.Environment;

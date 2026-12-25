@@ -20,6 +20,7 @@
     <Reference Include="$(Refs)/net6/Il2CppInterop.Common.dll" Private="false" />
     <Reference Include="$(Refs)/net6/Il2CppInterop.Runtime.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Il2CppSystem.Core.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Ai.Vail.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Ai.Utilities.dll" Private="false" />
