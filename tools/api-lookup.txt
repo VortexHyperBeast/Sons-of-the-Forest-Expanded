@@ -1,7 +1,16 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*(Lod|LOD|Culling|Cull|DrawDistance|ViewDistance|Impostor|Imposter|Billboard).*
-names .*(River|Buoyan|Float(ing|er)|WaterCurrent|WaterFlow|Stream(Flow|Force)|FlowMap).*
-names Sons\.(Crafting\.)?Structures.*
-names .*(LogPickup|LogPhys|TreeLog|LogDrop|DynamicPickup|PickupPhysics|HeldLog|FallenTree|LogRoll).*
-names .*(GraphicsSettings|QualitySettings|GameSettingsManager|GraphicSettings).*
+Construction\.(CombinedLods?.*|.*Combin.*)
+Sons\.Lodding\.(LodManager|LodRange|LodRangeDefinition|LodSettings|LodSettingsType|LodSettingsTypeEnum|LodSettingsTypeEnumExtensions|CustomBillboard)
+Sons\.Lodding\.CullingGroups\.(HLodMono|HLodMonoManager|HLodStage|ObjectBoundingSphere)
+CullDistanceManager|LayerCullDistanceSetting|CullDistanceSettings
+Sons\.Quality\.QualitySettings\.DrawDistance|Sons\.Settings\.GraphicsSettings|Sons\.Settings\.GameSettingsManager
+Sons\.Physics\.Buoyancy|RamBuoyancy|Sons\.Gameplay\.FloatingPickupCleanup|Sons\.Inventory\.StructureStorageLods|DistanceActivationBase|.*\.DistanceActivationBase
+Sons\.Crafting\.Structures\.(ScrewStructure|ScrewStructureBase`1|ScrewStructureManager|StructureDynamicParentColliderLodCallbacks)
+Crest\.(SimpleFloatingObject|FloatingObjectBase)
+Endnight\.Utilities\.SetLodGroup2d
+UnityEngine\.LODGroup
+names Construction\..*
+names .*(RamSpline|LakePolygon|WaterCollider|WaterVolume|UnderWater|InWater).*
+names Sons\.Physics\..*
+names Sons\.Quality\..*
