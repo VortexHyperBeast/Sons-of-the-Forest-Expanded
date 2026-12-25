@@ -61,5 +61,5 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - Open: RedLoader's MODS window did not react to the mouse on one test PC; `clicks on` shows why.
 - 2026-12-25: core 0.2.0, NPC mod step 2: automatic rescue of a stuck Kelvin or Virginia (nudge, hop, teleport). Compiles, decision logic has unit tests, build test-run30, **not yet run in the game**. Next: `docs/TEST-RESCUE.md` on both test PCs (it includes the core's retest).
 - Console 0.4.1 (after test-run30, also in 0.5.0): host waits until the guest is ready, guest repairs a missed start. **Not yet run in the game.**
-- 2026-12-25: core 0.3.0, console 0.5.0, NPC mod step 3: guns and headshots. Compiles, the rules have unit tests, **not yet run in the game**. Next: `docs/TEST-GUNS.md` on both test PCs. Left for later steps: gunshots that attract tribes, fear of guns, panic after a headshot (5 and 6), Virginia's own shots (4).
+- 2026-12-25: core 0.3.0, console 0.5.0, NPC mod step 3: guns and headshots. Compiles, the rules have unit tests, build test-run38, **not yet run in the game**. Next: `docs/TEST-GUNS.md` on both test PCs. Left for later steps: gunshots that attract tribes, fear of guns, panic after a headshot (5 and 6), Virginia's own shots (4).
 - Next feature after that: step 4, Virginia.
