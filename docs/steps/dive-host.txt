@@ -1,0 +1,10 @@
+# Host, guest in the game: console run dive-host.txt, started together with dive-guest.txt on the guest
+god on
+core ready
+# The guest swims by now. Then look at him: wet suit and mouthpiece are seen
+wait 60
+goto partner
+wait 5
+status
+wait 40
+revive

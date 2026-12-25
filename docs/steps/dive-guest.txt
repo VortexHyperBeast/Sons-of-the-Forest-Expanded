@@ -1,0 +1,20 @@
+# Guest, started together with dive-host.txt: console run dive-guest.txt
+god on
+core ready
+core dive on
+dive give
+core dive mark
+dive water
+wait 5
+core dive expect dressed
+# Stays in the water while the host looks
+wait 90
+# Knocked down in the water: the own clothes come back at once, then the host helps
+down
+wait 3
+core dive expect plain
+revived
+god on
+dive land
+wait 6
+core dive expect plain
