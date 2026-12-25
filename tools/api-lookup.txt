@@ -1,9 +1,13 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-(.*\.)?(GatherablePickup|PlayerStats|Vitals)
-Sons\.Ai\.Vail\.StimuliTypes\.(ConsumableStimuli|DeadBodyCreepyStimuli)
-Sons\.Animation\.Mae\.MaeSequence
-Pathfinding\.GraphNode
-Sons\.Ai\.Vail\.InterruptReason
-Endnight\.Types\.Season
-Sons\.Items\.Core\.(ItemData|ItemDatabaseManager)
+Sons\.Ai\.Vail\.VailActor
+Sons\.Ai\.Vail\.VailActor/(AnimParam|MoveState|ActiveStimuliInfo)
+Sons\.Ai\.Vail\.(AreaMask|Group|Thought|VailStatsManager|SpeedRangeSet|MoveToParams|VailActorLods)
+Sons\.Gameplay\.PickUp
+names .*(AreaMask|PathSpeed|ImpactType|\.Season|LayerHelper|LayerMasks|FMODCustom.*)
+(.*\.)?Season
+Sons\.Gameplay\.ZipLines\.ZipLineManager
+Sons\.Gameplay\.ZipLines\.ZipLineAnchor
+(TheForest\.Utils\.)?LocalPlayer
+UnityEngine\.(Material|Texture2D)
+UnityEngine\.Rendering\.HighDefinition\.HDMaterial

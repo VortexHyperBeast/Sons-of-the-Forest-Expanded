@@ -1,6 +1,7 @@
-(.*\.)?GatherablePickup::(?!\.ctor).*
-(.*\.)?PlayerStats::(Hit|hitFromEnemy|getHitFromEnemy.*|HitShark)
-callers (.*\.)?PlayerStats::(Hit|hitFromEnemy|getHitFromEnemy.*)
-Sons\.Ai\.Vail\.VailActorNetworked::(OnSetScale|SetScale.*|OnSkinned|SendScale.*)
-callers Sons\.Ai\.Vail\.VailActorNetworked::(OnSetScale|SendScale.*)
-Sons\.Characters\.VailSpawner::Sons\.Ai\.Vail\.IVailSpawner\.OnActorInitialized
+# Game methods whose calls are printed in the build log when the commit message has [api]
+Sons\.Ai\.Vail\.VailActor::(StartCooldown|GroupInCooldown|UpdateCooldowns|PerformAction|ChooseNextAction|InterruptCurrentAction|ActorPassesConditions|SetScaleMult|IsActorPoolReusable|OnDeath|DamageActor|GetMaxHealth|GetHealth)
+Sons\.Ai\.Vail\.WorldSimActor::(SetLifetimeEnd|SetDestination|IsInLifetime|GetSaveData|LoadPreSpawn)
+Sons\.Ai\.Vail\.VailWorldSimulation::(SpawnActor|RemoveActor|TryConvertToRealActor)
+Sons\.Gameplay\.PickUp::(Collect|OnEnable|get_.*Amount.*|Awake|Start)
+Sons\.Gameplay\.ZipLines\.ZipLineManager::(CreateZipLine|RemoveZipLine)
+callers Sons\.Ai\.Vail\.WorldSimActor::SetLifetimeEnd
