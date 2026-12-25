@@ -18,6 +18,7 @@ public static class Settings
     public static ConfigEntry<bool> Tribes;
     public static ConfigEntry<bool> TribeNews;
     public static ConfigEntry<bool> CharacterLog;
+    public static ConfigEntry<string> SolarSound;
     public static KeybindConfigEntry ReportKey;
 
     internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
@@ -45,6 +46,9 @@ public static class Settings
             "Host: cannibals get scared when they see a kill or strong armour. One may run home, and if you do not stop him his tribe hears of it. Tribes that are afraid raid less, tribes that also hate you come rarely but with more. Stories fade over some days. Off: as in the game.");
         TribeNews = category.CreateEntry("tribe_news", true, "News of the tribes",
             "For you alone: a short message when somebody runs home to warn his tribe, and what became of it.");
+        SolarSound = category.CreateEntry("solar_panel_sound", nameof(SolarHum.Quieter30), "Solar panel sound",
+            "For you alone: how much quieter the hum of solar panels is, in decibels. No other sound changes. AsInGame: off.");
+        SolarSound.SetOptions(Enum.GetNames<SolarHum>());
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",

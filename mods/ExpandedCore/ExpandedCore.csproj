@@ -50,6 +50,10 @@
     <Reference Include="$(Refs)/Game/UnityEngine.AnimationModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Construction.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Electricity.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.FMOD.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/FMOD.Unity.dll" Private="false" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>
