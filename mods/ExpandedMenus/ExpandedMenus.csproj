@@ -30,6 +30,7 @@
     <Reference Include="$(Refs)/Game/Sons.Loading.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Multiplayer.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Environment.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Atmosphere.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gameplay.GameSetup.dll" Private="false" />
     <Reference Include="$(Refs)/Game/bolt.dll" Private="false" />
     <Reference Include="$(Refs)/Game/bolt.user.dll" Private="false" />

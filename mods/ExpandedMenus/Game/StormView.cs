@@ -324,12 +324,12 @@ public static class StormView
             _sound.gameObject.SetActive(loud > 0);
             if (loud > 0)
             {
-                if (!_sound.IsPlaying())
+                if (!Playing(_sound))
                     _sound.Play();
-                _sound.EventInstance.setVolume(loud);
+                _sound.SetVolume(loud);
             }
             _loud = loud;
-            Core.Log($"helicopter sound {loud:P0}, playing {loud > 0 && _sound.IsPlaying()}");
+            Core.Log($"helicopter sound {loud:P0}, playing {loud > 0 && Playing(_sound)}");
         }
         catch (Exception e)
         {
@@ -339,5 +339,7 @@ public static class StormView
         }
     }
 
-    internal static string SoundState => _sound == null ? "no emitter" : _sound.gameObject.activeSelf && _sound.IsPlaying() ? "playing" : "silent";
+    private static bool Playing(FMOD_StudioEventEmitter sound) => sound.getPlaybackState().ToString() is "PLAYING" or "STARTING" or "SUSTAINING";
+
+    internal static string SoundState => _sound == null ? "no emitter" : _sound.gameObject.activeSelf && Playing(_sound) ? "playing" : "silent";
 }
