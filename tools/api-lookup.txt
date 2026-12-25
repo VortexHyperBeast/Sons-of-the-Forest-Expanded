@@ -1,6 +1,10 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Ai\.Vail\.(VailActor|WorldSimActor|VailWorldSimulation|VailActorManager|VailFollower.*|Robby.*|Virginia.*|Follower.*|Companion.*|State|StateDefinition|ActorState|State[A-Z].*Type)
-names Sons\.Ai\..*
-names .*(Follower|Companion|Robby|Virginia|NavMesh|Navigat|Pathfind|NavGraph|AstarPath|Stuck|Recast|Teleport|InCave|CaveEntr).*
-(Pathfinding\.)?(AstarPath|NNConstraint|NNInfo|NNInfoInternal|GraphMask)
+Sons\.Ai\.Vail\.(InterruptReason|ActorMover|ProjectSettings|VailWorldSimulation|IActorZone|IRobbyCallbacks|VailActorNetworked|VailControllerBase|WaterLevelSensor|VailTypes|VailAnimStateTag)
+Sons\.Ai\.Vail\.(VailActor|WorldSimActor)/.*
+Sons\.Ai\.(AiUtilities|FindNavPath)
+Sons\.Gameplay\.(Robby|RobbyOrderManager|PlayerRobbyInteraction|RobbyOrderData)
+Sons\.Ai\.Vail\.StimuliTypes\.(RobbyOrderStimuliBase|RobbyFollowStimuli|SleepLocationStimuli|SitLocationStimuli)
+.*\.(AreaMask|MoveToDest|PlayerLocation|WaterLevelSensor|TerrainUtilities|TerrainUtils|SonsTerrain.*)
+names .*(Terrain|AreaMask|WaterLevel|Ocean|Lake|GraphMask|NavGraph|PlayerLocation).*
+names Sons\.Areas\..*

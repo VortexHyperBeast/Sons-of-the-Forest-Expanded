@@ -1,5 +1,11 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.(VailActor|WorldSimActor)::.*(Teleport|SetPositionAndRotation|Stuck|Repath|SetDestination|MoveTo|Unstuck).*
-.*::.*Stuck.*
-callers Sons\.Ai\.Vail\.(VailActor|WorldSimActor)::.*(Teleport|SetPositionAndRotation).*
+Sons\.Ai\.Vail\.VailActor::(CheckForMovementProgress|CheckSnapToNavMesh|TrySnapToNavMesh|SnapToNavMesh|SetPositionAndRotation|CancelFindPath|ClearPath|EndPath|InterruptCurrentAction|CalcDepthInWater|IsInSwimmableWater|UpdateSwimmingState|FindPath|OnNavMeshPathFound|FollowTarget|Deactivate|IsInCave|SnapToTerrain|GetPathingPivotPosition|UpdatePathState|MoveActor)
+Sons\.Ai\.Vail\.VailWorldSimulation::.*(Companion|Robby|Virginia|Teleport|Follow).*
+.*AiUtilities::.*
+Sons\.Ai\.Vail\.WorldSimActor::(Teleport|OnConvertSpawnPosition|ConvertToVailActor|SetPosition)
+Sons\.Gameplay\.(Robby|RobbyOrderManager)::.*
+callers Sons\.Ai\.Vail\.VailActor::(SetPositionAndRotation|InterruptCurrentAction|CheckForMovementProgress|TrySnapToNavMesh|SnapToNavMesh)
+callers Sons\.Ai\.Vail\.ProjectSettings::GetMovementStuck.*
+callers Sons\.Ai\.Vail\.WorldSimActor::Teleport
+callers Sons\.Gameplay\.RobbyOrderManager::.*
