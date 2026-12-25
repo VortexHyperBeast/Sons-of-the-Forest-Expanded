@@ -217,6 +217,9 @@ internal static class LegShots
         }
 
         CoreLog.Info($"guns: trial with {actor.TypeId} {actor.UniqueId}, actions that sound like falling: {(groups.Count == 0 ? "none" : string.Join(", ", groups))}; places to stagger: {(places.Count == 0 ? "none" : string.Join(", ", places))}");
+        // All names once, in case the ones we look for are called something else.
+        foreach (var state in new[] { State.Combat, State.Any, State.Hit })
+            CoreLog.Info($"guns: actions of {actor.TypeId} in {state._name}: {string.Join(", ", VirginiaFight.GroupsOf(actor, state).Select(g => $"{g.Group._name} ({string.Join(" ", g.Thoughts)})"))}");
         TrialResults.Clear();
         _trial = actor;
         _trialNext = 0;

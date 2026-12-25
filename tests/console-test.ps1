@@ -38,13 +38,22 @@ if (Get-ChildItem "$game/UserData/ExpandedTestConsole/commands") { $script:faile
 $player = Start-Job -ArgumentList $game -ScriptBlock {
     param($game)
     $data = "$game/UserData/ExpandedTestConsole"
+    # Add-Content sometimes loses a line while the script reads the log, the mod does not.
+    function Add-Line([string]$Line) {
+        for ($try = 1; ; $try++) {
+            try { $stream = [IO.File]::Open("$data/console.log", 'Append', 'Write', 'ReadWrite'); break }
+            catch { if ($try -ge 50) { throw }; Start-Sleep -Milliseconds 20 }
+        }
+        $writer = New-Object IO.StreamWriter($stream)
+        try { $writer.WriteLine($Line) } finally { $writer.Dispose() }
+    }
     while ($true) {
         foreach ($file in Get-ChildItem "$data/commands/*.cmd") {
             $text = (Get-Content -LiteralPath $file.FullName -Raw).Trim()
             Remove-Item -LiteralPath $file.FullName
             $result = if ($text -like 'bad*') { 'FAIL' } else { 'PASS' }
-            Add-Content "$data/console.log" "2026-01-01 00:00:00 INFO #$($file.BaseName) start: $text"
-            Add-Content "$data/console.log" "2026-01-01 00:00:00 $result #$($file.BaseName) $text"
+            Add-Line "2026-01-01 00:00:00 INFO #$($file.BaseName) start: $text"
+            Add-Line "2026-01-01 00:00:00 $result #$($file.BaseName) $text"
         }
         Start-Sleep -Milliseconds 100
     }
