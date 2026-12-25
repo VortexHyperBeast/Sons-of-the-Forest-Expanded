@@ -1,3 +1,4 @@
+using ExpandedCore;
 using Sons.Ai.Vail;
 using Sons.Gameplay.GameSetup;
 using TheForest;
@@ -113,7 +114,7 @@ internal static class Commands
     /// <summary>Asks the core again and again, to wait for the other PC.</summary>
     private static IEnumerable<Step> Until(float seconds, string line)
     {
-        yield return Step.WaitUpTo(seconds, () => CoreCommands.Ask(line).StartsWith("PASS"));
+        yield return Step.WaitUpTo(seconds, () => CoreCommands.Ask(line) is var answer && (answer.StartsWith("PASS") || answer.StartsWith(TestNotes.TooLate)));
         CoreCommands.Run(line);
     }
 

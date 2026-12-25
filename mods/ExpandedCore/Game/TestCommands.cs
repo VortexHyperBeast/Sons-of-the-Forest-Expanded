@@ -35,7 +35,7 @@ public static class TestCommands
             "costreset" => ResetCost(),
             "report" => $"PASS {Report.Make()}",
             "note" => SetNote(rest),
-            "expect" => Session.State.Get(NoteName) == rest ? $"PASS the note is \"{rest}\"" : $"FAIL the note is \"{Session.State.Get(NoteName)}\"",
+            "expect" => TestNotes.Expect(rest, Session.State.Get(NoteName)),
             "families" => Families(),
             "anger" => Anger(),
             "format" => Format(),

@@ -16,6 +16,7 @@ internal sealed class Guns : IFeature
 {
     private const float FinishAfter = 1f;
     private const int MostLines = 60;
+    private const float GuestNear = 6f;
 
     public static readonly Type[] GameTypes =
     {
@@ -28,10 +29,12 @@ internal sealed class Guns : IFeature
     {
         public DamageNode Node;
         public VailActor Actor;
+        public DamageNode Body;
         public NpcArmourPiece Piece;
         public bool Armour;
         public bool Arrived;
         public Vector3 Velocity;
+        public int Bullet;
     }
 
     /// <summary>A hit on the host while the game works on it.</summary>
@@ -39,7 +42,9 @@ internal sealed class Guns : IFeature
     {
         public VailActor Actor;
         public float Share;
+        public Zone Zone;
         public bool Lethal;
+        public bool OnlyWatched;
         public bool ByVirginia;
         public bool Done;
         public float Dealt;
@@ -100,11 +105,13 @@ internal sealed class Guns : IFeature
         _shot = null;
         _hit = null;
         Watching = false;
+        LegShots.Reset();
     }
 
     /// <summary>A headshot is death, not a long dying on the ground.</summary>
     public void Update(float now)
     {
+        LegShots.Update(now);
         for (var i = Headshots.Count - 1; i >= 0; i--)
         {
             var (actor, at) = Headshots[i];
@@ -120,22 +127,30 @@ internal sealed class Guns : IFeature
 
     // ---- the PC that shoots ----
 
-    private static void BeforeImpact(DamageNode __instance, IImpactSender sender, IImpactData impactData)
+    private static void BeforeImpact(DamageNode __instance, IImpactSender sender, IImpactData impactData, out bool __state)
     {
-        _shot = null;
-        if (!On)
+        __state = false;
+        if (!On && !Watching)
             return;
         try
         {
             var data = impactData?.TryCast<ProjectileImpactData>();
+            // Armour hands the same bullet on to the body behind it, inside its own call: still one shot, at the armour.
+            if (_shot != null && data != null && data.GetUniqueId() == _shot.Bullet)
+                return;
+            _shot = null;
             if (data == null || GunRules.GunOf((int)data.ImpactType, (int)data.ProjectileType) == Gun.None || !IsMine(sender))
                 return;
             var actor = __instance.GetComponentInParent<VailActor>();
             if (actor == null || VictimOf(actor) == Victim.Other || actor.IsDead())
                 return;
-            var piece = __instance.GetComponentInParent<NpcArmourPiece>();
-            _shot = new Shot { Node = __instance, Actor = actor, Piece = piece, Armour = piece != null || __instance.IsArmour(), Velocity = data.Velocity };
             OwnHits++;
+            if (!On)
+                return;
+            var piece = __instance.GetComponentInParent<NpcArmourPiece>();
+            // The body part is looked up now: when the armour breaks it lets go of him.
+            _shot = new Shot { Node = __instance, Body = BodyOf(__instance), Actor = actor, Piece = piece, Armour = piece != null || __instance.IsArmour(), Velocity = data.Velocity, Bullet = data.GetUniqueId() };
+            __state = true;
         }
         catch (Exception e)
         {
@@ -143,8 +158,10 @@ internal sealed class Guns : IFeature
         }
     }
 
-    private static void AfterImpact(IImpactData impactData)
+    private static void AfterImpact(IImpactData impactData, bool __state)
     {
+        if (!__state)
+            return;
         var shot = _shot;
         _shot = null;
         if (shot == null)
@@ -161,7 +178,7 @@ internal sealed class Guns : IFeature
             if (swallowed)
             {
                 _shot = shot; // Still this bullet.
-                var body = BodyOf(shot.Node);
+                var body = shot.Body;
                 if (BoltNetwork.isClient)
                     shot.Actor.OnImpactClient(body.Cast<IDamageCallbackSender>(), impactData);
                 else
@@ -195,7 +212,7 @@ internal sealed class Guns : IFeature
             return;
         try
         {
-            var body = BodyOf(_shot.Node);
+            var body = _shot.Body;
             if (body != null)
                 damageNode = body.Cast<IDamageCallbackSender>();
             impactData.Cast<ProjectileImpactData>().WasBlockedByArmor = true;
@@ -209,14 +226,14 @@ internal sealed class Guns : IFeature
     // ---- the host ----
 
     private static void BeforeHit(VailActor __instance, DamageNode damageNode, ref float damage, MonoBehaviourStimuli sourceStimuli, ImpactType impactType, int subImpactType,
-        ref bool wasBlocked, ref bool blockedByArmor, ref bool criticalKnockdown, bool fromPlayer, bool fromPlayerTrap)
+        ref bool wasBlocked, ref bool blockedByArmor, bool fromPlayer, bool fromPlayerTrap)
     {
         _hit = null;
         if (_shot != null)
             _shot.Arrived = true;
         if (fromPlayer)
             damage = Virginia.FromPlayer(__instance, damage);
-        if (!On || fromPlayerTrap)
+        if ((!On && !Watching) || fromPlayerTrap)
             return;
         var byVirginia = !fromPlayer && impactType == ImpactType.Projectile && Virginia.IsHers(sourceStimuli, __instance);
         if (!fromPlayer && !byVirginia)
@@ -230,20 +247,24 @@ internal sealed class Guns : IFeature
             var zone = ZoneOf(damageNode);
             var armoured = blockedByArmor || _shot is { Armour: true } || (damageNode != null && damageNode.IsArmour());
             var distance = sourceStimuli == null ? 0f : Vector3.Distance(sourceStimuli.transform.position, __instance.transform.position);
-            var share = GunRules.Share(gun, zone, victim, armoured, distance);
+            var share = On ? GunRules.Share(gun, zone, victim, armoured, distance) : 0f;
             if (Watching)
-                Note(FormattableString.Invariant($"hit {__instance.TypeId} {__instance.UniqueId} ({victim}) by {(byVirginia ? "Virginia" : IsMe(sourceStimuli) ? "the host" : "a guest")}, {gun}, part {(damageNode == null ? "unknown" : NameOf(damageNode))} = {zone}, armour {armoured}, blocked {wasBlocked}, {distance:0} m, the game's damage {damage:0.#}, health {__instance.GetHealth():0.#} of {__instance.GetMaxHealth():0.#}, ours {Math.Min(share, 1f) * 100f:0} %"));
+                Note(FormattableString.Invariant($"hit {__instance.TypeId} {__instance.UniqueId} ({victim}) by {(byVirginia ? "Virginia" : IsMe(sourceStimuli) ? "the host" : "a guest")}, {gun}, part {(damageNode == null ? "unknown" : NameOf(damageNode))} = {zone}, armour {armoured}, blocked {wasBlocked}, {distance:0} m, the game's damage {damage:0.#}, health {__instance.GetHealth():0.#} of {__instance.GetMaxHealth():0.#}, {(share > 0f ? $"ours {Math.Min(share, 1f) * 100f:0} %" : "left to the game")}"));
             if (share <= 0f)
+            {
+                if (Watching)
+                    _hit = new Hit { Actor = __instance, OnlyWatched = true };
                 return;
+            }
+
             var lethal = share >= GunRules.Kill;
             if (gun == Gun.Buckshot && !lethal)
                 share = Blasts.Add(__instance.UniqueId, sourceStimuli == null ? 0 : sourceStimuli.GetInstanceID(), share, Time.realtimeSinceStartup);
-            _hit = new Hit { Actor = __instance, Share = share, Lethal = lethal, ByVirginia = byVirginia };
+            _hit = new Hit { Actor = __instance, Share = share, Zone = zone, Lethal = lethal, ByVirginia = byVirginia };
             // Bullets are not stopped by a raised arm or club, and a hit of nothing would be left out by the game.
             wasBlocked = false;
             blockedByArmor = false;
             damage = Math.Max(damage, 0.1f);
-            criticalKnockdown |= zone == Zone.Leg;
         }
         catch (Exception e)
         {
@@ -262,7 +283,13 @@ internal sealed class Guns : IFeature
         {
             var game = damage;
             hit.Before = __instance.GetHealth();
-            damage = hit.Lethal ? hit.Before + 1f : Math.Max(game, hit.Share * __instance.GetMaxHealth());
+            if (hit.OnlyWatched)
+            {
+                hit.Dealt = damage;
+                return;
+            }
+
+            damage = hit.Lethal ? hit.Before + 1f : GunRules.Damage(hit.Share, hit.Zone, game, __instance.GetMaxHealth());
             hit.Dealt = damage;
             if (hit.Lethal)
                 preventDeath = false;
@@ -284,7 +311,7 @@ internal sealed class Guns : IFeature
         try
         {
             var skipped = !hit.Done;
-            if (skipped)
+            if (skipped && !hit.OnlyWatched)
                 __instance.DamageActor(0f, false); // The amount is put in on the way.
             _hit = null;
             var health = __instance.GetHealth();
@@ -297,6 +324,8 @@ internal sealed class Guns : IFeature
                 OwnKills++;
             else if (killed)
                 GuestKills++;
+            if (hit.Zone == Zone.Leg && !hit.OnlyWatched)
+                LegShots.Hit(__instance);
             if (Watching)
                 Note(FormattableString.Invariant($"  -> {hit.Dealt:0.#} damage{(skipped ? " (the game gave none)" : "")}, health {health:0.#}, state {__instance.GetState()._name}, dead {__instance.IsDead()}"));
         }
@@ -322,7 +351,7 @@ internal sealed class Guns : IFeature
 
     internal static Victim VictimOf(VailActor actor) => actor.ClassId switch
     {
-        VailActorClassId.Cannibal => actor.TypeId is VailActorTypeId.HeavyMale or VailActorTypeId.FatMale or VailActorTypeId.FatFemale ? Victim.BigCannibal : Victim.Cannibal,
+        VailActorClassId.Cannibal => GunRules.IsBig(actor.TypeId.ToString()) ? Victim.BigCannibal : Victim.Cannibal,
         VailActorClassId.Creepy => actor.TypeId switch
         {
             VailActorTypeId.Baby or VailActorTypeId.MrPuffy or VailActorTypeId.MissPuffy or VailActorTypeId.Demon or VailActorTypeId.CreepyVirginia => Victim.SmallMutant,
@@ -359,7 +388,7 @@ internal sealed class Guns : IFeature
             CoreLog.Fail("guns: too many errors, as in the game until the main menu");
     }
 
-    private static void Note(string text)
+    internal static void Note(string text)
     {
         if (!Watching)
             return;
@@ -379,9 +408,19 @@ internal sealed class Guns : IFeature
         {
             case "watch":
                 Watching = true;
-                OwnHits = OwnKills = GuestKills = 0;
-                Lines.Clear();
+                Count();
                 return On ? "PASS every hit is in the log now" : $"FAIL off: patched {_patched}, setting {Settings.GunsOn}, too many errors {Safe.Off}, connection {Session.Ready}";
+            case "count":
+                Count();
+                return "PASS hits and kills are counted from now on";
+            case "guest":
+                return GuestIsNear();
+            case "falls":
+                return Nearest(words.Skip(1).FirstOrDefault() ?? "") is { } actor && !BoltNetwork.isClient ? LegShots.StartTrial(actor) : "FAIL no enemy near, or not the host";
+            case "fallen":
+                return LegShots.TrialResult();
+            case "fell":
+                return $"{(LegShots.LastFell ? "PASS" : "FAIL")} {LegShots.Last}";
             case "on" or "off":
                 if (BoltNetwork.isClient)
                     return "FAIL the host's setting counts";
@@ -397,15 +436,39 @@ internal sealed class Guns : IFeature
             case "parts":
                 return Parts(words.Skip(1).FirstOrDefault() ?? "");
             default:
-                return "FAIL core guns watch, on, off, last, shots, kills guest 3, kills me 3, parts fat";
+                return "FAIL core guns watch, count, on, off, last, shots, kills guest 3, kills me 3, parts fat, guest, falls, fallen, fell";
         }
     }
 
+    private static void Count()
+    {
+        OwnHits = OwnKills = GuestKills = 0;
+        Lines.Clear();
+        LegShots.ForgetLast();
+    }
+
+    /// <summary>The guest's sign in a test that it is ready: it comes to the host.</summary>
+    private static string GuestIsNear()
+    {
+        if (BoltNetwork.isClient)
+            return "FAIL only the host can do this";
+        var away = float.MaxValue;
+        foreach (var player in Endnight.Utilities.PlayerLocation._players)
+        {
+            if (player != null && player.transform.root != LocalPlayer.Transform.root)
+                away = Math.Min(away, Vector3.Distance(player.transform.position, LocalPlayer.Transform.position));
+        }
+
+        return away == float.MaxValue ? "FAIL no guest" : FormattableString.Invariant($"{(away < GuestNear ? "PASS" : "FAIL")} the guest is {away:0} m away");
+    }
+
+    private static VailActor Nearest(string type) => VailActorManager.GetActiveActors()
+        .Where(a => a != null && VictimOf(a) != Victim.Other && !a.IsDead() && a.TypeId.ToString().Contains(type, StringComparison.OrdinalIgnoreCase))
+        .MinBy(a => Vector3.Distance(a.transform.position, LocalPlayer.Transform.position));
+
     private static string Parts(string type)
     {
-        var actor = VailActorManager.GetActiveActors()
-            .Where(a => a != null && VictimOf(a) != Victim.Other && a.TypeId.ToString().Contains(type, StringComparison.OrdinalIgnoreCase))
-            .MinBy(a => Vector3.Distance(a.transform.position, LocalPlayer.Transform.position));
+        var actor = Nearest(type);
         if (actor == null)
             return $"FAIL no enemy \"{type}\" near";
         var parts = new List<string>();

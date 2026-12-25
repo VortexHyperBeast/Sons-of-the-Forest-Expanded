@@ -60,6 +60,41 @@ public sealed class GunTests
         Assert.True(Shots(Gun.HeavyBullet, Victim.Cannibal, zone: Zone.Leg) > 1);
     }
 
+    [Fact]
+    public void One_leg_shot_never_kills_somebody_healthy_whatever_the_game_makes_of_it()
+    {
+        foreach (var gun in new[] { Gun.Bullet, Gun.HeavyBullet, Gun.Buckshot, Gun.Slug })
+        foreach (var victim in new[] { Victim.Cannibal, Victim.BigCannibal, Victim.SmallMutant })
+            Assert.InRange(GunRules.Damage(GunRules.Share(gun, Zone.Leg, victim, false, 2f), Zone.Leg, 500f, 100f), 1f, 60f);
+        Assert.Equal(70f, GunRules.Damage(0.55f, Zone.Body, 70f, 100f));
+        Assert.Equal(55f, GunRules.Damage(0.55f, Zone.Body, 35f, 100f), 3);
+    }
+
+    [Theory]
+    [InlineData("Combat", true)]
+    [InlineData("OnTree", false)]
+    [InlineData("WallWalking", false)]
+    [InlineData("Dying", false)]
+    [InlineData(null, false)]
+    public void Nobody_falls_in_a_tree(string state, bool falls) => Assert.Equal(falls, GunRules.CanFall(state));
+
+    [Theory]
+    [InlineData("KnockDown_Front", true)]
+    [InlineData("Fallback", false)]
+    [InlineData("KnockedBack", false)]
+    [InlineData(null, false)]
+    public void Actions_that_sound_like_falling(string name, bool falls) => Assert.Equal(falls, GunRules.SoundsLikeFalling(name));
+
+    [Theory]
+    [InlineData("guns3", "guns3", "PASS")]
+    [InlineData("guns3", "guns2", "FAIL the note")]
+    [InlineData("guns3", null, "FAIL the note")]
+    [InlineData("guns3", "guns4", "FAIL too late")]
+    [InlineData("guns3", "help4", "FAIL the note")]
+    [InlineData("guns9", "guns10", "FAIL too late")]
+    [InlineData("done", "help4", "FAIL the note")]
+    public void A_guest_does_not_wait_for_what_is_over(string wanted, string now, string answer) => Assert.StartsWith(answer, TestNotes.Expect(wanted, now));
+
     [Theory]
     [InlineData("Head", Zone.Head)]
     [InlineData("LeftHeadJnt", Zone.Head)]

@@ -131,9 +131,16 @@ switch ($Action) {
         if (-not (Test-Path -LiteralPath $Value)) { Stop-With "no file $Value" }
         if (-not $NoStart -and -not (Test-GameRunning)) { Stop-With 'the game is not running' }
         if (-not $Seconds) { $Seconds = 120 }
-        $steps = @(Get-Content -LiteralPath $Value | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
-        $bad = @($steps | Where-Object { -not (Send-GameCommand $_ (Get-Limit $_)) })
-        if ($bad.Count -gt 0) { Stop-With "run: $($bad.Count) of $($steps.Count) steps failed: $($bad -join ', ')" }
+        # Indented lines belong to the line above them: after a failure the rest of such a block is left out.
+        $steps = @(Get-Content -LiteralPath $Value | ForEach-Object { $_.TrimEnd() } | Where-Object { $_ -and -not $_.TrimStart().StartsWith('#') })
+        $bad = @(); $skipped = 0; $broken = $false
+        foreach ($line in $steps) {
+            $step = $line.Trim()
+            if ($line -eq $step) { $broken = $false }
+            if ($broken) { Write-Output "SKIP $step"; $skipped++; continue }
+            if (-not (Send-GameCommand $step (Get-Limit $step))) { $bad += $step; $broken = $true }
+        }
+        if ($bad.Count -gt 0) { Stop-With "run: $($bad.Count) of $($steps.Count) steps failed, $skipped skipped: $($bad -join ', ')" }
         Write-Output "PASS run: all $($steps.Count) steps passed"
     }
     'cancel' {

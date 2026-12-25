@@ -74,7 +74,6 @@ jobs:
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
           ./TEST-PROOF.md
-          ./TEST-ROUND3.md
           ./TEST-ROUND4.md
           ./TEST-ROUND5.md
           ./ally.ps1
@@ -83,8 +82,6 @@ jobs:
           ./core-host-1.txt
           ./core-host-2.txt
           ./core-retest.txt
-          ./round3-guest.txt
-          ./round3-host.txt
           ./round4-guest.txt
           ./round4-host.txt
           ./round5-guest.txt

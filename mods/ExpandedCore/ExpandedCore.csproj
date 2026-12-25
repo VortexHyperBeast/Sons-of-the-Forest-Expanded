@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ExpandedCore</AssemblyName>
     <RootNamespace>ExpandedCore</RootNamespace>
-    <Version>0.4.1</Version>
+    <Version>0.5.0</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -26,6 +26,7 @@
     <Reference Include="$(Refs)/Game/Sons.Animation.Mae.dll" Private="false" />
     <Reference Include="$(Refs)/Game/BulletBallistics.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Weapon.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Gameplay.StatusEffects.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Item.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Areas.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Physics.dll" Private="false" />

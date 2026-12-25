@@ -12,7 +12,7 @@ namespace ExpandedTestConsole;
 /// <summary>Puts Kelvin or Virginia into places they cannot leave, and checks from outside whether Expanded Core got them out.</summary>
 internal static class Stuck
 {
-    private const float RescueTime = 200f;
+    private const float RescueTime = 120f;
     private const float LookEvery = 5f;
     private const float DeepUnder = 15f;
     private const float SwimDepth = 2.5f;
