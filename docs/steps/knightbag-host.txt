@@ -16,11 +16,11 @@ wait 40
 # PART 2: the host switches it off, the guest gets theirs back too
 core note bag2
 core knightbag off
-until 15 core knightbag held
+until 15 knightbag held
 wait 30
 core knightbag on
 core note bag3
-until 15 core knightbag offered
+until 15 knightbag offered
 knightbag store
 wait 40
 core note bag4

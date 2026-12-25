@@ -41,14 +41,12 @@ knightbag clear
 knightbag give
   knightbag store
     core knightbag off
-    until 15 core knightbag held
+    until 15 knightbag held
     knightbag count 1
     core knightbag hidden
 core knightbag on
-# Another thing drawn while it is held: the game drops it as before
-until 5 core knightbag offered
-give 379
 # The real key, only if the game is the front window
+until 5 knightbag offered
 knightbag key
   knightbag take
 # One stays stored for the reload

@@ -124,8 +124,13 @@ internal static class KnightBag
     private static IEnumerable<Step> Drain()
     {
         var controller = Controller();
-        controller.DrainPower(0.4f);
-        yield return Step.Wait(0.5f);
+        // How much one unit is, only the game knows.
+        for (var amount = 0.1f; amount < 2000f && controller.PowerFactorRemaining > 0.8f; amount *= 2f)
+        {
+            controller.DrainPower(amount);
+            yield return Step.Wait(0.1f);
+        }
+
         _charge = controller.PowerFactorRemaining;
         if (_charge > 0.99f)
             throw new CommandFailed($"the battery is still full ({_charge:0.00})");
