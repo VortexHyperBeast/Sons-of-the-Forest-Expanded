@@ -1,3 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Ai\.Vail\.VailActor.MoveState
+Sons\.Ai\.Vail\.IVailRangedWeapon
+Sons\.Animation\.Mae\.(IMaeAnimator|AlignToParams|AlignType)
+Sons\.Ai\.Vail\.VailLookAt
+names Sons\.Animation\.Mae\..*

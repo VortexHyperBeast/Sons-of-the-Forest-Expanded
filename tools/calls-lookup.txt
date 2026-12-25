@@ -1,4 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.VailActor\.MoveState::.*
-callers Sons\.Ai\.Vail\.VailActor\.MoveState::(Move|Tick|StepUp|UpdateFalling)
+Sons\.Ai\.Vail\.VailActor::(UpdateActorRotation|SetPathGoalRotation|UpdateAimAssist|GetAlignToDir|AlignTo|StartAim|UpdateAimBlend|UpdateAnimatorAim|SetPositionAndRotation|SetActiveAction|UpdateLookAtAndAttention|KeepRotation.*|OnTagStarted|IsProne)
+Sons\.Weapon\.RangedWeapon::(Sons_Ai_Vail_IVailRangedWeapon_Shoot|Sons\.Ai\.Vail\.IVailRangedWeapon\.Shoot|FindProjectileTransformInRenderable)
+Sons\.Animation\.Mae\..*(Aim|Face|Align).*::(Update|Begin|Start|Initialize|OnStart|Run|Play)
+callers Sons\.Ai\.Vail\.VailActor::(AlignTo|StartAim|UpdateAimBlend|UpdateAnimatorAim|UpdateAimAssist|SetPathGoalRotation)
