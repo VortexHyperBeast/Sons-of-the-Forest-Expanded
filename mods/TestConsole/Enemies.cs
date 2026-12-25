@@ -74,11 +74,12 @@ internal static class Enemies
         var way = enemies[0].transform.position - Me;
         way.y = 0f;
         var calm = enemies.Skip(enemies.Count - count).ToList();
+        var waiting = WaitingPlace(way.normalized);
         foreach (var enemy in calm)
         {
             enemy.InterruptCurrentAction(InterruptReason.Unknown);
             enemy.SetCurrentState(State.World, false);
-            Put(enemy, Endnight.Environment.TerrainUtilities.GetTerrainPosition(Me + way.normalized * WaitingDistance), new Vector2(0f, 5f));
+            Put(enemy, waiting, new Vector2(0f, 5f));
             // What he saw and wanted would bring him right back.
             enemy.ClearSeenCache();
             Stat(enemy, "AngerStat", 0f);
@@ -90,6 +91,19 @@ internal static class Enemies
         ConsoleLog.Info($"{count} wait: {Describe(calm)}");
         if (calm.Any(a => a == null || a.GetState()?._name != "World"))
             throw new CommandFailed("they noticed the fight again, so the checks for help and for joining prove nothing now");
+    }
+
+    /// <summary>Straight behind the nearest one, or as little beside that as the water allows.</summary>
+    private static Vector3 WaitingPlace(Vector3 way)
+    {
+        foreach (var turn in new[] { 0f, 25f, -25f, 50f, -50f, 80f, -80f, 120f, -120f, 180f })
+        {
+            var place = Endnight.Environment.TerrainUtilities.GetTerrainPosition(Me + Quaternion.Euler(0f, turn, 0f) * way * WaitingDistance);
+            if (DryPlace(place, new Vector2(0f, 5f)) is { } dry)
+                return dry;
+        }
+
+        throw new CommandFailed($"no dry ground {WaitingDistance:0} m from this player");
     }
 
     private static IEnumerable<Step> Hurt(int percent)
@@ -158,7 +172,7 @@ internal static class Enemies
         return place + Vector3.up * 0.5f;
     }
 
-    internal static Vector3? DryPlace(Vector3 middle, Vector2 ring)
+    private static Vector3? DryPlace(Vector3 middle, Vector2 ring)
     {
         for (var tries = 0; tries < 30; tries++)
         {

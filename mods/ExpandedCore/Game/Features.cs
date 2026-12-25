@@ -13,6 +13,9 @@ internal interface IFeature
     /// <summary>Time its patches took inside the game's own work since the last call, in ticks of the stopwatch.</summary>
     long TakeHooked() => 0;
 
+    /// <summary>Not a part of the mod: its time is shown, but does not count.</summary>
+    bool ForTests => false;
+
     /// <summary>Called every frame until it says true, then <see cref="Update"/> begins. For everything whose first use is slow.</summary>
     bool Prepare() => true;
 
@@ -56,7 +59,8 @@ internal sealed class Features
             if (!entry.Prepared && !Prepare(entry, now))
                 continue;
             var probe = new LongFrameProbe(Il2CppSystem.GC.CollectionCount(0));
-            entry.Cost.Begin(entry.Feature.TakeHooked());
+            var hooked = entry.Feature.TakeHooked();
+            entry.Cost.Begin(hooked);
             try
             {
                 entry.Feature.Update(now);
@@ -76,7 +80,7 @@ internal sealed class Features
                 continue;
             }
 
-            var frame = probe.Explain(ms, Il2CppSystem.GC.CollectionCount(0));
+            var frame = probe.Explain(ms, Il2CppSystem.GC.CollectionCount(0), hooked * 1000.0 / Stopwatch.Frequency);
             entry.Cost.Own(frame.Own);
             var text = $"{entry.Feature.Doing} {frame}".TrimStart();
             if (longest)
@@ -147,9 +151,10 @@ internal sealed class Features
         return text.ToString().TrimEnd();
     }
 
-    public double AverageMs => _entries.Sum(e => e.Cost.Average);
-    public double WorstMs => _entries.Max(e => e.Cost.Worst);
-    public double WorstOwnMs => _entries.Max(e => e.Cost.WorstOwn);
+    private IEnumerable<Entry> Counted => _entries.Where(e => !e.Feature.ForTests);
+    public double AverageMs => Counted.Sum(e => e.Cost.Average);
+    public double WorstMs => Counted.Max(e => e.Cost.Worst);
+    public double WorstOwnMs => Counted.Max(e => e.Cost.WorstOwn);
 
     private static void Failed(Entry entry, float now, Exception e)
     {

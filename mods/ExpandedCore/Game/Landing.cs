@@ -82,6 +82,7 @@ internal static class Landing
         var ahead = (goal ?? place) - place;
         ahead.y = 0f;
         var rotation = ahead.sqrMagnitude > 1f ? Quaternion.LookRotation(ahead) : actor.transform.rotation;
+        Orders.Told(actor, "rescue", $"put to {place.x:0} {place.y:0} {place.z:0}");
         actor.SetPositionAndRotation(place, rotation, true);
         actor._moveState?.ClearFalling();
     }

@@ -1,6 +1,4 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also the fields and numbers they use
-fields Sons\.Inventory\.InWorldLayoutItemGroup::(.*Add.*|.*Remove.*|.*Take.*|On[A-Z].*|Grab.*|.*Perform.*|.*Interact.*)
-fields Sons\.Inventory\.StructureStorage::(.*Add.*|.*Remove.*|.*Take.*)
-callers Sons\.Inventory\.InWorldLayoutItemGroup::(.*Add.*|.*Take.*)
-callers PlayerAnimatorControl::StartKnockdown
+fields .*(Fence|DefensiveWall)[^:]*(Action|Module|Controller|Placement|Interaction)[^:]*::.*(Place|Perform|Build|Confirm|Consume|Remove|Load|Apply|Count).*
+fields .*::.*(FullLoad|ConsumeHeld|RemoveHeld|PlaceHeld|HeldElement|HeldLoad|HeldCount|PutDown).*

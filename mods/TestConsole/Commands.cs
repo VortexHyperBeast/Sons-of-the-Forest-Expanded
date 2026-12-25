@@ -53,6 +53,8 @@ internal static class Commands
                 };
             case "kill":
                 return World.Kill(rest.Length == 0 ? 1 : int.TryParse(rest[0], out var kills) ? kills : throw new CommandFailed("kill 2"));
+            case "track":
+                return Tracker.Run(rest);
             case "enemies":
                 return Enemies.Run(rest);
             case "follow":
@@ -83,14 +85,8 @@ internal static class Commands
                 return Shooting.Armour(rest.FirstOrDefault() ?? "", rest.Length > 1 && int.TryParse(rest[1], out var tier) ? tier : 2);
             case "wear":
                 return Wear.Best();
-            case "build":
-                return Buildings.Build(string.Join(' ', rest));
-            case "base":
-                return Buildings.Run(rest);
             case "logs":
                 return Carry.Run(rest);
-            case "hours":
-                return Buildings.Hours(int.TryParse(rest.FirstOrDefault(), out var hours) && hours is > 0 and <= 48 ? hours : throw new CommandFailed("hours 3, up to 48"));
             case "until":
                 return rest.Length > 1 && World.TryNumber(rest[0], out var most) && most is > 0 and <= 1200 ? Until(most, string.Join(' ', rest.Skip(1))) : throw new CommandFailed("until 600 expect ready");
             case "core":
