@@ -77,15 +77,15 @@ internal static class Hold
 
     public static string Describe() => FormattableString.Invariant($"{Steps} steps taken away, put back {PutBack} times, jumps:{(Jumps == "" ? " none" : Jumps)}");
 
-    [HarmonyPatch(typeof(VailActor), nameof(VailActor.MoveActor))]
+    /// <summary>The last stop before the position changes. VailActor.MoveActor looks right, but the game has no call to it.</summary>
+    [HarmonyPatch(typeof(VailActor.MoveState), nameof(VailActor.MoveState.Move))]
     internal static class MovePatch
     {
-        private static bool Prefix(VailActor __instance, ref bool __result)
+        private static bool Prefix(VailActor actor)
         {
-            if (!Active || _actor is null || __instance.Pointer != _actor.Pointer)
+            if (!Active || _actor is null || actor is null || actor.Pointer != _actor.Pointer)
                 return true;
             Steps++;
-            __result = true;
             return false;
         }
     }
