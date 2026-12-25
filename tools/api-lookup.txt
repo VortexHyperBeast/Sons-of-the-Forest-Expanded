@@ -1,3 +1,5 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Sons\.Ai\.Vail\.VailActor
+names .*([Rr]ebreather|[Cc]loth|[Ww]etsuit|[Dd]iving|[Ss]wim|[Ww]earable|[Oo]utfit|[Uu]nderwater|[Bb]reath|[Dd]iveSuit|[Ss]uit).*
+.*\.(PlayerClothingSystem|PlayerClothing|ClothingItem|RebreatherController|PlayerDivingController|PlayerSwimming|FirstPersonCharacter)
+TheForest\.Utils\.LocalPlayer
