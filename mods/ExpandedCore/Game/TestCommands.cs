@@ -39,12 +39,13 @@ public static class TestCommands
             "families" => Families(),
             "anger" => Anger(),
             "format" => Format(),
+            "box" => ShowBox(),
             "block" => Block(),
             "version" => SetVersion(rest),
             "rescue" => RescueOf(rest),
             "guns" => Guns.Test(rest),
             "allow" => SetAllow(rest),
-            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, guns watch, allow on, allow off",
+            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, guns watch, allow on, allow off",
         };
     }
 
@@ -81,6 +82,12 @@ public static class TestCommands
         if (cannibals.Count > 0 && !BoltNetwork.isClient)
             text += FormattableString.Invariant($", highest fear {cannibals.Max(m => m.Fear):0.#}, highest anger {cannibals.Max(m => m.Anger):0.#}");
         return CoreMod.Characters.Passes > 0 && moods.Count > 0 && complete ? $"PASS {text}" : $"FAIL {text}";
+    }
+
+    private static string ShowBox()
+    {
+        Box.Show("Test box", "Close me with the mouse, the console or a gamepad.");
+        return "PASS the box is on the screen";
     }
 
     private static string ResetCost()

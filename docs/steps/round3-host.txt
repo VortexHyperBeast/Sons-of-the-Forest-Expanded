@@ -1,8 +1,41 @@
-# Host, guest in the game, new world: console run guns-host.txt  (about 15 minutes)
+# Host, guest in the game, new world: console run round3-host.txt  (about 35 minutes)
 god on
 time day
-core guns watch
+core log on
 core costreset
+# PART 1: rescue. The guest only watches
+follow kelvin
+wait 10
+stuck kelvin pen
+rescued kelvin
+follow kelvin
+stuck kelvin map
+rescued kelvin
+# Left alone when nothing is wrong
+follow kelvin
+core rescue forget kelvin
+wait 120
+core rescue quiet kelvin
+# With the guest as the followed player
+follow kelvin partner
+stuck kelvin map
+rescued kelvin
+where kelvin
+follow virginia
+stuck virginia map
+rescued virginia
+follow virginia
+stuck virginia pen
+rescued virginia
+# May end with "left ... before any rescue": he can swim out
+stuck kelvin water
+rescued kelvin
+stuck off
+core cost
+core costreset
+# PART 2: guns
+time day
+core guns watch
 # The guest shoots, this PC decides
 spawn MaleCannibal
 core note guns1

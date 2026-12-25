@@ -135,8 +135,14 @@ internal static class Stuck
     private static void SendAway(VailActorTypeId type)
     {
         var actor = VailActorManager.FindActiveActor(type);
-        if (actor == null || type != VailActorTypeId.Virginia || actor._hasPath || actor._waitingForPath || actor._moveToParams == null)
+        if (actor == null || type != VailActorTypeId.Virginia || actor._hasPath || actor._waitingForPath)
             return;
+        if (actor._moveToParams == null)
+        {
+            ConsoleLog.Info("Virginia does not want to go anywhere, and she has not walked yet");
+            return;
+        }
+
         actor.SetupMoveToWorld(actor._moveToParams, LocalPlayer.Transform.position);
         ConsoleLog.Info("Virginia did not want to go anywhere, told her to walk to the player");
     }

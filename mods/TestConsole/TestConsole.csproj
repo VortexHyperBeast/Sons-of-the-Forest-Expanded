@@ -24,6 +24,7 @@
     <Reference Include="$(Refs)/Game/Il2Cppmscorlib.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Ai.Vail.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Animation.Mae.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Atmosphere.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Settings.dll" Private="false" />
