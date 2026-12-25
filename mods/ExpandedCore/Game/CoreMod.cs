@@ -42,6 +42,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             Settings.ReportKey.Notify(Report.FromKey);
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();
             CompileAhead();
+            LongFrameProbe.Calibrate();
             _ready = true;
             CoreLog.Pass($"loaded: Sons of the Forest Expanded {Manifest.Version}");
         }

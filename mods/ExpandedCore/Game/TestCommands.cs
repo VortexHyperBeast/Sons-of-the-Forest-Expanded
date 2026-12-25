@@ -90,10 +90,10 @@ public static class TestCommands
 
     private static string Cost()
     {
-        var (average, worst) = (CoreMod.Features.AverageMs, CoreMod.Features.WorstMs);
+        var (average, worst, own) = (CoreMod.Features.AverageMs, CoreMod.Features.WorstMs, CoreMod.Features.WorstOwnMs);
         CoreLog.Info("time per frame:\n" + CoreMod.Features.Describe());
-        var good = average < AverageLimitMs && worst < WorstLimitMs;
-        return FormattableString.Invariant($"{(good ? "PASS" : "FAIL")} {average:0.000} ms per frame (limit {AverageLimitMs}), longest {worst:0.00} ms (limit {WorstLimitMs}); {CoreMod.Features.Describe().Replace(Environment.NewLine, "; ")}");
+        var good = average < AverageLimitMs && own < WorstLimitMs;
+        return FormattableString.Invariant($"{(good ? "PASS" : "FAIL")} {average:0.000} ms per frame (limit {AverageLimitMs}), longest of its own {own:0.00} ms (limit {WorstLimitMs}), longest with the game's and Windows' stalls {worst:0.00} ms; {CoreMod.Features.Describe().Replace(Environment.NewLine, "; ")}");
     }
 
     private static string SetNote(string note)

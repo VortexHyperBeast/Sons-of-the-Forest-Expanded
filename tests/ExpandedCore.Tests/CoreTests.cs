@@ -58,10 +58,28 @@ public sealed class CoreTests : IDisposable
         var meter = new CostMeter();
         Assert.Equal(0, meter.Average);
         var ms = System.Diagnostics.Stopwatch.Frequency / 1000;
-        meter.Add(ms);
-        meter.Add(3 * ms);
+        Assert.True(meter.Add(ms));
+        Assert.True(meter.Add(3 * ms));
+        Assert.False(meter.Add(2 * ms));
         Assert.Equal(2, meter.Average, 3);
         Assert.Equal(3, meter.Worst, 3);
+        Assert.Equal(2, meter.LastMs, 3);
+    }
+
+    [Fact]
+    public void A_long_frame_blames_the_feature_only_for_its_own_part()
+    {
+        Assert.Equal(40, new LongFrame(40, 38, 0, 0, false).Own); // Compiling is ours.
+        Assert.Equal(2, new LongFrame(40, 0, 38, 0, false).Own);
+        Assert.Equal(1, new LongFrame(40, 0, 38, 39, false).Own); // The thread waited for the clean-up: counted once.
+        Assert.Equal(0, new LongFrame(40, 0, 0, 0, true).Own);
+
+        var probe = new LongFrameProbe(100);
+        GC.Collect();
+        var frame = probe.Explain(1000, 50);
+        Assert.True(frame.ModCleanup > 0);
+        Assert.True(frame.GameCleanup);
+        Assert.False(new LongFrameProbe(100).Explain(5, 101).GameCleanup);
     }
 
     [Fact]

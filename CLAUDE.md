@@ -42,7 +42,7 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - Island anger = formula of days, **all** cannibals ever killed by players, times seen in a village, trees cut. Measured: +0.05 per kill, +0.02 per village sighting, most is 1. It did not fall in 30 minutes nor by reloading; whether days change it is in the retest.
 - A family id is made per village, patrol, search party and spawner point. Measured: 239 families for 931 cannibals and 59 villages, largest 12, none in two villages. A tribe needs a layer of our own.
 - Stats of a character have the type's name: `AngerStat`, `FearStat` (0 to 100, both fade by themselves), `HealthStat`.
-- The first use of a game type can cost up to 80 ms: do it while loading (`CharacterLog.Warm`).
+- The first use of a game type can cost up to 80 ms: do it while loading (`CharacterLog.Warm`) or in `IFeature.Prepare`. `core cost` splits a frame over 1 ms (`LongFrame.cs`) and only fails for the feature's own part, compiling included; each one is a `long frame` line in `core.log`.
 - Guests only get "is angry" and "is scared" of a character over the network, no numbers. `IPlayerState.PlayerArmourIds` = armour of other players.
 - Refusing `SaveGameManager.Load` makes the game go on with an empty world under the refused number.
 - Mod data is loaded with the world on the host, and guests save and load their own copy: ignore it there.

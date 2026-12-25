@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Text;
+using Il2CppInterop.Runtime;
 
 namespace ExpandedCore;
 
@@ -8,6 +10,9 @@ internal interface IFeature
 
     /// <summary>What it did last, to know where a long frame came from.</summary>
     string Doing => "";
+
+    /// <summary>Called every frame until it says true, then <see cref="Update"/> begins. For everything whose first use is slow.</summary>
+    bool Prepare() => true;
 
     /// <summary>Every frame. An error is written to the log; five in a minute switch the feature off until the main menu.</summary>
     void Update(float now);
@@ -19,6 +24,9 @@ internal interface IFeature
 /// <summary>Runs the features, so that one that fails or is slow is seen and does not take the others down.</summary>
 internal sealed class Features
 {
+    private const double LongMs = 1.0;
+    private const int MostLongFrames = 50;
+
     private sealed class Entry
     {
         public IFeature Feature;
@@ -27,10 +35,12 @@ internal sealed class Features
         public readonly CostMeter Cost = new();
         public string LastError;
         public int Errors;
-        public string WorstDoing = "";
+        public bool Prepared;
+        public string Worst = "";
     }
 
     private readonly List<Entry> _entries = new();
+    private int _longFrames;
 
     /// <param name="vital">Never switched off, because the game would not be safe without it.</param>
     public void Add(IFeature feature, bool vital = false) => _entries.Add(new Entry { Feature = feature, Vital = vital });
@@ -41,6 +51,9 @@ internal sealed class Features
         {
             if (entry.Safe.Off && !entry.Vital)
                 continue;
+            if (!entry.Prepared && !Prepare(entry, now))
+                continue;
+            var probe = new LongFrameProbe(IL2CPP.il2cpp_gc_get_used_size());
             entry.Cost.Begin();
             try
             {
@@ -51,9 +64,44 @@ internal sealed class Features
                 Failed(entry, now, e);
             }
 
-            if (entry.Cost.End())
-                entry.WorstDoing = entry.Feature.Doing;
+            var longest = entry.Cost.End();
+            var ms = entry.Cost.LastMs;
+            if (ms < LongMs)
+            {
+                entry.Cost.Own(ms);
+                if (longest)
+                    entry.Worst = entry.Feature.Doing;
+                continue;
+            }
+
+            var frame = probe.Explain(ms, IL2CPP.il2cpp_gc_get_used_size());
+            entry.Cost.Own(frame.Own);
+            var text = $"{entry.Feature.Doing} {frame}".TrimStart();
+            if (longest)
+                entry.Worst = text;
+            if (++_longFrames <= MostLongFrames)
+                CoreLog.Info($"long frame, {entry.Feature.Name}: {text}");
         }
+    }
+
+    /// <summary>Measured apart: it happens once, right after the world has loaded.</summary>
+    private static bool Prepare(Entry entry, float now)
+    {
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            entry.Prepared = entry.Feature.Prepare();
+        }
+        catch (Exception e)
+        {
+            // It can do without, only slower at first.
+            entry.Prepared = true;
+            Failed(entry, now, e);
+        }
+
+        if (entry.Prepared && clock.Elapsed.TotalMilliseconds >= LongMs)
+            CoreLog.Info(FormattableString.Invariant($"{entry.Feature.Name}: getting ready took {clock.Elapsed.TotalMilliseconds:0.0} ms, once per world"));
+        return entry.Prepared;
     }
 
     public void Reset()
@@ -62,6 +110,7 @@ internal sealed class Features
         {
             entry.Safe.Reset();
             entry.LastError = null;
+            entry.Prepared = false;
             try
             {
                 entry.Feature.Reset();
@@ -73,7 +122,15 @@ internal sealed class Features
         }
     }
 
-    public void ResetCosts() => _entries.ForEach(e => e.Cost.Reset());
+    public void ResetCosts()
+    {
+        _longFrames = 0;
+        foreach (var entry in _entries)
+        {
+            entry.Cost.Reset();
+            entry.Worst = "";
+        }
+    }
 
     /// <summary>One line per feature: time per frame, errors.</summary>
     public string Describe()
@@ -81,7 +138,7 @@ internal sealed class Features
         var text = new StringBuilder();
         foreach (var e in _entries)
         {
-            text.Append(FormattableString.Invariant($"{e.Feature.Name}: {e.Cost.Average:0.000} ms per frame, longest {e.Cost.Worst:0.00} ms{(e.WorstDoing == "" ? "" : $" ({e.WorstDoing})")}, {e.Cost.Frames} frames, {e.Errors} errors"));
+            text.Append(FormattableString.Invariant($"{e.Feature.Name}: {e.Cost.Average:0.000} ms per frame, longest {e.Cost.Worst:0.00} ms{(e.Worst == "" ? "" : $" ({e.Worst})")}, longest of its own {e.Cost.WorstOwn:0.00} ms, {e.Cost.Frames} frames, {e.Errors} errors"));
             text.AppendLine(e.Safe.Off && !e.Vital ? ", SWITCHED OFF" : "");
         }
 
@@ -90,6 +147,7 @@ internal sealed class Features
 
     public double AverageMs => _entries.Sum(e => e.Cost.Average);
     public double WorstMs => _entries.Max(e => e.Cost.Worst);
+    public double WorstOwnMs => _entries.Max(e => e.Cost.WorstOwn);
 
     private static void Failed(Entry entry, float now, Exception e)
     {

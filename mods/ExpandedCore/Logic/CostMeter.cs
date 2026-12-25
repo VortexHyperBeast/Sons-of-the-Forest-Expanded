@@ -11,6 +11,9 @@ public sealed class CostMeter
     private long _worst;
 
     public int Frames { get; private set; }
+    /// <summary>The longest frame that was the feature's own work.</summary>
+    public double WorstOwn { get; private set; }
+    public double LastMs { get; private set; }
     public double Average => Frames == 0 ? 0 : _ticks * MsPerTick / Frames;
     public double Worst => _worst * MsPerTick;
 
@@ -23,11 +26,14 @@ public sealed class CostMeter
     {
         Frames++;
         _ticks += ticks;
+        LastMs = ticks * MsPerTick;
         if (ticks <= _worst)
             return false;
         _worst = ticks;
         return true;
     }
 
-    public void Reset() => (Frames, _ticks, _worst) = (0, 0, 0);
+    public void Own(double ms) => WorstOwn = Math.Max(WorstOwn, ms);
+
+    public void Reset() => (Frames, _ticks, _worst, WorstOwn) = (0, 0, 0, 0);
 }
