@@ -14,13 +14,13 @@ Read this first every session; update it when things change (replace old lines).
 9. Test before calling something fixed, and say what was not checked. Never commit game files, tokens, Steam IDs or real names.
 
 ## Layout
-- `mods/ExpandedCore/`: the players' mod. `Logic/` = plain C# with unit tests (`Link.cs` messages that always arrive, `SharedState.cs` host values for everybody incl. late joiners, `SaveFormat.cs`, `Backups.cs`, `SafeMode.cs`, `CostMeter.cs`, `FreezeWatch.cs`, `Redact.cs`). `Game/` = `CoreMod.cs` start, `Features.cs` (every feature is an `IFeature`), `Session.cs` version check and allowlist, `Worlds.cs` data in the save, `Settings.cs` settings page, `Report.cs` bug report (F8), `CharacterLog.cs` + `KillWatch.cs`, `Rescue.cs` + `Landing.cs` (stuck Kelvin and Virginia; the decision is `Logic/StuckWatch.cs`, places where it happened `Logic/BadSpots.cs`), `TestCommands.cs` (console: `core X`).
+- `mods/ExpandedCore/`: the players' mod. `Logic/` = plain C# with unit tests (`Link.cs` messages that always arrive, `SharedState.cs` host values for everybody incl. late joiners, `SaveFormat.cs`, `Backups.cs`, `SafeMode.cs`, `CostMeter.cs`, `FreezeWatch.cs`, `Redact.cs`). `Game/` = `CoreMod.cs` start, `Features.cs` (every feature is an `IFeature`), `Session.cs` version check and allowlist, `Worlds.cs` data in the save, `Settings.cs` settings page, `Report.cs` bug report (F8), `CharacterLog.cs` + `KillWatch.cs`, `Rescue.cs` + `Landing.cs` (stuck Kelvin and Virginia; the decision is `Logic/StuckWatch.cs`, places where it happened `Logic/BadSpots.cs`), `Guns.cs` (gun damage and headshots; the numbers are `Logic/GunRules.cs`), `TestCommands.cs` (console: `core X`).
 - `mods/Shared/BlockedLoad.cs`: built into Core and Proof: a refused world = no saving at all until the main menu, which it goes back to with a message.
 - `mods/ExpandedProof/`: test PCs only: save lock (only worlds it made can be opened), test allowlist, messages.
-- `mods/TestConsole/`: test PCs only, **never in a player's download**: `FastJoin.cs` main menu to a private game for two, `World.cs` cheats that check themselves, `Intro.cs` skips cutscenes, `Clicks.cs` why a menu click fails, `Commands.cs` the command list. Works only with Expanded Proof's save lock.
+- `mods/TestConsole/`: test PCs only, **never in a player's download**: `FastJoin.cs` main menu to a private game for two, `World.cs` cheats that check themselves, `Shooting.cs` aims and fires the real gun by itself, `Intro.cs` skips cutscenes, `Clicks.cs` why a menu click fails, `Commands.cs` the command list. Works only with Expanded Proof's save lock.
 - `tests/`: unit tests (`dotnet test tests/X`, no game files needed), `ally-test.ps1` and `console-test.ps1`.
 - `tools/ally.ps1` (backup, install, check, remove on a test PC), `tools/console.ps1` (install or update, commands, report). Checklists: `docs/TEST-*.md`, step files `docs/steps/`.
-- `tools/get-references.sh` + `tools/InteropGen`: make the files to compile against. `tools/ApiDump` + `tools/api-lookup.txt`: print signatures of game types. `tools/InteropGen/Calls.cs` + `tools/calls-lookup.txt`: print what a game method calls, or with `callers` who calls it.
+- `tools/get-references.sh` + `tools/InteropGen`: make the files to compile against. `tools/ApiDump` + `tools/api-lookup.txt`: print signatures of game types. `tools/InteropGen/Calls.cs` + `tools/calls-lookup.txt`: print what a game method calls, with `callers` who calls it, with `implements` which types have an interface.
 
 New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values through `Session.State.Set/Get`; saved text in `Worlds.Data.Parts`; do nothing unless `Session.Ready`; host decides (`!BoltNetwork.isClient`).
 
@@ -35,6 +35,7 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - `CoopServerCallbacks.Connected` = a guest connected to the host; `connection.Disconnect(CoopKickToken)` = what the game uses to kick.
 - All saving goes through `SaveGameManager.Save(string, string, bool)`, loading through `Load(string, SaveGameType)`.
 - Host menu by code: `MultiplayerButton`, `HostButton`, `NewGameButton` (never `ContinueButton`: it opens saves), mode (`NormalButton`, `PeacefulButton`...), `StartHostButton` (opens the lobby), `StartGameButton`. "Friends Only" is the game's private flag, the console sets Steam's own "private" on top.
+- Lobby: Steam announces the start once (`LobbyGameCreated`), and only an enabled `CoopLobbyDialogGui` hears it. A guest who just joined misses it and waits for ever; `CoopLobbyManager.ActiveServerId()` is valid once the game runs, `OnActiveGameStarted()` starts the join again.
 - Cutscenes (`Intro.cs`): the game's skip only ends one part of the crash. `OpeningCutscene.TransitionToCrashCutscene()` and `CrashCutsceneBase.CrashWakeUpFinalize()` are their natural ends.
 - `TimeOfDayHolder.GetHoursCached()` gives whole hours only, use `GetTimeOfDay()`. Item and character names have no spaces.
 - `LobbyInviteDialogController.OnOption2` ERASES the guest's save for that world. Only options 1 and 3 just join.
@@ -49,6 +50,10 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - The game's own help for a stuck character (`VailActor.CheckForMovementProgress`): ends the walk (`InterruptReason.MovementStuck`) and, if no player looks, snaps to the walkable ground next to it. Then it starts the same walk again. Kelvin's orders are separate from his walk, so `InterruptCurrentAction` and `SetPositionAndRotation` keep them (read in the calls).
 - `GraphNode.Area` is the same number for all ground one can walk between: use it to put nobody into a closed place.
 - Only characters near a player have a body (`VailActorManager.FindActiveActor`), the others are data and move without obstacles. Kelvin is in state `Injured` until a player helps him up.
+- A bullet's way (read in the calls): `DamageNode.OnImpact` on the PC that shoots, then `VailActor.OnImpactServer`, or `OnImpactClient` which sends a `VailHitEvent`; both end in `VailActor.ServerProcessImpact` and `DamageActor` on the host. The event has no gun, only the kind of bullet.
+- Never patch tiny or empty game methods: the compiler merged equal ones, so one patch hits thousands (`ProjectileImpactObject.OnDamageSuccess` is shared by 13566 callers). `callers X` in the lookup shows it.
+- Full health in a two-player game: normal cannibals 100, Elise 120, FatMale and FatFemale 170.
+- `game aiarmortier 0` to `4` sets the armour cannibals spawn with (from the wiki, not run).
 - Never use the start argument `--savegame`: it loads a single-player save.
 
 ## State
@@ -56,5 +61,6 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - 2026-12-25: core 0.1.0 passed on both test PCs (join, late join, refusals, blocked load, backup, save). 0.1.1 fixes: fear and anger were not read, long frames, the game's "kicked" box over ours, clicks not seen. Next: "Retest of 0.1.1" in `docs/TEST-CORE.md`.
 - Open: RedLoader's MODS window did not react to the mouse on one test PC; `clicks on` shows why.
 - 2026-12-25: core 0.2.0, NPC mod step 2: automatic rescue of a stuck Kelvin or Virginia (nudge, hop, teleport). Compiles, decision logic has unit tests, build test-run30, **not yet run in the game**. Next: `docs/TEST-RESCUE.md` on both test PCs (it includes the core's retest).
-- Console 0.4.1 (after test-run30): host waits until the guest is ready, guest repairs a missed start. **Not yet run in the game.**
-- Next feature after that: step 3, guns and headshots.
+- Console 0.4.1 (after test-run30, also in 0.5.0): host waits until the guest is ready, guest repairs a missed start. **Not yet run in the game.**
+- 2026-12-25: core 0.3.0, console 0.5.0, NPC mod step 3: guns and headshots. Compiles, the rules have unit tests, build test-run38, **not yet run in the game**. Next: `docs/TEST-GUNS.md` on both test PCs. Left for later steps: gunshots that attract tribes, fear of guns, panic after a headshot (5 and 6), Virginia's own shots (4).
+- Next feature after that: step 4, Virginia.

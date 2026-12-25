@@ -162,21 +162,12 @@ internal sealed class Rescue : IFeature
         if (who.Actor == null || who.Actor.Pointer != actor.Pointer)
         {
             who.Actor = actor;
-            who.Robby = who.Type == VailActorTypeId.Robby ? RobbyOf(actor) : null;
+            who.Robby = who.Type == VailActorTypeId.Robby ? KelvinOrders.Of(actor) : null;
+            if (who.Type == VailActorTypeId.Robby && who.Robby == null)
+                CoreLog.Fail("rescue: Kelvin's orders were not found, they are ignored");
         }
 
         return actor.isActiveAndEnabled;
-    }
-
-    /// <summary>Not on the same object as the character.</summary>
-    private static Robby RobbyOf(VailActor actor)
-    {
-        var robby = actor.GetComponentInChildren<Robby>(true);
-        if (robby == null)
-            robby = actor.GetComponentInParent<Robby>();
-        if (robby == null)
-            CoreLog.Fail("rescue: Kelvin's orders were not found, they are ignored");
-        return robby;
     }
 
     private static Transform FollowTarget(Companion who)

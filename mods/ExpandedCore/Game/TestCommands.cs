@@ -42,8 +42,9 @@ public static class TestCommands
             "block" => Block(),
             "version" => SetVersion(rest),
             "rescue" => RescueOf(rest),
+            "guns" => Guns.Test(rest),
             "allow" => SetAllow(rest),
-            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, allow on, allow off",
+            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, guns watch, allow on, allow off",
         };
     }
 

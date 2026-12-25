@@ -1,0 +1,102 @@
+using Xunit;
+
+namespace ExpandedCore.Tests;
+
+public sealed class GunTests
+{
+    /// <summary>Shots until dead. Armour is gone after the first one.</summary>
+    private static int Shots(Gun gun, Victim victim, bool armoured = false, Zone zone = Zone.Body, float distance = 5f)
+    {
+        var health = 1f;
+        for (var shots = 1; shots < 100; shots++)
+        {
+            health -= GunRules.Share(gun, zone, victim, armoured && shots == 1, distance);
+            if (health <= 0f)
+                return shots;
+        }
+
+        return 100;
+    }
+
+    [Theory]
+    [InlineData(Gun.Bullet, 2, 4)]
+    [InlineData(Gun.HeavyBullet, 1, 2)]
+    [InlineData(Gun.Buckshot, 1, 2)]
+    [InlineData(Gun.Slug, 1, 2)]
+    public void Body_shots_and_one_more_with_armour(Gun gun, int regular, int big)
+    {
+        Assert.Equal(regular, Shots(gun, Victim.Cannibal));
+        Assert.Equal(big, Shots(gun, Victim.BigCannibal));
+        Assert.Equal(regular + 1, Shots(gun, Victim.Cannibal, armoured: true));
+        Assert.InRange(Shots(gun, Victim.BigCannibal, armoured: true), big, big + 1);
+    }
+
+    [Theory]
+    [InlineData(Victim.Cannibal)]
+    [InlineData(Victim.BigCannibal)]
+    [InlineData(Victim.SmallMutant)]
+    public void One_headshot_kills_with_every_gun_also_with_a_helmet(Victim victim)
+    {
+        foreach (var gun in new[] { Gun.Bullet, Gun.HeavyBullet, Gun.Buckshot, Gun.Slug })
+        foreach (var distance in new[] { 1f, 100f })
+            Assert.Equal(1, Shots(gun, victim, armoured: true, Zone.Head, distance));
+    }
+
+    [Fact]
+    public void Big_mutants_survive_a_headshot_and_bosses_are_left_to_the_game()
+    {
+        Assert.InRange(Shots(Gun.HeavyBullet, Victim.BigMutant, zone: Zone.Head), 2, 5);
+        Assert.Equal(0f, GunRules.Share(Gun.HeavyBullet, Zone.Body, Victim.BigMutant, false, 5f));
+        Assert.Equal(0f, GunRules.Share(Gun.HeavyBullet, Zone.Head, Victim.Boss, false, 5f));
+        Assert.Equal(0f, GunRules.Share(Gun.HeavyBullet, Zone.Head, Victim.Other, false, 5f));
+    }
+
+    [Fact]
+    public void Shotguns_fade_with_distance_and_legs_take_less()
+    {
+        Assert.True(Shots(Gun.Buckshot, Victim.Cannibal, distance: 20f) > 1);
+        Assert.True(Shots(Gun.Buckshot, Victim.Cannibal, distance: 60f) > 4);
+        Assert.Equal(1, Shots(Gun.Slug, Victim.Cannibal, distance: 60f));
+        Assert.True(Shots(Gun.HeavyBullet, Victim.Cannibal, zone: Zone.Leg) > 1);
+    }
+
+    [Theory]
+    [InlineData("Head", Zone.Head)]
+    [InlineData("LeftHeadJnt", Zone.Head)]
+    [InlineData("LeftArm", Zone.Arm)]
+    [InlineData("RightLeg", Zone.Leg)]
+    [InlineData("ChestArmour", Zone.Body)]
+    [InlineData("Armor", Zone.Body)]
+    [InlineData("Chest", Zone.Body)]
+    [InlineData(null, Zone.Body)]
+    public void Zones_come_from_the_names(string name, Zone zone) => Assert.Equal(zone, GunRules.ZoneOf(name));
+
+    [Fact]
+    public void The_first_name_that_says_something_counts()
+    {
+        Assert.Equal(Zone.Head, GunRules.ZoneOf("ArmourPiece", "HeadJnt", "LeftLeg"));
+        Assert.Equal(Zone.Leg, GunRules.ZoneOf("", "LeftLeg", "Head"));
+    }
+
+    [Fact]
+    public void Only_guns_are_guns()
+    {
+        Assert.Equal(Gun.Bullet, GunRules.GunOf(1, 1));
+        Assert.Equal(Gun.Slug, GunRules.GunOf(1, 7));
+        Assert.Equal(Gun.None, GunRules.GunOf(1, 2)); // Arrow.
+        Assert.Equal(Gun.None, GunRules.GunOf(1, 4)); // Stun gun.
+        Assert.Equal(Gun.None, GunRules.GunOf(2, 1)); // An axe.
+    }
+
+    [Fact]
+    public void A_blast_counts_once_and_the_next_one_again()
+    {
+        var blasts = new Blasts();
+        Assert.Equal(0.5f, blasts.Add(1, 9, 0.5f, 10f));
+        Assert.Equal(0f, blasts.Add(1, 9, 0.5f, 10.1f));
+        Assert.Equal(0.5f, blasts.Add(1, 9, 1f, 10.1f), 3);
+        Assert.Equal(0.5f, blasts.Add(1, 8, 0.5f, 10.1f)); // Another player.
+        Assert.Equal(0.5f, blasts.Add(2, 9, 0.5f, 10.1f)); // Another victim.
+        Assert.Equal(0.5f, blasts.Add(1, 9, 0.5f, 11f));
+    }
+}

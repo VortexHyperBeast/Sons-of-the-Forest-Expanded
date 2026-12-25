@@ -15,6 +15,7 @@ internal static class Stuck
     private const float PenHeight = 5f;
     private const float WallThickness = 0.5f;
     private const float RescueTime = 200f;
+    private const float LookEvery = 15f;
     private const float DeepUnder = 15f;
     private const float SwimDepth = 2.5f;
 
@@ -27,7 +28,6 @@ internal static class Stuck
     {
         foreach (var step in World.Companion(type))
             yield return step;
-        yield return Step.Until($"{type} to have a body", 10f, () => VailActorManager.FindActiveActor(type) != null);
         var actor = Body(type);
         if (type == VailActorTypeId.Virginia)
         {
@@ -38,16 +38,19 @@ internal static class Stuck
             yield break;
         }
 
-        var kelvin = actor.GetComponentInChildren<Robby>(true);
-        if (kelvin == null)
-            kelvin = actor.GetComponentInParent<Robby>();
+        var kelvin = ExpandedCore.KelvinOrders.Of(actor);
         if (kelvin == null)
             throw new CommandFailed($"Kelvin's orders were not found, he is made of: {string.Join(", ", actor.GetComponents<Component>().Select(c => c.GetIl2CppType().Name))}");
         if (kelvin._injuredState != Robby.InjuredState.None)
         {
+            // What the game does at the end of helping him up, without the scene in between.
             kelvin.SetInjuredState(Robby.InjuredState.None);
             kelvin.EnableActorCollisionAndLook(true);
-            yield return Step.Wait(2f);
+            yield return Step.WaitUpTo(3f, () => actor.GetState()._name != "Injured");
+            if (actor.GetState()._name == "Injured")
+                actor.SetCurrentState(State.World);
+            yield return Step.Until("Kelvin to get up", 5f, () => actor.GetState()._name != "Injured");
+            ConsoleLog.Info("Kelvin got up");
         }
 
         kelvin.ServerGiveOrders(Robby.OrderType.Follow, 0, 0, partner ? World.Partner() : LocalPlayer.Transform);
@@ -64,7 +67,6 @@ internal static class Stuck
         RemovePen();
         foreach (var step in World.Companion(type))
             yield return step;
-        yield return Step.Until($"{type} to have a body", 10f, () => VailActorManager.FindActiveActor(type) != null);
         yield return Step.Wait(1f);
         var actor = Body(type);
         CoreCommands.Run($"rescue forget {NameOf(type)}");
@@ -102,20 +104,41 @@ internal static class Stuck
             throw new CommandFailed("first: stuck kelvin pen");
         var line = $"rescue {NameOf(type)}";
         var leftBy = "";
-        yield return Step.WaitUpTo(RescueTime, () =>
+        var over = false;
+        for (var end = Time.realtimeSinceStartup + RescueTime; !over && leftBy != "the game" && Time.realtimeSinceStartup < end;)
         {
-            var answer = CoreCommands.Ask(line);
-            if (leftBy == "" && IsOut(type))
-                leftBy = answer.Contains("no rescue") ? "the game" : "the rescue";
-            return answer.StartsWith("PASS");
-        });
+            yield return Step.WaitUpTo(LookEvery, () =>
+            {
+                var answer = CoreCommands.Ask(line);
+                if (leftBy == "" && IsOut(type))
+                    leftBy = answer.Contains("no rescue") ? "the game" : "the rescue";
+                return over = answer.StartsWith("PASS");
+            });
+            if (over || leftBy == "the game")
+                break;
+            // So that a FAIL can be understood without another test.
+            ConsoleLog.Info(CoreCommands.Ask($"rescue look {NameOf(type)}"));
+            if (CoreCommands.Ask(line).Contains("no rescue"))
+                SendAway(type);
+        }
+
+        if (leftBy == "the game")
+            throw new CommandFailed($"{type} left the {_how} before any rescue, so this proves nothing: do it again");
         CoreCommands.Run(line);
         if (!IsOut(type))
             throw new CommandFailed($"the core says it worked, but {type} is still in the {_how}, at {World.Format(Body(type).transform.position)}");
-        if (leftBy == "the game")
-            throw new CommandFailed($"{type} left the {_how} before any rescue, so this proves nothing: do it again");
         ConsoleLog.Info($"{type} is out of the {_how}, now {Vector3.Distance(_place, Body(type).transform.position):0} m from it and {Vector3.Distance(LocalPlayer.Transform.position, Body(type).transform.position):0} m from the player");
         RemovePen();
+    }
+
+    /// <summary>Virginia may be content where she is. Then she is told to walk to the player, in the way she walked last.</summary>
+    private static void SendAway(VailActorTypeId type)
+    {
+        var actor = VailActorManager.FindActiveActor(type);
+        if (actor == null || type != VailActorTypeId.Virginia || actor._hasPath || actor._waitingForPath || actor._moveToParams == null)
+            return;
+        actor.SetupMoveToWorld(actor._moveToParams, LocalPlayer.Transform.position);
+        ConsoleLog.Info("Virginia did not want to go anywhere, told her to walk to the player");
     }
 
     /// <summary>For host and guest: both must see the character at the same place.</summary>

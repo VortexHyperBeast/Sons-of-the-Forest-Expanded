@@ -30,6 +30,9 @@ internal sealed class Features
         public string WorstDoing = "";
     }
 
+    /// <summary>Longer ones are looked at one by one.</summary>
+    private const double LongMs = 0.5;
+
     private readonly List<Entry> _entries = new();
 
     /// <param name="vital">Never switched off, because the game would not be safe without it.</param>
@@ -41,6 +44,7 @@ internal sealed class Features
         {
             if (entry.Safe.Off && !entry.Vital)
                 continue;
+            var before = Collections();
             entry.Cost.Begin();
             try
             {
@@ -51,7 +55,13 @@ internal sealed class Features
                 Failed(entry, now, e);
             }
 
-            if (entry.Cost.End())
+            entry.Cost.End();
+            if (entry.Cost.Last < LongMs)
+                continue;
+            // A clean-up of memory stops everything for a moment, whoever happens to be running.
+            if (Collections() != before)
+                entry.Cost.TakeOut();
+            else if (entry.Cost.LastWasWorst)
                 entry.WorstDoing = entry.Feature.Doing;
         }
     }
@@ -81,7 +91,7 @@ internal sealed class Features
         var text = new StringBuilder();
         foreach (var e in _entries)
         {
-            text.Append(FormattableString.Invariant($"{e.Feature.Name}: {e.Cost.Average:0.000} ms per frame, longest {e.Cost.Worst:0.00} ms{(e.WorstDoing == "" ? "" : $" ({e.WorstDoing})")}, {e.Cost.Frames} frames, {e.Errors} errors"));
+            text.Append(FormattableString.Invariant($"{e.Feature.Name}: {e.Cost.Average:0.000} ms per frame, longest {e.Cost.Worst:0.00} ms{(e.WorstDoing == "" ? "" : $" ({e.WorstDoing})")}, {e.Cost.Frames} frames, {e.Errors} errors{(e.Cost.Cleanups == 0 ? "" : $", {e.Cost.Cleanups} memory clean-ups not counted, longest {e.Cost.WorstCleanup:0.00} ms")}"));
             text.AppendLine(e.Safe.Off && !e.Vital ? ", SWITCHED OFF" : "");
         }
 
@@ -90,6 +100,9 @@ internal sealed class Features
 
     public double AverageMs => _entries.Sum(e => e.Cost.Average);
     public double WorstMs => _entries.Max(e => e.Cost.Worst);
+
+    /// <summary>Clean-ups of memory so far, of the loader and of the game.</summary>
+    private static int Collections() => GC.CollectionCount(0) + Il2CppSystem.GC.CollectionCount(0);
 
     private static void Failed(Entry entry, float now, Exception e)
     {

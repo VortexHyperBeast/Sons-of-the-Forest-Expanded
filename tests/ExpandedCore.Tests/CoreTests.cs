@@ -62,6 +62,13 @@ public sealed class CoreTests : IDisposable
         meter.Add(3 * ms);
         Assert.Equal(2, meter.Average, 3);
         Assert.Equal(3, meter.Worst, 3);
+        meter.Add(50 * ms);
+        Assert.True(meter.LastWasWorst);
+        meter.TakeOut();
+        Assert.Equal(2, meter.Average, 3);
+        Assert.Equal(3, meter.Worst, 3);
+        Assert.Equal((2, 1), (meter.Frames, meter.Cleanups));
+        Assert.Equal(50, meter.WorstCleanup, 3);
     }
 
     [Fact]
