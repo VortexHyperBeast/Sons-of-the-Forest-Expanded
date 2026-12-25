@@ -7,6 +7,8 @@ namespace ExpandedTestConsole;
 /// <summary>Finds and presses the game's own menu buttons by their object name.</summary>
 internal static class Menu
 {
+    private static readonly string[] OpensSaves = { "Continue", "Load", "Slot", "Restore", "Delete" };
+
     public static Button Find(string name) => Active().FirstOrDefault(b => b.name == name);
 
     public static bool CanPress(string name)
@@ -17,6 +19,8 @@ internal static class Menu
 
     public static void Press(string name)
     {
+        if (OpensSaves.Any(part => name.Contains(part, StringComparison.OrdinalIgnoreCase)))
+            throw new CommandFailed($"\"{name}\" leads to saved worlds, it is never pressed");
         var button = Find(name);
         if (button == null)
             throw new CommandFailed($"no button \"{name}\" on the screen. {Describe()}");

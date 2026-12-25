@@ -32,6 +32,9 @@ internal static class FastJoin
         yield return Step.Until("the Host button", MenuTime, () => Menu.CanPress("HostButton"));
         yield return Step.Wait(1f);
         Menu.Press("HostButton");
+        yield return Step.Until("the New Game button", MenuTime, () => Menu.CanPress("NewGameButton"));
+        yield return Step.Wait(1f);
+        Menu.Press("NewGameButton");
         yield return Step.Wait(3f);
         yield return Step.Until("the host menu", MenuTime, () => HostMenu() != null);
 
