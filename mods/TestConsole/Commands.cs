@@ -43,6 +43,8 @@ internal static class Commands
             case "give":
                 var (item, amount) = ParseCount(rest);
                 return World.Give(item, amount);
+            case "hold":
+                return World.Hold(string.Join(' ', rest));
             case "spawn":
                 var (name, count) = ParseCount(rest);
                 return name.ToLowerInvariant() switch

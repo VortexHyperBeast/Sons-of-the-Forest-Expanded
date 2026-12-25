@@ -46,8 +46,11 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             Features.Add(new Virginia());
             Features.Add(new Cannibals());
             Features.Add(new Tribes());
+            MapMarks.Init();
+            Features.Add(new MapMarks());
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
+            Settings.MapKey.Notify(MapMarks.OpenFromKey);
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();
             CompileAhead();
             LongFrameProbe.Calibrate();
