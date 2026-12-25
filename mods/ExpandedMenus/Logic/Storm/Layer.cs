@@ -30,6 +30,8 @@ public sealed class Layer
 
     public Layer(string name, Paint paint, int points, int corners, bool fixedCorners = false)
     {
+        if (corners % 3 != 0)
+            throw new ArgumentException($"{name}: three corners for each triangle");
         Name = name;
         Paint = paint;
         Fixed = fixedCorners;

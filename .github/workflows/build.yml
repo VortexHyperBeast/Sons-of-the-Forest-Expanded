@@ -30,7 +30,7 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - name: Test what needs no game files
-        run: dotnet test tests/ExpandedCore.Tests && dotnet test tests/ExpandedProof.Tests && dotnet test tests/TestConsole.Tests
+        run: dotnet test tests/ExpandedCore.Tests && dotnet test tests/ExpandedProof.Tests && dotnet test tests/TestConsole.Tests && dotnet test tests/ExpandedMenus.Tests
       - name: Make the files to compile against
         env:
           LOOKUP_CALLS: ${{ contains(github.event.head_commit.message, '[api]') && 'tools/calls-lookup.txt' || '' }}
@@ -39,7 +39,7 @@ jobs:
         if: ${{ contains(github.event.head_commit.message, '[api]') }}
         run: dotnet run --project tools/ApiDump -c Release -- .work/refs/_Redloader/Game tools/api-lookup.txt
       - name: Build the mods
-        run: for m in ExpandedCore ExpandedProof TestConsole; do dotnet build mods/$m -c Release || failed=1; done; [ -z "${failed:-}" ]
+        run: for m in ExpandedCore ExpandedMenus ExpandedProof TestConsole; do dotnet build mods/$m -c Release || failed=1; done; [ -z "${failed:-}" ]
       - name: Pack
         run: |
           add() { # add <folder> <project> <mod>
@@ -50,21 +50,33 @@ jobs:
           }
           # For players: never with cheats or the save lock of the test PCs.
           add player ExpandedCore ExpandedCore
+          add player ExpandedMenus ExpandedMenus
           # For our own test PCs.
           add test ExpandedCore ExpandedCore
+          add test ExpandedMenus ExpandedMenus
           add test ExpandedProof ExpandedProof
           add test TestConsole ExpandedTestConsole
+          # The licence of the menu look asks for its text in every copy.
+          for p in player test; do cp mods/ExpandedMenus/THIRD-PARTY.md $p/Mods/ExpandedMenus/; done
           cp tools/ally.ps1 tools/console.ps1 docs/TEST-*.md docs/steps/*.txt test/
           # Only these files may ever leave the build: nothing made from the game.
           diff <(cd player && find . -type f | LC_ALL=C sort) - <<'F'
           ./Mods/ExpandedCore.dll
           ./Mods/ExpandedCore.pdb
           ./Mods/ExpandedCore/manifest.json
+          ./Mods/ExpandedMenus.dll
+          ./Mods/ExpandedMenus.pdb
+          ./Mods/ExpandedMenus/THIRD-PARTY.md
+          ./Mods/ExpandedMenus/manifest.json
           F
           diff <(cd test && find . -type f | LC_ALL=C sort) - <<'F'
           ./Mods/ExpandedCore.dll
           ./Mods/ExpandedCore.pdb
           ./Mods/ExpandedCore/manifest.json
+          ./Mods/ExpandedMenus.dll
+          ./Mods/ExpandedMenus.pdb
+          ./Mods/ExpandedMenus/THIRD-PARTY.md
+          ./Mods/ExpandedMenus/manifest.json
           ./Mods/ExpandedProof.dll
           ./Mods/ExpandedProof.pdb
           ./Mods/ExpandedProof/manifest.json
@@ -73,6 +85,7 @@ jobs:
           ./Mods/ExpandedTestConsole/manifest.json
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
+          ./TEST-MENUS.md
           ./TEST-PROOF.md
           ./TEST-RETEST.md
           ./TEST-ROUND6.md
@@ -84,6 +97,8 @@ jobs:
           ./core-host-2.txt
           ./core-retest.txt
           ./guns-solo.txt
+          ./menus-solo.txt
+          ./menus-title.txt
           ./retest-solo.txt
           ./round6-guest.txt
           ./round6-host.txt

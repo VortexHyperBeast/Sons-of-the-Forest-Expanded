@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A mod of its own, so that a game update that breaks a menu cannot stop ExpandedCore. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>ExpandedMenus</AssemblyName>
+    <RootNamespace>ExpandedMenus</RootNamespace>
+    <Version>0.1.0</Version>
+    <DebugType>portable</DebugType>
+    <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <Refs Condition="'$(Refs)' == ''">$(MSBuildThisFileDirectory)../../.work/refs/_Redloader</Refs>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Refs)/net6/RedLoader.dll" Private="false" />
+    <Reference Include="$(Refs)/net6/SonsSdk.dll" Private="false" />
+    <Reference Include="$(Refs)/net6/0Harmony.dll" Private="false" />
+    <Reference Include="$(Refs)/net6/Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(Refs)/net6/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Endnight.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Gui.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Gui.Options.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Gui.Multiplayer.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Input.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Loading.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Multiplayer.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Environment.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Gameplay.GameSetup.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/bolt.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/bolt.user.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Bolt.Unity.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/udpkit.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.InputSystem.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.Localization.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.ResourceManager.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.Addressables.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/FMOD.Unity.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.AnimationModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.ImageConversionModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Assembly-CSharp.dll" Private="false" />
+    <None Update="manifest.json" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+</Project>

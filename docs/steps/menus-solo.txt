@@ -1,0 +1,9 @@
+# After menus-title.txt, in a new world (console host alone): console run menus-solo.txt
+wait 5
+menus look Asian
+# A new choice must not change anybody in the running world
+menus character Black 1
+wait 6
+menus look Asian
+menus errors
+menus status

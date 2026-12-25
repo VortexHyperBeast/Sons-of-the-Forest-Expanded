@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ToniMacaroni/RedLoader/main/MetadataSchema.json",
+  "id": "ExpandedMenus",
+  "name": "Expanded Menus",
+  "author": "VortexHyperBeast",
+  "version": "0.1.0",
+  "description": "Clean, modern menus, a helicopter in a storm behind the main menu, and a choice of your character before you join. Menu look based on Modern UI by sotf-mods.com (MIT).",
+  "loaderVersion": "0.8.6",
+  "platform": "Client",
+  "type": "Mod"
+}

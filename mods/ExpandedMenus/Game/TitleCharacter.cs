@@ -1,0 +1,33 @@
+namespace ExpandedMenus;
+
+/// <summary>The line "CHARACTER" of the main menu and the list behind it. It is only here, so before a game is started or joined.</summary>
+public static partial class Title
+{
+    private const string CharacterPage = "character";
+    private static bool _choosing;
+
+    /// <summary>What the menu shows, for the check of the test console.</summary>
+    internal static string State => !_built ? "is not up" : !_show ? "is behind another page" : $"shows {string.Join(", ", Lines.Select(l => l.T.text))}";
+
+    internal static bool PressLine(string label)
+    {
+        if (!_built || !_show)
+            return false;
+        var at = Lines.FindIndex(l => string.Equals(l.T.text, label, StringComparison.OrdinalIgnoreCase));
+        if (at >= 0)
+            Press(at);
+        return at >= 0;
+    }
+
+    private static void CharacterLine() => Add("CHARACTER", Looks.Clean(Config.Character.Value), () => _choosing = true);
+
+    private static void CharacterLines()
+    {
+        foreach (var name in Looks.All)
+            Add(name.ToUpperInvariant(), null, () =>
+            {
+                Config.ChooseCharacter(name);
+                _choosing = false;
+            });
+    }
+}

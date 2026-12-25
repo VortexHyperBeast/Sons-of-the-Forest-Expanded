@@ -15,8 +15,6 @@ namespace ExpandedMenus;
 public static class PauseBar
 {
     public const float Height = 76;
-    // How much of the top the bar takes (none when it is switched off).
-    public static float Room => Config.PauseBar ? Height : 0;
     static readonly Color Red = new(0.9f, 0.14f, 0.1f);
 
     sealed class Tab
@@ -38,6 +36,10 @@ public static class PauseBar
     static float _markX, _markW;
     // Just opened: a text can't tell how wide it is before it has been on the screen once.
     static bool _fresh;
+    // The tab chosen with Q / E or the shoulder buttons, -1 for none.
+    static int _at = -1;
+
+    internal static bool Visible => _bar && _bar.gameObject.activeInHierarchy;
     static TMP_FontAsset _bold, _regular;
 
     static TMP_FontAsset Font(string name)
@@ -48,7 +50,7 @@ public static class PauseBar
         return null;
     }
 
-    // The pause menu opened (with the map, FullMap.Open).
+    // The pause menu opened.
     public static void Show()
     {
         if (!Config.PauseBar) return;
@@ -61,6 +63,7 @@ public static class PauseBar
         Refresh();
         _bar.gameObject.SetActive(true);
         _fresh = true;
+        _at = -1;
     }
 
     public static void Hide()
@@ -94,7 +97,7 @@ public static class PauseBar
         _bar.anchorMin = new Vector2(0, 0);
         _bar.anchorMax = new Vector2(1, 1);
         _bar.offsetMin = _bar.offsetMax = Vector2.zero;
-        // Over the map's marks (its canvas is drawn after the menu's); the bar hides itself under the menu's pages.
+        // Over the game's own strip; the bar hides itself under the menu's pages.
         var cv = _bar.gameObject.AddComponent<Canvas>();
         cv.overrideSorting = true;
         cv.sortingOrder = 5;
@@ -240,17 +243,15 @@ public static class PauseBar
 
     static void Press(Tab t)
     {
-        // (The map is already the page shown; its tab takes a gamepad into it.)
-        if (t?.Src && t.Src.name == "MinimapMapButton" && (Gamepad.current == null || !Gamepad.current.wasUpdatedThisFrame)) return;
         if (t?.Src && t.Src.GetComponent<Button>() is { } b && b.interactable) b.onClick.Invoke();
     }
 
-    // Each frame the pause menu is up (FullMap.Tick): hover, the keys, the mark under the page in hand.
-    public static void Tick(bool sub)
+    // Each frame: hover, the keys, the mark under the tab in hand. Under the pages that the menu opens over it, it hides.
+    public static void Tick()
     {
         if (!_bar) return;
         var pm = PauseMenu._instance;
-        var up = pm && PauseMenu.IsActive && pm.Pointer == _menu && !sub;
+        var up = pm && PauseMenu.IsActive && pm.Pointer == _menu && !pm._optionsMenuActive && !pm._playersMenuActive && !pm._saveMenuActive && !pm._loadMenuActive;
         if (_bar.gameObject.activeSelf != up) _bar.gameObject.SetActive(up);
         if (!up) return;
         if (_fresh && _bar.gameObject.activeInHierarchy)
@@ -270,7 +271,7 @@ public static class PauseBar
             t.Over = Application.isFocused && RectTransformUtility.RectangleContainsScreenPoint(t.Rt, p, null) || sel && t.Src && sel == t.Src;
         }
 
-        // Q / E and the shoulders step through the tabs and open the page.
+        // Q / E and the shoulders step through the tabs, Enter opens the page. (A gamepad's A presses what is selected, as usual.)
         if (Application.isFocused)
         {
             var k = Keyboard.current;
@@ -278,14 +279,21 @@ public static class PauseBar
             var step = 0;
             if (k != null && k.qKey.wasPressedThisFrame || pad != null && pad.leftShoulder.wasPressedThisFrame) step = -1;
             if (k != null && k.eKey.wasPressedThisFrame || pad != null && pad.rightShoulder.wasPressedThisFrame) step = 1;
-            var at = Math.Max(0, shown.FindIndex(t => t.Src && t.Src.name == "MinimapMapButton"));
-            if (step != 0) Press(shown[(at + step + shown.Count) % shown.Count]);
+            if (step != 0)
+            {
+                _at = _at < 0 ? step > 0 ? 0 : shown.Count - 1 : (_at + step + shown.Count) % shown.Count;
+                if (pad != null && pad.wasUpdatedThisFrame && EventSystem.current) EventSystem.current.SetSelectedGameObject(shown[_at].Src);
+            }
+            if (_at >= 0 && _at < shown.Count && k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) Press(shown[_at]);
         }
 
-        // The mark under the page in hand: the map, as every other page opens over the bar.
-        var cur = shown.FirstOrDefault(t => t.Src && t.Src.name == "MinimapMapButton") ?? shown[0];
-        var goalX = cur.Rt.anchoredPosition.x;
-        var goalW = cur.Rt.sizeDelta.x - 24;
+        // The mark under the tab in hand: the one pointed at, else the one chosen with the keys.
+        var over = shown.FindIndex(t => t.Over);
+        if (over >= 0) _at = over;
+        var cur = _at >= 0 && _at < shown.Count ? shown[_at] : null;
+        _mark.gameObject.SetActive(cur != null);
+        var goalX = cur?.Rt.anchoredPosition.x ?? _markX;
+        var goalW = cur != null ? cur.Rt.sizeDelta.x - 24 : _markW;
         var dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
         var k2 = 1 - Mathf.Exp(-dt * 18);
         if (float.IsNaN(_markX)) { _markX = goalX; _markW = goalW; }
@@ -296,7 +304,7 @@ public static class PauseBar
         foreach (var t in shown.Append(_quit))
         {
             if (t == null) continue;
-            var target = t == cur ? 1 : t.Over ? 0.75f : 0;
+            var target = cur != null && t == cur ? 1 : t.Over ? 0.75f : 0;
             t.Hover = Mathf.Lerp(t.Hover, target, 1 - Mathf.Exp(-dt * 14));
             var c = t.Right && t.Over ? Color.Lerp(Color.white, Red, 0.6f) : Color.white;
             t.T.color = new Color(c.r, c.g, c.b, 0.5f + 0.5f * t.Hover);

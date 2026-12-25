@@ -89,6 +89,8 @@ internal static class Commands
                 return rest.Length > 1 && World.TryNumber(rest[0], out var most) && most is > 0 and <= 1200 ? Until(most, string.Join(' ', rest.Skip(1))) : throw new CommandFailed("until 600 expect ready");
             case "core":
                 return Do(() => CoreCommands.Run(string.Join(' ', rest)));
+            case "menus":
+                return Do(() => MenuCheck.Run(string.Join(' ', rest)));
             case "clicks":
                 return Do(() =>
                 {

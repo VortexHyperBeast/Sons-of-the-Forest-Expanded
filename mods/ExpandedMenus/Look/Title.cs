@@ -243,10 +243,11 @@ public static partial class Title
         foreach (var d in Dialogs)
             if (_menu.Find(d) is { } t && t.gameObject.activeInHierarchy)
             {
+                _choosing = false;
                 name = d;
                 return t.Find("ChoicesPanel") ?? t;
             }
-        name = "main";
+        name = _choosing ? CharacterPage : "main";
         return _bottom;
     }
 
@@ -265,8 +266,10 @@ public static partial class Title
         _set = name;
         _count = ButtonCount(from);
         if (name == "main" && Latest() is { } save) Add(Label(_menu.Find("SinglePlayerTypeDialog/ChoicesPanel/ContinueButton"), "CONTINUE"), save.info, () => Continue(save.id, save.data));
-        for (var i = 0; i < from.childCount; i++)
+        if (name == CharacterPage) CharacterLines();
+        for (var i = 0; name != CharacterPage && i < from.childCount; i++)
         {
+            if (name == "main" && i == from.childCount - 1) CharacterLine();
             var b = from.GetChild(i);
             if (!b.gameObject.activeSelf || b.GetComponent<Button>() is not { } button) continue;
             var label = Label(b, b.name.ToUpperInvariant());
@@ -274,7 +277,8 @@ public static partial class Title
             if (name != "main" && b.name == "ContinueButton" && English) label = "LOAD GAME";
             Add(label, Tip(b), () => button.onClick.Invoke());
         }
-        if (name != "main")
+        if (name == CharacterPage) Add("BACK", null, () => _choosing = false);
+        else if (name != "main")
         {
             var dialog = _menu.Find(name);
             var back = _menu.Find("CustomGameSettings/PrimaryPanel/GameSettingsPanel/BottomMenuPanel/BackButton");
@@ -287,7 +291,9 @@ public static partial class Title
             l.Rt.anchoredPosition = new Vector2(0, -y);
             y += l.H;
         }
-        _sel = 0;
+        // Long lists start higher, so that the last line is still on the screen.
+        _list.anchoredPosition = new Vector2(X, -Mathf.Min(600, 1080 - 70 - y));
+        _sel = name == CharacterPage ? Math.Max(0, Array.IndexOf(Looks.All, Looks.Clean(Config.Character.Value))) : 0;
         _shownAt = Time.unscaledTime;
     }
 
@@ -557,6 +563,7 @@ public static partial class Title
         {
             if (keys.downArrowKey.wasPressedThisFrame || keys.sKey.wasPressedThisFrame) dir = 1;
             if (keys.upArrowKey.wasPressedThisFrame || keys.wKey.wasPressedThisFrame) dir = -1;
+            if (_choosing && keys.escapeKey.wasPressedThisFrame) { Press(Lines.Count - 1); return true; }
             if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame) { Press(_sel); return true; }
         }
         var pad = Gamepad.current;
@@ -569,6 +576,7 @@ public static partial class Title
                 dir = y < 0 ? 1 : -1;
                 _repeatAt = Time.unscaledTime + (_repeatAt == 0 ? 0.35f : 0.12f);
             }
+            if (_choosing && pad.buttonEast.wasPressedThisFrame) { Press(Lines.Count - 1); return true; }
             if (pad.buttonSouth.wasPressedThisFrame) { Press(_sel); return true; }
         }
         if (dir != 0) _sel = (_sel + dir + Lines.Count) % Lines.Count;
@@ -596,6 +604,7 @@ public static partial class Title
     public static void Clear()
     {
         _built = false;
+        _choosing = false;
         if (_logo && _logoParent)
         {
             var l = _logo.GetComponent<RectTransform>();

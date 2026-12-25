@@ -456,10 +456,16 @@ public static partial class Options
         _bg = bg.rectTransform;
         Stretch(_bg);
 
-        Blob(new Vector2(1.02f, 1.05f), 2.1f, new Color(0.62f, 0.05f, 0.05f, 0.85f), 0.05f, 0);
-        Blob(new Vector2(0.72f, 0.55f), 1.1f, new Color(0.45f, 0.03f, 0.06f, 0.35f), 0.07f, 2);
-        Blob(new Vector2(0.95f, -0.15f), 1.3f, new Color(0.5f, 0.08f, 0.03f, 0.45f), 0.06f, 4);
-        Blob(new Vector2(0.15f, 1.1f), 1.0f, new Color(0.3f, 0.01f, 0.04f, 0.4f), 0.04f, 1);
+        // The storm of the main menu goes on behind the page (StormView puts it here), a little darker.
+        if (StormView.On)
+        {
+            var dim = New<RawImage>("Dim", _bg);
+            dim.texture = Texture2D.whiteTexture;
+            dim.color = new Color(0, 0, 0, 0.5f);
+            dim.raycastTarget = false;
+            Stretch(dim.rectTransform);
+        }
+        else Glows();
 
         var shade = New<RawImage>("Shade", _bg);
         shade.texture = Shade();
@@ -470,6 +476,17 @@ public static partial class Options
         v.texture = Vignette();
         v.raycastTarget = false;
         Stretch(v.rectTransform);
+    }
+
+    // The page that covers the main menu now, null when none does.
+    internal static RectTransform Behind => _bg && _panel && _bg.gameObject.activeInHierarchy ? _bg : null;
+
+    static void Glows()
+    {
+        Blob(new Vector2(1.02f, 1.05f), 2.1f, new Color(0.62f, 0.05f, 0.05f, 0.85f), 0.05f, 0);
+        Blob(new Vector2(0.72f, 0.55f), 1.1f, new Color(0.45f, 0.03f, 0.06f, 0.35f), 0.07f, 2);
+        Blob(new Vector2(0.95f, -0.15f), 1.3f, new Color(0.5f, 0.08f, 0.03f, 0.45f), 0.06f, 4);
+        Blob(new Vector2(0.15f, 1.1f), 1.0f, new Color(0.3f, 0.01f, 0.04f, 0.4f), 0.04f, 1);
     }
 
     static void Blob(Vector2 at, float size, Color c, float speed, float phase)

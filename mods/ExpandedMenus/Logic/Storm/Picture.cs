@@ -29,7 +29,7 @@ public sealed class Picture
 
     private readonly Layer _sky = new("Sky", Paint.Plain, 2 * 24, 23 * 6);
     private readonly Layer _clouds = new("Clouds", Paint.Cloud, 2 * (CloudColumns + 1) * (CloudRows + 1), 2 * CloudColumns * CloudRows * 6, true);
-    private readonly Layer _bolt = new("Bolt", Paint.Plain, 5200, 11600);
+    private readonly Layer _bolt = new("Bolt", Paint.Plain, 5200, 11700);
     private readonly Layer _sea = new("Sea", Paint.Plain, (Columns + 1) * (Rows + 1), Columns * Rows * 6, true);
     private readonly Layer _mist = new("Mist", Paint.Cloud, 3 * 13 * 3, 3 * 12 * 2 * 6);
     private readonly Layer _beam = new("Beam", Paint.Plain, 200, 900);
@@ -185,7 +185,7 @@ public sealed class Picture
             var k = i / (float)parts;
             var next = Vector2.Lerp(from, to, k);
             if (i < parts)
-                next += new Vector2(Noise.Of(seed * 31 + i, 40 + depth) - 0.5f, (Noise.Of(seed * 31 + i, 60 + depth) - 0.5f) * 0.3f) * length * 0.2f;
+                next += new Vector2(Noise.Of(seed * 31 + i, 40 + depth) - 0.5f, (Noise.Of(seed * 31 + i, 60 + depth) - 0.5f) * 0.3f) * length * 0.13f;
             var strong = bright * (depth == 0 ? 1 : 0.7f * (1 - k));
             var thin = Tints.Of(new Vector3(0.93f, 0.96f, 1), strong);
             _bolt.Line(last, next, 0.004f, 0.004f, Tints.Of(FlashTint, strong * 0.12f), Tints.Of(FlashTint, strong * 0.12f), 0.02f);

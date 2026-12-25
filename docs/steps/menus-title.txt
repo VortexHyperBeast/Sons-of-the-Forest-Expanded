@@ -1,0 +1,21 @@
+# Main menu up, no world needed: console run menus-title.txt
+menus status
+menus storm
+menus title
+menus errors
+# The character list and the choice
+menus press CHARACTER
+  wait 1
+  menus title
+  menus press BACK
+menus character Asian
+# The storm off and on again
+menus storm off
+wait 2
+menus storm on
+wait 2
+menus storm
+wait 60
+menus storm
+menus errors
+menus status
