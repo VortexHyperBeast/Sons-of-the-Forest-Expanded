@@ -1,4 +1,9 @@
-Sons\.Ai\.Vail\.VailWorldSimulation::(Spawn.*|AddActor.*|CreateActor.*|RemoveActor.*|ConvertTo.*)
-Sons\.Characters\.CharacterManager::(DebugAdd.*|Spawn.*|Add.*)
-.*Zip[Ll]ine[^:]*::(Awake|Start|Update|OnEnable|Attach.*|Get.*|Begin.*|Mount.*|Try.*|Can.*)
-callers Sons\.Ai\.Vail\.WorldSimActor::ConvertToRealActor.*
+Sons\.Ai\.Vail\.VailActor::(SetSkinned|BeginInteraction|Interact|EndInteraction|OnAttackDamageSuccess|IsEnemy|GetDamageMultiplier|SetPositionAndRotation|AttachIfNeeded|OnInteractAnimEvent|OnEnterDying|SetDead)
+Sons\.Gameplay\.ZipLines\.ActorZiplineInteraction::.*
+Sons\.Gameplay\.ZipLines\.ZipLineController::(CreateAndAttachToHook|DetachRiderFromHook|OnHookDetachRequested|LateUpdate)
+Sons\.Gameplay\.ZipLines\.ZiplineHook::(Initialize|LateUpdate|DetachRider|OnDestroy|SelectHarness)
+Sons\.Gameplay\.[A-Za-z]*Skin[A-Za-z]*::.*
+Sons\.Ai\.Vail\.WorldSimActor::(OnConvertSpawnPosition|SetLifetimeEnd|IsTemporaryActor|get_IsTemporaryActor|GetSaveData|LoadPreSpawn|Spawn)
+callers Sons\.Ai\.Vail\.VailActor::SetSkinned
+callers Sons\.Gameplay\.ZipLines\.ActorZiplineInteraction::.*
+implements .*(IVailInteract|IActorInteract|IInteract).*

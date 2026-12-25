@@ -1,2 +1,2 @@
-.*(Legacy|Armsy|Creepy|Bear|Demon|Boss|Brute|Holey|Sluggy|Shark|Moose|Spotty|Carl).*
-Combat|World|Stalking
+^(MaleCannibal|MuddyVail|HeavyVail|MooseVail)
+Any|Dead|World|Combat|Dying|Sleeping|OnZipline

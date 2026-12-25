@@ -1,8 +1,11 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*(Zip[Ll]ine|Bear|Legacy|Armsy|Skinn|Mutant|Loot|Gore|Dissect|Corpse|Ragdoll|BoneRoot|SpawnPoint|Hibern).*
-Sons\.Ai\.Vail\.(VailActorTypeId|VailActorClassId|VailTypes|WorldSimActor|VailWorldSimulation|VailActor|State|VailActorManager|ActorDamage.*|VailActorDefinition|AreaMask)
-Sons\.Ai\.Vail\.StimuliTypes\.(MonoBehaviourStimuli|VailActorStimuli|ActorStimuli|PlayerStimuli|IStimuli)
-Sons\.Characters\.(CharacterManager|CharacterDefinition|CharacterSpawn.*)
-SonsSdk\.ActorTools
-.*Zip[Ll]ine.*
+names .*(Skinning|SkinAnimal|CreepyArm|AnimalSkin|PickUp|Harvest|AssetBundle|MooseC).*
+Sons\.Ai\.Vail\.(VailActorTypeId|State|VailActorVariations|DamageController|VailActorAnimEvents|IVailActionZipline|InteractStimuli|VailPickup.*|.*Zip.*|GraphMask|ActionEventReceiver.*|VailActorPools|ActorTypeInfo|SpawnerBase|HitReactType)
+Sons\.Ai\.Vail\.StimuliTypes\.(InteractStimuli|MonoBehaviourStimuli|EnemyStimuli|CannibalStimuli|ActorStimuli|AnimalStimuli|IStimuli|MooseStimuli|MutantStimuli|EventStimuli|NoiseStimuli)
+Sons\.Gameplay\.(PickUp|.*Skin.*)
+Endnight\.Utilities\.PlayerLocation
+Sons\.Ai\.Vail\.IVail.*Interact.*
+Sons\.Ai\.Vail\.StimuliGroup.*
+UnityEngine\.(Mesh|SkinnedMeshRenderer|AssetBundle|ImageConversion)
+.*AiUtilities
