@@ -1,10 +1,9 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-(.*\.)?CoopClientCallbacks::.*(Disconnect|Refus|Fail).*
-.*CoopKickToken::.*
-Sons\.Characters\.VailSpawner::(SpawnAtSpawnPoints|.*Famil.*)
-Sons\.Characters\.VailWorldEvents::CreateSearchParty
-Sons\.Input\.InputGamepadMenuHelper::.*
-callers .*CoopKickToken::.*KickMessage
-callers UnityEngine\.EventSystems\.EventSystem::(set_current|SetSelectedGameObject|set_enabled)
-callers Sons\.Ai\.Vail\.VailWorldSimulation::(GetCannibalsKilledByPlayerCountRecent|OnActorDied)
+(.*\.)?LoadMenu::.*(Activat|Load|Slot).*
+(.*\.)?PauseMenu::(QuitToTitle.*|Quit.*)
+(.*\.)?LoadSave::.*
+Sons\.Characters\.CannibalVillage::(GetFamilyId|InitializeStimuli|Awake|UpdateSpawning)
+Sons\.Input\.InputManager::.*
+callers Sons\.Save\.SaveGameManager::Load
+callers (.*\.)?LoadMenu::LoadSlotActivated
