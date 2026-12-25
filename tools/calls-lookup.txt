@@ -1,9 +1,2 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Construction\.SolarPanelStructure::CheckForBatteryUpgrade
-Sons\.Electricity\.SolarPanel::(set_HasBatteryUpgrade|Awake|OnEnable|OnDestroy|\.ctor)
-Construction\.StructureCreationUtils::GetNewSolarPanel
-callers Construction\.SolarPanelStructure::(SetupElectricitySystem|CheckForBatteryUpgrade)
-callers Sons\.Electricity\.SolarPanel::(set_HasBatteryUpgrade|UpdatePanelReadout)
-callers FMOD_StudioEventEmitter::(StartEvent|CacheEventInstance|Play)
-callers FMOD_StudioSystem::GetEvent
