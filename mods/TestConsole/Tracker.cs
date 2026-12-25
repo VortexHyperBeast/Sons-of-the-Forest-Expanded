@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using Endnight.Utilities;
 using RedLoader.Utils;
@@ -39,7 +38,7 @@ internal static class Tracker
     private static readonly List<Tracked> All = new();
     /// <summary>The game's names cost time to read, and there are only a few.</summary>
     private static readonly Dictionary<IntPtr, string> Actions = new(), Targets = new();
-    private static readonly ConcurrentQueue<string> Lines = new();
+    private static readonly List<string> Lines = new();
     private static string _file;
     private static Task _writing = Task.CompletedTask;
     private static float _nextWrite;
@@ -211,16 +210,18 @@ internal static class Tracker
     private static void Share() =>
         CoreCommands.Bind<Action<string>>("set_Tracked")(string.Join(",", All.Where(t => t.Net != "").Select(t => $"{t.Trail.Name}={t.Net}")));
 
+    private static List<(string Name, string Net)> HostNames() => CoreCommands.Bind<Func<string>>("get_Tracked")().Split(',')
+        .Select(p => p.Split('=')).Where(p => p.Length == 2).Select(p => (p[0], p[1])).ToList();
+
     /// <summary>On the guest: whoever the host tracks now, under the same names.</summary>
     private static IEnumerable<Step> LikeHost()
     {
         World.RequireWorld();
         if (IsHost)
             throw new CommandFailed("only for the guest");
-        var names = CoreCommands.Bind<Func<string>>("get_Tracked");
-        yield return Step.Until("the host to track somebody", WaitForHost, () => names() != "");
-        foreach (var pair in names().Split(',').Select(p => p.Split('=')).Where(p => p.Length == 2 && All.All(t => t.Net != p[1])).Take(Most))
-            Begin(pair[0], Bodies().FirstOrDefault(a => NetOf(a) == pair[1]), pair[1]);
+        yield return Step.Until("the host to track somebody", WaitForHost, () => HostNames().Count > 0);
+        foreach (var (name, net) in HostNames().Where(p => All.All(t => t.Net != p.Net)).Take(Most - All.Count))
+            Begin(name, Bodies().FirstOrDefault(a => NetOf(a) == net), net);
         yield return Step.WaitUpTo(10f, () => All.All(t => t.Trail.Last != null));
         var missing = All.Where(t => t.Trail.Last == null).Select(t => t.Trail.Name).ToList();
         if (missing.Count > 0)
@@ -371,17 +372,34 @@ internal static class Tracker
     /// <summary>Whoever gets far away loses his body, and gets another one when he is near again.</summary>
     private static void FindBodies()
     {
+        // A new body has a new network id. The numbers of the characters are different on each PC.
+        if (!IsHost)
+        {
+            foreach (var (name, net) in HostNames())
+            {
+                foreach (var tracked in All.Where(t => t.Trail.Name == name))
+                    tracked.Net = net;
+            }
+        }
+
+        var found = false;
         foreach (var actor in VailActorManager.GetActiveActors())
         {
             if (actor == null || !actor.isActiveAndEnabled)
                 continue;
-            var id = actor.UniqueId;
+            var id = IsHost ? actor.UniqueId : 0;
             foreach (var tracked in All)
             {
-                if (!HasBody(tracked) && !tracked.Trail.Died && (tracked.Id != 0 ? tracked.Id == id : tracked.Net == NetOf(actor)))
-                    Attach(tracked, actor);
+                if (HasBody(tracked) || tracked.Trail.Died || (IsHost ? tracked.Id != id : tracked.Net != NetOf(actor)))
+                    continue;
+                Attach(tracked, actor);
+                tracked.Net = NetOf(actor);
+                found = true;
             }
         }
+
+        if (found && IsHost)
+            Share();
     }
 
     private static void Look(Tracked tracked, float now)
@@ -488,20 +506,19 @@ internal static class Tracker
     private static void Write(string line)
     {
         if (line != null)
-            Lines.Enqueue($"{DateTime.Now:HH:mm:ss.f} {line}");
+            Lines.Add($"{DateTime.Now:HH:mm:ss.f} {line}");
     }
 
     /// <summary>The disk is slow, so another thread writes, one block after the other.</summary>
     private static void Flush()
     {
-        if (Lines.IsEmpty || !_writing.IsCompleted)
+        if (Lines.Count == 0)
             return;
         var file = _file;
-        _writing = Task.Run(() =>
+        var text = Lines.ToList();
+        Lines.Clear();
+        _writing = _writing.ContinueWith(_ =>
         {
-            var text = new List<string>();
-            while (Lines.TryDequeue(out var line))
-                text.Add(line);
             try
             {
                 File.AppendAllLines(file, text);

@@ -153,6 +153,7 @@ switch ($Action) {
         $lines = @(Get-LogLines | Where-Object { $_ -match '^\S+ \S+ (PASS|FAIL) ' })
         if ($lines.Count -eq 0) { Stop-With 'report: no results, the test console did not load' }
         $lines | Select-Object -Last 60 | ForEach-Object { $_ -replace ' #\d+', '' }
+        Get-ChildItem -Path (Join-Path $Data 'track') -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 3 | ForEach-Object { "tracking: $($_.Name), $([math]::Ceiling($_.Length / 1KB)) KB" }
         $core = @(Get-LogLines (Join-Path $Game 'UserData/ExpandedCore/core.log') | Where-Object { $_ })
         if ($core.Count -gt 0) { Write-Output "--- core.log, $(@($core | Where-Object { $_ -match '^\S+ \S+ FAIL ' }).Count) FAIL"; $core | Select-Object -Last 120 }
     }

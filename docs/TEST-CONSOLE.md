@@ -46,6 +46,11 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `enemies hurt 25` | host | the nearest one has 25 % health left, as if a player did it |
 | `enemies clear` | host | all living cannibals within 120 m die, not counted as killed by a player |
 | `enemies seen 3` | both | that many are near on this PC, and at least one moves |
+| `track new`, `track nearest 3`, `track nearest 2 Andy`, `track kelvin`, `track virginia` | both (`new`: host) | follows those of the last `spawn`, or the nearest cannibals; each gets a short name (`Andy1`), see "Tracking" |
+| `track host` | guest | follows the same ones as the host, under the same names; waits up to 30 s for the host to begin |
+| `track mark` | both | the checks and the summary count from now on |
+| `track check any away me for 5 in 30` | both | what they really did, see "Tracking" |
+| `track status`, `track summary`, `track off` | both | now; everything since the mark; the summary and the end |
 | `shoot pistol body 1-2`, `shoot rifle head 1 heavy` | both | gives and holds the gun, aims by itself at the nearest enemy (of that type; `heavy` is what `spawn heavy` makes, `big` any big cannibal) and fires real bullets until it is dead. Guns: `pistol`, `revolver`, `rifle`, `shotgun`, `slug`. Parts: `head`, `body`, `arm`, `leg`, `helmet`, `plate` (armour elsewhere). Then how many shots it may take, `lives` (one shot, must live) or `any` |
 | `armour any 2` | both | puts armour of tier 1 to 4 with a helmet on the nearest enemy (or a type), on this PC only |
 | `wear` | both | this player puts on the strongest armour, up to 10 pieces |
@@ -69,5 +74,23 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `title` | both | main menu is back |
 | `menu`, `press <button>` | both | prints or presses the buttons on the screen; a mod's message box comes first, `press cancel` closes it |
 | `game <text>` | both | the game's own console command, **not checked**: PASS only means it was sent |
+
+## Tracking
+Proves what a character did, not what the mod asked for. Order in a step file: `spawn`, `track new`, `track mark`, whatever should cause it, `track check ...`. Up to 12 at once, each looked at 4 times a second.
+
+`track check WHO WHAT in 30`: PASS as soon as it happened since the mark, FAIL after 30 s (20 without `in`), and both say what was seen. WHO: a name, the beginning of names (`Andy` = one of all Andys), `any` or `all`. WHAT:
+
+| WHAT | True when |
+|---|---|
+| `away me for 5`, `closer partner for 3` | for that long he himself walked away or closer without a stop (0.6 m/s or more). Teleports, and a player who runs, do not count |
+| `within 10 start for 8`, `beyond 30 player for 2` | for that long he was no further, or no nearer |
+| `did flee` | an action with that in its name ran (host: the game's action, guest: the animation) |
+| `pose run` | an animation with that in its name was seen; works the same on both PCs |
+| `state combat`, `goes me` (host), `told flee` (host) | his state, his target, what our mod told him |
+| `dead`, `alive` | |
+
+The other one can be `me`, `partner`, `host`, `guest`, `player` (the nearest), `start` (his place at the mark) or a tracked name. Virginia and Kelvin have their names.
+
+`UserData/ExpandedTestConsole/track/track-DATE-host.log` (or `-guest`) has a line per change and at least every 5 s: place, distance to host and guest, state, action, animation, target, fear, anger, health, last order of our mod. A guest knows no action, target, fear, anger or order. `core cost` shows the time of the tracking as a line of its own, not in the sum. `docs/steps/track-check.txt` tests the tracking itself.
 
 Cheats can cause bugs of their own. Repeat a bug by normal play before fixing it.

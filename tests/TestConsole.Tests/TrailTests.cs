@@ -59,6 +59,17 @@ public sealed class TrailTests
     }
 
     [Fact]
+    public void A_player_who_runs_or_is_put_away_is_no_flight_of_the_character()
+    {
+        var trail = new Trail("Andy1", "me");
+        for (var t = 0f; t <= 8; t += Every)
+            trail.Add(new Sight(t, 0, 0, 0, new[] { 5 + 5 * t }, "World", "Idle", "none", 0, 0, 100, "-"));
+        Assert.False(Good(trail, "away me for 1"));
+        // Put 40 m away in the middle, and walking towards the player before and after it.
+        Assert.False(Good(Walk(t => t < 3 ? 20 - 2 * t : 60 - 2 * t, 6), "away me for 1"));
+    }
+
+    [Fact]
     public void Staying_near_and_the_mark()
     {
         var trail = Walk(t => 10 + 3 * t, 5);

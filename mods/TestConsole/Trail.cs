@@ -21,6 +21,8 @@ public sealed class Trail
     /// <summary>Longer without a look, and nothing is known about the time between.</summary>
     private const float Blind = 1.5f;
     private const float FeelingStep = 10f;
+    /// <summary>Metres per second, two who run towards each other.</summary>
+    private const float Fastest = 20f;
     private const int MostLooks = 12000;
 
     private readonly List<Sight> _looks = new();
@@ -195,49 +197,51 @@ public sealed class Trail
             : (false, $"{did} only {string.Join(", ", looks.Select(what).Distinct().TakeLast(8).Select(a => $"\"{a}\""))}");
     }
 
-    private List<(float Time, float Metres)> Ways(IReadOnlyList<Sight> looks, Expectation want, Trail other)
+    /// <summary>One look of a check: the distance it is about, and where he was himself.</summary>
+    private readonly record struct Way(float Time, float Metres, Sight At);
+
+    private List<Way> Ways(IReadOnlyList<Sight> looks, Expectation want, Trail other)
     {
         if (want.Whom == Expectation.Start)
-            return looks.Select(l => (l.Time, Apart(looks[0], l))).ToList();
+            return looks.Select(l => new Way(l.Time, Apart(looks[0], l), l)).ToList();
         if (other != null)
         {
-            var result = new List<(float, float)>();
+            var result = new List<Way>();
             var at = 0;
             foreach (var look in looks)
             {
                 while (at + 1 < other._looks.Count && other._looks[at + 1].Time <= look.Time)
                     at++;
                 if (at < other._looks.Count && Math.Abs(other._looks[at].Time - look.Time) < Blind)
-                    result.Add((look.Time, Apart(look, other._looks[at])));
+                    result.Add(new Way(look.Time, Apart(look, other._looks[at]), look));
             }
 
             return result;
         }
 
         if (want.Whom == Expectation.AnyPlayer)
-            return looks.Where(l => l.Players.Any(p => p >= 0f)).Select(l => (l.Time, l.Players.Where(p => p >= 0f).Min())).ToList();
+            return looks.Where(l => l.Players.Any(p => p >= 0f)).Select(l => new Way(l.Time, l.Players.Where(p => p >= 0f).Min(), l)).ToList();
         var player = Array.IndexOf(PlayerNames, want.Whom);
-        return player < 0 ? new() : looks.Where(l => l.Players[player] >= 0f).Select(l => (l.Time, l.Players[player])).ToList();
+        return player < 0 ? new() : looks.Where(l => l.Players[player] >= 0f).Select(l => new Way(l.Time, l.Players[player], l)).ToList();
     }
 
-    /// <summary>Cut where he was not seen for a while.</summary>
-    private static List<List<(float Time, float Metres)>> Pieces(List<(float Time, float Metres)> ways)
+    /// <summary>Cut where he was not seen for a while, and where he or the other one was put somewhere else: nobody walks that fast.</summary>
+    private static List<List<Way>> Pieces(List<Way> ways)
     {
-        var pieces = new List<List<(float, float)>>();
-        var before = float.MinValue;
-        foreach (var way in ways)
+        var pieces = new List<List<Way>>();
+        for (var i = 0; i < ways.Count; i++)
         {
-            if (way.Time - before > Blind)
+            var time = i == 0 ? 0f : ways[i].Time - ways[i - 1].Time;
+            if (i == 0 || time > Blind || Math.Abs(ways[i].Metres - ways[i - 1].Metres) > 2f + Fastest * time)
                 pieces.Add(new());
-            pieces[^1].Add(way);
-            before = way.Time;
+            pieces[^1].Add(ways[i]);
         }
 
         return pieces;
     }
 
     /// <summary>Every stretch in which it was true: how long, and what the distance did.</summary>
-    private static IEnumerable<(float Time, string Metres)> Runs(List<(float Time, float Metres)> piece, Expectation want)
+    private static IEnumerable<(float Time, string Metres)> Runs(List<Way> piece, Expectation want)
     {
         string Text(int from, int to) => $"{N(piece[from].Metres)} -> {N(piece[to].Metres)} m";
         if (want.Kind is Expect.Within or Expect.Beyond)
@@ -267,7 +271,9 @@ public sealed class Trail
                 furthest = Math.Max(furthest, now);
                 // Fast enough on average, and still at it: who stood still for the last seconds stopped before.
                 var time = piece[i].Time - piece[from].Time;
-                if (now - piece[from].Metres * sign >= Walks * time && Gained(piece, i, sign) > 0f)
+                if (now - piece[from].Metres * sign >= Walks * time && Gained(piece, i, sign) > 0f &&
+                    // The player may be the one who runs.
+                    Apart(piece[from].At, piece[i].At) >= (now - piece[from].Metres * sign) / 2f)
                     end = i;
                 if (time > want.Seconds + 1f && end >= 0)
                     break;
@@ -282,7 +288,7 @@ public sealed class Trail
     }
 
     /// <summary>In the last second and a half.</summary>
-    private static float Gained(List<(float Time, float Metres)> piece, int at, float sign)
+    private static float Gained(List<Way> piece, int at, float sign)
     {
         var before = at;
         while (before > 0 && piece[at].Time - piece[before].Time < 1.5f)

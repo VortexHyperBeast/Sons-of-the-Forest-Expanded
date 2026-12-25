@@ -1,7 +1,3 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*IVail.*State.*
-Sons\.Ai\.Vail\.VailActor
-Sons\.Ai\.Vail\.VailActor/ActiveStimuliInfo
-Sons\.Ai\.Vail\.StimuliTypes\.MonoBehaviourStimuli
-Sons\.Ai\.Vail\.Thought
+names Sons\.Ai\.Vail\.VailActor
