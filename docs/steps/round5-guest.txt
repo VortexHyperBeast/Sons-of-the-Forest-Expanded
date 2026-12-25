@@ -44,6 +44,7 @@ core cost
 # PART 3: Virginia. Waits until she needs help
 until 1200 expect virginia1
   goto virginia
-  virginia help
-  where virginia
+until 4 virginia lies
+virginia help
+where virginia
 core cost

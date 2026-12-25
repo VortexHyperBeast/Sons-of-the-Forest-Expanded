@@ -28,11 +28,11 @@ Part 2, guns:
 - `shoot pistol plate lives`, then `body 1-2`: armour costs one shot more. The `guns: shot at` line must say `armour True`.
 - `too late, the host is already at ...`: the guest was slower than the host's wait.
 
-Part 3, Virginia. Fighting and guarding worked in round 4, open are her aim and going down.
-- `core virginia aims`: PASS when her gun really pointed at the enemy (within 25 degrees) for 8 of 10 shots. The answer also says how many shots came `without an action of the game`; it should be 0. On a FAIL copy the `virginia: starts`, `led to no shot` and `virginia action:` lines.
-- `until ... virginia kills N`: she shot them. The `guns:` lines with `by Virginia` show the gun rules at work.
-- `virginia down`: she lies in state `Dying` and counts the fall. `up`: within 20 s of help, or alone after 3 minutes the third time.
-- `core virginia status`: her full health is 200, then 150 and 100 after falls. At the end it says `able to fight`, not `too weak`; with `off` it says `switched off`.
+Part 3, Virginia. Fighting, guarding, going down, being helped and getting up alone work. Open are her aim and what a fall looks like.
+- `core virginia aims`: PASS when at 8 of 10 shots her body (within 25 degrees) and her gun (within 35) pointed at the enemy. On a FAIL copy all `virginia: off the target` lines: they say whether it is her body, her arms, or the way of measuring.
+- `core virginia lies`, on both PCs: how high her head is above the ground. PASS below 0.8 m.
+- `until 20 virginia up`: within 20 s of help.
+- `core cost`: about 1.5 to 2.6 ms in "shows a message" is the text on the screen itself, once per message.
 
 All parts: `core cost` fails when a feature's own part of a frame is over 1 ms: a finding, copy the line.
 

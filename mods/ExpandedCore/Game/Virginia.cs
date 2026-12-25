@@ -90,6 +90,7 @@ internal sealed class Virginia : IFeature
             return true;
         FindPlayers();
         _fight.Warm();
+        Falls.Warm();
         _ = new MoveToParams { Speeds = SpeedRangeSet.Convert(1f) };
         return true;
     }
@@ -108,11 +109,18 @@ internal sealed class Virginia : IFeature
 
     public void Update(float now)
     {
+        if (Body != null && On && !Falls.Down)
+        {
+            Doing = "turns";
+            _fight.Turn(Time.deltaTime, now);
+        }
+
         if (now < _nextThought)
             return;
         _nextThought = now + ThinkEvery;
         if (!Session.Ready || !LocalPlayer.IsInWorld)
             return;
+        Doing = "shows a message";
         ShowNews();
         if (BoltNetwork.isClient || Time.timeScale == 0f)
             return;
@@ -259,13 +267,13 @@ internal sealed class Virginia : IFeature
 
     public static float FromPlayer(VailActor victim, float damage) => IsHer(victim) ? damage * VirginiaRules.FriendlyFire : damage;
 
-    private static bool BeforeShot(RangedWeapon __instance, ref Vector3 targetPos, ref Vector3 targetVel)
+    private static bool BeforeShot(RangedWeapon __instance, ref Vector3 targetPos, ref Vector3 targetVel, Vector3 forwardDir)
     {
         if (Body == null || !On)
             return true;
         try
         {
-            return VirginiaFight.Aim(__instance, ref targetPos, ref targetVel);
+            return VirginiaFight.Aim(__instance, ref targetPos, ref targetVel, forwardDir);
         }
         catch (Exception e)
         {
@@ -328,9 +336,11 @@ internal sealed class Virginia : IFeature
 
     public static string Test(string text)
     {
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.FirstOrDefault() == "lies")
+            return Lies();
         if (BoltNetwork.isClient)
             return "FAIL only the host knows";
-        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         switch (words.FirstOrDefault())
         {
             case "on" or "off":
@@ -372,7 +382,24 @@ internal sealed class Virginia : IFeature
             case "guards":
                 return $"{(VirginiaGuard.InPlace ? "PASS" : "FAIL")} {VirginiaGuard.Seen}";
             default:
-                return "FAIL core virginia status, on, off, watch, last, groups, kills 2, aims, quiet, down, up, guards, guarded";
+                return "FAIL core virginia status, on, off, watch, last, groups, kills 2, aims, quiet, down, lies, up, guards, guarded";
         }
+    }
+
+    /// <summary>What this PC really shows, host or guest: how high is her head?</summary>
+    private static string Lies()
+    {
+        var her = VailActorManager.FindActiveActor(VailActorTypeId.Virginia);
+        if (her == null)
+            return "FAIL she is not near a player";
+        foreach (var node in her.GetComponentsInChildren<DamageNode>())
+        {
+            if (GunRules.ZoneOf(node.GetName(), node.gameObject.name) != Zone.Head)
+                continue;
+            var height = node.transform.position.y - her.transform.position.y;
+            return FormattableString.Invariant($"{(height < 0.8f ? "PASS" : "FAIL")} her head is {height:0.00} m above the ground, state {her.GetState()?._name}, lying {her.IsProne()}");
+        }
+
+        return "FAIL her head was not found";
     }
 }

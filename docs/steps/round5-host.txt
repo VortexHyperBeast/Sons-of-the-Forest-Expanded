@@ -101,57 +101,38 @@ spawn MaleCannibal
 core guns on
 shoot pistol head 1
 core cost
-# PART 3: Virginia. Does she raise the gun and aim, and do her hits follow the gun rules?
+# PART 3: Virginia. Does she turn to the enemy, raise the gun and aim?
 time day
 core virginia watch
 core guns watch
 core costreset
 follow virginia
-  core virginia groups
-  core virginia status
   virginia gun pistol
     spawn MaleCannibal 2
       until 90 virginia kills 2
-    core virginia aims
-    core virginia last
+core virginia aims
+core virginia last
+follow virginia
   virginia gun shotgun
-    follow virginia
     spawn MaleCannibal 2
       until 90 virginia kills 4
-    core virginia aims
-    core virginia last
-    spawn heavy
-      until 90 virginia kills 5
-    core guns last
+core virginia aims
+core virginia last
 core cost
-# She goes down. This player helps, then the guest, then nobody
+# She goes down. Does she lie on both PCs? This player is near, so it helps at once
 follow virginia
   virginia knock
-    until 10 virginia down
-      wait 10
-      core virginia down
-      virginia help
-      until 20 virginia up
+    until 4 virginia lies
 core virginia status
+virginia help
+until 20 virginia up
+# The guest looks and helps. This player goes away first, because somebody within 1.8 m helps her up
 follow virginia
   virginia knock
-    until 10 virginia down
-      core note virginia1
-      until 90 virginia up
+    until 4 virginia lies
+goto partner
+until 10 virginia down
+  core note virginia1
+  until 90 virginia up
 core virginia status
-core note virginia2
-wait 10
-follow virginia
-  virginia knock
-    until 10 virginia down
-      wait 150
-      core virginia down
-      until 60 virginia up
-core virginia status
-# Weak at first, after about a minute and a half she can fight again
-wait 100
-core virginia status
-core virginia off
-core virginia status
-core virginia on
 core cost
