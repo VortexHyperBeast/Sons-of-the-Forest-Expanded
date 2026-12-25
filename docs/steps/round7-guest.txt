@@ -3,6 +3,7 @@
 god on
 core status
 core costreset
+goto partner
 # PART 2: this player kills one, the news reach this PC
 until 600 expect tribes1
   shoot pistol head 1

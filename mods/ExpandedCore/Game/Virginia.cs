@@ -92,7 +92,11 @@ internal sealed class Virginia : IFeature
             return false;
         WarmMessage();
         if (BoltNetwork.isClient)
+        {
+            _pose.Warm();
             return true;
+        }
+
         FindPlayers();
         _fight.Warm();
         Falls.Warm();

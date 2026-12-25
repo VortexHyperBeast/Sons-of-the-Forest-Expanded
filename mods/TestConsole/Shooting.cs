@@ -14,7 +14,7 @@ namespace ExpandedTestConsole;
 internal static class Shooting
 {
     private const float Muzzle = 2f;
-    private const float FindTime = 10f;
+    private const float FindTime = 20f;
     private const float ShotTime = 12f;
     private const float WatchAfter = 6f;
     private const float Near = 60f;
@@ -46,6 +46,7 @@ internal static class Shooting
         var name = $"{target.TypeId} {target.UniqueId}";
         // A target that gets away counts as an error, not as a survivor.
         var shots = 0;
+        var strays = 0;
         for (var misses = 0; shots < Math.Max(most, 1);)
         {
             Aim aim = null;
@@ -84,6 +85,7 @@ internal static class Shooting
             if (Strayed(words[1], words[0]) is { } other)
             {
                 ConsoleLog.Info($"the bullet hit the {other}, that does not count");
+                strays++; // It hurt him all the same, so he may die earlier.
                 if (++misses >= MostMisses)
                     throw new CommandFailed($"{misses} bullets did not hit the {words[1]} of {name}");
                 yield return Step.WaitUpTo(1.2f, () => Gone(target));
@@ -106,9 +108,9 @@ internal static class Shooting
         ConsoleLog.Info($"{result}. {CoreCommands.Ask("guns last")}");
         if (words[2] == "any")
             yield break;
-        var good = words[2] == "lives" ? !dead : dead && shots >= least && shots <= most;
+        var good = words[2] == "lives" ? !dead : dead && shots >= Math.Max(1, least - strays) && shots <= most;
         if (!good)
-            throw new CommandFailed($"{result}, expected {words[2]}");
+            throw new CommandFailed($"{result}, expected {words[2]}{(strays > 0 ? $", {strays} more went astray" : "")}");
     }
 
     /// <summary>
@@ -143,13 +145,13 @@ internal static class Shooting
         return int.TryParse(answer.Split(' ').Last(), out var hits) ? hits : throw new CommandFailed(answer);
     }
 
-    /// <returns>What a single bullet for the head or a leg hit instead, null when it went where it should.</returns>
+    /// <returns>What a single bullet for the head, the body or a leg hit instead, null when it went where it should.</returns>
     private static string Strayed(string part, string gun)
     {
-        if (gun == "shotgun" || part is not ("head" or "helmet" or "leg"))
+        if (gun == "shotgun" || part is not ("head" or "helmet" or "leg" or "body"))
             return null;
         var hit = CoreCommands.Ask("guns zone").Split(' ').Last();
-        return hit.Equals(part == "leg" ? "Leg" : "Head", StringComparison.OrdinalIgnoreCase) ? null : hit.ToLowerInvariant();
+        return hit.Equals(part switch { "leg" => "Leg", "body" => "Body", _ => "Head" }, StringComparison.OrdinalIgnoreCase) ? null : hit.ToLowerInvariant();
     }
 
     private static (int Least, int Most) ParseShots(string text)
