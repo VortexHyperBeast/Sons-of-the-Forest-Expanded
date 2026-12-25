@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ExpandedTestConsole</AssemblyName>
     <RootNamespace>ExpandedTestConsole</RootNamespace>
-    <Version>0.10.1</Version>
+    <Version>0.11.1</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -15,6 +15,7 @@
   <ItemGroup>
     <!-- What is a head: the same rule as in the core. -->
     <Compile Include="../ExpandedCore/Logic/GunRules.cs" LinkBase="Core" />
+    <Compile Include="../ExpandedCore/Logic/RepairPlan.cs" LinkBase="Core" />
     <Compile Include="../ExpandedCore/Logic/TestNotes.cs" LinkBase="Core" />
     <Compile Include="../ExpandedCore/Game/KelvinOrders.cs" LinkBase="Core" />
     <Reference Include="$(Refs)/net6/RedLoader.dll" Private="false" />
@@ -27,6 +28,9 @@
     <Reference Include="$(Refs)/Game/Sons.Ai.Vail.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Animation.Mae.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Atmosphere.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Construction.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Construction.Utils.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.TerrainDetail.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Settings.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Weapon.dll" Private="false" />
