@@ -1,13 +1,14 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
 names Sons\.Ai\.Vail\.VailActor
-# Torch 2
-names .*Lighter.*
-names .*(LightStimuli|EffectFade|LightFlicker|LightFadeIn|EnvironmentWetness|PropDefinition|HeldItemSlot|CoopPlayerRemote|ItemRenderable|ParticleScaler).*
-.*\.?(LighterControler|LighterController|StandardLighterController)
-Sons\.Item\..*Lighter.*
-.*\.LightStimuli
-.*\.(EffectFadeController|LightFlicker|LightFadeIn|ItemRenderable|PropDefinition|InventoryProps|CoopPlayerRemoteSetup|PlayerAnimatorControl|EnvironmentWetnessReceiverProxy|IEnvironmentWetnessReceiver)
-Construction\.(CookingSurface|FireSphere)
-.*\.FireSphere
-Sons\.Item\.HeldItemSlotTransfer
+# Torch: held in the left hand, standing torches
+(.*\.)?PropDefinition
+FMODCommon
+TheForest\.World\.WeatherSystem
+TheForest\.Utils\.LocalPlayer
+Construction\.(StructureElement|ElementProfile|RuntimeStructureDatabase|ElementProfileDatabase|Structure|ConstructionManager)
+names Construction\..*(Database|Placement|Spawn|Factory).*
+names Sons\.Crafting\.Structures\..*
+Sons\.Multiplayer\.MultiplayerUtilities
+PlayerAnimatorControl
+names .*Animator.*Bones.*
