@@ -6,3 +6,6 @@ Sons\.StatSystem\.StatsManager
 Sons\.Wearable\.WearablePiece
 Sons\.Ai\.Vail\.StimuliTypes\.(PlayerStimuli|SearchParty.*)
 Sons\.Ai\.Vail\.Memory\.MemoryEvent
+# Flashlight
+names Sons\..*(Flashlight|FlashLight|LightSource|Battery|HeldLight|Torch|Lighter).*
+names .*(FlashLight|Flashlight).*
