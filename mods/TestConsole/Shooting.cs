@@ -80,6 +80,16 @@ internal static class Shooting
                 continue;
             }
 
+            // He moves on while the bullet flies, and an arm can come in between.
+            if (Strayed(words[1], words[0]) is { } other)
+            {
+                ConsoleLog.Info($"the bullet hit the {other}, that does not count");
+                if (++misses >= MostMisses)
+                    throw new CommandFailed($"{misses} bullets did not hit the {words[1]} of {name}");
+                yield return Step.WaitUpTo(1.2f, () => Gone(target));
+                continue;
+            }
+
             shots++;
             ConsoleLog.Info($"shot {shots} into {aim.Part}");
             if (shots >= Math.Max(least, 1))
@@ -131,6 +141,15 @@ internal static class Shooting
     {
         var answer = CoreCommands.Ask("guns shots");
         return int.TryParse(answer.Split(' ').Last(), out var hits) ? hits : throw new CommandFailed(answer);
+    }
+
+    /// <returns>What a single bullet for the head or a leg hit instead, null when it went where it should.</returns>
+    private static string Strayed(string part, string gun)
+    {
+        if (gun == "shotgun" || part is not ("head" or "helmet" or "leg"))
+            return null;
+        var hit = CoreCommands.Ask("guns zone").Split(' ').Last();
+        return hit.Equals(part == "leg" ? "Leg" : "Head", StringComparison.OrdinalIgnoreCase) ? null : hit.ToLowerInvariant();
     }
 
     private static (int Least, int Most) ParseShots(string text)
