@@ -38,6 +38,8 @@
     <Reference Include="$(Refs)/Game/Sons.Gui.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Multiplayer.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Input.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.Addressables.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.ResourceManager.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.TextMeshPro.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.UIModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.TextRenderingModule.dll" Private="false" />
