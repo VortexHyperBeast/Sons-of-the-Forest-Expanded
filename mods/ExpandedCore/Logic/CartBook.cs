@@ -52,7 +52,7 @@ public sealed class Cart
     /// <summary>Keys come over the network, so only what this class would write itself is good.</summary>
     public static bool GoodKey(string key) =>
         key.Length <= MostKeyLetters && ItemOf(key) > 0 && key == Key(ItemOf(key), SpecialOf(key)) &&
-        SpecialOf(key).All(c => char.IsAsciiLetterOrDigit(c) || c is '+' or '/' or '=');
+        SpecialOf(key).All(c => c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '+' or '/' or '=');
 
     /// <summary>All of this item, special or not.</summary>
     public int CountOf(int item) => _things.Where(t => ItemOf(t.Key) == item).Sum(t => t.Value);
