@@ -1,10 +1,9 @@
 # Regexes for names of scenes, assets and objects, printed when the commit message has [assets]
-helicopter
-heli(?!x)
-title
-crash
-cutscene
-storm
-rain
-lightning
-ocean
+# "tree <file regex> <regex>" prints what is below matching objects, "roots <file regex>" the top objects of a scene
+HelicopterExterior$
+CrestOcean
+OceanRenderer
+roots ^level(0|1|2|8|10|27|28|29|33|34|35|36|37)$
+tree ^level37$ ^(VirginiaEndingCutsceneRoot|Ocean|CrestOcean.*)$
+tree ^level1$ ^(TwinsTitleScene|HelicopterAudioEmitter|TitleMenu)$
+tree ^level8$ Heli.*

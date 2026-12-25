@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Prints names of scenes, addressable assets and objects inside the free dedicated server that match a pattern.
 Only names are printed ("AST ..."), nothing is kept.
-  asset-lookup.py <server folder> <file with one regex per line; "tree <regex>" prints the objects below matching ones>"""
+  asset-lookup.py <server folder> <file with one regex per line; "tree <file regex> <regex>" prints the objects below matching ones,
+  "roots <file regex>" the top objects of a scene>"""
 import collections, glob, json, os, re, sys
 import UnityPy
 
 root = sys.argv[1]
 lines = [l.strip() for l in open(sys.argv[2]) if l.strip() and not l.startswith("#")]
-want = [re.compile(l, re.I) for l in lines if not l.startswith("tree ")]
-trees = [re.compile(l[5:], re.I) for l in lines if l.startswith("tree ")]
+want = [re.compile(l, re.I) for l in lines if not l.startswith(("tree ", "roots "))]
+trees = [tuple(re.compile(p, re.I) for p in l.split(" ", 2)[1:]) for l in lines if l.startswith("tree ")]
+roots = [re.compile(l[6:], re.I) for l in lines if l.startswith("roots ")]
+MOST_TREES, MOST_DEEP, MOST_LINES = 3, 8, 500
 data = glob.glob(os.path.join(root, "*_Data"))[0]
 
 
@@ -17,9 +20,15 @@ def hit(name):
 
 
 main = UnityPy.load(os.path.join(data, "globalgamemanagers"))
+print("AST managers", sorted({o.type.name for o in main.objects}))
 for obj in main.objects:
     if obj.type.name == "BuildSettings":
-        for i, scene in enumerate(obj.read_typetree().get("scenes", [])):
+        try:
+            scenes = obj.read_typetree().get("scenes", [])
+        except Exception as e:
+            print("AST scenes by search:", type(e).__name__)
+            scenes = [m.decode() for m in re.findall(rb"Assets/[ -~]+?\.unity", obj.get_raw_data())]
+        for i, scene in enumerate(scenes):
             print("AST scene", i, scene)
 
 for catalog in glob.glob(os.path.join(data, "StreamingAssets", "**", "catalog*.*"), recursive=True):
@@ -47,30 +56,56 @@ for path in sorted(glob.glob(os.path.join(data, "level*")) + glob.glob(os.path.j
                     kinds[obj.type.name].add(name)
         for kind, names in kinds.items():
             print("AST in", os.path.basename(path), kind, len(names), ", ".join(sorted(names)[:80]))
-        for obj in env.objects:
-            if not trees or obj.type.name != "GameObject" or not any(t.search(obj.peek_name() or "") for t in trees) or printed > 12:
-                continue
-            printed += 1
+        base = os.path.basename(path)
+        here = [t for f, t in trees if f.search(base)]
+        tops = any(r.search(base) for r in roots)
+        if not here and not tops:
+            continue
+        scripts, lines_left = {}, [MOST_LINES]
 
-            def show(go, depth):
-                node = go.read_typetree()
-                parts, transform = [], None
-                for c in node["m_Component"]:
-                    part = go.assets_file.objects.get(c["component"]["m_PathID"])
-                    if part is None:
-                        continue
-                    parts.append(part.type.name)
-                    if part.type.name in ("Transform", "RectTransform"):
-                        transform = part.read_typetree()
-                p = transform["m_LocalPosition"]
-                print("AST tree", os.path.basename(path), "  " * depth + node["m_Name"], "on" if node["m_IsActive"] else "off",
-                      f'({p["x"]:.2f} {p["y"]:.2f} {p["z"]:.2f})', ",".join(parts[1:]))
-                if depth < 7:
-                    for child in transform["m_Children"]:
-                        t = go.assets_file.objects.get(child["m_PathID"])
-                        if t is not None:
-                            show(go.assets_file.objects[t.read_typetree()["m_GameObject"]["m_PathID"]], depth + 1)
+        def script(part):
+            """The class of a script, by its own name."""
+            try:
+                pointer = part.parse_monobehaviour_head().m_Script
+                key = (pointer.m_FileID, pointer.m_PathID)
+                if key not in scripts:
+                    scripts[key] = pointer.deref_parse_as_object().m_ClassName
+                return scripts[key]
+            except Exception:
+                return "script"
 
-            show(obj, 0)
+        def show(go, depth, deepest):
+            node = go.read_typetree()
+            parts, transform = [], None
+            for c in node["m_Component"]:
+                part = go.assets_file.objects.get(c["component"]["m_PathID"])
+                if part is None:
+                    continue
+                parts.append(script(part) if part.type.name == "MonoBehaviour" else part.type.name)
+                if part.type.name in ("Transform", "RectTransform"):
+                    transform = part.read_typetree()
+            if lines_left[0] <= 0:
+                return
+            lines_left[0] -= 1
+            p = transform["m_LocalPosition"]
+            print("AST tree", base, "  " * depth + node["m_Name"], "on" if node["m_IsActive"] else "off",
+                  f'({p["x"]:.1f} {p["y"]:.1f} {p["z"]:.1f})', ",".join(parts[1:]))
+            if depth < deepest:
+                for child in transform["m_Children"]:
+                    t = go.assets_file.objects.get(child["m_PathID"])
+                    if t is not None:
+                        show(go.assets_file.objects[t.read_typetree()["m_GameObject"]["m_PathID"]], depth + 1, deepest)
+
+        if tops:
+            for obj in env.objects:
+                if obj.type.name in ("Transform", "RectTransform"):
+                    node = obj.read_typetree()
+                    if node["m_Father"]["m_PathID"] == 0:
+                        show(obj.assets_file.objects[node["m_GameObject"]["m_PathID"]], 0, 1)
+        for want_tree in here:
+            for obj in env.objects:
+                if obj.type.name == "GameObject" and want_tree.search(obj.peek_name() or "") and printed < MOST_TREES:
+                    printed += 1
+                    show(obj, 0, MOST_DEEP)
     except Exception as e:
         print("AST cannot read", os.path.basename(path), type(e).__name__, e)
