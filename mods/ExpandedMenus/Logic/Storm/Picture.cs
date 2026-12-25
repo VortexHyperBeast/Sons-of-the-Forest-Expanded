@@ -29,12 +29,12 @@ public sealed class Picture
 
     private readonly Layer _sky = new("Sky", Paint.Plain, 2 * 24, 23 * 6);
     private readonly Layer _clouds = new("Clouds", Paint.Cloud, 2 * (CloudColumns + 1) * (CloudRows + 1), 2 * CloudColumns * CloudRows * 6, true);
-    private readonly Layer _bolt = new("Bolt", Paint.Plain, 1600, 3600);
+    private readonly Layer _bolt = new("Bolt", Paint.Plain, 5200, 11600);
     private readonly Layer _sea = new("Sea", Paint.Plain, (Columns + 1) * (Rows + 1), Columns * Rows * 6, true);
     private readonly Layer _mist = new("Mist", Paint.Cloud, 3 * 13 * 3, 3 * 12 * 2 * 6);
     private readonly Layer _beam = new("Beam", Paint.Plain, 200, 900);
     private readonly Layer _craft = new("Helicopter", Paint.Plain, 26000, 42000);
-    private readonly Layer _lights = new("Lights", Paint.Glow, 40, 60);
+    private readonly Layer _lights = new("Lights", Paint.Glow, 80, 120);
     private readonly Layer _rain = new("Rain", Paint.Plain, Drops * 4, Drops * 6);
 
     /// <summary>From the back to the front.</summary>
@@ -87,10 +87,10 @@ public sealed class Picture
         var yaw = 0.05f * MathF.Sin(t * 0.31f + 2);
         _pose = Matrix4x4.CreateRotationZ(roll) * Matrix4x4.CreateRotationX(pitch) * Matrix4x4.CreateRotationY(yaw) * Matrix4x4.CreateTranslation(sway);
         var around = -2.3f + 0.3f * MathF.Sin(t * 0.061f);
-        var distance = 22.5f + 2 * MathF.Sin(t * 0.047f + 1);
+        var distance = (22.5f + 2 * MathF.Sin(t * 0.047f + 1)) * Math.Clamp(1.75f / _aspect, 1, 1.7f);
         var from = new Vector3(MathF.Sin(around) * distance, 0.2f + 1.5f * MathF.Sin(t * 0.053f), MathF.Cos(around) * distance);
         // On narrow screens closer to the middle, so that it stays in the picture.
-        var spot = new Vector2(MathF.Min(0.33f, _aspect * 0.5f - 0.42f), 0.1f);
+        var spot = new Vector2(MathF.Min(0.27f, _aspect * 0.5f - 0.45f), 0.075f);
         _eye = Camera.LookingAt(from, new Vector3(0, 1, 0), spot, 0.02f * MathF.Sin(t * 0.37f) + 0.006f * MathF.Sin(t * 2.3f), 1.15f);
 
         var side = Vector3.Normalize(new Vector3(_eye.Ahead.X, 0, _eye.Ahead.Z)) * 2 + new Vector3(_eye.Right.X, 0, _eye.Right.Z) * strike.Side;
@@ -176,7 +176,7 @@ public sealed class Picture
 
     private void Fork(Vector2 from, Vector2 to, int seed, int depth, float bright)
     {
-        const int parts = 14;
+        const int parts = 20;
         var last = from;
         var length = (to - from).Length();
         var wide = depth == 0 ? 0.0011f : 0.0006f;
@@ -190,7 +190,7 @@ public sealed class Picture
             var thin = Tints.Of(new Vector3(0.93f, 0.96f, 1), strong);
             _bolt.Line(last, next, 0.004f, 0.004f, Tints.Of(FlashTint, strong * 0.12f), Tints.Of(FlashTint, strong * 0.12f), 0.02f);
             _bolt.Line(last, next, wide, wide, thin, thin, 0.0012f);
-            if (depth < 2 && i is > 2 and < parts - 2 && Noise.Of(seed * 17 + i, 80 + depth) < 0.24f)
+            if (depth == 0 && i is > 2 and < parts - 2 && Noise.Of(seed * 17 + i, 80 + depth) < 0.24f)
             {
                 var way = new Vector2((Noise.Of(seed * 13 + i, 90) - 0.5f) * 1.7f, -0.8f) * length * (0.18f + 0.2f * Noise.Of(seed + i, 91));
                 Fork(next, next + way, seed * 7 + i, depth + 1, strong * 0.7f);
@@ -298,7 +298,7 @@ public sealed class Picture
         _beam.Start();
         var lamp = Vector3.Transform(HelicopterModel.Lamp, _pose);
         // It looks for something: the light wanders over the water ahead.
-        _pool = new Vector2(lamp.X + 4.5f * MathF.Sin(t * 0.33f) + 2 * MathF.Sin(t * 0.71f), lamp.Z + 17 + 5 * MathF.Sin(t * 0.21f + 1));
+        _pool = new Vector2(lamp.X + 4.5f * MathF.Sin(t * 0.33f) + 2 * MathF.Sin(t * 0.71f), lamp.Z + 13 + 3 * MathF.Sin(t * 0.21f + 1));
         var foot = new Vector3(_pool.X, -Altitude + 0.6f, _pool.Y);
         var from = _eye.See(lamp);
         var middle = _eye.See(foot);
@@ -402,14 +402,14 @@ public sealed class Picture
         var toEye = Vector3.Normalize(_eye.At - _placed[i]);
         var paint = stuff switch
         {
-            Stuff.Body => new Vector3(0.3f, 0.32f, 0.33f),
+            Stuff.Body => new Vector3(0.22f, 0.245f, 0.265f),
             Stuff.Stripe => new Vector3(0.78f, 0.12f, 0.07f),
             Stuff.Glass => new Vector3(0.03f, 0.04f, 0.05f),
             _ => new Vector3(0.11f, 0.12f, 0.13f),
         };
         var up = normal.Y * 0.5f + 0.5f;
-        var light = Vector3.Lerp(new Vector3(0.05f, 0.075f, 0.085f), new Vector3(0.2f, 0.25f, 0.3f), up);
-        light += MoonTint * (0.95f * MathF.Max(0, Vector3.Dot(normal, Moon)));
+        var light = Vector3.Lerp(new Vector3(0.3f, 0.35f, 0.36f), new Vector3(0.62f, 0.74f, 0.84f), up);
+        light += MoonTint * (1.3f * MathF.Max(0, Vector3.Dot(normal, Moon)));
         light += FlashTint * (_flash * (0.3f + 1.5f * MathF.Max(0, Vector3.Dot(normal, _flashFrom))));
         var tint = paint * light;
         // Wet: it shines, most at its edges.
@@ -420,7 +420,7 @@ public sealed class Picture
         tint += MoonTint * (shiny * 0.75f * MathF.Pow(MathF.Max(0, Vector3.Dot(back, Moon)), stuff == Stuff.Glass ? 60 : 18));
         tint += FlashTint * (shiny * _flash * 0.8f * MathF.Pow(MathF.Max(0, Vector3.Dot(back, _flashFrom)), 20));
         if (stuff == Stuff.Glass)
-            tint += new Vector3(0.16f, 0.1f, 0.045f) * (0.35f + 0.65f * MathF.Max(0, Vector3.Dot(normal, toEye)));
+            tint += new Vector3(0.3f, 0.19f, 0.08f) * (0.35f + 0.65f * MathF.Max(0, Vector3.Dot(normal, toEye)));
         return _shade[slot] = Tints.Of(tint);
     }
 
@@ -429,7 +429,7 @@ public sealed class Picture
     {
         const int around = 72;
         var turn = t * 17.3f % MathF.Tau;
-        var tint = new Vector3(0.15f, 0.18f, 0.2f) + FlashTint * (_flash * 0.35f);
+        var tint = new Vector3(0.24f, 0.285f, 0.32f) + FlashTint * (_flash * 0.35f);
         Vector2 On(float angle, float radius)
         {
             var (sin, cos) = MathF.SinCos(angle);
@@ -440,7 +440,7 @@ public sealed class Picture
         float Strong(float angle)
         {
             var behind = ((turn - angle) % (MathF.Tau / 4) + MathF.Tau / 4) % (MathF.Tau / 4) / (MathF.Tau / 4);
-            return 0.09f + 0.5f * MathF.Exp(-behind * 7);
+            return 0.16f + 0.62f * MathF.Exp(-behind * 6);
         }
 
         var first = _craft.Points;
@@ -470,15 +470,16 @@ public sealed class Picture
                 return;
             var seen = _eye.See(Vector3.Transform(at, _pose));
             var by = _eye.Zoom / seen.Z;
-            _lights.Spot(new Vector2(seen.X, seen.Y), size * by, size * by, Tints.Of(tint, strong * 0.55f));
+            _lights.Spot(new Vector2(seen.X, seen.Y), size * by, size * by, Tints.Of(tint, strong * 0.3f));
+            _lights.Spot(new Vector2(seen.X, seen.Y), size * 0.45f * by, size * 0.45f * by, Tints.Of(tint, strong * 0.35f));
             _lights.Spot(new Vector2(seen.X, seen.Y), size * 0.16f * by, size * 0.16f * by, Tints.Of(Vector3.Lerp(tint, Vector3.One, 0.6f), strong));
         }
 
         var beat = t % 1.4f;
-        Light(HelicopterModel.LeftLight, new Vector3(1, 0.12f, 0.08f), 0.75f, 0.85f);
-        Light(HelicopterModel.RightLight, new Vector3(0.1f, 1, 0.35f), 0.75f, 0.85f);
-        Light(HelicopterModel.TailLight, new Vector3(0.9f, 0.95f, 1), 1.1f, beat < 0.12f ? 1 - beat / 0.12f : 0);
-        Light(HelicopterModel.Beacon, new Vector3(1, 0.1f, 0.06f), 1.5f, MathF.Pow(MathF.Max(0, MathF.Sin(t * 4.2f)), 6));
+        Light(HelicopterModel.LeftLight, new Vector3(1, 0.12f, 0.08f), 0.6f, 0.7f);
+        Light(HelicopterModel.RightLight, new Vector3(0.1f, 1, 0.35f), 0.6f, 0.7f);
+        Light(HelicopterModel.TailLight, new Vector3(0.9f, 0.95f, 1), 0.9f, beat < 0.12f ? 1 - beat / 0.12f : 0);
+        Light(HelicopterModel.Beacon, new Vector3(1, 0.1f, 0.06f), 1f, MathF.Pow(MathF.Max(0, MathF.Sin(t * 4.2f)), 6));
         Light(HelicopterModel.Lamp, new Vector3(0.92f, 0.96f, 1), 1.5f, 0.9f);
         // The light it throws on the water.
         var pool = _eye.See(new Vector3(_pool.X, -Altitude + 0.5f, _pool.Y));
