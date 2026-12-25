@@ -1,16 +1,18 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Physics\.Buoyancy::.*
-RamBuoyancy::.*
-Construction\.CombinedLods?.*::.*
-Sons\.Quality\.QualitySettings\.DrawDistance::.*
-Sons\.Lodding\.LodManager::.*
-Sons\.Lodding\.CullingGroups\.HLodMono(Manager)?::.*
-CullDistanceManager::.*
-Sons\.Inventory\.StructureStorageLods::.*
-Sons\.Gameplay\.FloatingPickupCleanup::.*
-callers Construction\.CombinedLods?.*::.*
-callers Sons\.Lodding\.LodManager::.*
-callers CullDistanceManager::.*
-callers UnityEngine\.QualitySettings::(set_lodBias|get_lodBias|set_maximumLODLevel|SetQualityLevel|set_lodBias_Injected)
-callers UnityEngine\.LODGroup::(SetLODs|set_size|get_size|ForceLOD|set_enabled|RecalculateBounds)
+Sons\.Gameplay\.Swimming\.FloatController::.*
+Sons\.Physics\.(WaterForce|WaterLevelSensor|WaterUtilities|KeepOnWaterSurface|KeepRigidbodyOnOrUnderWaterSurface)::.*
+Sons\.Lodding\.(LodRange|LodRangeDefinition|LodSettings)::(Calc.*|GetLOD|GetLod.*|UpdateRanges|get_OcclusionScale)
+Construction\.ProceduralStructure::PreparePrefabElement
+Construction\.StructureElement::(Awake|Start|OnEnable|Init.*|OnSpawned)
+Construction\.Structure::(AddElement|OnElementsChanged|GetFirstElement|GetNthElement)
+Construction\.RuntimeStructureDatabase::(Register.*|EditedStructureElements|Get.*)
+UnityEngine\.Rendering\.HighDefinition\.FrameSettings::GetResolvedLODBias
+callers Sons\.Gameplay\.Swimming\.FloatController::.*
+callers Sons\.Physics\.(WaterForce|WaterUtilities|KeepOnWaterSurface|KeepRigidbodyOnOrUnderWaterSurface)::.*
+callers Sons\.Physics\.WaterLevelSensor::(get_.*|Set.*)
+callers Sons\.Lodding\.LodSettings::.*
+callers Sons\.Lodding\.LodRange(Definition)?::Calc.*
+callers UnityEngine\.Rendering\.HighDefinition\.FrameSettings::GetResolvedLODBias
+callers UnityEngine\.CullingGroup::SetBoundingDistances
+callers Construction\.RuntimeStructureDatabase::EditedStructureElements
