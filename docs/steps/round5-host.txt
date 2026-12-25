@@ -126,11 +126,13 @@ follow virginia
 core virginia status
 virginia help
 until 20 virginia up
-# The guest looks and helps
+# The guest looks and helps. This player goes away first, because somebody within 1.8 m helps her up
 follow virginia
   virginia knock
-    until 10 virginia down
-      core note virginia1
-      until 90 virginia up
+    until 4 virginia lies
+goto partner
+until 10 virginia down
+  core note virginia1
+  until 90 virginia up
 core virginia status
 core cost
