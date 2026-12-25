@@ -10,8 +10,24 @@ root, want, states = sys.argv[1], re.compile(sys.argv[2], re.I), re.compile(sys.
 data = glob.glob(os.path.join(root, "*_Data"))[0]
 main = UnityPy.load(os.path.join(data, "globalgamemanagers"))
 version = next(iter(main.files.values())).unity_version if main.files else "2022.2.18f1"
-gen = TypeTreeGenerator(version)
-gen.load_local_game(root)
+
+
+def generator():
+    """Not every generator can read every game: the first that knows the type of a mind."""
+    for kind in ("AssetsTools", "AssetRipper", "AssetStudio"):
+        try:
+            made = TypeTreeGenerator(version, kind)
+            made.load_local_game(root)
+            made.get_nodes_up("Sons.Ai.Vail", "Sons.Ai.Vail.VailController")
+            made.get_nodes_up("Sons.Ai.Vail", "Sons.Ai.Vail.Group")
+            print("AI read with", kind)
+            return made
+        except Exception as e:
+            print("AI cannot read with", kind, type(e).__name__, e)
+    sys.exit(1)
+
+
+gen = generator()
 files = [os.path.join(data, f) for f in ("globalgamemanagers.assets", "resources.assets") if os.path.exists(os.path.join(data, f))]
 files += [f for f in glob.glob(os.path.join(data, "sharedassets*.assets"))]
 env = UnityPy.load(*files)
