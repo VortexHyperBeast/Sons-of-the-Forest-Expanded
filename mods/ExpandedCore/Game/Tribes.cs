@@ -728,7 +728,9 @@ internal sealed class Tribes : IFeature
         if (Players.MinBy(p => Vector3.Distance(p.Position, member.Position)) is not { } from)
             return;
         Count.Pushed++;
-        if (Cannibals.RunAway(member.Actor, from.Stimuli))
+        var took = Cannibals.RunAway(member.Actor, from.Stimuli);
+        Orders.Told(member.Actor, "tribes", took ? "run home" : "run home, refused");
+        if (took)
             Count.PushTook++;
     }
 

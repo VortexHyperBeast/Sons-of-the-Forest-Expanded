@@ -53,6 +53,8 @@ internal static class Commands
                 };
             case "kill":
                 return World.Kill(rest.Length == 0 ? 1 : int.TryParse(rest[0], out var kills) ? kills : throw new CommandFailed("kill 2"));
+            case "track":
+                return Tracker.Run(rest);
             case "enemies":
                 return Enemies.Run(rest);
             case "follow":

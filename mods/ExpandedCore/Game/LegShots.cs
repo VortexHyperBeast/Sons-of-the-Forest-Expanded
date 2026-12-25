@@ -123,6 +123,7 @@ internal static class LegShots
     private static void Perform(Fall fall, Group group, Thought thought, IStimuli stimuli)
     {
         fall.Thought = thought;
+        Orders.Told(fall.Actor, "leg shot", group._name);
         fall.Actor.PerformAction(group, stimuli, thought, false);
     }
 

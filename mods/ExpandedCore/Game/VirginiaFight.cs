@@ -307,6 +307,7 @@ internal sealed class VirginiaFight
         {
             // What her own mind does when it chooses to shoot, but at our moment and at our enemy.
             Begin(action, now);
+            Orders.Told(her, "virginia", $"{action.Name} at {victim.TypeId} {victim.UniqueId}");
             her.PerformAction(action.Group, stimuli.Cast<IStimuli>(), action.Thought, false);
             Virginia.Note($"starts \"{action.Name}\" at {victim.TypeId} {victim.UniqueId}, {(IsRunning(her) ? "running" : "NOT running")}");
             return;

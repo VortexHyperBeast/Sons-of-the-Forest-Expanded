@@ -500,6 +500,7 @@ internal sealed class Cannibals : IFeature
         _ours = true;
         try
         {
+            Orders.Told(actor, "cannibals", option.Name);
             actor.PerformAction(option.Group, player.Cast<IStimuli>(), option.Thought, false);
         }
         finally
@@ -823,6 +824,7 @@ internal sealed class Cannibals : IFeature
         if (Watching)
             Note(FormattableString.Invariant($"{member.Name} ({member.Role}, {Vector3.Distance(member.Position, player.Position):0} m) does \"{option.Name}\" instead of \"{group._name}\""));
         Tribes.Moved(member.Actor);
+        Orders.Told(member.Actor, "cannibals", option.Name);
         group = option.Group;
         thought = option.Thought;
         stimuli = player.Stimuli.Cast<IStimuli>();
