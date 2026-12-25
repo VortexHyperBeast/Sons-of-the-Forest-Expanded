@@ -1,6 +1,14 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Ai\.Vail\.(ConditionType|ConditionOperator|StatDriver|GroupListItem|ThoughtAction|StateProfile|StimuliSorting\..*)
-Sons\.Ai\.Vail\.Thought.RunPriorityType
-Sons\.Ai\.Vail\.StimuliTypes\.PlayerStimuli.Flags
-Sons\.Animation\.Mae\.MaeSequence
+Sons\.Characters\.VailWorldEvents(/.*)?
+Sons\.Characters\.CannibalVillage
+Sons\.Ai\.Vail\.WorldSimActor
+Sons\.Ai\.Vail\.VailZoneBase
+Sons\.Ai\.Vail\.IWorldEventsSystem
+Sons\.Ai\.Vail\.WorldEventType
+Sons\.Ai\.Vail\.VailActorTypeId
+Sons\.Ai\.Vail\.VailWorldSimulation/(Family|PlayerSighting|PlayerWorldStats)
+Sons\.StatSystem\.Stat
+Sons\.Wearable\.Armour\.(PlayerArmourSystem|ArmourPiece|ArmourData|IArmour.*)
+names Sons\.Wearable\.Armour\..*
+names Sons\.Characters\..*
