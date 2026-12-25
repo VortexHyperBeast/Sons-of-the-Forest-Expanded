@@ -88,6 +88,13 @@ internal static class World
         ConsoleLog.Info($"clock {Clock()}, speed {TimeOfDayHolder.GetBaseSpeedMultiplier():0.##}");
     }
 
+    public static IEnumerable<Step> SetDay(int day)
+    {
+        RequireHost();
+        DebugConsole.Instance._setCurrentDay(day.ToString());
+        yield return Step.Until($"day {day}, the characters' day is {VailWorldSimulation.Instance().DaysPassed}", 15f, () => VailWorldSimulation.Instance().DaysPassed == day);
+    }
+
     public static IEnumerable<Step> Give(string item, int count)
     {
         RequireWorld();

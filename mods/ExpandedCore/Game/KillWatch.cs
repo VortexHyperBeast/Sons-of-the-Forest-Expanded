@@ -24,6 +24,7 @@ internal static class KillWatch
     }
 
     private static readonly List<Kill> Kills = new();
+    private static bool Watching => Settings.CharacterLogOn && !BoltNetwork.isClient;
     private static int _count;
 
     public static void Reset()
@@ -58,11 +59,12 @@ internal static class KillWatch
     [HarmonyPatch(typeof(VailWorldSimulation), nameof(VailWorldSimulation.OnActorDied))]
     internal static class DiedPatch
     {
-        private static void Prefix(VailWorldSimulation __instance, ref float __state) => __state = Settings.CharacterLogOn ? __instance.GetCannibalAngerLevel() : 0f;
+        private static void Prefix(VailWorldSimulation __instance, ref float __state) => __state = Watching ? __instance.GetCannibalAngerLevel() : 0f;
 
         private static void Postfix(VailWorldSimulation __instance, WorldSimActor deadActor, bool killedByPlayer, float __state)
         {
-            if (!Settings.CharacterLogOn || deadActor == null || deadActor.ClassId != VailActorClassId.Cannibal)
+            // A guest does not know who killed whom, nor the anger.
+            if (!Watching || deadActor == null || deadActor.ClassId != VailActorClassId.Cannibal)
                 return;
             try
             {

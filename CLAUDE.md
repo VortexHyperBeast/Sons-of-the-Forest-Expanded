@@ -38,8 +38,10 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - Cutscenes (`Intro.cs`): the game's skip only ends one part of the crash. `OpeningCutscene.TransitionToCrashCutscene()` and `CrashCutsceneBase.CrashWakeUpFinalize()` are their natural ends.
 - `TimeOfDayHolder.GetHoursCached()` gives whole hours only, use `GetTimeOfDay()`. Item and character names have no spaces.
 - `LobbyInviteDialogController.OnOption2` ERASES the guest's save for that world. Only options 1 and 3 just join.
-- Island anger = formula of days, **all** cannibals ever killed by players, times seen in a village, trees cut. So kills count for good (read in the calls, to be confirmed with `core anger`).
-- A family id is made per village, patrol, search party and spawner point. A tribe needs a layer of our own (read in the calls, to be confirmed with `core families`).
+- Island anger = formula of days, **all** cannibals ever killed by players, times seen in a village, trees cut. Measured: +0.05 per kill, +0.02 per village sighting, most is 1. It did not fall in 30 minutes nor by reloading; whether days change it is in the retest.
+- A family id is made per village, patrol, search party and spawner point. Measured: 239 families for 931 cannibals and 59 villages, largest 12, none in two villages. A tribe needs a layer of our own.
+- Stats of a character have the type's name: `AngerStat`, `FearStat` (0 to 100, both fade by themselves), `HealthStat`.
+- The first use of a game type can cost up to 80 ms: do it while loading (`CharacterLog.Warm`).
 - Guests only get "is angry" and "is scared" of a character over the network, no numbers. `IPlayerState.PlayerArmourIds` = armour of other players.
 - Refusing `SaveGameManager.Load` makes the game go on with an empty world under the refused number.
 - Mod data is loaded with the world on the host, and guests save and load their own copy: ignore it there.
@@ -47,6 +49,6 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 
 ## State
 - 2026-12-25: proof mod passed on both test PCs. Test console 0.3.0: all host menu pages, intro skipping, clock, names and spawn messages fixed after its first game test; these fixes, the invite and the join are **not yet run in the game**.
-- 2026-12-25: core 0.1.0 (NPC mod step 1) compiles, unit tests pass, **not yet run in the game**. Next: `docs/TEST-CORE.md` on both test PCs.
-- Open: some menu buttons ignore a single mouse click. Our mods do nothing with menu input; suspect is the game's own switch from controller to mouse on PCs with a built-in controller. `clicks on` shows it.
+- 2026-12-25: core 0.1.0 passed on both test PCs (join, late join, refusals, blocked load, backup, save). 0.1.1 fixes: fear and anger were not read, long frames, the game's "kicked" box over ours, clicks not seen. Next: "Retest of 0.1.1" in `docs/TEST-CORE.md`.
+- Open: RedLoader's MODS window did not react to the mouse on one test PC; `clicks on` shows why.
 - Next feature: step 2, stuck rescue for Kelvin and Virginia.

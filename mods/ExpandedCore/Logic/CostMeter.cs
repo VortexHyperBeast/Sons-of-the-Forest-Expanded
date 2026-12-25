@@ -16,13 +16,17 @@ public sealed class CostMeter
 
     public void Begin() => _start = Stopwatch.GetTimestamp();
 
-    public void End() => Add(Stopwatch.GetTimestamp() - _start);
+    /// <summary>True if this was the longest so far.</summary>
+    public bool End() => Add(Stopwatch.GetTimestamp() - _start);
 
-    public void Add(long ticks)
+    public bool Add(long ticks)
     {
         Frames++;
         _ticks += ticks;
-        _worst = Math.Max(_worst, ticks);
+        if (ticks <= _worst)
+            return false;
+        _worst = ticks;
+        return true;
     }
 
     public void Reset() => (Frames, _ticks, _worst) = (0, 0, 0);

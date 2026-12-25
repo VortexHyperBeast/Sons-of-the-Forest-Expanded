@@ -32,6 +32,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `give modern axe 1`, `give 379` (name or id, then how many) | both | the number in the inventory |
 | `spawn MaleCannibal 3` | host | new living characters near the player; a FAIL says what the game did instead |
 | `spawn kelvin`, `spawn virginia` | host | brings the living one, makes a new one only if there is none |
+| `day 5` | host | the day the characters count with |
 | `kill 2` | host | nearest cannibals die, and the game counts them as killed by a player |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |
