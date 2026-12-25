@@ -1,10 +1,13 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Sons\.Ai\.Vail\..*
-names .*(Armou?r|Famil|Anger|Sentiment|PlayerTracker|WorldEvent).*
-Sons\.Ai\.Vail\.(VailActor|WorldSimActor|VailWorldSimulation|State|VailActorTypeId|VailActorClassId|VailStatsManager|VailTypes|ActorFamily|Family)
-.*\.(StatsManager|Stat|StatId|StatType)
-Sons\.Ai\.Vail\..*(Famil|Anger|Sentiment|Memory).*
-Sons\.Wearable\.Armour\.(PlayerArmourSystem|ArmourSystem|ArmourSlotInfo)
-.*\.PlayerTracker
-.*\.(CoopServerCallbacks|CoopClientCallbacks|CoopKickToken|CoopPeerStarter)
+names Sons\.(Gui|Input)\..*(Button|Gamepad|EventSystem|Input|Cursor).*
+Sons\.Characters\.(CannibalVillage|VailSpawner|VailWorldEvents)
+Sons\.Ai\.Vail\.(VailZoneBase|VailWorldSimulation/Family|VailActorManager|VailActorNetworked|VailTypes|VailZoneId)
+(.*\.)?(PlayerTracker|CoopServerCallbacks|CoopClientCallbacks|IPlayerEntityState|IPlayerState)
+Sons\.Wearable\.Armour\.(PlayerArmourSystem/ArmourSlotData|ArmourPiece)
+Sons\.Multiplayer\.Client\.CoopPlayerRemoteSetup
+Sons\.Multiplayer\.(MultiplayerUtilities|CoopSaveUtils)
+Sons\.Gameplay\.GameSetup\.(GameSetupManager|GameSettingsManager)
+Sons\.Save\.(SaveGameManager|SaveGameType|GameState)
+Sons\.Gui\.ModalDialogManager
+Sons\.Input\.(InputGamepadMenuHelper|InputActionMapState)
