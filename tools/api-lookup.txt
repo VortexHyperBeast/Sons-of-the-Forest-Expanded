@@ -1,3 +1,9 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Sons\.Ai\.Vail\.VailActor
+names .*(Title|Helicopter|Cutscene|Crash|Lightning|Storm|RainCtrl|RainController|PlayerRace|RaceSystem).*
+Sons\.Wearable\.Race\..*
+.*OpeningCutscene.*
+.*CrashCutscene.*
+.*TitleScene.*
+.*TitleMenu.*
+Sons\.Gui\.LoadMenu

@@ -1,0 +1,10 @@
+# Regexes for names of scenes, assets and objects, printed when the commit message has [assets]
+helicopter
+heli(?!x)
+title
+crash
+cutscene
+storm
+rain
+lightning
+ocean
