@@ -1,13 +1,12 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*(Hud|InputSystem|InputManager|InputAction).*
-names SonsSdk\..*
-names SUI\..*
-HudGui
-HudGui/.*
-Sons\.Input\.(InputSystem|SonsInputMapping/(PlayerActions|InventoryActions|WorldActions)|InputActionMapState)
-Sons\.Gui\.Input\.(DynamicInputIcon|InputBindingDefinition|InputBindingData|LinkToInput|UiIconElement|UiTextElement|IconAssetDatabase)
-Sons\.Inventory\.(LayoutItemGroup.*|InventoryLayoutItemGroup|InventoryEnableLayoutGroups|InventoryCameraController)
-Sons\.Items\.Core\.(ItemRenderable|ItemUiData|ItemDatabase|ItemPrefabs)
-.*\.(AssetReferenceRenderable|ItemUiData|InventoryHud.*|InventoryGui|ItemTools.*|InventoryManipulator|ItemUtils)
-Sons\.Player\.InventoryProps
+Sons\.Gui\.UiManager
+Sons\.Gui\.UiElement
+Sons\.Gui\.UiElement/.*
+Sons\.Gui\.Input\.(LinkUiElement|IconInstance)
+Sons\.Input\.(SonsInputMapping|SonsInputMapping/DefaultActions|InputState)
+TheForest\.Utils\.Input/.*
+ItemUiData
+PlayerInventory/PlayerViews
+Sons\.Items\.Core\.EquipmentSlot
+TheForest\.Items\.Inventory\.PlayerInventory/(PlayerViews|EquipmentSlot)
