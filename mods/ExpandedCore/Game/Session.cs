@@ -32,6 +32,7 @@ internal sealed class Session : IFeature
         public const byte State = 4;
         public const byte Request = 5;
         public const byte Dropped = 6;
+        public const byte Answer = 7;
     }
 
     private sealed class Guest
@@ -62,6 +63,12 @@ internal sealed class Session : IFeature
 
     /// <summary>What guests may ask the host for, by name. It gets a name for the guest, good for this visit, and the text.</summary>
     private static readonly Dictionary<string, Action<string, string>> Requests = new();
+
+    /// <summary>What the host may tell one player, by name.</summary>
+    private static readonly Dictionary<string, Action<string>> Answers = new();
+
+    /// <summary>The name of the host, or of somebody alone, in <see cref="Tell(string,string,string)"/>.</summary>
+    public const string Myself = "host";
 
     public string Name => "connection";
 
@@ -101,6 +108,32 @@ internal sealed class Session : IFeature
         _toHost.Send(Topic.Request, SharedState.Pack(name, text));
         return true;
     }
+
+    /// <summary>Called on a player's PC when the host tells only this player something.</summary>
+    public static void OnAnswer(string name, Action<string> hear) => Answers[name] = hear;
+
+    /// <summary>On the host: tells one player something. False if this player is not here any more.</summary>
+    /// <param name="who">The name from <see cref="OnRequest"/>, or <see cref="Myself"/>.</param>
+    public static bool Tell(string who, string name, string text)
+    {
+        if (who == Myself)
+        {
+            Hear(name, text);
+            return true;
+        }
+
+        var guest = Guests.Values.FirstOrDefault(g => g.Accepted && !g.Kicked && NameOf(g) == who);
+        guest?.Link.Send(Topic.Answer, SharedState.Pack(name, text));
+        return guest != null;
+    }
+
+    private static void Hear(string name, string text)
+    {
+        if (Answers.TryGetValue(name, out var hear))
+            hear(text);
+    }
+
+    private static string NameOf(Guest guest) => $"guest {guest.Connection.ConnectionId}";
 
     public void Reset()
     {
@@ -338,6 +371,10 @@ internal sealed class Session : IFeature
             case Topic.Dropped:
                 State.Drop(SharedState.Unpack(data, 1)[0]);
                 break;
+            case Topic.Answer:
+                var answer = SharedState.Unpack(data, 2);
+                Hear(answer[0], answer[1]);
+                break;
         }
     }
 
@@ -404,7 +441,7 @@ internal sealed class Session : IFeature
             return;
         var parts = SharedState.Unpack(data, 2);
         if (Requests.TryGetValue(parts[0], out var answer))
-            answer($"guest {guest.Connection.ConnectionId}", parts[1]);
+            answer(NameOf(guest), parts[1]);
     }
 
     private static string Short(string text) => text.Length <= 20 ? text : text[..20];

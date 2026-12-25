@@ -19,11 +19,15 @@ public static class Settings
     public static ConfigEntry<bool> TribeNews;
     public static ConfigEntry<bool> MapMarks;
     public static KeybindConfigEntry MapKey;
+    public static ConfigEntry<bool> Carts;
+    public static ConfigEntry<string> GolfCartPower;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
     internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
     internal static bool MapMarksShared => Shared("mapMarks", MapMarks);
+    internal static bool CartsOn => Shared("carts", Carts);
+    internal static float GolfCartTorque => PowerOf(BoltNetwork.isClient ? SharedText("golfCart") : GolfCartPower.Value);
     internal static bool GunsOn => Shared("guns", Guns);
 
     internal static void Init()
@@ -52,6 +56,11 @@ public static class Settings
             "Hold the zoom button of the GPS to open its map big. Place symbols, write and draw on it; everybody in the game sees it, and it stays in the world. The host's setting counts for new markings.");
         MapKey = category.CreateKeybindEntry("map_key", EInputKey.n, "Open the big map",
             "With the GPS in your hand. Holding the zoom button of the GPS does the same, also on a gamepad.");
+        Carts = category.CreateEntry("carts", true, "Carts that carry things",
+            "Host: golf carts have crates and logs on the roof, and the blueprint book has a cargo cart. Everybody shares what is in them, and it stays in the world. Hitch cargo carts behind a golf cart. Off: the crates are hidden, nothing in them is lost.");
+        GolfCartPower = category.CreateEntry("golf_cart_power", Powers[1], "Power of golf carts",
+            "Host: how hard golf carts pull, uphill and at the start.");
+        GolfCartPower.SetOptions(Powers);
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
@@ -60,7 +69,14 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value}");
+
+    private static readonly string[] Powers = { "AsInTheGame", "Stronger", "MuchStronger" };
+
+    private static float PowerOf(string name) => name == Powers[2] ? 1.6f : name == Powers[1] ? 1.3f : 1f;
+
+    private static string SharedText(string name) =>
+        Session.State.Get(SharedName)?.Split(';').FirstOrDefault(p => p.StartsWith($"{name}="))?[(name.Length + 1)..];
 
     private static bool Shared(string name, ConfigEntry<bool> own)
     {

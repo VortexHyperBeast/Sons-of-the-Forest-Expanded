@@ -92,3 +92,4 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - Enemy tracking (`track ...`, `docs/TEST-CONSOLE.md`) is merged: use `track check` in step files, so that a PASS shows what somebody really did. New code that moves somebody calls `Orders.Told`. Not run in the game yet; next: `docs/TEST-RETEST.md`.
 - Markings on the GPS map: built (unit tests and compiled), **not yet run in the game**. Next: `docs/TEST-MAP.md`, solo first. Open until then: whether the island's picture is found and looks right on the zoomed map, sizes on the device, mouse, gamepad and real typing by hand. No explored-area fog and no protractors as in the other mod.
 - Next: step 7, respect, alliances, dark cloth, map icons.
+- Storage carts (cargo golf cart, cargo cart): paused half built on `claude/project-thread-wxnpjw`, does not compile yet, contains the map markings. What is done and what is next: `docs/CARTS-WIP.md`.

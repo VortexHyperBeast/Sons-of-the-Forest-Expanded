@@ -33,6 +33,7 @@ internal sealed class Worlds : ICustomSaveable<WorldData>
             return new WorldData { ModVersion = Session.Version };
         if (Data.WorldId == "")
             Data.WorldId = Guid.NewGuid().ToString("N");
+        Carts.BeforeSaving();
         Data.SotfExpandedFormat = SaveFormat.Current;
         Data.ModVersion = Session.Version;
         Data.Saves++;

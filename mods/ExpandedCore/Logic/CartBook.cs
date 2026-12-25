@@ -259,6 +259,18 @@ public sealed class CartBook
         Changed?.Invoke(id, cart);
     }
 
+    /// <summary>A player picked the cart up and put it down somewhere else: what was left behind is in it again.</summary>
+    public Cart Moved(int id, string net, (float X, float Y, float Z) place)
+    {
+        if (!_carts.TryGetValue(id, out var cart) || cart.Kind != CartKind.Pile)
+            return Add(CartKind.Cargo, net, place);
+        cart.Kind = CartKind.Cargo;
+        cart.Net = net;
+        cart.Place = place;
+        Changed?.Invoke(id, cart);
+        return cart;
+    }
+
     public void Remove(int id)
     {
         if (!_carts.Remove(id))
