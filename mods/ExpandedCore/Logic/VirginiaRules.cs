@@ -61,6 +61,11 @@ public static class VirginiaRules
     /// <summary>How far a shot may be off, in metres at the target.</summary>
     public static float Spread(int trust, float distance) => distance * (0.022f - 0.002f * Math.Clamp(trust, 0, 4));
 
+    /// <summary>The gun of an animation such as "AimAndFirePistol", 0 when it is something else.</summary>
+    public static int GunOf(string name) => !SoundsLikeShooting(name) ? 0
+        : name.Contains("shotgun", StringComparison.OrdinalIgnoreCase) ? Shotgun
+        : name.Contains("pistol", StringComparison.OrdinalIgnoreCase) ? Pistol : 0;
+
     /// <summary>Does the name of a group or animation of the game sound like shooting?</summary>
     public static bool SoundsLikeShooting(string name)
     {
@@ -86,7 +91,7 @@ public sealed class Fall
     public const float HelpTime = 5f;
     public const float AloneTime = 180f;
     public const float HelpedHealth = 0.5f;
-    public const float AloneHealth = 0.3f;
+    public const float AloneHealth = 0.35f; // The game lets her stand up from about 30 points on.
 
     private const float LosesPerFall = 0.25f;
     private const float LowestMax = 0.5f;

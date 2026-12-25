@@ -13,7 +13,10 @@ namespace ExpandedCore;
 internal sealed class VirginiaFight
 {
     private const float LookEvery = 1f;
-    private const float AimTime = 1.8f; // From the start of an action until its shot.
+    private const float AimTime = 4f; // From the start of an action until its shot.
+    private const float WholeTime = 6f;
+    private const float DirectAfter = 1.8f;
+    private const float PointsAt = 25f;
     private const float TooClose = 3.5f;
     private const float BackUp = 6f;
     private const float BackUpEvery = 6f;
@@ -23,7 +26,7 @@ internal sealed class VirginiaFight
     private const float BulletRoom = 0.7f;
     private const float WideAngle = 80f;
     private const int MostEnemies = 12;
-    private const int MostTries = 3;
+    private const int MostTries = 2;
 
     /// <summary>For tests.</summary>
     internal sealed class Counts
@@ -33,8 +36,16 @@ internal sealed class VirginiaFight
         public int Hits;
         public int Kills;
         public int Held;
-        public void Reset() => Shots = Direct = Hits = Kills = Held = 0;
-        public override string ToString() => $"{Shots} shots ({Direct} without an action of the game), {Hits} hits, {Kills} kills, {Held} shots held back for a friend";
+        public int Aimed;
+        public float WorstAim;
+
+        public void Reset()
+        {
+            Shots = Direct = Hits = Kills = Held = Aimed = 0;
+            WorstAim = 0f;
+        }
+
+        public override string ToString() => FormattableString.Invariant($"{Shots} shots ({Direct} without an action of the game, gun on the target {Aimed} times, at worst {WorstAim:0} degrees off), {Hits} hits, {Kills} kills, {Held} shots held back for a friend");
     }
 
     private sealed class Enemy
@@ -46,10 +57,13 @@ internal sealed class VirginiaFight
         public bool PartsKnown;
     }
 
-    /// <summary>An action of the game that may be a shot.</summary>
+    /// <summary>An action of the game in which she raises a gun, aims and fires.</summary>
     private sealed class Action
     {
         public Group Group;
+        public Thought Thought;
+        public int Gun;
+        public readonly List<Condition> Stops = new();
         public string Name;
         public int Tries;
         public bool Works;
@@ -71,23 +85,47 @@ internal sealed class VirginiaFight
     private float _backUntil;
     private float _lastEnemy;
     private bool _ourCombat;
-    private int _next;
+    private Priority _priority;
 
     public static Counts Count { get; } = new();
     public static string Seen { get; private set; } = "sees no enemy";
 
-    public static void Warm()
+    /// <summary>Goes through a whole fight with whoever is near, without doing anything to them: the first time of each step is slow.</summary>
+    public void Warm()
     {
+        VailActor somebody = null;
         foreach (var actor in VailActorManager.GetActiveActors())
         {
-            if (actor == null)
-                continue;
-            _ = IsEnemy(actor);
-            _ = actor.IsInCombatAwareState();
-            _ = actor._activeStimuli?.MonoStimuli;
-            _ = FreeLine(actor.transform.position + Vector3.up, actor.transform.position + Vector3.up * 2f, actor, 1);
-            break;
+            if (actor != null && (somebody == null || IsEnemy(actor)))
+                somebody = actor;
         }
+
+        if (somebody == null)
+            return;
+        var place = somebody.transform.position;
+        var enemy = new Enemy { Actor = somebody };
+        _her = somebody;
+        _target = enemy;
+        FindActions(somebody);
+        Look(somebody);
+        _enemies[somebody.UniqueId] = enemy;
+        Choose(somebody, place, 0f);
+        FindParts(enemy);
+        _ = FreeLine(somebody.GetEyePosition(), AimPoint(enemy, true) + Vector3.up * 3f, somebody, 1);
+        _ = FreeLine(place + Vector3.up * 30f, place, somebody, -1);
+        _ = FriendInLine(place, place + Vector3.up * 5f);
+        _ = WeaponOf(somebody, VirginiaRules.Pistol, out _);
+        _ = somebody.GetComponentInChildren<RangedWeapon>(true);
+        _ = somebody.IsArmed();
+        _ = somebody.GetComponent<Collider>();
+        _ = somebody.GetComponentInParent<VailActor>();
+        _ = somebody.ActorStimuli?.Cast<IStimuli>();
+        _ = somebody._activeThought?.Pointer;
+        _ = (somebody.GetActiveGroup()?._name, Priority.VeryHigh, Virginia.Trust(somebody), somebody._controller?.HasStateSet(State.Combat));
+        _ = UnityEngine.Random.insideUnitSphere * UnityEngine.Random.value;
+        _ = AiUtilities.GetClosestNavMeshPoint(place, somebody.GetNavGraphMask(), 2f, out _, false);
+        _ = Describe(somebody);
+        Leave();
     }
 
     public void Meet(VailActor her, float now)
@@ -100,10 +138,10 @@ internal sealed class VirginiaFight
 
     public void Leave()
     {
+        End();
         _enemies.Clear();
         _actions.Clear();
         _target = null;
-        _running = null;
         _her = null;
         _ourCombat = false;
         _aimingSince = -1f;
@@ -143,6 +181,7 @@ internal sealed class VirginiaFight
         {
             _target = null;
             _aimingSince = -1f;
+            End();
             Seen = $"{_enemies.Count} enemies near, does not fight ({(walking ? "on her way" : Virginia.Falls.Weak ? "weak" : !her.IsArmed() ? "no gun" : state)})";
             return;
         }
@@ -150,6 +189,7 @@ internal sealed class VirginiaFight
         Choose(her, downed, now);
         if (_target == null)
         {
+            End();
             Seen = $"{_enemies.Count} enemies near, none to shoot at";
             if (_ourCombat && now - _lastEnemy > CalmDown)
             {
@@ -177,6 +217,7 @@ internal sealed class VirginiaFight
         {
             if (_target.BlockedSince < 0f)
                 _target.BlockedSince = now;
+            End();
             _aimingSince = -1f;
             return;
         }
@@ -190,49 +231,47 @@ internal sealed class VirginiaFight
             her.SetCurrentState(State.Combat, false);
         }
 
-        Shoot(her, victim, held, now);
+        Shoot(her, victim, gun, held, now);
     }
 
-    private void Shoot(VailActor her, VailActor victim, GameObject held, float now)
+    private void Shoot(VailActor her, VailActor victim, int gun, GameObject held, float now)
     {
-        // An action of the game is on its way: it only needs the right enemy.
-        if (_running != null && now - _startedAt < AimTime)
+        if (_running != null)
         {
-            if (_shotAt < _startedAt)
+            var active = IsRunning(her);
+            var fired = _shotAt >= _startedAt;
+            // Raising the gun, or lowering it after the shot.
+            if (active && now - _startedAt < (fired ? WholeTime : AimTime))
             {
-                PointAt(her, victim);
+                if (!fired)
+                    PointAt(her, victim);
                 return;
             }
 
-            _running = null;
+            if (!fired)
+            {
+                _running.Tries++;
+                Virginia.Note(FormattableString.Invariant($"\"{_running.Name}\" led to no shot in {now - _startedAt:0.0} s, now {(active ? "still at it" : $"\"{her.GetActiveGroup()?._name}\"")}"));
+            }
+
+            End();
         }
 
-        if (_running != null)
+        var action = _actions.Where(a => a.Gun == gun && (a.Works || a.Tries < MostTries)).OrderByDescending(a => a.Works).ThenBy(a => a.Tries).FirstOrDefault();
+        var stimuli = victim.ActorStimuli;
+        if (action != null && stimuli != null)
         {
-            _running.Tries++;
-            Virginia.Note($"\"{_running.Name}\" led to no shot");
-            if (_running.Tries >= MostTries && !_running.Works)
-                _actions.Remove(_running);
-            _running = null;
+            // What her own mind does when it chooses to shoot, but at our moment and at our enemy.
+            Begin(action, now);
+            her.PerformAction(action.Group, stimuli.Cast<IStimuli>(), action.Thought, false);
+            Virginia.Note($"starts \"{action.Name}\" at {victim.TypeId} {victim.UniqueId}, {(IsRunning(her) ? "running" : "NOT running")}");
+            return;
         }
 
+        if (now - _aimingSince < DirectAfter)
+            return;
+        // Nothing of the game leads to a shot. Better a stiff one than none.
         PointAt(her, victim);
-        for (var i = 0; i < _actions.Count; i++)
-        {
-            var action = _actions[(_next + i) % _actions.Count];
-            if (!her.TryRunGroup(action.Group))
-                continue;
-            _next = (_next + i + (action.Works ? 0 : 1)) % _actions.Count;
-            _running = action;
-            _startedAt = now;
-            PointAt(her, victim);
-            Virginia.Note($"starts \"{action.Name}\"");
-            return;
-        }
-
-        if (now - _aimingSince < AimTime)
-            return;
-        // Nothing of the game wants to shoot now.
         var ahead = victim.transform.position - her.transform.position;
         ahead.y = 0f;
         if (Vector3.Angle(her.transform.forward, ahead) > WideAngle * 0.5f && ahead.sqrMagnitude > 0.1f)
@@ -252,6 +291,31 @@ internal sealed class VirginiaFight
         {
             _firing = false;
         }
+    }
+
+    private static bool IsRunning(VailActor her) => _running != null && her._activeThought != null && her._activeThought.Pointer == _running.Thought.Pointer;
+
+    /// <summary>She would rather run away in the middle of it: neither fear nor a condition of the action may end it now.</summary>
+    private void Begin(Action action, float now)
+    {
+        _running = action;
+        _startedAt = now;
+        _priority = action.Group._priorityValue;
+        action.Group._priorityValue = Priority.VeryHigh;
+        foreach (var condition in action.Stops)
+            condition._interruptsAction = false;
+    }
+
+    /// <summary>Her mind is as in the game again.</summary>
+    private void End()
+    {
+        if (_running == null)
+            return;
+        _running.Group._priorityValue = _priority;
+        foreach (var condition in _running.Stops)
+            condition._interruptsAction = true;
+        _priority = null;
+        _running = null;
     }
 
     private static void PointAt(VailActor her, VailActor victim)
@@ -275,7 +339,7 @@ internal sealed class VirginiaFight
         if (!walkable)
             return false;
         _backUntil = now + BackUpTime;
-        _running = null;
+        End();
         Virginia.Note("steps back");
         Virginia.Walk(her, place, Runs, 0.5f);
         return true;
@@ -399,7 +463,8 @@ internal sealed class VirginiaFight
     {
         if (_her == null || weapon.GetComponentInParent<VailActor>() is not { } holder || holder.Pointer != _her.Pointer)
             return true;
-        var from = weapon.transform.position;
+        var muzzle = weapon.GetProjectileTransform();
+        var from = muzzle == null ? weapon.transform.position : muzzle.position;
         var target = _target;
         if (target?.Actor != null && !target.Actor.IsDead())
         {
@@ -432,6 +497,12 @@ internal sealed class VirginiaFight
             Count.Direct++;
         else if (_running != null && !_running.Works)
             _running.Works = true;
+        // Does it look right? The bullet flies to the target anyway.
+        var off = muzzle == null ? 180f : Vector3.Angle(muzzle.forward, targetPos - from);
+        Count.WorstAim = Math.Max(Count.WorstAim, off);
+        if (off < PointsAt)
+            Count.Aimed++;
+        Virginia.Note(FormattableString.Invariant($"gun {off:0} degrees off the target"));
         Virginia.Note($"shoots at {(_shotVictim == null ? "her own choice" : $"{_shotVictim.TypeId} {_shotVictim.UniqueId}")}, {(_firing ? "directly" : $"action \"{_her.GetActiveGroup()?._name}\"")}");
         return true;
     }
@@ -469,11 +540,26 @@ internal sealed class VirginiaFight
     private void FindActions(VailActor her)
     {
         _actions.Clear();
-        _next = 0;
         foreach (var (group, thoughts) in GroupsOf(her, State.Combat))
         {
-            if (VirginiaRules.SoundsLikeShooting(group._name) || thoughts.Any(VirginiaRules.SoundsLikeShooting))
-                _actions.Add(new Action { Group = group, Name = group._name });
+            for (var i = 0; i < thoughts.Count; i++)
+            {
+                var gun = VirginiaRules.GunOf(thoughts[i]);
+                if (gun == 0)
+                    continue;
+                var thought = group._thoughts[i];
+                var action = new Action { Group = group, Thought = thought, Gun = gun, Name = $"{group._name}: {thoughts[i]}" };
+                if (thought._conditions != null)
+                {
+                    foreach (var condition in thought._conditions)
+                    {
+                        if (condition != null && condition._interruptsAction)
+                            action.Stops.Add(condition);
+                    }
+                }
+
+                _actions.Add(action);
+            }
         }
     }
 
@@ -511,6 +597,22 @@ internal sealed class VirginiaFight
                     shooting++;
                 CoreLog.Info(FormattableString.Invariant($"virginia group: {state._name}: \"{group._name}\", rest {group._cooldownMin:0.#} to {group._cooldownMax:0.#} s{(shoots ? ", SHOOTS" : "")}: {string.Join(", ", thoughts)}"));
             }
+        }
+
+        var fight = new VirginiaFight();
+        fight.FindActions(her);
+        foreach (var action in fight._actions)
+        {
+            var conditions = new List<string>();
+            foreach (var list in new[] { action.Thought._conditions, action.Group._conditionSet?._conditions })
+            {
+                if (list == null)
+                    continue;
+                foreach (var condition in list)
+                    conditions.Add(FormattableString.Invariant($"{condition._conditionType} of {condition._targetType} {condition._operator} {condition._value:0.##} {condition._relatedStatOrTraitId}{(condition._interruptsAction ? " (ends it)" : "")}"));
+            }
+
+            CoreLog.Info(FormattableString.Invariant($"virginia action: {action.Name}, gun {action.Gun}, priority {action.Group._priorityValue?._id}, up to {action.Thought._maxDistance:0} m, target {action.Thought._stimuliTargetId}: {string.Join("; ", conditions)}"));
         }
 
         return $"{(shooting > 0 ? "PASS" : "FAIL")} {shooting} actions of the game sound like shooting, all are in core.log as \"virginia group\"";

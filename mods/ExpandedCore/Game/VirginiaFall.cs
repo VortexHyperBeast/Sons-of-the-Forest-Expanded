@@ -16,6 +16,7 @@ internal sealed class VirginiaFall
 
     private readonly Fall _fall = new();
     private Stat _health;
+    private bool _missing;
     private bool _fell;
     private bool _saved;
     private bool _revived;
@@ -33,8 +34,23 @@ internal sealed class VirginiaFall
     public void Meet(VailActor actor, float now)
     {
         _health = null;
+        _missing = false;
         _upSince = -1f;
         _hurtAt = now;
+        FindHealth(actor, now);
+        if (actor.IsDying() && !_fall.Down)
+        {
+            _fall.GoDown(now, again: true);
+            Virginia.Tell("Virginia is down. Stay next to her to help her up.");
+        }
+    }
+
+    /// <summary>A new body gets its numbers a moment later, and may get new ones.</summary>
+    private bool FindHealth(VailActor actor, float now)
+    {
+        if (_health != null && Math.Abs(_health._currentValue - actor.GetHealth()) < 0.5f)
+            return true;
+        _health = null;
         var stats = actor.GetStatsManager()?.GetStatsManager()?.Stats;
         if (stats != null)
         {
@@ -45,13 +61,11 @@ internal sealed class VirginiaFall
             }
         }
 
-        if (_health == null)
-            CoreLog.Fail("virginia: her health was not found, it stays as in the game");
-        if (actor.IsDying() && !_fall.Down)
-        {
-            _fall.GoDown(now, again: true);
-            Virginia.Tell("Virginia is down. Stay next to her to help her up.");
-        }
+        if (_health != null || now - _hurtAt < 10f || _missing)
+            return _health != null;
+        _missing = true;
+        CoreLog.Fail("virginia: her health was not found, it stays as in the game");
+        return false;
     }
 
     public void Read(string text) => _fall.Read(text);
@@ -90,7 +104,7 @@ internal sealed class VirginiaFall
 
     public void Update(VailActor actor, float now)
     {
-        if (_health == null)
+        if (!FindHealth(actor, now))
             return;
         _fall.NewDay(VailWorldSimulation.Instance().DaysPassed);
         if (Settings.VirginiaCanDie.Value)
@@ -116,6 +130,7 @@ internal sealed class VirginiaFall
         var max = _health._max;
         if (Math.Abs(max - wanted) < 0.5f)
             return;
+        CoreLog.Info(FormattableString.Invariant($"virginia: her full health is {wanted:0} now, it was {max:0}"));
         var share = max <= 0f ? 1f : Math.Clamp(_health._currentValue / max, 0f, 1f);
         _health.SetMax(wanted);
         // A lower limit after a fall is no wound, a higher one keeps the wound as big as it was.
@@ -130,6 +145,7 @@ internal sealed class VirginiaFall
         Weak = true;
         Virginia.SaveFalls(_fall.ToString());
         _health.SetCurrentValue(LeftOver);
+        actor.InterruptCurrentAction(InterruptReason.Unknown);
         actor.SetCurrentState(State.Dying, false);
         Virginia.Tell("Virginia is down. Stay next to her to help her up.");
         CoreLog.Info($"virginia: down number {_fall.FallsToday} today, state {actor.GetState()?._name}");
