@@ -89,7 +89,8 @@ internal sealed class Virginia : IFeature
         if (BoltNetwork.isClient)
             return true;
         FindPlayers();
-        VirginiaFight.Warm();
+        _fight.Warm();
+        _ = new MoveToParams { Speeds = SpeedRangeSet.Convert(1f) };
         return true;
     }
 
@@ -107,12 +108,14 @@ internal sealed class Virginia : IFeature
 
     public void Update(float now)
     {
+        if (now < _nextThought)
+            return;
+        _nextThought = now + ThinkEvery;
         if (!Session.Ready || !LocalPlayer.IsInWorld)
             return;
         ShowNews();
-        if (now < _nextThought || BoltNetwork.isClient || Time.timeScale == 0f)
+        if (BoltNetwork.isClient || Time.timeScale == 0f)
             return;
-        _nextThought = now + ThinkEvery;
         if (!On)
         {
             Leave();
@@ -152,7 +155,7 @@ internal sealed class Virginia : IFeature
 
     private bool Find(float now)
     {
-        Doing = "find her";
+        Doing = "looks for her";
         var actor = VailActorManager.FindActiveActor(VailActorTypeId.Virginia);
         if (actor == null || !actor.isActiveAndEnabled)
         {
@@ -345,6 +348,8 @@ internal sealed class Virginia : IFeature
                 return $"{(VirginiaGuard.Served > 0 ? "PASS" : "FAIL")} players she stood guard for until they were no longer on the ground: {VirginiaGuard.Served}";
         }
 
+        if (!Settings.Virginia.Value)
+            return "INFO switched off, she is as in the game";
         if (Body == null)
             return "FAIL she is not near a player";
         var count = VirginiaFight.Count;
@@ -356,6 +361,8 @@ internal sealed class Virginia : IFeature
                 return VirginiaFight.Groups(Body);
             case "kills" when words.Length == 2 && int.TryParse(words[1], out var wanted):
                 return $"{(count.Kills >= wanted ? "PASS" : "FAIL")} {count.Kills} of {wanted} killed by her, {count}";
+            case "aims":
+                return $"{(count.Shots > 0 && count.Aimed * 10 >= count.Shots * 8 ? "PASS" : "FAIL")} {count}";
             case "quiet":
                 return $"{(count.Shots == 0 ? "PASS" : "FAIL")} {count}";
             case "down":
@@ -365,7 +372,7 @@ internal sealed class Virginia : IFeature
             case "guards":
                 return $"{(VirginiaGuard.InPlace ? "PASS" : "FAIL")} {VirginiaGuard.Seen}";
             default:
-                return "FAIL core virginia status, on, off, watch, last, groups, kills 2, quiet, down, up, guards, guarded";
+                return "FAIL core virginia status, on, off, watch, last, groups, kills 2, aims, quiet, down, up, guards, guarded";
         }
     }
 }

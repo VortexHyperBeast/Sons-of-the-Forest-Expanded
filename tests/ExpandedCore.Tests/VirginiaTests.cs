@@ -63,6 +63,13 @@ public class VirginiaTests
     [InlineData(null, false)]
     public void KnowsShootingByItsName(string name, bool shoots) => Assert.Equal(shoots, VirginiaRules.SoundsLikeShooting(name));
 
+    [Theory]
+    [InlineData("AimAndFirePistol", VirginiaRules.Pistol)]
+    [InlineData("AimAndFireShotgun", VirginiaRules.Shotgun)]
+    [InlineData("SleepByFire", 0)]
+    [InlineData("", 0)]
+    public void KnowsTheGunOfAnAnimation(string name, int gun) => Assert.Equal(gun, VirginiaRules.GunOf(name));
+
     [Fact]
     public void KnowsWhoStandsInTheLine()
     {
