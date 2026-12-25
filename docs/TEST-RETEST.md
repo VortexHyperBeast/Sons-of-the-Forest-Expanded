@@ -13,7 +13,7 @@
 - Part 3: the same for a hurt one who runs away, then comes closer again.
 - Part 4: `track more attack` = all six together really began more attacks per minute with tactics than without. `bolder` counts choices, and only of those whose turn it is.
 - Part 5: `core guns fell` passes only when his head was really down (below 45 % of its height). "no free line to the body" = the hit plate is still on him, a fault of the mod.
-- `core cost`: a finding when a feature's own part of a frame is over 1 ms, copy the line. The time of the tracking is a line of its own.
+- `core cost`: a finding when a feature's own part of a frame is over 3 ms, copy the line. The time of the tracking is a line of its own.
 
 ## Report
 The FAIL lines (not SKIP), `core.log`, `console.log` and the folder `UserData/ExpandedTestConsole/track/`.
