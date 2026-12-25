@@ -1,7 +1,5 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Gameplay\.Traps\.BaseTrapController::IgnoreActor
-.*::OnEvent.*Trap.*
-callers TrapResetEvent::get_Target
-callers Sleep::(get_Aborted|Create)
-callers Sons\.Gameplay\.Traps\.BaseTrapController::(IgnoreActor|get_IsTriggered)
+Sons\.Ai\.Vail\.VailActor::IsImmuneToPlayerTraps
+Sons\.Ai\.Vail\.VailTypes::MatchesFilter
+Sons\.Gameplay\.Traps\.BaseTrapController::OnTrapTriggered

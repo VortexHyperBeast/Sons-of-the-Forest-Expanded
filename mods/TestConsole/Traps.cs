@@ -257,7 +257,7 @@ internal static class Traps
         if (area == null)
             throw new CommandFailed($"{NameOf(trap)} has no place that sets it off");
         var bounds = area.bounds;
-        return new Vector3(bounds.center.x, Math.Max(bounds.min.y, trap.transform.position.y) + 0.3f, bounds.center.z);
+        return new Vector3(bounds.center.x, Mathf.Max(bounds.min.y, trap.transform.position.y) + 0.3f, bounds.center.z);
     }
 
     private static Vector3 Me => LocalPlayer.Transform.position;
