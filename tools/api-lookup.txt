@@ -2,3 +2,5 @@
 # "names <regex>" prints only the type names, "members <regex>" every Type.Member with such a name
 Sons\.Gameplay\.SpawnedObjectManager.*
 DropItem
+.*\.TagType
+Sons\.Gameplay\.SpawnedObjectTag
