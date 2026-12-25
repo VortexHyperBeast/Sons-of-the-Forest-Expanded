@@ -157,13 +157,13 @@ internal static class FastJoin
     }
 
     /// <summary>
-    /// Steam says only once that the game starts, and only an open lobby window hears it.
-    /// When it was missed, the window is told again: it then does what it would have done.
+    /// Steam says only once that the game starts, and only menus that are open by then hear it.
+    /// When it was missed, the game's own message is sent again: the menus then do what they would have done.
     /// </summary>
     private static IEnumerable<Step> WaitForStart()
     {
         bool Starting() => BoltNetwork.isRunning || LocalPlayer._instance != null || CoreCommands.Refusal() != null;
-        yield return Step.WaitUpTo(MenuTime, () => Dialog() != null || Starting());
+        yield return Step.WaitUpTo(MenuTime, () => (Dialog() != null && CoopLobbyManager.OnActiveGameStarted != null) || Starting());
         if (!Starting())
         {
             yield return Step.WaitUpTo(2f, Starting);
@@ -185,10 +185,11 @@ internal static class FastJoin
             }
 
             yield return Step.WaitUpTo(MissedStartAfter, Starting);
-            if (Starting() || Dialog() == null)
+            if (Starting())
                 continue;
-            ConsoleLog.Info("guest: the host's game runs but the lobby window did not notice, telling it again");
-            Dialog().OnActiveGameStarted();
+            var listeners = CoopLobbyManager.OnActiveGameStarted;
+            ConsoleLog.Info($"guest: the host's game runs but this PC did not notice, {(listeners == null ? "and no menu listens" : "telling the menus again")}");
+            listeners?.Invoke();
             yield return Step.WaitUpTo(MissedStartAfter, Starting);
         }
     }

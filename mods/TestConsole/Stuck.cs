@@ -38,7 +38,11 @@ internal static class Stuck
             yield break;
         }
 
-        var kelvin = actor.GetComponent<Robby>();
+        var kelvin = actor.GetComponentInChildren<Robby>(true);
+        if (kelvin == null)
+            kelvin = actor.GetComponentInParent<Robby>();
+        if (kelvin == null)
+            throw new CommandFailed($"Kelvin's orders were not found, he is made of: {string.Join(", ", actor.GetComponents<Component>().Select(c => c.GetIl2CppType().Name))}");
         if (kelvin._injuredState != Robby.InjuredState.None)
         {
             kelvin.SetInjuredState(Robby.InjuredState.None);
@@ -174,17 +178,18 @@ internal static class Stuck
         ConsoleLog.Info($"pen on layer {layer} {LayerMask.LayerToName(layer)}");
     }
 
-    /// <summary>A layer that stops the character itself and also counts as ground for the game.</summary>
+    /// <summary>A layer that stops the character itself, if possible one that also counts as ground for the game.</summary>
     private static int SolidLayer(VailActor actor)
     {
-        var mask = (int)ProjectSettings.StandableLayerMask();
-        for (var layer = 0; layer < 32; layer++)
-        {
-            if ((mask & (1 << layer)) != 0 && !UnityEngine.Physics.GetIgnoreLayerCollision(layer, actor.gameObject.layer) && LayerMask.LayerToName(layer) != "Terrain")
-                return layer;
-        }
-
-        throw new CommandFailed("found no layer for the walls");
+        var ground = (int)ProjectSettings.StandableLayerMask();
+        var mover = actor._useActorMover && actor._actorMover != null ? actor._actorMover._layerMask : 0;
+        var body = actor._characterController != null ? actor._characterController.gameObject.layer : actor.gameObject.layer;
+        var stops = Enumerable.Range(0, 32).Where(l => (mover & (1 << l)) != 0 || !UnityEngine.Physics.GetIgnoreLayerCollision(l, body)).ToList();
+        string Names(IEnumerable<int> layers) => string.Join(", ", layers.Select(l => $"{l} {LayerMask.LayerToName(l)}"));
+        ConsoleLog.Info($"layers: body {Names(new[] { body })}; stop it: {Names(stops)}; ground: {Names(Enumerable.Range(0, 32).Where(l => (ground & (1 << l)) != 0))}");
+        if (stops.Count == 0)
+            throw new CommandFailed("nothing stops this character");
+        return stops.Where(l => LayerMask.LayerToName(l) != "Terrain").OrderByDescending(l => (ground & (1 << l)) != 0).DefaultIfEmpty(stops[0]).First();
     }
 
     private static Vector3 FindWater(Vector3 from)

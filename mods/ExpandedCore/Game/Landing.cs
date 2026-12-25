@@ -23,6 +23,9 @@ internal static class Landing
     private static readonly float[] JustThere = { 0f };
     private static readonly float[] WideRings = { 20f, 35f };
 
+    private static int _solidFor = -1;
+    private static int _solid;
+
     /// <summary>The nearest clear ground that is connected with the goal, so that it does not end up in the same closed place.</summary>
     public static Vector3? Hop(VailActor actor, Vector3 from, Vector3? goal, BadSpots spots)
     {
@@ -121,6 +124,23 @@ internal static class Landing
         return node == null ? null : node.Area;
     }
 
+    /// <summary>Everything the body collides with. The ground alone leaves out some walls and trees.</summary>
+    private static int Solid(VailActor actor)
+    {
+        var body = actor._characterController != null ? actor._characterController.gameObject.layer : actor.gameObject.layer;
+        if (_solidFor == body)
+            return _solid;
+        _solid = actor._actorMover != null ? actor._actorMover._layerMask : 0;
+        for (var layer = 0; layer < 32; layer++)
+        {
+            if (!UnityEngine.Physics.GetIgnoreLayerCollision(layer, body))
+                _solid |= 1 << layer;
+        }
+
+        _solidFor = body;
+        return _solid;
+    }
+
     private static Vector3? Stand(VailActor actor, Vector3 point, uint? area, float reach)
     {
         var rule = new NNConstraint { graphMask = actor.GetNavGraphMask(), constrainWalkability = true, walkable = true, constrainDistance = true };
@@ -138,7 +158,7 @@ internal static class Landing
         if (!UnityEngine.Physics.Raycast(found.position + Vector3.up * 1.5f, Vector3.down, out var hit, 4f, mask, QueryTriggerInteraction.Ignore))
             return null;
         var place = hit.point;
-        if (UnityEngine.Physics.CheckSphere(place + Vector3.up * BodyMiddle, BodyRadius, mask, QueryTriggerInteraction.Ignore))
+        if (UnityEngine.Physics.CheckSphere(place + Vector3.up * BodyMiddle, BodyRadius, mask | Solid(actor), QueryTriggerInteraction.Ignore))
             return null;
         return WaterUtilities.WorldPositionDepthInWater(place, false) > DeepWater ? null : place;
     }
