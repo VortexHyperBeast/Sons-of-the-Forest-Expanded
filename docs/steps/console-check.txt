@@ -1,5 +1,6 @@
 # Checks the console itself, on the host with the partner in the game: console run console-check.txt
 status
+god off
 god on
 time night
 time 09:30
@@ -8,4 +9,4 @@ spawn kelvin
 spawn virginia
 spawn MaleCannibal 2
 goto partner
-god off
+time day
