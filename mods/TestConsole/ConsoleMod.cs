@@ -24,13 +24,24 @@ public sealed class ConsoleMod : SonsMod, IOnUpdateReceiver
         try
         {
             _allowFile = Path.Combine(LoaderEnvironment.UserDataDirectory, "ExpandedProof", "allow.txt");
-            HarmonyInstance.PatchAll(typeof(ConsoleMod).Assembly);
             _inbox = new Inbox(Path.Combine(folder, "commands"));
             ConsoleLog.Pass($"loaded: Expanded Test Console {Manifest?.Version}");
         }
         catch (Exception e)
         {
             ConsoleLog.Fail($"start: {e}");
+            return;
+        }
+
+        try
+        {
+            HarmonyInstance.PatchAll(typeof(ConsoleMod).Assembly);
+            Invites.Ready = true;
+        }
+        catch (Exception e)
+        {
+            // Only the guest command needs this.
+            ConsoleLog.Fail($"start, invites: {e}");
         }
     }
 

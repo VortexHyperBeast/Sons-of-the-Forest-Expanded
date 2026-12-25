@@ -48,8 +48,8 @@ try {
     Test-Step 'FAIL bad$' 'do', 'bad', '-NoStart', '-Seconds', '20'
     Set-Content "$root/good.txt" '# comment', 'god on', '', 'time night'
     Test-Step 'PASS run: all 2 ' 'run', "$root/good.txt", '-NoStart', '-Seconds', '20'
-    Set-Content "$root/stop.txt" 'god on', 'bad', 'never'
-    Test-Step 'FAIL run: 1 of 3 steps passed, stopped at: bad' 'run', "$root/stop.txt", '-NoStart', '-Seconds', '20'
+    Set-Content "$root/mixed.txt" 'god on', 'bad', 'time day'
+    Test-Step '(?s)PASS time day.*FAIL run: 1 of 3 steps failed: bad' 'run', "$root/mixed.txt", '-NoStart', '-Seconds', '20'
     Test-Step 'PASS god on' 'report'
 }
 finally {

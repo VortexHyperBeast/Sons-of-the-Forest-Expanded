@@ -9,10 +9,15 @@ internal static class Invites
 {
     private static ulong _partner;
 
+    /// <summary>False when the game's invite handling could not be patched.</summary>
+    public static bool Ready { get; set; }
+
     public static ulong LobbyId { get; private set; }
 
     public static void WaitFor(ulong partner)
     {
+        if (!Ready)
+            throw new CommandFailed("invites cannot be read, see the FAIL line at the start of the log");
         _partner = partner;
         LobbyId = 0;
     }

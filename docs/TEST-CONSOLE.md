@@ -17,7 +17,7 @@ It does nothing unless the save lock of Expanded Proof is active, so existing wo
 - The host menu keeps "private, 2 players" afterwards.
 
 ## Commands
-`console do "<command>"`, or `console run steps.txt` with one command per line. Every command ends with one PASS or FAIL line, also in `UserData/ExpandedTestConsole/console.log`.
+`console do "<command>"`, or `console run steps.txt` with one command per line (it goes on after a FAIL). Every command ends with one PASS or FAIL line, also in `UserData/ExpandedTestConsole/console.log`.
 
 | Command | Where | Checked by |
 |---|---|---|

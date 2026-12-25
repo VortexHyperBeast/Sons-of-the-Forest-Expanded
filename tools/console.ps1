@@ -7,7 +7,7 @@ Runs in Windows PowerShell 5.1 and needs Expanded Proof to be installed (ally.ps
   .\console.ps1 host [normal|peaceful]  start the game if needed, open a private new world, invite the partner, start at 2 of 2
   .\console.ps1 guest                   start the game if needed, accept the partner's invite
   .\console.ps1 do "spawn cannibal 2"   one command in the running game (docs/TEST-CONSOLE.md lists them)
-  .\console.ps1 run steps.txt           one command per line, stops at the first FAIL
+  .\console.ps1 run steps.txt           one command per line, goes on after a FAIL
   .\console.ps1 report                  PASS and FAIL lines so far
 #>
 param(
@@ -108,12 +108,9 @@ switch ($Action) {
         if (-not $NoStart -and -not (Test-GameRunning)) { Stop-With 'the game is not running' }
         if (-not $Seconds) { $Seconds = 120 }
         $steps = @(Get-Content -LiteralPath $Value | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
-        $done = 0
-        foreach ($step in $steps) {
-            if (-not (Send-GameCommand $step $Seconds)) { Stop-With "run: $done of $($steps.Count) steps passed, stopped at: $step" }
-            $done++
-        }
-        Write-Output "PASS run: all $done steps passed"
+        $bad = @($steps | Where-Object { -not (Send-GameCommand $_ $Seconds) })
+        if ($bad.Count -gt 0) { Stop-With "run: $($bad.Count) of $($steps.Count) steps failed: $($bad -join ', ')" }
+        Write-Output "PASS run: all $($steps.Count) steps passed"
     }
     'report' {
         $lines = @(Get-LogLines | Where-Object { $_ -match '^\S+ \S+ (PASS|FAIL) ' })
