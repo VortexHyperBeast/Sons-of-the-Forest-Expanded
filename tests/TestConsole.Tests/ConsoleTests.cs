@@ -103,6 +103,42 @@ public sealed class ConsoleTests : IDisposable
     }
 
     [Fact]
+    public void Cancelled_job_cleans_up_and_stops()
+    {
+        var log = new List<string>();
+        IEnumerable<Step> Steps()
+        {
+            try
+            {
+                yield return Step.Wait(100);
+                log.Add("went on");
+            }
+            finally
+            {
+                log.Add("cleaned");
+            }
+        }
+
+        var job = new Job(Steps());
+        job.Update(0);
+        job.Cancel("enough");
+        job.Update(200);
+        Assert.True(job.Finished);
+        Assert.Equal("enough", job.Error);
+        Assert.Equal(new[] { "cleaned" }, log);
+    }
+
+    [Fact]
+    public void Command_is_abandoned_without_a_fresh_sign_of_life()
+    {
+        var inbox = new Inbox(_folder);
+        Assert.True(inbox.IsAbandoned("1", DateTime.UtcNow));
+        File.WriteAllText(Path.Combine(_folder, "1.alive"), "");
+        Assert.False(inbox.IsAbandoned("1", DateTime.UtcNow));
+        Assert.True(inbox.IsAbandoned("1", DateTime.UtcNow.AddMinutes(1)));
+    }
+
+    [Fact]
     public void Inbox_marks_old_commands()
     {
         var inbox = new Inbox(_folder);
