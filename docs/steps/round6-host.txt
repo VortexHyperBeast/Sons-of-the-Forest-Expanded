@@ -139,7 +139,7 @@ spawn MaleCannibal
 core guns count
 spawn heavy
   shoot pistol leg lives heavy
-  core guns fell
+  core guns staggered
   shoot pistol head 1 heavy
 spawn MaleCannibal
   armour any 2

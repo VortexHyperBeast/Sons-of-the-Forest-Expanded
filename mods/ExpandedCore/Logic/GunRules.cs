@@ -22,7 +22,6 @@ public static class GunRules
     private static readonly string[] HeadWords = { "head", "neck", "face", "skull", "jaw", "helmet" };
     private static readonly string[] LegWords = { "leg", "foot", "feet", "thigh", "knee", "calf", "shin" };
     private static readonly string[] ArmWords = { "arm", "hand", "elbow", "wrist" };
-    private static readonly string[] FallWords = { "slip and fall", "slipandfall", "trip and fall", "tripandfall" };
 
     /// <param name="impactType">The game's ImpactType.</param>
     /// <param name="projectileType">The game's ImpactProjectileType.</param>
@@ -53,12 +52,6 @@ public static class GunRules
 
     /// <summary>States, by the game's name, in which a leg shot brings him to the ground.</summary>
     public static bool CanFall(string state) => state is "Combat" or "World" or "Stalking" or "LeaveCombat" or "Hit" or "Default";
-
-    public static bool SoundsLikeFalling(string name)
-    {
-        var text = (name ?? "").ToLowerInvariant();
-        return FallWords.Any(text.Contains);
-    }
 
     public static bool SoundsLikeBlast(string name) => (name ?? "").Contains("hit explosion", StringComparison.OrdinalIgnoreCase);
 
