@@ -74,12 +74,15 @@ jobs:
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
           ./TEST-PROOF.md
+          ./TEST-RESCUE.md
           ./ally.ps1
           ./console-check.txt
           ./console.ps1
           ./core-host-1.txt
           ./core-host-2.txt
           ./core-retest.txt
+          ./round2-guest.txt
+          ./round2-host.txt
           F
           (cd player && zip -qr ../ExpandedCore.zip .)
           (cd test && zip -qr ../ExpandedTest.zip .)

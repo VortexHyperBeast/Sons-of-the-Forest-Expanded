@@ -1,5 +1,6 @@
-# Rescue of Kelvin and Virginia, host, guest in the game: console run rescue-host.txt  (about 20 minutes)
+# Host, guest in the game, new world: console run round2-host.txt  (about 30 minutes)
 god on
+core log on
 time day
 follow kelvin
 wait 10
@@ -28,3 +29,29 @@ stuck virginia pen
 rescued virginia
 stuck off
 core cost
+# Retest of the core, in a village
+core families
+village
+god on
+wait 10
+core logcheck
+core costreset
+wait 60
+core cost
+core anger
+kill 2
+wait 65
+core cost
+core anger
+day 1
+wait 35
+core anger
+day 5
+wait 35
+core anger
+day 6
+wait 35
+core anger
+wait 200
+core cost
+core logcheck

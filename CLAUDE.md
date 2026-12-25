@@ -14,7 +14,7 @@ Read this first every session; update it when things change (replace old lines).
 9. Test before calling something fixed, and say what was not checked. Never commit game files, tokens, Steam IDs or real names.
 
 ## Layout
-- `mods/ExpandedCore/`: the players' mod. `Logic/` = plain C# with unit tests (`Link.cs` messages that always arrive, `SharedState.cs` host values for everybody incl. late joiners, `SaveFormat.cs`, `Backups.cs`, `SafeMode.cs`, `CostMeter.cs`, `FreezeWatch.cs`, `Redact.cs`). `Game/` = `CoreMod.cs` start, `Features.cs` (every feature is an `IFeature`), `Session.cs` version check and allowlist, `Worlds.cs` data in the save, `Settings.cs` settings page, `Report.cs` bug report (F8), `CharacterLog.cs` + `KillWatch.cs`, `TestCommands.cs` (console: `core X`).
+- `mods/ExpandedCore/`: the players' mod. `Logic/` = plain C# with unit tests (`Link.cs` messages that always arrive, `SharedState.cs` host values for everybody incl. late joiners, `SaveFormat.cs`, `Backups.cs`, `SafeMode.cs`, `CostMeter.cs`, `FreezeWatch.cs`, `Redact.cs`). `Game/` = `CoreMod.cs` start, `Features.cs` (every feature is an `IFeature`), `Session.cs` version check and allowlist, `Worlds.cs` data in the save, `Settings.cs` settings page, `Report.cs` bug report (F8), `CharacterLog.cs` + `KillWatch.cs`, `Rescue.cs` + `Landing.cs` (stuck Kelvin and Virginia; the decision is `Logic/StuckWatch.cs`, places where it happened `Logic/BadSpots.cs`), `TestCommands.cs` (console: `core X`).
 - `mods/Shared/BlockedLoad.cs`: built into Core and Proof: a refused world = no saving at all until the main menu, which it goes back to with a message.
 - `mods/ExpandedProof/`: test PCs only: save lock (only worlds it made can be opened), test allowlist, messages.
 - `mods/TestConsole/`: test PCs only, **never in a player's download**: `FastJoin.cs` main menu to a private game for two, `World.cs` cheats that check themselves, `Intro.cs` skips cutscenes, `Clicks.cs` why a menu click fails, `Commands.cs` the command list. Works only with Expanded Proof's save lock.
@@ -45,10 +45,14 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - Guests only get "is angry" and "is scared" of a character over the network, no numbers. `IPlayerState.PlayerArmourIds` = armour of other players.
 - Refusing `SaveGameManager.Load` makes the game go on with an empty world under the refused number.
 - Mod data is loaded with the world on the host, and guests save and load their own copy: ignore it there.
+- The game's own help for a stuck character (`VailActor.CheckForMovementProgress`): ends the walk (`InterruptReason.MovementStuck`) and, if no player looks, snaps to the walkable ground next to it. Then it starts the same walk again. Kelvin's orders are separate from his walk, so `InterruptCurrentAction` and `SetPositionAndRotation` keep them (read in the calls).
+- `GraphNode.Area` is the same number for all ground one can walk between: use it to put nobody into a closed place.
+- Only characters near a player have a body (`VailActorManager.FindActiveActor`), the others are data and move without obstacles. Kelvin is in state `Injured` until a player helps him up.
 - Never use the start argument `--savegame`: it loads a single-player save.
 
 ## State
 - 2026-12-25: proof mod passed on both test PCs. Test console 0.3.0: all host menu pages, intro skipping, clock, names and spawn messages fixed after its first game test; these fixes, the invite and the join are **not yet run in the game**.
 - 2026-12-25: core 0.1.0 passed on both test PCs (join, late join, refusals, blocked load, backup, save). 0.1.1 fixes: fear and anger were not read, long frames, the game's "kicked" box over ours, clicks not seen. Next: "Retest of 0.1.1" in `docs/TEST-CORE.md`.
 - Open: RedLoader's MODS window did not react to the mouse on one test PC; `clicks on` shows why.
-- Next feature: step 2, stuck rescue for Kelvin and Virginia.
+- 2026-12-25: core 0.2.0, NPC mod step 2: automatic rescue of a stuck Kelvin or Virginia (nudge, hop, teleport). Compiles, decision logic has unit tests, **not yet run in the game**. Next: `docs/TEST-RESCUE.md` on both test PCs (it includes the core's retest).
+- Next feature after that: step 3, guns and headshots.

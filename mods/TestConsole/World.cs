@@ -20,6 +20,7 @@ internal static class World
     private const float CompanionDistance = 3f;
     private const int MaxSpawn = 20;
     private const int SpotTries = 4;
+    private const int VillagePopulation = 4;
 
     public static int ConnectedGuests()
     {
@@ -57,6 +58,26 @@ internal static class World
         if (away > 10f)
             throw new CommandFailed($"the player is {away:0} m away from the target");
         ConsoleLog.Info($"now at {Format(Position)}");
+    }
+
+    /// <summary>To the nearest village where enough cannibals live.</summary>
+    public static IEnumerable<Step> GoToVillage()
+    {
+        RequireHost();
+        var villages = new List<CannibalVillage>();
+        foreach (var zone in VailWorldSimulation.Instance()._vailZoneBases)
+        {
+            var village = zone == null ? null : zone.TryCast<CannibalVillage>();
+            // Creepy ones are caves full of other enemies.
+            if (village != null && village.GetFamilyId() != 0 && village.GetPopulation() >= VillagePopulation && !village.IsCreepy)
+                villages.Add(village);
+        }
+
+        var nearest = villages.MinBy(v => Vector3.Distance(v.GetCenterPosition(), Position)) ?? throw new CommandFailed($"no village with {VillagePopulation} living");
+        ConsoleLog.Info($"village {nearest.DisplayName()}, {nearest.GetPopulation()} living");
+        var center = nearest.GetCenterPosition();
+        center.y = Endnight.Environment.TerrainUtilities.GetTerrainHeight(center) + 1f;
+        return GoTo(center);
     }
 
     public static Vector3 PartnerPosition() => Partner().position + Vector3.up * 0.5f;

@@ -33,6 +33,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `spawn MaleCannibal 3` | host | new living characters near the player; a FAIL says what the game did instead |
 | `spawn kelvin`, `spawn virginia` | host | brings the living one, makes a new one only if there is none |
 | `day 5` | host | the day the characters count with |
+| `village` | host | goes to the nearest village with 4 or more living |
 | `follow kelvin`, `follow kelvin partner`, `follow virginia` | host | brings them; Kelvin gets up and follows that player, Virginia likes the player |
 | `stuck kelvin pen`, `map`, `water` (or `virginia`), `stuck off` | host | walls around them, under the map, or deep water; the player goes 40 m away |
 | `rescued kelvin` | host | waits up to 200 s for the core's rescue, and checks that the character is really out |

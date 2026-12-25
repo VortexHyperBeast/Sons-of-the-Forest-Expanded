@@ -30,6 +30,8 @@ internal static class Commands
                 return World.God(ParseSwitch(rest));
             case "goto":
                 return World.GoTo(ParseTarget(rest));
+            case "village":
+                return World.GoToVillage();
             case "time":
                 var (hour, minute) = ParseTime(rest.FirstOrDefault());
                 return World.SetTime(hour, minute);
