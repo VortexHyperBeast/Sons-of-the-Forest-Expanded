@@ -1,0 +1,208 @@
+using System.Diagnostics;
+using RedLoader;
+using Sons.Gameplay;
+using UnityEngine;
+
+namespace ExpandedCore;
+
+/// <summary>
+/// Cargo carts behind golf carts. Every PC works out by itself where a pulled cart is, from the cart in front of it, so it does not
+/// lag behind on a guest. Also the power of golf carts.
+/// </summary>
+internal static class CartTow
+{
+    private const float FromAbove = 1.5f, Down = 4f;
+    private const float TooFar = 8f;
+    private const float TurnSpeed = 10f;
+
+    private static readonly List<(CartObject Cart, CartObject Front)> Train = new();
+    private static readonly List<(Collider A, Collider B)> Apart = new();
+    private static string _trainBefore = "";
+    private static long _took;
+    private static bool _failed;
+
+    /// <summary>All golf carts of the game share one.</summary>
+    private static GolfCartControllerDefinition _power;
+    private static float _torque;
+    private static float _factor = 1f;
+
+    public static int Pulled => Train.Count;
+    public static float Factor => _factor;
+
+    public static void Init() => GlobalEvents.OnLateUpdate.Subscribe(LateUpdate);
+
+    public static long TakeTime()
+    {
+        var took = _took;
+        _took = 0;
+        return took;
+    }
+
+    /// <summary>Twice a second: who pulls whom.</summary>
+    public static void Look()
+    {
+        SetPower();
+        Train.Clear();
+        if (Settings.CartsOn && !_failed)
+        {
+            // From the front to the back, so that each one follows where the one before it already is.
+            var waiting = Carts.All.Values.Where(c => c.PulledBy != 0).ToList();
+            var known = new HashSet<int>(Carts.All.Values.Where(c => c.PulledBy == 0).Select(c => c.Id));
+            for (var round = 0; round < CartBook.LongestTrain && waiting.Count > 0; round++)
+            {
+                foreach (var cart in waiting.Where(c => known.Contains(c.PulledBy)).ToList())
+                {
+                    waiting.Remove(cart);
+                    known.Add(cart.Id);
+                    if (Carts.ObjectOf(cart.Id) is { Sled: not null } mine && Carts.ObjectOf(cart.PulledBy) is { } front && mine.Layout != null && front.Layout != null)
+                        Train.Add((mine, front));
+                }
+            }
+        }
+
+        var now = string.Join(',', Train.Select(t => $"{t.Cart.Pointer}-{t.Front.Pointer}"));
+        if (now == _trainBefore)
+            return;
+        _trainBefore = now;
+        LetTouch();
+        foreach (var thing in Carts.Here)
+        {
+            if (Train.Any(t => t.Cart == thing))
+                Hitch(thing);
+            else if (thing.Pulled != null)
+                Free(thing);
+        }
+
+        KeepApart();
+    }
+
+    private static void Hitch(CartObject cart)
+    {
+        if (cart.Pulled != null)
+            return;
+        var (at, turn) = (cart.Root.position, cart.Root.eulerAngles.y);
+        cart.Pulled = new Trailer.Pose(at.x, at.z, turn);
+        cart.Sled.SetToKinematic(true);
+    }
+
+    private static void Free(CartObject cart)
+    {
+        cart.Pulled = null;
+        if (cart.Alive && !BoltNetwork.isClient)
+            cart.Sled.SetToKinematic(false);
+    }
+
+    /// <summary>The carts of one train must not push each other.</summary>
+    private static void KeepApart()
+    {
+        foreach (var (cart, front) in Train)
+        {
+            var theirs = front.Root.GetComponentsInChildren<Collider>(true).Where(c => !c.isTrigger).ToList();
+            foreach (var mine in cart.Root.GetComponentsInChildren<Collider>(true).Where(c => !c.isTrigger))
+            {
+                foreach (var other in theirs)
+                {
+                    Physics.IgnoreCollision(mine, other, true);
+                    Apart.Add((mine, other));
+                }
+            }
+        }
+    }
+
+    private static void LetTouch()
+    {
+        foreach (var (a, b) in Apart)
+        {
+            if (a != null && b != null)
+                Physics.IgnoreCollision(a, b, false);
+        }
+
+        Apart.Clear();
+    }
+
+    private static void LateUpdate()
+    {
+        if (Train.Count == 0 || _failed)
+            return;
+        var start = Stopwatch.GetTimestamp();
+        try
+        {
+            foreach (var (cart, front) in Train)
+            {
+                if (cart.Alive && front.Alive && cart.Pulled != null)
+                    Pull(cart, front);
+            }
+        }
+        catch (Exception e)
+        {
+            _failed = true;
+            Train.Clear();
+            CoreLog.Fail($"carts: towing is off until the main menu: {e}");
+        }
+
+        _took += Stopwatch.GetTimestamp() - start;
+    }
+
+    private static void Pull(CartObject cart, CartObject front)
+    {
+        var (mine, ahead) = (cart.Layout.Value, front.Layout.Value);
+        var (root, puller) = (cart.Root, front.Root);
+        var hitch = puller.TransformPoint(ahead.Rear);
+        // Some golf cart models look along the other way.
+        var forward = puller.position - hitch;
+        var frontYaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+        var bar = mine.Front.z;
+        var now = cart.Pulled.Value;
+        var (dx, dz) = (hitch.x - now.X, hitch.z - now.Z);
+        // Put somewhere else by the game, or just loaded: right behind it.
+        if (dx * dx + dz * dz > TooFar * TooFar)
+            now = new Trailer.Pose(hitch.x - Mathf.Sin(frontYaw * Mathf.Deg2Rad) * bar, hitch.z - Mathf.Cos(frontYaw * Mathf.Deg2Rad) * bar, frontYaw);
+        var next = Trailer.Follow(now, hitch.x, hitch.z, bar, frontYaw);
+        cart.Pulled = next;
+
+        var way = Quaternion.Euler(0f, next.Yaw, 0f) * Vector3.forward;
+        var middle = new Vector3(next.X, hitch.y, next.Z);
+        var reach = bar * 0.6f;
+        var mask = cart.Sled._groundCollisionLayerMask;
+        var (ahead1, up1) = Ground(middle + way * reach, mask);
+        var (behind, up2) = Ground(middle - way * reach, mask);
+        var turn = Quaternion.LookRotation(ahead1 - behind, up1 + up2);
+        root.SetPositionAndRotation((ahead1 + behind) / 2f, Quaternion.Slerp(root.rotation, turn, Mathf.Clamp01(Time.deltaTime * TurnSpeed * 2f)));
+    }
+
+    private static (Vector3 Place, Vector3 Up) Ground(Vector3 at, LayerMask mask) =>
+        Physics.Raycast(at + Vector3.up * FromAbove, Vector3.down, out var hit, FromAbove + Down, mask, QueryTriggerInteraction.Ignore) ? (hit.point, hit.normal) : (at, Vector3.up);
+
+    private static void SetPower()
+    {
+        var factor = Settings.GolfCartTorque;
+        var golf = Carts.Here.FirstOrDefault(o => o.Golf != null && o.Alive)?.Golf;
+        if (_power == null)
+        {
+            if (golf == null || golf._definition == null)
+                return;
+            _power = golf._definition;
+            _torque = _power.TorqueCurveMultiplier;
+            _factor = 1f;
+        }
+
+        if (Mathf.Approximately(factor, _factor))
+            return;
+        _factor = factor;
+        _power.TorqueCurveMultiplier = _torque * factor;
+    }
+
+    public static void Reset()
+    {
+        Train.Clear();
+        Apart.Clear();
+        _trainBefore = "";
+        _failed = false;
+        if (_power != null)
+            _power.TorqueCurveMultiplier = _torque;
+        _power = null;
+        _factor = 1f;
+    }
+
+    public static string Describe() => _failed ? "towing FAILED" : string.Join(", ", Train.Select(t => FormattableString.Invariant($"{t.Cart.Id} behind {t.Front.Id}, {Vector3.Distance(t.Cart.Root.position, t.Front.Root.position):0.0} m")));
+}

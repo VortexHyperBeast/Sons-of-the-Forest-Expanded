@@ -1,0 +1,134 @@
+using Bolt;
+using Sons.Gameplay;
+using TheForest.Utils;
+using UnityEngine;
+
+namespace ExpandedCore;
+
+/// <summary>A golf cart, a log sled or a pile that is in the world on this PC, and which cart of the book it is.</summary>
+internal sealed class CartObject
+{
+    private CartLooks _looks;
+
+    public Transform Root { get; private init; }
+    public GolfCartController Golf { get; private init; }
+    public LogSledController Sled { get; private init; }
+    public IntPtr Pointer { get; private init; }
+
+    /// <summary>When it came into the world.</summary>
+    public float Since { get; private init; }
+
+    /// <summary>The cart in the book, 0 for a plain log sled and while it is not known yet.</summary>
+    public int Id { get; set; }
+
+    /// <summary>Where it is pulled to right now, null when it stands by itself.</summary>
+    public Trailer.Pose? Pulled { get; set; }
+
+    public CartKind Kind => Golf != null ? CartKind.Golf : Sled != null ? CartKind.Cargo : CartKind.Pile;
+    public bool Alive => Root != null;
+    public CartLooks.Layout? Layout => _looks?.Alive == true ? _looks.Place : null;
+    public int LogsShown => _looks?.Logs ?? 0;
+
+    public static CartObject Of(GolfCartController golf, float now) => new() { Golf = golf, Root = golf.transform, Pointer = golf.Pointer, Since = now };
+    public static CartObject Of(LogSledController sled, float now) => new() { Sled = sled, Root = sled.transform, Pointer = sled.Pointer, Since = now };
+
+    public static CartObject PileAt(Cart cart, float now)
+    {
+        var made = new GameObject($"Expanded pile {cart.Id}");
+        made.transform.position = new Vector3(cart.Place.X, cart.Place.Y, cart.Place.Z);
+        return new CartObject { Root = made.transform, Since = now, Id = cart.Id };
+    }
+
+    public (float X, float Y, float Z) Place => Root.position is var at ? (at.x, at.y, at.z) : default;
+
+    /// <summary>The game's number of it in the network, "" when playing alone.</summary>
+    public string Net
+    {
+        get
+        {
+            var entity = Golf != null ? Golf.entity : Sled != null ? Sled.GetBoltEntity() : null;
+            return entity != null && entity.isAttached ? entity.networkId.PackedValue.ToString("x") : "";
+        }
+    }
+
+    /// <summary>Somebody drives in it or pushes it: then its crates are out of reach.</summary>
+    public bool HasMe => Golf != null ? LocalPlayer.Transform.IsChildOf(Root) || SitsIn(Golf) : Sled != null && Sled._isLocalPlayerConnected;
+
+    private static bool SitsIn(GolfCartController golf)
+    {
+        var seats = golf._isLocalConnectedSlots;
+        for (var i = 0; seats != null && i < seats.Length; i++)
+        {
+            if (seats[i])
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>The game offers something itself right now, such as a seat: that goes first.</summary>
+    public bool GameOffers
+    {
+        get
+        {
+            if (Sled != null)
+                return Sled._mainInteraction != null && Sled._mainInteraction.InteractionFocused;
+            if (Golf == null)
+                return false;
+            foreach (var seat in Golf._playerInteractions)
+            {
+                if (seat != null && seat.InteractionFocused)
+                    return true;
+            }
+
+            foreach (var shove in Golf._shoveInteractions)
+            {
+                if (shove != null && shove.InteractionFocused)
+                    return true;
+            }
+
+            return false;
+        }
+    }
+
+    /// <summary>The sled gets crates instead of its own places for logs.</summary>
+    public void BecomeCargo()
+    {
+        if (Sled != null)
+            Sled.SetStorageInteraction(false);
+    }
+
+    public void Draw(Cart cart)
+    {
+        if (cart == null)
+        {
+            _looks?.Remove();
+            _looks = null;
+            return;
+        }
+
+        if (_looks is not { Alive: true })
+            _looks = new CartLooks(Root, Golf != null ? CartLooks.OnGolfCart(Golf) : Sled != null ? CartLooks.OnSled(Root, Sled) : CartLooks.OnGround());
+        _looks.Fill(cart);
+    }
+
+    /// <summary>When the cart is not ours any more.</summary>
+    public void Forget()
+    {
+        if (!Alive)
+            return;
+        if (Kind == CartKind.Pile)
+        {
+            UnityEngine.Object.Destroy(Root.gameObject);
+            return;
+        }
+
+        Draw(null);
+        if (Sled != null && Id != 0)
+            Sled.SetStorageInteraction(true);
+        Id = 0;
+        Pulled = null;
+    }
+
+    public Vector3 PromptAt => Layout is { } place ? Root.TransformPoint(place.Prompt) : Root.position;
+}
