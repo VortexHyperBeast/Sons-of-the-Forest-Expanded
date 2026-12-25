@@ -1,3 +1,8 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Sons\.Ai\.Vail\.VailActor
+names .*(Zip[Ll]ine|Bear|Legacy|Armsy|Skinn|Mutant|Loot|Gore|Dissect|Corpse|Ragdoll|BoneRoot|SpawnPoint|Hibern).*
+Sons\.Ai\.Vail\.(VailActorTypeId|VailActorClassId|VailTypes|WorldSimActor|VailWorldSimulation|VailActor|State|VailActorManager|ActorDamage.*|VailActorDefinition|AreaMask)
+Sons\.Ai\.Vail\.StimuliTypes\.(MonoBehaviourStimuli|VailActorStimuli|ActorStimuli|PlayerStimuli|IStimuli)
+Sons\.Characters\.(CharacterManager|CharacterDefinition|CharacterSpawn.*)
+SonsSdk\.ActorTools
+.*Zip[Ll]ine.*

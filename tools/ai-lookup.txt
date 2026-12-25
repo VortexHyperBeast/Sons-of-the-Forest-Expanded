@@ -1,2 +1,2 @@
-^(MaleCannibal|FemaleCannibal|FatMale|Heavy)
-Combat|LeaveCombat|Stalking|World
+.*(Legacy|Armsy|Creepy|Bear|Demon|Boss|Brute|Holey|Sluggy|Shark|Moose|Spotty|Carl).*
+Combat|World|Stalking

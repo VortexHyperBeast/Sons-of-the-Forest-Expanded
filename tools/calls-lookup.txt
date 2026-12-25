@@ -1,2 +1,4 @@
-# Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-# "callers <regex>" prints which methods call them
+Sons\.Ai\.Vail\.VailWorldSimulation::(Spawn.*|AddActor.*|CreateActor.*|RemoveActor.*|ConvertTo.*)
+Sons\.Characters\.CharacterManager::(DebugAdd.*|Spawn.*|Add.*)
+.*Zip[Ll]ine[^:]*::(Awake|Start|Update|OnEnable|Attach.*|Get.*|Begin.*|Mount.*|Try.*|Can.*)
+callers Sons\.Ai\.Vail\.WorldSimActor::ConvertToRealActor.*
