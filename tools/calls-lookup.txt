@@ -1,5 +1,2 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Inventory\.InventoryClothingItem\.<WearClothingAnimationComplete>d__11::MoveNext
-Sons\.Gameplay\.ClothingPickUp::(MainEffect|TryWearClothing)
-Sons\.Gameplay\.RebreatherController::(Initialize|OnDisable)
