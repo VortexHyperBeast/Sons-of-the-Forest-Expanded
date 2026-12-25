@@ -1,0 +1,407 @@
+using System.Reflection;
+using HarmonyLib;
+using Sons.Ai.Vail;
+using Sons.Weapon;
+using Sons.Wearable.Armour;
+using TheForest.Utils;
+using UnityEngine;
+
+namespace ExpandedCore;
+
+/// <summary>
+/// Guns that feel like guns. The PC that shoots sees the hit: there armour breaks and lets the bullet through. The hits of all
+/// players meet in <c>VailActor.ServerProcessImpact</c> on the host, and only there the damage is decided, by <see cref="GunRules"/>.
+/// </summary>
+internal sealed class Guns : IFeature
+{
+    private const float FinishAfter = 1f;
+    private const int MostLines = 60;
+
+    public static readonly Type[] GameTypes =
+    {
+        typeof(DamageNode), typeof(DamageController), typeof(NpcArmourPiece), typeof(NpcArmourSystem), typeof(ProjectileImpactData), typeof(IImpactData),
+        typeof(IImpactSender), typeof(IDamageCallbackSender), typeof(MonoBehaviourStimuli), typeof(ImpactType), typeof(ImpactProjectileType),
+    };
+
+    /// <summary>A bullet of this PC while the game works on it.</summary>
+    private sealed class Shot
+    {
+        public DamageNode Node;
+        public VailActor Actor;
+        public NpcArmourPiece Piece;
+        public bool Armour;
+        public bool Arrived;
+        public Vector3 Velocity;
+    }
+
+    /// <summary>A hit on the host while the game works on it.</summary>
+    private sealed class Hit
+    {
+        public VailActor Actor;
+        public float Share;
+        public bool Lethal;
+        public bool Done;
+        public float Dealt;
+        public float Before;
+    }
+
+    private static readonly SafeMode Safe = new();
+    private static readonly Blasts Blasts = new();
+    private static readonly List<(VailActor Actor, float At)> Headshots = new();
+    private static readonly Queue<string> Lines = new();
+    private static bool _patched;
+    private static int _lastBullet;
+    private static Shot _shot;
+    private static Hit _hit;
+
+    public string Name => "guns";
+
+    /// <summary>Only tests switch it on: every hit in the log.</summary>
+    public static bool Watching { get; private set; }
+
+    /// <summary>Bullets of this PC that hit an enemy since the test began.</summary>
+    public static int OwnHits { get; private set; }
+
+    /// <summary>Enemies the host saw die by a gun since the test began.</summary>
+    public static int OwnKills { get; private set; }
+    public static int GuestKills { get; private set; }
+
+    private static bool On => _patched && !Safe.Off && Settings.GunsOn && Session.Ready;
+
+    /// <summary>By hand and not with the others, so that a changed game only costs this feature.</summary>
+    public static void Patch(HarmonyLib.Harmony harmony)
+    {
+        try
+        {
+            Patch(harmony, typeof(DamageNode), nameof(DamageNode.OnImpact), nameof(BeforeImpact), nameof(AfterImpact));
+            Patch(harmony, typeof(VailActor), nameof(VailActor.OnImpactClient), nameof(BeforeSending), null);
+            Patch(harmony, typeof(VailActor), nameof(VailActor.ServerProcessImpact), nameof(BeforeHit), nameof(AfterHit));
+            Patch(harmony, typeof(VailActor), nameof(VailActor.DamageActor), nameof(BeforeDamage), null);
+            _patched = true;
+        }
+        catch (Exception e)
+        {
+            CoreLog.Fail($"guns: stay as in the game: {e}");
+        }
+    }
+
+    private static void Patch(HarmonyLib.Harmony harmony, Type type, string method, string before, string after)
+    {
+        HarmonyMethod Mine(string name) => name == null ? null : new HarmonyMethod(typeof(Guns).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
+        harmony.Patch(AccessTools.Method(type, method) ?? throw new MissingMethodException(type.Name, method), Mine(before), Mine(after));
+    }
+
+    public void Reset()
+    {
+        Safe.Reset();
+        Blasts.Clear();
+        Headshots.Clear();
+        _shot = null;
+        _hit = null;
+        Watching = false;
+    }
+
+    /// <summary>A headshot is death, not a long dying on the ground.</summary>
+    public void Update(float now)
+    {
+        for (var i = Headshots.Count - 1; i >= 0; i--)
+        {
+            var (actor, at) = Headshots[i];
+            if (now < at)
+                continue;
+            Headshots.RemoveAt(i);
+            if (actor == null || !actor.isActiveAndEnabled || actor.IsDead())
+                continue;
+            Note($"{actor.TypeId} {actor.UniqueId} was still {actor.GetState()._name} after a headshot, now dead");
+            actor.SetCurrentState(State.Dead, false);
+        }
+    }
+
+    // ---- the PC that shoots ----
+
+    private static void BeforeImpact(DamageNode __instance, IImpactSender sender, IImpactData impactData)
+    {
+        _shot = null;
+        if (!On)
+            return;
+        try
+        {
+            var data = impactData?.TryCast<ProjectileImpactData>();
+            if (data == null || GunRules.GunOf((int)data.ImpactType, (int)data.ProjectileType) == Gun.None || !IsMine(sender))
+                return;
+            var actor = __instance.GetComponentInParent<VailActor>();
+            if (actor == null || VictimOf(actor) == Victim.Other || actor.IsDead())
+                return;
+            var piece = __instance.GetComponentInParent<NpcArmourPiece>();
+            _shot = new Shot { Node = __instance, Actor = actor, Piece = piece, Armour = piece != null || __instance.IsArmour(), Velocity = data.Velocity };
+            OwnHits++;
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+        }
+    }
+
+    private static void AfterImpact(IImpactData impactData)
+    {
+        var shot = _shot;
+        _shot = null;
+        if (shot == null)
+            return;
+        try
+        {
+            var data = impactData.Cast<ProjectileImpactData>();
+            var bullet = data.GetUniqueId();
+            // Armour can swallow a whole hit, then nobody hears of it. The game also leaves out a bullet that it has counted already.
+            var swallowed = !shot.Arrived && shot.Armour && bullet != _lastBullet && shot.Actor != null && !shot.Actor.IsDead();
+            _lastBullet = bullet;
+            if (Watching)
+                Note($"shot at {shot.Actor.TypeId} {shot.Actor.UniqueId}, part {(shot.Node == null ? "gone" : NameOf(shot.Node))}, armour {shot.Armour}, {(shot.Arrived ? "counted by the game" : swallowed ? "swallowed by the armour, sent on" : "not counted by the game")}");
+            if (swallowed)
+            {
+                _shot = shot; // Still this bullet.
+                var body = BodyOf(shot.Node);
+                if (BoltNetwork.isClient)
+                    shot.Actor.OnImpactClient(body.Cast<IDamageCallbackSender>(), impactData);
+                else
+                    shot.Actor.OnImpactServer(body, impactData);
+            }
+
+            // What the game does itself when armour breaks: everybody hears of it.
+            if (shot.Piece != null && shot.Node != null && !shot.Node.IsBroken)
+            {
+                shot.Piece.SendArmourBreakEvent(shot.Velocity);
+                shot.Piece.BreakArmorPiece(shot.Velocity);
+            }
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+        }
+        finally
+        {
+            _shot = null;
+        }
+    }
+
+    /// <summary>A guest tells the host about its hit. The host may not know the armour, but always the body part behind it.</summary>
+    private static void BeforeSending(ref IDamageCallbackSender damageNode, IImpactData impactData)
+    {
+        if (_shot == null)
+            return;
+        _shot.Arrived = true;
+        if (!_shot.Armour)
+            return;
+        try
+        {
+            var body = BodyOf(_shot.Node);
+            if (body != null)
+                damageNode = body.Cast<IDamageCallbackSender>();
+            impactData.Cast<ProjectileImpactData>().WasBlockedByArmor = true;
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+        }
+    }
+
+    // ---- the host ----
+
+    private static void BeforeHit(VailActor __instance, DamageNode damageNode, ref float damage, MonoBehaviourStimuli sourceStimuli, ImpactType impactType, int subImpactType,
+        ref bool wasBlocked, ref bool blockedByArmor, ref bool criticalKnockdown, bool fromPlayer, bool fromPlayerTrap)
+    {
+        _hit = null;
+        if (_shot != null)
+            _shot.Arrived = true;
+        if (!On || !fromPlayer || fromPlayerTrap)
+            return;
+        try
+        {
+            var gun = GunRules.GunOf((int)impactType, subImpactType);
+            if (gun == Gun.None || __instance.IsDead())
+                return;
+            var victim = VictimOf(__instance);
+            var zone = ZoneOf(damageNode);
+            var armoured = blockedByArmor || _shot is { Armour: true } || (damageNode != null && damageNode.IsArmour());
+            var distance = sourceStimuli == null ? 0f : Vector3.Distance(sourceStimuli.transform.position, __instance.transform.position);
+            var share = GunRules.Share(gun, zone, victim, armoured, distance);
+            if (Watching)
+                Note(FormattableString.Invariant($"hit {__instance.TypeId} {__instance.UniqueId} ({victim}) by {(IsMe(sourceStimuli) ? "the host" : "a guest")}, {gun}, part {(damageNode == null ? "unknown" : NameOf(damageNode))} = {zone}, armour {armoured}, blocked {wasBlocked}, {distance:0} m, the game's damage {damage:0.#}, health {__instance.GetHealth():0.#} of {__instance.GetMaxHealth():0.#}, ours {Math.Min(share, 1f) * 100f:0} %"));
+            if (share <= 0f)
+                return;
+            var lethal = share >= GunRules.Kill;
+            if (gun == Gun.Buckshot && !lethal)
+                share = Blasts.Add(__instance.UniqueId, sourceStimuli == null ? 0 : sourceStimuli.GetInstanceID(), share, Time.realtimeSinceStartup);
+            _hit = new Hit { Actor = __instance, Share = share, Lethal = lethal };
+            // Bullets are not stopped by a raised arm or club, and a hit of nothing would be left out by the game.
+            wasBlocked = false;
+            blockedByArmor = false;
+            damage = Math.Max(damage, 0.1f);
+            criticalKnockdown |= zone == Zone.Leg;
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+        }
+    }
+
+    /// <summary>The last step before the health goes down: after the game's own factors for the kind of hit.</summary>
+    private static void BeforeDamage(VailActor __instance, ref float damage, ref bool preventDeath)
+    {
+        var hit = _hit;
+        if (hit == null || hit.Done || hit.Actor.Pointer != __instance.Pointer)
+            return;
+        hit.Done = true;
+        try
+        {
+            var game = damage;
+            hit.Before = __instance.GetHealth();
+            damage = hit.Lethal ? hit.Before + 1f : Math.Max(game, hit.Share * __instance.GetMaxHealth());
+            hit.Dealt = damage;
+            if (hit.Lethal)
+                preventDeath = false;
+            // The game goes by this to know who killed somebody.
+            __instance._damageByPlayer += Math.Max(0f, damage - game);
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+        }
+    }
+
+    private static void AfterHit(VailActor __instance, MonoBehaviourStimuli sourceStimuli)
+    {
+        var hit = _hit;
+        if (hit == null)
+            return;
+        try
+        {
+            var skipped = !hit.Done;
+            if (skipped)
+                __instance.DamageActor(0f, false); // The amount is put in on the way.
+            _hit = null;
+            var health = __instance.GetHealth();
+            if (hit.Lethal)
+                Headshots.Add((__instance, Time.realtimeSinceStartup + FinishAfter));
+            var killed = health <= 0f && hit.Before > 0f;
+            if (killed && IsMe(sourceStimuli))
+                OwnKills++;
+            else if (killed)
+                GuestKills++;
+            if (Watching)
+                Note(FormattableString.Invariant($"  -> {hit.Dealt:0.#} damage{(skipped ? " (the game gave none)" : "")}, health {health:0.#}, state {__instance.GetState()._name}, dead {__instance.IsDead()}"));
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+        }
+        finally
+        {
+            _hit = null;
+        }
+    }
+
+    // ---- both ----
+
+    private static bool IsMine(IImpactSender sender)
+    {
+        var source = sender?.GetSourceStimuli();
+        return source != null && source.transform.root == LocalPlayer.Transform.root;
+    }
+
+    private static bool IsMe(MonoBehaviourStimuli source) => source != null && source.transform.root == LocalPlayer.Transform.root;
+
+    internal static Victim VictimOf(VailActor actor) => actor.ClassId switch
+    {
+        VailActorClassId.Cannibal => actor.TypeId is VailActorTypeId.HeavyMale or VailActorTypeId.FatMale or VailActorTypeId.FatFemale ? Victim.BigCannibal : Victim.Cannibal,
+        VailActorClassId.Creepy => actor.TypeId switch
+        {
+            VailActorTypeId.Baby or VailActorTypeId.MrPuffy or VailActorTypeId.MissPuffy or VailActorTypeId.Demon or VailActorTypeId.CreepyVirginia => Victim.SmallMutant,
+            VailActorTypeId.BossMutant or VailActorTypeId.DemonBoss or VailActorTypeId.PuffyBossMale or VailActorTypeId.PuffyBossFemale => Victim.Boss,
+            _ => Victim.BigMutant,
+        },
+        _ => Victim.Other,
+    };
+
+    /// <summary>The body part under a piece of armour, or the part itself.</summary>
+    private static DamageNode BodyOf(DamageNode node)
+    {
+        var body = node.GetParentNode();
+        if (body == null && node.transform.parent != null)
+            body = node.transform.parent.GetComponentInParent<DamageNode>();
+        return body == null ? node : body;
+    }
+
+    private static Zone ZoneOf(DamageNode node)
+    {
+        if (node == null)
+            return Zone.Body;
+        var body = BodyOf(node);
+        return GunRules.ZoneOf(body.GetName(), node.GetName(), body.gameObject.name, node.gameObject.name);
+    }
+
+    private static string NameOf(DamageNode node) => $"\"{node.GetName()}\" ({node.gameObject.name})";
+
+    private static void Failed(Exception e)
+    {
+        _hit = null;
+        CoreLog.Fail($"guns: {e}");
+        if (Safe.Error(Time.realtimeSinceStartup))
+            CoreLog.Fail("guns: too many errors, as in the game until the main menu");
+    }
+
+    private static void Note(string text)
+    {
+        if (!Watching)
+            return;
+        CoreLog.Info($"guns: {text}");
+        Lines.Enqueue(text);
+        if (Lines.Count > MostLines)
+            Lines.Dequeue();
+    }
+
+    // ---- tests ----
+
+    /// <summary>"watch", "on", "off", "last", "shots", "kills guest 3", "kills me 3", "parts fat".</summary>
+    public static string Test(string text)
+    {
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        switch (words.FirstOrDefault())
+        {
+            case "watch":
+                Watching = true;
+                OwnHits = OwnKills = GuestKills = 0;
+                Lines.Clear();
+                return On ? "PASS every hit is in the log now" : $"FAIL off: patched {_patched}, setting {Settings.GunsOn}, too many errors {Safe.Off}, connection {Session.Ready}";
+            case "on" or "off":
+                if (BoltNetwork.isClient)
+                    return "FAIL the host's setting counts";
+                Settings.Guns.Value = words[0] == "on";
+                return $"PASS stronger guns are {words[0]}";
+            case "last":
+                return $"INFO {string.Join(" | ", Lines.TakeLast(4))}";
+            case "shots":
+                return $"INFO {OwnHits}";
+            case "kills" when words.Length == 3 && int.TryParse(words[2], out var wanted):
+                var kills = words[1] == "guest" ? GuestKills : OwnKills;
+                return $"{(kills >= wanted ? "PASS" : "FAIL")} {kills} of {wanted} killed by {(words[1] == "guest" ? "guests" : "this player")} with guns";
+            case "parts":
+                return Parts(words.Skip(1).FirstOrDefault() ?? "");
+            default:
+                return "FAIL core guns watch, on, off, last, shots, kills guest 3, kills me 3, parts fat";
+        }
+    }
+
+    private static string Parts(string type)
+    {
+        var actor = VailActorManager.GetActiveActors()
+            .Where(a => a != null && VictimOf(a) != Victim.Other && a.TypeId.ToString().Contains(type, StringComparison.OrdinalIgnoreCase))
+            .MinBy(a => Vector3.Distance(a.transform.position, LocalPlayer.Transform.position));
+        if (actor == null)
+            return $"FAIL no enemy \"{type}\" near";
+        var parts = new List<string>();
+        foreach (var node in actor.GetComponentsInChildren<DamageNode>())
+            parts.Add($"{NameOf(node)} id {node.GetId()} = {ZoneOf(node)}{(node.IsArmour() ? " armour" : "")}");
+        return $"{(parts.Any(p => p.Contains($"= {Zone.Head}")) ? "PASS" : "FAIL no head:")} {actor.TypeId} is a {VictimOf(actor)}: {string.Join(", ", parts)}";
+    }
+}

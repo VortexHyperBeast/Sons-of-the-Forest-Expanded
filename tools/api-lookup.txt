@@ -1,9 +1,3 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-(.*\.)?(ProjectileImpactObject|ImpactObject|IImpactReceiver|IImpactSender|ProjectileImpactData|ProjectileInfo|BulletInfo|BulletData)
-Sons\.Weapon\.(RangedWeapon|RangedWeaponController|HeldControllerBase|IHeldItem|WeaponMods|RangedWeapon/Ammo)
-TheForest\.Items\.Inventory\.PlayerInventory
-Sons\.Items\.Core\.(ItemData|ItemPrefabs)
-Sons\.Ai\.Vail\.(State|VailTypes.*|GibSystem|MonoBehaviourStimuli|IStimuli|ProjectSettings|DismembermentController|StaggerController)
-Sons\.Ai\.Vail\.StimuliTypes\.(PlayerStimuli|VirginiaStimuli)
-Sons\.Weapon\.(DamageController|DamageCallbackMono)
+Sons\.Items\.Core\.ItemData

@@ -58,6 +58,12 @@ internal static class Commands
                 return rest.FirstOrDefault() == "off" ? Do(Stuck.RemovePen) : Stuck.Put(ParseCompanion(rest.FirstOrDefault()), rest.Skip(1).FirstOrDefault());
             case "rescued":
                 return Stuck.Rescued(ParseCompanion(rest.FirstOrDefault()));
+            case "shoot":
+                return Shooting.Shoot(rest);
+            case "armour":
+                return Shooting.Armour(rest.FirstOrDefault() ?? "", rest.Length > 1 && int.TryParse(rest[1], out var tier) ? tier : 2);
+            case "until":
+                return rest.Length > 1 && World.TryNumber(rest[0], out var most) && most is > 0 and <= 1200 ? Until(most, string.Join(' ', rest.Skip(1))) : throw new CommandFailed("until 600 expect ready");
             case "core":
                 return Do(() => CoreCommands.Run(string.Join(' ', rest)));
             case "clicks":
@@ -88,6 +94,13 @@ internal static class Commands
     {
         action();
         yield break;
+    }
+
+    /// <summary>Asks the core again and again, to wait for the other PC.</summary>
+    private static IEnumerable<Step> Until(float seconds, string line)
+    {
+        yield return Step.WaitUpTo(seconds, () => CoreCommands.Ask(line).StartsWith("PASS"));
+        CoreCommands.Run(line);
     }
 
     private static IEnumerable<Step> Wait(float seconds)

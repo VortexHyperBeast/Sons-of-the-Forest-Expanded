@@ -1,14 +1,3 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "implements <regex>" which types have an interface
-ProjectileImpactObject::.*
-Ballistics\.(ImpactObject|BulletHandler)::(checkPath|surfaceImpact|impact|AddBullet|Hit|Impact.*|UpdateBullets)
-Sons\.Weapon\.(RangedWeapon|RangedWeaponController)::(Awake|Start|OnRenderableLoaded|GetAmmo|GetProjectileTransform|SetIsLocalPlayer|OnEnable|OnDisable)
-Sons\.Ai\.Vail\.VailActor::(IsDead|OnEnterDying|DyingRecoverHealth|OnEnterState|SetCurrentState|ReceivedMessage|SetArmorLevel|IsCriticalHit|OnImpact|AddKnockUpVelocity|OnBreak)
-Sons\.Ai\.Vail\.State::.*
-TheForest\.Items\.Inventory\.PlayerInventory::(TryEquip|Equip.*|TryAdd.*|UnequipItemAtSlot|StashEquipedWeapon)
-Sons\.Wearable\.Armour\.NpcArmourSystem::.*
-callers Sons\.Ai\.Vail\.VailActor::(OnDeath|OnEnterDying|DyingRecoverHealth|SetArmorLevel|IsDead)
-callers ProjectileImpactObject::.*
-callers TheForest\.Items\.Inventory\.PlayerInventory::TryEquip
-implements IImpactSender
-implements IImpactReceiver
+Sons\.Ai\.Vail\.VailActor::(OnImpact.*|ServerProcessImpact)

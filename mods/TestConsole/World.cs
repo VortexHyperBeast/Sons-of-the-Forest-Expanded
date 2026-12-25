@@ -255,9 +255,9 @@ internal static class World
             throw new CommandFailed("only the host can do this");
     }
 
-    private static int Amount(int id) => LocalPlayer.Inventory.AmountOf(id, true, true);
+    public static int Amount(int id) => LocalPlayer.Inventory.AmountOf(id, true, true);
 
-    private static ItemData FindItem(string text)
+    public static ItemData FindItem(string text)
     {
         if (int.TryParse(text, out var id))
             return Items().FirstOrDefault(i => i._id == id) ?? throw new CommandFailed($"no item {id}");

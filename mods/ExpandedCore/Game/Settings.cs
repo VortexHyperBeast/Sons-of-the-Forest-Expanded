@@ -11,10 +11,12 @@ public static class Settings
     public static ConfigEntry<bool> OnlyAllowed;
     public static ConfigEntry<bool> Backups;
     public static ConfigEntry<bool> Rescue;
+    public static ConfigEntry<bool> Guns;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
     internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
+    internal static bool GunsOn => Shared("guns", Guns);
 
     internal static void Init()
     {
@@ -25,6 +27,8 @@ public static class Settings
             $"Copies a world before it is loaded with this mod, to UserData/ExpandedCore/backups. The last {ExpandedCore.Backups.Keep} copies of each world are kept.");
         Rescue = category.CreateEntry("rescue", true, "Free stuck Kelvin and Virginia",
             "Host: when Kelvin or Virginia cannot get on, they are helped by themselves: first a new path, then a small hop, then to where they wanted to go. Orders are kept.");
+        Guns = category.CreateEntry("guns", true, "Stronger guns",
+            "Host: a headshot kills every cannibal, also with a helmet. One or two shots kill a normal cannibal, a few more a big one. Armour breaks at the first hit. Arrows and melee stay as they are.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
@@ -33,7 +37,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value}");
 
     private static bool Shared(string name, ConfigEntry<bool> own)
     {
