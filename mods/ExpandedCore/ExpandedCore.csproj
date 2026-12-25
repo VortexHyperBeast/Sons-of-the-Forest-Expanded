@@ -25,6 +25,8 @@
     <Reference Include="$(Refs)/Game/Sons.Ai.Utilities.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Animation.Mae.dll" Private="false" />
     <Reference Include="$(Refs)/Game/BulletBallistics.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Input.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/TheForest.Utils.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Weapon.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gameplay.StatusEffects.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Item.dll" Private="false" />
@@ -50,6 +52,12 @@
     <Reference Include="$(Refs)/Game/UnityEngine.AnimationModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.ImageConversionModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.Localization.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.ResourceManager.dll" Private="false" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

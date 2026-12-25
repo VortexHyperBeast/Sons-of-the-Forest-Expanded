@@ -102,6 +102,12 @@ internal sealed class Session : IFeature
         return true;
     }
 
+    /// <summary>On the host: the guests that have the mod, by the name that requests come with.</summary>
+    public static IEnumerable<(string Who, BoltConnection Connection)> Welcome =>
+        Guests.Values.Where(g => g.Accepted && !g.Kicked).Select(g => (WhoIs(g.Connection), g.Connection));
+
+    public static string WhoIs(BoltConnection connection) => $"guest {connection.ConnectionId}";
+
     public void Reset()
     {
         Forget();

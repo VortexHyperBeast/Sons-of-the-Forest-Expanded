@@ -384,7 +384,7 @@ public class GyroBookTests
     {
         Finished();
         var again = new GyroBook();
-        Assert.Equal(3, again.Load("site;1;2\nblueprint;found;x\n" + _book.Save() + "\nbuilt;0;0;0;0;500;1,1;rests;;"));
+        Assert.Equal(3, again.Load("site;1;2\nblueprint;found;x\n" + _book.Save() + "\nbuilt;0;0;0;0;500;1,1;rests;;;0;0"));
         Assert.Single(again.Gyros);
         Assert.True(again.BlueprintFound);
     }

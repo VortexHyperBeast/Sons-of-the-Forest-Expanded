@@ -1,14 +1,12 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-TheForest\.Player\.Actions\.PlayerStructurePlaceAction
-Sons\.Gameplay\.(GolfCartControllerDefinition|PlayerGolfCartDriverAction|PlayerGolfCartPassengerAction|CheckIfDiscoveredBlueprintOwned)
-Sons\.Input\.SonsInputMapping/(VehicleActions|DefaultActions)
-Sons\.Input\.InputSystem
-Sons\.Crafting\.HeldBookInteraction
-Sons\.Player\.PlayerState
-Sons\.Animation\.LayerBehaviourActivator
-Sons\.Gui\.UiManager
-Sons\.Multiplayer\.Client\.CoopPlayerRemoteSetup
-(.*\.)?(SimpleMouseRotator|FirstPersonCharacter|PlayerAnimatorControl|BoltSetReflectedShim|ForceLocalPosZero|LastUpdateProxy|ILastUpdateReceiver|camFollowHead|PlayerStats|HudGui|HelicopterRotateController|IkTargetsController|ItemUtils)
-Endnight\.Utilities\.ActiveWorldLocation
-names FMODCustom.*
+(.*\.)?ImpactType
+TheForest\.Utils\.LocalPlayer
+Sons\.Physics\.WaterUtilities
+Endnight\.Environment\.TerrainUtilities
+Sons\.Multiplayer\.MultiplayerUtilities
+Sons\.Gui\.Input\.LinkUiElement/UpdateMethodType
+Sons\.Input\.InputState
+Sons\.Gameplay\.PickUp
+UnityEngine\.InputSystem\.(InputAction|InputBinding|InputActionRebindingExtensions|InputControlPath)
+UnityEngine\.Localization\.Tables\.StringTable

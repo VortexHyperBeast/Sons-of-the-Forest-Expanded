@@ -1,16 +1,2 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-# "fields <regex>" also prints the fields and numbers they use
-fields Sons\.Gameplay\.PlayerGolfCart(Driver|Passenger)Action::(PostInitialize|DisconnectPlayerHook|GetMovementInput|LateUpdate|LastUpdate)
-fields Sons\.Gameplay\.PlayerGolfCartAction::(CheckAutoDisconnect|get_FullBody.*)
-fields Sons\.Gameplay\.GolfCartController::(UpdateConstraintLerp|ConstrainPassenger|UnconstrainPassenger|UpdateExternalPassengers|GetPlayerSeatPositionAndRotation|OnDriverSlotChanged)
-fields .*PlayerStructurePlaceAction::.*
-fields .*StructureCraftingSystem::(NetworkPlaceStructureNode|PlaceStructureNode)
-fields .*BlueprintBookController::(FixTabsPageIndexes|StartBlueprintSelectionMode|UpdatePageObjects|OnInteractWithLayout|CheckPageIsDiscovered|UpdateCurrentCategoryPagesReadout|SetBaseColorMapTexture)
-.*CheckIfDiscoveredBlueprintOwned::.*
-Sons\.Gameplay\.PickUp::(SelectUIElementId|SetupLinkUi|OnEnable|OnTake|GrabEnter|GrabExit|MainEffect|CollectAdditionalItems)
-.*CoopPlayerRemoteSetup::.*(Golf|Vehicle|Passenger|Driv).*
-.*FirstPersonCharacter::.*(Fall|SetIsInMidAction|SetPrimaryCollider).*
-.*PlayerStats::(SetPlayerEffects|.*Fall.*|RegisterOnDeathCallback)
-callers .*PlayerState::Set
-callers .*StructureCraftingSystem::(NetworkPlaceStructureNode|PlaceStructureNode)
-callers .*LayerBehaviourActivator::\.ctor
+# "callers <regex>" prints which methods call them

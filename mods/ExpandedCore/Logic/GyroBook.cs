@@ -19,7 +19,7 @@ public sealed class Gyro
     /// <summary>In the air, or rolling. Then its place comes many times a second by <see cref="GyroPacket"/>.</summary>
     public bool Moving;
     public Vector3 Position;
-    public float Yaw;
+    public float Yaw, Nose, Bank;
     public float Health = GyroFlight.FullHealth;
     public int[] Have = new int[GyroBook.Materials.Count];
     public readonly GyroRider[] Seats = new GyroRider[2];
@@ -36,20 +36,22 @@ public sealed class Gyro
 
     public string Write(bool withRiders) => string.Join(';',
         Built ? "built" : "site", GyroBook.Number(Position.X), GyroBook.Number(Position.Y), GyroBook.Number(Position.Z), GyroBook.Number(Yaw), GyroBook.Number(Health),
-        string.Join(',', Have), withRiders && Moving ? "moves" : "rests", withRiders ? Seats[0]?.Net ?? "" : "", withRiders ? Seats[1]?.Net ?? "" : "");
+        string.Join(',', Have), withRiders && Moving ? "moves" : "rests", withRiders ? Seats[0]?.Net ?? "" : "", withRiders ? Seats[1]?.Net ?? "" : "", GyroBook.Number(Nose), GyroBook.Number(Bank));
 
     /// <returns>Null if it is not one.</returns>
     public static Gyro Read(int id, string text)
     {
         var parts = (text ?? "").Split(';');
-        if (parts.Length != 10 || parts[0] is not ("built" or "site"))
+        if (parts.Length != 12 || parts[0] is not ("built" or "site"))
             return null;
         if (!GyroBook.TryPlace(parts, 1, out var position, out var yaw) || !GyroBook.TryNumber(parts[5], 0f, GyroFlight.FullHealth, out var health))
+            return null;
+        if (!GyroBook.TryNumber(parts[10], -90f, 90f, out var nose) || !GyroBook.TryNumber(parts[11], -90f, 90f, out var bank))
             return null;
         var have = parts[6].Split(',');
         if (have.Length != GyroBook.Materials.Count)
             return null;
-        var gyro = new Gyro { Id = id, Built = parts[0] == "built", Position = position, Yaw = yaw, Health = health, Moving = parts[7] == "moves" };
+        var gyro = new Gyro { Id = id, Built = parts[0] == "built", Position = position, Yaw = yaw, Nose = nose, Bank = bank, Health = health, Moving = parts[7] == "moves" };
         for (var i = 0; i < have.Length; i++)
         {
             if (!int.TryParse(have[i], NumberStyles.None, CultureInfo.InvariantCulture, out var count) || count > GyroBook.Materials[i].Count)
@@ -253,7 +255,8 @@ public sealed class GyroBook
     /// <summary>From the pilot's messages or the host's own flight. Everybody is told only when it starts or comes to rest.</summary>
     public void Moved(Gyro gyro, GyroPose pose, float health, bool moving)
     {
-        (gyro.Position, gyro.Yaw, gyro.Health) = (pose.Position, pose.Yaw, Math.Clamp(health, 0f, GyroFlight.FullHealth));
+        (gyro.Position, gyro.Yaw, gyro.Nose, gyro.Bank) = (pose.Position, pose.Yaw, pose.Nose, pose.Bank);
+        gyro.Health = Math.Clamp(health, 0f, GyroFlight.FullHealth);
         if (gyro.Moving == moving)
             return;
         gyro.Moving = moving;
