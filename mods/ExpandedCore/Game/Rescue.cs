@@ -15,7 +15,8 @@ internal sealed class Rescue : IFeature
 {
     private const string SpotsName = "badspots";
     private const float LookEvery = 1f; // Both of them in turn, so each one every two seconds.
-    private const float FollowDistance = 15f;
+    private const float FollowDistance = 25f; // Nearer he may just be resting.
+    private const float SamePlayer = 3f;
     private const float ArrivedDistance = 3f;
     private const float UnderGround = 3f;
     private const float SeenDistance = 40f;
@@ -313,7 +314,8 @@ internal sealed class Rescue : IFeature
     {
         foreach (var location in Endnight.Utilities.PlayerLocation._players)
         {
-            if (location != null && (location.transform == player || location.transform.IsChildOf(player) || player.IsChildOf(location.transform)))
+            // Not always the same object as the one that is followed, but always at the same place.
+            if (location != null && Vector3.Distance(location.transform.position, player.position) < SamePlayer)
                 return location.AreaMask == (int)actor.AreaMask;
         }
 
