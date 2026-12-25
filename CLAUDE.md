@@ -30,10 +30,10 @@ Read this first every session; update it when things change (replace old lines).
 - RedLoader's first start on a PC downloads Unity files and makes its own reference files: it takes minutes.
 - `CoopServerCallbacks.Connected` = a guest connected to the host; `connection.Disconnect(CoopKickToken)` = what the game uses to kick.
 - All saving goes through `SaveGameManager.Save(string, string, bool)`, loading through `Load(string, SaveGameType)`.
-- Host menu by code: buttons `MultiplayerButton`, `HostButton`, then `MultiplayerMenu.ShowNewSaveSlot()` and `ShowLobbyMenu()`; the lobby window makes the Steam lobby by itself, `OnStartClicked()` starts. Not yet run.
+- Host menu by code: buttons `MultiplayerButton`, `HostButton`, `NewGameButton` (never `ContinueButton`: it opens saves), then `MultiplayerMenu.ShowNewSaveSlot()` and `ShowLobbyMenu()`; the lobby window makes the Steam lobby by itself, `OnStartClicked()` starts. Run up to `HostButton`; the pages after it are being listed.
 - `LobbyInviteDialogController.OnOption2` ERASES the guest's save for that world. Only options 1 and 3 just join.
 - Never use the start argument `--savegame`: it loads a single-player save.
 
 ## State
 - 2026-12-25: proof mod 0.1.0 loads on both test PCs; `docs/TEST-PROOF.md` is being worked through. If it fails, stop and rethink before building features.
-- 2026-12-25: test console 0.1.0 compiles; not yet run in the game. Next: `docs/TEST-CONSOLE.md` on both test PCs.
+- 2026-12-25: test console 0.1.0 loads; `host` stopped after `HostButton` (fix committed, not built, waits for the list of the next pages). World commands not yet run. Next: `docs/TEST-CONSOLE.md` on both test PCs.
