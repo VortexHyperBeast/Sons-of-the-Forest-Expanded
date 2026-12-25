@@ -1,3 +1,10 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
 names Sons\.Ai\.Vail\.VailActor
+# 3D printer at the base
+names .*(3dPrinter|3DPrinter|PrintedItem|Blueprint|Resin).*
+Sons\..*(Resin3dPrinter|Resin3dPrinterLaptop|PrintedItemBlueprint|Resin3dPrinterRefill.*)
+(Sons|Endnight|TheForest)?.*BlueprintBook.*
+Sons\.Crafting\.Structures\.(StructureCraftingSystem|StructureRecipe|StructureRecipeDatabase|StructureCraftingNode)
+Sons\..*(Resin3dPrinter|PrintedItem).*
+Bolt\.IResin3dPrinter.*
