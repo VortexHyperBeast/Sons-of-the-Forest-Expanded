@@ -1,3 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Sons\.Ai\.Vail\.VailActor
+names .*Solar.*
+names FMODUnity\..*
+names .*(StructureSound|StructureAudio|LoopingSound|AudioLoop|SoundEmitter|EventEmitter|AudioManager|FmodEvent).*
+.*Solar[A-Za-z]*
