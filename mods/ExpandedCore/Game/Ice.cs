@@ -1,5 +1,6 @@
 using System.Globalization;
 using Construction;
+using Endnight.Extensions;
 using HarmonyLib;
 using Sons.Atmosphere;
 using Sons.Crafting.Structures;
@@ -47,7 +48,7 @@ internal sealed class Ice : IFeature
     private static void FireOn(CookingFireNew __instance) => Fires[__instance.Pointer] = __instance;
     private static void FireOff(CookingFireNew __instance) => Fires.Remove(__instance.Pointer);
 
-    private static bool Winter => SeasonsManager.Instance is { } seasons && seasons.ActiveSeason == SeasonsManager.Season.Winter;
+    private static bool Winter => SeasonsManager.Instance != null && SeasonsManager.ActiveSeason == SeasonsManager.Season.Winter;
     private static bool Snowing => WeatherSystem.Instance is { } weather && weather.IsSnowing;
 
     public void Update(float now)
@@ -121,7 +122,7 @@ internal sealed class Ice : IFeature
             return;
         catcher._currentVolume = volume;
         catcher.UpdateCollectedRainVisuals();
-        if (catcher.entity != null && catcher.entity.IsAttached)
+        if (catcher.entity != null && catcher.entity.IsAttachedSafe())
             catcher.state.CurrentVolume = volume;
     }
 
