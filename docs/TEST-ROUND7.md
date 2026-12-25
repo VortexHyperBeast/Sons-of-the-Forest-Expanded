@@ -18,6 +18,7 @@ There is one turn between the PCs: **A** (both in the game). A step fails: the s
 Everything here is new and has never run in the game. While `core tribes watch` is on, whatever normally happens by chance always happens, and the way home is ten times shorter.
 - `core tribes watch`: villages, tribes and armour of the game were found, raids can be changed. On a FAIL the rest means little.
 - `saw`, `ran`: a kill was seen, one of them ran. `away`: he got 55 m away from everybody. `home`: he came home and told it. If `ran` is PASS but `away` is not, copy the `tribes:` lines of `core.log`: they say how often he was pushed, and whether the game did it.
+- `apart`: whoever runs home was never moved by the fight as well, and whoever fetches help was not sent home.
 - `knows host`, `knows guest`: the tribe remembers the player who killed. In part 5 this must be the guest.
 - `stopped`: he died on the run, his tribe learned nothing.
 - `news ...` on the guest: the guest got the same message as the host.

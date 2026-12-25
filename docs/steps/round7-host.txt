@@ -54,6 +54,25 @@ enemies near
     until 90 tribes away
     until 120 tribes home
 core tribes last
+# One is hurt and fetches help, another one runs home: never the same one
+enemies clear
+wait 3
+core tribes force calm
+core tribes count
+core cannibals watch
+core cannibals always
+spawn MaleCannibal 6
+enemies near
+  enemies calm 2
+  enemies hurt 25
+    until 20 cannibals retreats
+  kill 1
+    until 15 tribes ran
+  wait 30
+core tribes apart
+core cannibals status
+core cannibals last
+core cannibals unwatch
 core cannibals level off
 # PART 5: the guest kills one. The tribe must remember the guest, not the host
 enemies clear

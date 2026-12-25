@@ -459,6 +459,9 @@ internal sealed class Cannibals : IFeature
         Perform(member, way, player);
     }
 
+    /// <summary>He is hurt and gets away to come back with others, or was just called.</summary>
+    internal static bool FetchesHelp(VailActor actor) => Members.TryGetValue(actor.Pointer, out var member) && member.Role is Role.Retreat or Role.Return;
+
     /// <summary>He has something better to do than to fight, see <see cref="Tribes"/>.</summary>
     internal static void LetGo(VailActor actor) => Members.Remove(actor.Pointer);
 
@@ -473,6 +476,7 @@ internal sealed class Cannibals : IFeature
 
     private static bool Perform(Member member, Option option, Player player)
     {
+        Tribes.Moved(member.Actor);
         var took = Do(member.Actor, option, player.Stimuli);
         Count.Swapped++;
         Count.Took += took ? 1 : 0;
@@ -791,6 +795,7 @@ internal sealed class Cannibals : IFeature
     {
         if (Watching)
             Note(FormattableString.Invariant($"{member.Name} ({member.Role}, {Vector3.Distance(member.Position, player.Position):0} m) does \"{option.Name}\" instead of \"{group._name}\""));
+        Tribes.Moved(member.Actor);
         group = option.Group;
         thought = option.Thought;
         stimuli = player.Stimuli.Cast<IStimuli>();

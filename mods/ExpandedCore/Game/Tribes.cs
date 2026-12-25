@@ -111,8 +111,10 @@ internal sealed class Tribes : IFeature
         public int Refused;
         public int Allowed;
         public int Larger;
+        /// <summary>Both features moved the same one. Must stay 0.</summary>
+        public int Quarrels;
 
-        public override string ToString() => $"kills {Kills}, seen by {Saw}, ran {Runs} (pushed {Pushed}, game took {PushTook}), got away {GotAway}, came home {Arrived}, stopped {Stopped}, raids refused {Refused}, let through {Allowed}, made larger {Larger}";
+        public override string ToString() => $"kills {Kills}, seen by {Saw}, ran {Runs} (pushed {Pushed}, game took {PushTook}), got away {GotAway}, came home {Arrived}, stopped {Stopped}, raids refused {Refused}, let through {Allowed}, made larger {Larger}, quarrels with the fight {Quarrels}";
     }
 
     private static readonly SafeMode Safe = new();
@@ -177,8 +179,20 @@ internal sealed class Tribes : IFeature
         }
     }
 
-    /// <summary>True while he runs home with news: nobody may send him back into the fight.</summary>
+    /// <summary>
+    /// True from the moment he runs until he is home: only this feature moves him then, nobody sends him back into the fight.
+    /// The other way round <see cref="Cannibals.FetchesHelp"/> keeps whoever runs off for help from being chosen here.
+    /// </summary>
     internal static bool RunsHome(VailActor actor) => Runners.Count > 0 && Runners.Contains(actor.UniqueId);
+
+    /// <summary>Called whenever the fight moves somebody.</summary>
+    internal static void Moved(VailActor actor)
+    {
+        if (!RunsHome(actor))
+            return;
+        Count.Quarrels++;
+        Note($"{actor.TypeId} {actor.UniqueId} runs home, but the fight moved him too");
+    }
 
     public bool Prepare()
     {
@@ -579,18 +593,22 @@ internal sealed class Tribes : IFeature
             case Way.Runs:
                 Run(member, distance, now);
                 return;
+            case Way.OnTheWay when distance < Away * 0.7f && !Runners.Contains(member.Id):
+                // He only was far off for a while, he was not running home.
+                member.Way = Way.Stays;
+                break;
             case Way.OnTheWay when distance < Away * 0.7f:
                 // The players found him again: he can still be stopped.
                 Note($"{member.Name} was caught up with");
                 StartsRunning(member, now);
                 return;
             case Way.Stays:
-                if (member.HasStory && distance > Away)
+                if (member.HasStory && distance > Away && !Cannibals.FetchesHelp(member.Actor))
                     GetsAway(member);
                 break;
         }
 
-        if (member.Way != Way.Stays || distance > SeesArmour)
+        if (member.Way != Way.Stays || distance > SeesArmour || Cannibals.FetchesHelp(member.Actor))
             return;
         foreach (var player in Players)
         {
@@ -664,7 +682,7 @@ internal sealed class Tribes : IFeature
 
         if (now < _nextRunner || Members.Values.Count(m => m.Way == Way.Runs) >= RunnersAtOnce)
             return;
-        var runner = saw.Where(m => m.Way == Way.Stays && !m.Brute).MaxBy(m => (m.Fear?._currentValue ?? 0f) + 20f * m.Nerves);
+        var runner = saw.Where(m => m.Way == Way.Stays && !m.Brute && !Cannibals.FetchesHelp(m.Actor)).MaxBy(m => (m.Fear?._currentValue ?? 0f) + 20f * m.Nerves);
         if (runner == null)
             return;
         var seen = runner.Stories[killer.Key];
@@ -683,6 +701,8 @@ internal sealed class Tribes : IFeature
         _nextRunner = now + (Certain ? 0f : NextRunner);
         Count.Runs++;
         Note(FormattableString.Invariant($"{member.Name} runs home to the {_book.NameOf(member.Tribe)}, {Vector3.Distance(member.Position, member.HomeIs):0} m"));
+        if (Cannibals.FetchesHelp(member.Actor))
+            Count.Quarrels++;
         Cannibals.LetGo(member.Actor);
         Fears(member);
         Push(member, now);
@@ -740,7 +760,6 @@ internal sealed class Tribes : IFeature
     private static void GetsAway(Member member)
     {
         member.Way = Way.OnTheWay;
-        Runners.Remove(member.Id);
         member.SecondsLeft = TribeRules.SecondsToGetHome(Vector3.Distance(member.Position, member.HomeIs));
         _changed = true;
         Count.GotAway++;
@@ -775,6 +794,7 @@ internal sealed class Tribes : IFeature
         var kills = member.Stories.Values.Any(s => s.Kills > 0);
         member.Stories.Clear();
         member.Way = Way.Stays;
+        Runners.Remove(member.Id);
         member.Told = false;
         if (!HasBody(member))
             Forget(member);
@@ -1064,6 +1084,8 @@ internal sealed class Tribes : IFeature
                 return Check(Count.Refused >= number);
             case "allowed":
                 return Check(Count.Allowed >= number);
+            case "apart":
+                return Check(Count.Runs > 0 && Count.Quarrels == 0);
             case "larger":
                 return Check(Count.Larger >= number);
             case "knows":
@@ -1097,7 +1119,7 @@ internal sealed class Tribes : IFeature
                 var saved = Worlds.Data.Parts[DataName];
                 return Check(TribeBook.Load(saved, out var onTheWay)?.Save(onTheWay) == saved, $"{saved.Length} characters, {onTheWay.Count} on the way");
             default:
-                return "FAIL core tribes on, off, watch, unwatch, count, last, status, armour, saw, ran, away, home, stopped, stop, knows host, knows guest, news X, force calm|afraid|hateful|afraidandhateful, raid, refused, allowed, larger, saved";
+                return "FAIL core tribes on, off, watch, unwatch, count, last, status, armour, saw, ran, away, home, stopped, stop, knows host, knows guest, news X, force calm|afraid|hateful|afraidandhateful, raid, refused, allowed, larger, apart, saved";
         }
     }
 
