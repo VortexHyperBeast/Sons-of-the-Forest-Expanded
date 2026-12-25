@@ -1,0 +1,369 @@
+using System.Reflection;
+using HarmonyLib;
+using Sons.Ai.Vail;
+using Sons.Ai.Vail.StimuliTypes;
+using Sons.Animation.Mae;
+using Sons.Multiplayer;
+using Sons.StatSystem;
+using Sons.Weapon;
+using SonsSdk;
+using TheForest.Utils;
+using UnityEngine;
+
+namespace ExpandedCore;
+
+/// <summary>
+/// Virginia fights with the guns she was given, goes down instead of dying, and guards a player on the ground.
+/// The host decides everything; the other PCs only get a message. The rules are in <see cref="VirginiaRules"/> and <see cref="Fall"/>.
+/// </summary>
+internal sealed class Virginia : IFeature
+{
+    private const string DataName = "virginia";
+    private const string SharedName = "virginia";
+    private const float ThinkEvery = 0.25f;
+    private const float PlayersEvery = 0.5f;
+    private const int MostLines = 60;
+
+    public static readonly Type[] GameTypes =
+    {
+        typeof(RangedWeapon), typeof(PlayerStimuli), typeof(IStimuli), typeof(MoveToParams), typeof(SpeedRangeSet), typeof(VailController), typeof(StateSet),
+        typeof(Group), typeof(Thought), typeof(MaeSequence), typeof(VailActor.ActiveStimuliInfo), typeof(Stat), typeof(InterruptReason),
+    };
+
+    /// <summary>A player in her part of the world, looked at twice a second.</summary>
+    internal readonly record struct Player(Vector3 Position, bool Dying);
+
+    private static readonly SafeMode Safe = new();
+    private static readonly Queue<string> Lines = new();
+    private static bool _patched;
+
+    private readonly VirginiaFight _fight = new();
+    private readonly VirginiaGuard _guard = new();
+    private float _nextThought;
+    private float _nextPlayers;
+    private WorldData _readFrom;
+    private string _shown;
+
+    public string Name => "virginia";
+    public string Doing { get; private set; } = "";
+
+    /// <summary>Her body, null while no player is near or on a guest.</summary>
+    public static VailActor Body { get; private set; }
+
+    public static VirginiaFall Falls { get; } = new();
+    public static List<Player> Players { get; } = new();
+
+    /// <summary>Only tests switch it on: every shot and decision in the log.</summary>
+    public static bool Watching { get; private set; }
+
+    public static bool On => _patched && !Safe.Off && Settings.Virginia.Value && Session.Ready && !BoltNetwork.isClient;
+
+    /// <summary>By hand, so that a changed game only costs this feature.</summary>
+    public static void Patch(HarmonyLib.Harmony harmony)
+    {
+        try
+        {
+            Patch(harmony, typeof(RangedWeapon), nameof(RangedWeapon.Sons_Ai_Vail_IVailRangedWeapon_Shoot), nameof(BeforeShot), null);
+            Patch(harmony, typeof(VailActor), nameof(VailActor.DamageActor), nameof(BeforeDamage), null);
+            Patch(harmony, typeof(VailActor), nameof(VailActor.OnDeath), nameof(BeforeDeath), null);
+            Patch(harmony, typeof(VailActor), nameof(VailActor.Revive), null, nameof(AfterRevive));
+            _patched = true;
+        }
+        catch (Exception e)
+        {
+            CoreLog.Fail($"virginia: stays as in the game: {e}");
+        }
+    }
+
+    private static void Patch(HarmonyLib.Harmony harmony, Type type, string method, string before, string after)
+    {
+        HarmonyMethod Mine(string name) => name == null ? null : new HarmonyMethod(typeof(Virginia).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
+        harmony.Patch(AccessTools.Method(type, method) ?? throw new MissingMethodException(type.Name, method), Mine(before), Mine(after));
+    }
+
+    /// <summary>The first look at the characters is slow.</summary>
+    public bool Prepare()
+    {
+        if (!Session.Ready || !LocalPlayer.IsInWorld)
+            return false;
+        if (BoltNetwork.isClient)
+            return true;
+        FindPlayers();
+        VirginiaFight.Warm();
+        return true;
+    }
+
+    public void Reset()
+    {
+        Safe.Reset();
+        Leave();
+        Falls.Reset();
+        Players.Clear();
+        Lines.Clear();
+        _readFrom = null;
+        _shown = null;
+        Watching = false;
+    }
+
+    public void Update(float now)
+    {
+        if (!Session.Ready || !LocalPlayer.IsInWorld)
+            return;
+        ShowNews();
+        if (now < _nextThought || BoltNetwork.isClient || Time.timeScale == 0f)
+            return;
+        _nextThought = now + ThinkEvery;
+        if (!On)
+        {
+            Leave();
+            return;
+        }
+
+        if (VailWorldSimulation._instance == null || VailWorldSimulation._instance.IsPaused)
+            return;
+        if (_readFrom != Worlds.Data)
+        {
+            _readFrom = Worlds.Data;
+            Falls.Read(Worlds.Data.Parts.TryGetValue(DataName, out var text) ? text : null);
+        }
+
+        if (!Find(now))
+            return;
+        if (now >= _nextPlayers)
+        {
+            _nextPlayers = now + PlayersEvery;
+            Doing = "players";
+            FindPlayers();
+        }
+
+        Doing = "health";
+        Falls.Update(Body, now);
+        if (Body.IsDead() || Falls.Down)
+        {
+            _guard.Stop("she is down");
+            return;
+        }
+
+        Doing = "guard";
+        var walking = _guard.Update(Body, _fight, now);
+        Doing = "fight";
+        _fight.Update(Body, walking ? null : _guard.Downed, walking, now);
+    }
+
+    private bool Find(float now)
+    {
+        Doing = "find her";
+        var actor = VailActorManager.FindActiveActor(VailActorTypeId.Virginia);
+        if (actor == null || !actor.isActiveAndEnabled)
+        {
+            if (Body != null)
+                Leave();
+            return false;
+        }
+
+        if (Body != null && Body.Pointer == actor.Pointer)
+            return true;
+        Leave();
+        Body = actor;
+        Doing = "meet her";
+        Falls.Meet(actor, now);
+        _fight.Meet(actor, now);
+        CoreLog.Info(FormattableString.Invariant($"virginia: near, state {actor.GetState()?._name}, health {actor.GetHealth():0} of {actor.GetMaxHealth():0}, likes the players {Trust(actor)}, {_fight.Describe(actor)}"));
+        return true;
+    }
+
+    private void Leave()
+    {
+        _guard.Stop("she is gone");
+        _fight.Leave();
+        Body = null;
+    }
+
+    private static void FindPlayers()
+    {
+        Players.Clear();
+        var her = Body;
+        foreach (var location in Endnight.Utilities.PlayerLocation._players)
+        {
+            if (location == null || !location.IsActive || (her != null && location.AreaMask != (int)her.AreaMask))
+                continue;
+            Players.Add(new Player(location.transform.position, IsDying(location.gameObject)));
+        }
+    }
+
+    /// <summary>In a multiplayer game every player tells the others about it. Alone there is nobody who could help.</summary>
+    private static bool IsDying(GameObject player)
+    {
+        if (!BoltNetwork.isRunning)
+            return false;
+        var entity = player.GetComponentInParent<BoltEntity>();
+        return entity != null && entity.isAttached && entity.StateIs<IPlayerState>() && entity.GetState<IPlayerState>().Dying == 1;
+    }
+
+    public static int Trust(VailActor actor) => actor.GetWorldSimActor()?.GetPlayerSentimentLevel() ?? 0;
+
+    public static void Walk(VailActor actor, Vector3 to, float speed, float stopAt)
+    {
+        if (actor._waitingForPath)
+            actor.CancelFindPath();
+        actor.InterruptCurrentAction(InterruptReason.Unknown);
+        actor.SetupMoveToWorld(new MoveToParams { Speeds = SpeedRangeSet.Convert(speed), StopMinDistance = stopAt, StopMaxDistance = stopAt, MaxPathEndDistance = 5f }, to);
+    }
+
+    // ---- news for every player ----
+
+    public static void Tell(string news)
+    {
+        CoreLog.Info($"virginia: {news}");
+        // The number makes the same news new again.
+        var last = Session.State.Get(SharedName)?.Split('|')[0];
+        Session.State.Set(SharedName, $"{(int.TryParse(last, out var number) ? number + 1 : 1)}|{news}");
+    }
+
+    private void ShowNews()
+    {
+        var news = Session.State.Get(SharedName);
+        if (news == _shown)
+            return;
+        // What happened before this player came is over.
+        var first = _shown == null && BoltNetwork.isClient;
+        _shown = news;
+        var text = news?.Split('|', 2).ElementAtOrDefault(1);
+        if (!first && !string.IsNullOrEmpty(text))
+            SonsTools.ShowMessage(text, 6f);
+    }
+
+    public static void SaveFalls(string text) => Worlds.Data.Parts[DataName] = text;
+
+    // ---- patches ----
+
+    private static bool IsHer(VailActor actor) => Body != null && On && actor.Pointer == Body.Pointer;
+
+    /// <summary>Did Virginia fire this? Her bullets may come without a sender.</summary>
+    public static bool IsHers(MonoBehaviourStimuli source, VailActor victim)
+    {
+        if (Body == null || !On)
+            return false;
+        if (source == null)
+            return VirginiaFight.JustShotAt(victim);
+        var shooter = source.ParentActor;
+        if (shooter == null)
+            shooter = source.GetComponentInParent<VailActor>();
+        return shooter != null && shooter.Pointer == Body.Pointer;
+    }
+
+    public static float FromPlayer(VailActor victim, float damage) => IsHer(victim) ? damage * VirginiaRules.FriendlyFire : damage;
+
+    private static bool BeforeShot(RangedWeapon __instance, ref Vector3 targetPos, ref Vector3 targetVel)
+    {
+        if (Body == null || !On)
+            return true;
+        try
+        {
+            return VirginiaFight.Aim(__instance, ref targetPos, ref targetVel);
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+            return true;
+        }
+    }
+
+    private static bool BeforeDamage(VailActor __instance, ref float damage, ref bool __result)
+    {
+        if (!IsHer(__instance) || Settings.VirginiaCanDie.Value)
+            return true;
+        try
+        {
+            if (Falls.Takes(__instance, ref damage))
+                return true;
+            __result = false;
+            return false;
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+            return true;
+        }
+    }
+
+    /// <summary>The last safety net: whatever tried to kill her, she only goes down.</summary>
+    private static bool BeforeDeath(VailActor __instance)
+    {
+        if (!IsHer(__instance) || Settings.VirginiaCanDie.Value)
+            return true;
+        Falls.Saved();
+        return false;
+    }
+
+    private static void AfterRevive(VailActor __instance)
+    {
+        if (IsHer(__instance))
+            Falls.Revived();
+    }
+
+    private static void Failed(Exception e)
+    {
+        CoreLog.Fail($"virginia: {e}");
+        if (Safe.Error(Time.realtimeSinceStartup))
+            CoreLog.Fail("virginia: too many errors, as in the game until the main menu");
+    }
+
+    public static void Note(string text)
+    {
+        if (!Watching)
+            return;
+        CoreLog.Info($"virginia: {text}");
+        Lines.Enqueue(text);
+        if (Lines.Count > MostLines)
+            Lines.Dequeue();
+    }
+
+    // ---- tests ----
+
+    public static string Test(string text)
+    {
+        if (BoltNetwork.isClient)
+            return "FAIL only the host knows";
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        switch (words.FirstOrDefault())
+        {
+            case "on" or "off":
+                Settings.Virginia.Value = words[0] == "on";
+                return $"PASS Virginia fights and gets up again: {words[0]}";
+            case "watch":
+                Watching = true;
+                Lines.Clear();
+                VirginiaFight.Count.Reset();
+                VirginiaGuard.Served = 0;
+                return On ? "PASS every shot is in the log now" : $"FAIL off: patched {_patched}, setting {Settings.Virginia.Value}, too many errors {Safe.Off}, connection {Session.Ready}";
+            case "last":
+                return $"INFO {string.Join(" | ", Lines.TakeLast(5))}";
+            case "guarded":
+                return $"{(VirginiaGuard.Served > 0 ? "PASS" : "FAIL")} players she stood guard for until they were up again: {VirginiaGuard.Served}";
+        }
+
+        if (Body == null)
+            return "FAIL she is not near a player";
+        var count = VirginiaFight.Count;
+        switch (words.FirstOrDefault())
+        {
+            case "status":
+                return FormattableString.Invariant($"INFO state {Body.GetState()?._name}, health {Body.GetHealth():0} of {Body.GetMaxHealth():0}, {Falls.Describe()}, {VirginiaFight.Seen}, {VirginiaGuard.Seen}, likes the players {Trust(Body)}, {count}");
+            case "groups":
+                return VirginiaFight.Groups(Body);
+            case "kills" when words.Length == 2 && int.TryParse(words[1], out var wanted):
+                return $"{(count.Kills >= wanted ? "PASS" : "FAIL")} {count.Kills} of {wanted} killed by her, {count}";
+            case "quiet":
+                return $"{(count.Shots == 0 ? "PASS" : "FAIL")} {count}";
+            case "down":
+                return $"{(Falls.Down && !Body.IsDead() && Body.GetState()?._name == "Dying" ? "PASS" : "FAIL")} state {Body.GetState()?._name}, {Falls.Describe()}";
+            case "up":
+                return FormattableString.Invariant($"{(!Falls.Down && !Body.IsDead() && Body.GetState()?._name != "Dying" && !Body.IsProne() ? "PASS" : "FAIL")} state {Body.GetState()?._name}, health {Body.GetHealth():0}, lying {Body.IsProne()}, {Falls.Describe()}");
+            case "guards":
+                return $"{(VirginiaGuard.InPlace ? "PASS" : "FAIL")} {VirginiaGuard.Seen}";
+            default:
+                return "FAIL core virginia status, on, off, watch, last, groups, kills 2, quiet, down, up, guards, guarded";
+        }
+    }
+}

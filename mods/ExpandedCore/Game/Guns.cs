@@ -40,6 +40,7 @@ internal sealed class Guns : IFeature
         public VailActor Actor;
         public float Share;
         public bool Lethal;
+        public bool ByVirginia;
         public bool Done;
         public float Dealt;
         public float Before;
@@ -213,7 +214,12 @@ internal sealed class Guns : IFeature
         _hit = null;
         if (_shot != null)
             _shot.Arrived = true;
-        if (!On || !fromPlayer || fromPlayerTrap)
+        if (fromPlayer)
+            damage = Virginia.FromPlayer(__instance, damage);
+        if (!On || fromPlayerTrap)
+            return;
+        var byVirginia = !fromPlayer && impactType == ImpactType.Projectile && Virginia.IsHers(sourceStimuli, __instance);
+        if (!fromPlayer && !byVirginia)
             return;
         try
         {
@@ -226,13 +232,13 @@ internal sealed class Guns : IFeature
             var distance = sourceStimuli == null ? 0f : Vector3.Distance(sourceStimuli.transform.position, __instance.transform.position);
             var share = GunRules.Share(gun, zone, victim, armoured, distance);
             if (Watching)
-                Note(FormattableString.Invariant($"hit {__instance.TypeId} {__instance.UniqueId} ({victim}) by {(IsMe(sourceStimuli) ? "the host" : "a guest")}, {gun}, part {(damageNode == null ? "unknown" : NameOf(damageNode))} = {zone}, armour {armoured}, blocked {wasBlocked}, {distance:0} m, the game's damage {damage:0.#}, health {__instance.GetHealth():0.#} of {__instance.GetMaxHealth():0.#}, ours {Math.Min(share, 1f) * 100f:0} %"));
+                Note(FormattableString.Invariant($"hit {__instance.TypeId} {__instance.UniqueId} ({victim}) by {(byVirginia ? "Virginia" : IsMe(sourceStimuli) ? "the host" : "a guest")}, {gun}, part {(damageNode == null ? "unknown" : NameOf(damageNode))} = {zone}, armour {armoured}, blocked {wasBlocked}, {distance:0} m, the game's damage {damage:0.#}, health {__instance.GetHealth():0.#} of {__instance.GetMaxHealth():0.#}, ours {Math.Min(share, 1f) * 100f:0} %"));
             if (share <= 0f)
                 return;
             var lethal = share >= GunRules.Kill;
             if (gun == Gun.Buckshot && !lethal)
                 share = Blasts.Add(__instance.UniqueId, sourceStimuli == null ? 0 : sourceStimuli.GetInstanceID(), share, Time.realtimeSinceStartup);
-            _hit = new Hit { Actor = __instance, Share = share, Lethal = lethal };
+            _hit = new Hit { Actor = __instance, Share = share, Lethal = lethal, ByVirginia = byVirginia };
             // Bullets are not stopped by a raised arm or club, and a hit of nothing would be left out by the game.
             wasBlocked = false;
             blockedByArmor = false;
@@ -261,7 +267,8 @@ internal sealed class Guns : IFeature
             if (hit.Lethal)
                 preventDeath = false;
             // The game goes by this to know who killed somebody.
-            __instance._damageByPlayer += Math.Max(0f, damage - game);
+            if (!hit.ByVirginia)
+                __instance._damageByPlayer += Math.Max(0f, damage - game);
         }
         catch (Exception e)
         {
@@ -284,7 +291,9 @@ internal sealed class Guns : IFeature
             if (hit.Lethal)
                 Headshots.Add((__instance, Time.realtimeSinceStartup + FinishAfter));
             var killed = health <= 0f && hit.Before > 0f;
-            if (killed && IsMe(sourceStimuli))
+            if (hit.ByVirginia)
+                VirginiaFight.HitBy(killed);
+            else if (killed && IsMe(sourceStimuli))
                 OwnKills++;
             else if (killed)
                 GuestKills++;

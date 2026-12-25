@@ -12,6 +12,8 @@ public static class Settings
     public static ConfigEntry<bool> Backups;
     public static ConfigEntry<bool> Rescue;
     public static ConfigEntry<bool> Guns;
+    public static ConfigEntry<bool> Virginia;
+    public static ConfigEntry<bool> VirginiaCanDie;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
@@ -29,6 +31,10 @@ public static class Settings
             "Host: when Kelvin or Virginia cannot get on, they are helped by themselves: first a new path, then a small hop, then to where they wanted to go. Orders are kept.");
         Guns = category.CreateEntry("guns", true, "Stronger guns",
             "Host: a headshot kills every cannibal, also with a helmet. One or two shots kill a normal cannibal, a few more a big one. Armour breaks at the first hit. Arrows and melee stay as they are.");
+        Virginia = category.CreateEntry("virginia", true, "Virginia fights and guards",
+            "Host: Virginia shoots at enemies with the guns you gave her, has more health than a player, and guards a player on the ground while a friend helps them up.");
+        VirginiaCanDie = category.CreateEntry("virginia_can_die", false, "Virginia can die",
+            "Host: off means that Virginia only goes down. Stay next to her for 5 seconds to help her up, or she gets up alone after 3 minutes.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
