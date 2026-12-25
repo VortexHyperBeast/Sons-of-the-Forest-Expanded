@@ -1,3 +1,10 @@
 # Game types to print in the build log when the commit message has [api]
-# "names <regex>" prints only the type names
-names .*(Despawn|Cull|Limit|Cleanup|CleanUp|MaxCount|Decay|LooseItem|Debris|Sleeper|Recycl|PickUp|Pickup|DynamicObject|DroppedItem|ItemSpawn|LogManager|StickManager|Gib|Persist).*
+# "names <regex>" prints only the type names, "members <regex>" every Type.Member with such a name
+members (?i).*(despawn|maxobj|maxlog|maxstick|maxrock|maxstone|maxbone|maxfish|maxloose|maxdropped|maxdynamic|maxpickup|maxitems|objectlimit|maxactive|maxcount|maxinstances|maxspawned|cullold|removeoldest|oldest).*
+DespawnToPoolWithFadeout
+PickUpBody
+LogPickup
+CoopDynamicPickUp
+Sons\.Gameplay\.FloatingPickupCleanup
+Sons\.Gameplay\.VirtualPickupManager
+Sons\.Gameplay\.PickUp
