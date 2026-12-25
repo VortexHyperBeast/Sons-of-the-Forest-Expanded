@@ -1,9 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Weapon\.RangedWeapon::(Sons\..*|ShootInternal)
-Sons\.StatSystem\.(HealthStat|Stat)::(SetMax|SetCurrentValue|SetMin|Adjust.*)
-Sons\.Ai\.Vail\.VailActorNetworked::(OnVailState|TickServer|ClientApplyStateVars)
-Sons\.Multiplayer\.MultiplayerRespawnTimer::.*
-CoopServerCallbacks::OnEvent
-callers Sons\.Ai\.Vail\.VailActor::(ChooseNextAction|InterruptCurrentAction|GroupInCooldown|OnEnterDying|get_CurrentThoughtPriority)
-callers Sons\.Ai\.Vail\.Thought::(SetMute|get_IsMuted|CanRun)
+Sons\.Ai\.Vail\.VailActorManager::(Update|LateUpdate|Tick.*|UpdateActors.*)
+Sons\.Ai\.Vail\.VailActor::(ValidateCurrentState|AllowVeryHighPriorityInterrupts|OnActorEnabled|GetGroupFearMultiplier)
+callers Sons\.Ai\.Vail\.VailControllerBase::(Run|RunGroup)
+callers Sons\.Ai\.Vail\.StateSet::Run
+callers Sons\.Ai\.Vail\.VailActor::(ValidateCurrentState|UpdateActiveAction|Tick|UpdateAlignTo|PerformAction)
