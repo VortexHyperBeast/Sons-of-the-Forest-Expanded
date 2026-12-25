@@ -107,7 +107,7 @@ internal static class Commands
                 return Do(() => Menu.Press(string.Join(' ', rest)));
             case "game":
                 // The game's own console command. It gives no result, so check the effect yourself.
-                return Do(() => DebugConsole.Instance.SendCommand(string.Join(' ', rest)));
+                return Do(() => World.SendToGame(rest));
             default:
                 throw new CommandFailed($"unknown command \"{line}\"");
         }
