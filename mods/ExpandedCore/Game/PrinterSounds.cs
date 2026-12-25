@@ -1,5 +1,6 @@
 using RedLoader;
 using TheForest.Utils;
+using Sons.Weapon;
 using UnityEngine;
 
 namespace ExpandedCore;

@@ -5,6 +5,7 @@ using Sons.Weapon;
 using TheForest;
 using TheForest.Utils;
 using UnityEngine;
+using Wire = Sons.Electricity.Wire;
 
 namespace ExpandedCore;
 
@@ -232,7 +233,7 @@ internal static class PrinterChecks
             for (var i = 0; i < 20 && node && !node.IsStructureComplete(); i++)
             {
                 var item = node.GetNextRequiredIngredientId();
-                if (item <= 0 || !LocalPlayer.Inventory.Owns(item, false))
+                if (item <= 0 || Amount(item) == 0)
                     return $"FAIL item {item} is missing after {added}";
                 if (!node.TryAddIngredient(item, 1, true))
                     return $"FAIL item {item} was refused after {added}";

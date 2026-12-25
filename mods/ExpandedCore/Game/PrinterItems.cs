@@ -63,7 +63,7 @@ internal static class PrinterItems
         var data = ItemTools.CreateAndRegisterItem(id, Names[id], most, icon, description);
         data._uiData._outlineIcon = icon;
         data._uiData._titlePlural = Names[id];
-        data._type &= ~Types.CraftingMaterial;
+        data._type &= ~Sons.Items.Core.Types.CraftingMaterial;
         LocalizationTools.ItemsTable.AddEntry($"I_{id}_PLURAL", Names[id]);
     }
 

@@ -1,6 +1,6 @@
 using Sons.Gameplay;
 using Sons.Items.Core;
-using Sons.Player;
+using PlayerState = Sons.Player.PlayerState;
 using SonsSdk;
 using TheForest.Utils;
 using UnityEngine;
@@ -216,7 +216,7 @@ internal static class PrinterPaper
         }
 
         // Got it before the game's part knew of it.
-        if (LocalPlayer.Inventory.Owns(PrinterItems.Paper, false) && PlayerState.TryGetInstance(out var state))
+        if (LocalPlayer.Inventory.AmountOf(PrinterItems.Paper, true, false) > 0 && PlayerState.TryGetInstance(out var state))
         {
             state.Set(PageKey + PrinterItems.Paper, true);
             CoreLog.Info("printers: the page is open, the player had the blueprint already");

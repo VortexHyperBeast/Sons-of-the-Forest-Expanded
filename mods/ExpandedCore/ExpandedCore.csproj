@@ -55,6 +55,7 @@
     <Reference Include="$(Refs)/Game/Sons.Electricity.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Input.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.VFX.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.RenderPipelines.HighDefinition.Runtime.dll" Private="false" />
     <Reference Include="$(Refs)/Game/FMOD.Unity.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.Localization.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.TextMeshPro.dll" Private="false" />

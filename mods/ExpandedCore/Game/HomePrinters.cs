@@ -4,8 +4,10 @@ using Sons.Electricity;
 using Sons.Gameplay;
 using Sons.Input;
 using SonsSdk;
+using SonsSdk.Networking;
 using TheForest.Utils;
 using UnityEngine;
+using Wire = Sons.Electricity.Wire;
 
 namespace ExpandedCore;
 
