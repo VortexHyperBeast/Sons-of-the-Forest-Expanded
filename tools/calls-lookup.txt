@@ -8,3 +8,6 @@ callers Sons\.Ai\.Vail\.VailActor::(Deactivate|SetIsScared)
 # Flashlight
 Sons\.Weapon\.FlashlightController::.*
 callers Sons\.Weapon\.FlashlightController::(SetLightActive|Enable.*|Disable.*|.*Light.*)
+implements Sons\.Gameplay\.IWeaponModLogic
+callers Sons\.Weapon\.FlashlightController::NetworkActivation
+Sons\.Multiplayer\.Client\.CoopHeldOnlyItemsController::.*

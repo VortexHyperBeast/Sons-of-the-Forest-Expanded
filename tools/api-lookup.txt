@@ -12,3 +12,7 @@ names .*(FlashLight|Flashlight).*
 Sons\.Weapon\.FlashlightController(/.*)?
 Sons\.Item\.LighterHeldControllerBase
 names Sons\..*(Attachment|WeaponMod|HeldOnlyItem|LightIntensity|LightFlicker|Flicker).*
+UnityEngine\.Rendering\.HighDefinition\.HDAdditionalLightData
+Sons\.Weapon\.(AttachmentManager|WeaponMods)(/.*)?
+Sons\.Gameplay\.IWeaponModLogic
+Sons\.Multiplayer\.Client\.CoopHeldOnlyItemsController
