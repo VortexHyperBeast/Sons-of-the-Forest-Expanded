@@ -18,6 +18,7 @@ public static class Settings
     public static ConfigEntry<bool> Tribes;
     public static ConfigEntry<bool> TribeNews;
     public static ConfigEntry<bool> CharacterLog;
+    public static ConfigEntry<bool> MeltCollectors;
     public static KeybindConfigEntry ReportKey;
 
     internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
@@ -45,6 +46,8 @@ public static class Settings
             "Host: cannibals get scared when they see a kill or strong armour. One may run home, and if you do not stop him his tribe hears of it. Tribes that are afraid raid less, tribes that also hate you come rarely but with more. Stories fade over some days. Off: as in the game.");
         TribeNews = category.CreateEntry("tribe_news", true, "News of the tribes",
             "For you alone: a short message when somebody runs home to warn his tribe, and what became of it.");
+        MeltCollectors = category.CreateEntry("melt_collectors", true, "Fire melts water collectors",
+            "Host: in winter a burning fire next to a water collector melts its ice, and it collects snow. Without the fire it freezes again. Off: as in the game.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",

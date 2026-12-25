@@ -35,6 +35,8 @@
     <Reference Include="$(Refs)/Game/Drawing.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.StatSystem.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Atmosphere.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Construction.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gui.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Multiplayer.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gameplay.GameSetup.dll" Private="false" />

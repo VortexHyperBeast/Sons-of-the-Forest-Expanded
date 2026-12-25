@@ -1,2 +1,3 @@
-TheForest\.DebugConsole
-Sons\.Crafting\.Structures\.(StructureCraftingSystem|StructureRecipe|StructureRecipeDatabase|ScrewStructure)
+# Game types to print in the build log when the commit message has [api]
+# "names <regex>" prints only the type names
+names Sons\.Ai\.Vail\.VailActor

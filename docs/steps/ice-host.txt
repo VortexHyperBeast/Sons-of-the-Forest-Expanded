@@ -1,0 +1,13 @@
+# Fire melts water collectors, host with a guest next to them: console run ice-host.txt, then the guest runs ice-guest.txt
+god on
+core ready
+game season winter
+core ice place
+wait 15
+core ice fire
+core ice light
+until 100 ice thawed
+core ice status
+wait 30
+core ice out
+until 200 ice frozen

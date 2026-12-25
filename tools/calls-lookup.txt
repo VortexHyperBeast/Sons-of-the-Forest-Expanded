@@ -1,2 +1,2 @@
-TheForest\.DebugConsole::_(finishblueprint[a-z]*|[a-z]*blueprint[a-z]*|[a-z]*structure[a-z]*|addprefab|spawnprefab)
-Construction\.CookingFireNew::(SetAlight|SetLitStatus|LightFireAction|SetPutOut|Off|On)
+# Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
+# "callers <regex>" prints which methods call them
