@@ -6,7 +6,7 @@ There is one turn between the PCs: **A** (both in the game). A step fails: the s
 
 ## Host
 1. Game closed, unzip into a new folder, `console install`, `ally check`: PASS. Then `console host` (the guest runs `console guest`). `console report` shows `PASS loaded: ... 0.7.1` and no line `stay as in the game`. Tell the guest: **A**.
-2. `console run round7-host.txt` (needs nobody, about 20 to 30 minutes).
+2. `console run round7-host.txt` (needs nobody, about 30 to 40 minutes).
 3. Close the game, `ally check`, `console report`.
 
 ## Guest
@@ -25,9 +25,13 @@ Parts 1 to 8, fear and tribes: all new, it has never run in the game. While `cor
 - `refused`, `allowed`, `larger`: a tribe that is afraid does not send its raid, a calm one does, one that hates sends more. `core tribes raid` says what the game answered.
 - `armour 2`: both players' armour is seen by the host. Then somebody alone runs at the sight of it.
 - `saved`: what the tribes know can be written into the world and read again.
-Part 9, cannibals, three fixes:
-- `until 20 cannibals joined`: calm ones near a fight join it. `until 15 cannibals steers`: the fight begins when they chase or circle a player, before anybody is hurt.
-- `retreats`: a hurt one really runs away. `returns` and `helped`: he comes back and brought somebody.
+Part 9, cannibals, once more after the fixes: the fight begins when they chase or circle a player, a hurt one really runs, and whoever lost heart comes along as a helper. When one of them begins an action, the mod swaps it for another action of his own.
+- `core cannibals steers` is the one everything rests on: the game does at least 8 of 10 swapped actions. On a FAIL copy the line and ten lines `cannibals:` of `core.log`; the other cannibal checks then mean nothing.
+- `untouched`: with the level off nothing is swapped.
+- `limit`: how many attacked one player at the same time. `around`: somebody went to his player's side or back. `split`: they went for both players in at least half of the looks. `bolder`: more attacks and less waiting than with the level off; "nothing seen" or fewer than 8 choices means the fight was too short, not that it is wrong.
+- `joined`: calm ones near came because two players are there. `retreats`, `returns`, `helped`: one at 25 % health ran away, came back, and brought somebody. It is done twice: one PASS of `helped` is enough.
+- `enemies ...` lines only set up the fight. A FAIL there is a fault of the test: copy it.
+- `enemies seen` on the guest: the fight moves there too.
 
 Part 10, guns:
 - `core guns fell`: a leg shot brought a normal cannibal to the ground (about 10 s). `core guns staggered`: big ones do not fall.

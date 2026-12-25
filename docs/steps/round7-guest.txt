@@ -18,6 +18,11 @@ until 400 expect tribes4
 wear
 until 600 expect tribes5
 core cost
+# PART 9: cannibals. Stands still; the fight must be visible here too
+until 300 expect cannibals1
+  wait 15
+  enemies seen 3
+until 1200 expect cannibals2
 # PART 10: guns
 core costreset
 core guns watch

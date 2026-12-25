@@ -123,34 +123,88 @@ core tribes unwatch
 core tribes force calm
 core tribes off
 core note tribes5
-# PART 9: cannibals again: more join, a hurt one runs far and comes back with help
+# PART 9: cannibals, all of it again after the fixes. First as in the game, to compare. This player stays 15 m from there
+enemies clear
 goto apart
 core costreset
 core cannibals watch
+wait 3
+core cannibals players 2
+core cannibals forgetchoices
+spawn MaleCannibal 4
+enemies angry
+  wait 25
+enemies angry
+  wait 25
+core cannibals untouched
+# The same ones with tactics
+core cannibals level smart
+core cannibals count
+core note cannibals1
+enemies angry
+  wait 25
+enemies angry
+  wait 25
+enemies angry
+  wait 25
+core cannibals status
+core cannibals steers
+core cannibals limit
+core cannibals around
+core cannibals split
+core cannibals bolder
+core cannibals last
+core cost
+# More of them join, because two players are there
+enemies clear
+wait 25
 core cannibals level off
 core cannibals count
 spawn MaleCannibal 5
 enemies angry 3
   enemies calm 2
-    core cannibals level smart
-    until 20 cannibals joined
+core cannibals level smart
+until 20 cannibals joined
+# A hurt one runs away and comes back with help
 enemies clear
 core cannibals level smart
 spawn MaleCannibal 5
-core cannibals count
 enemies angry
-  until 15 cannibals steers
-  core cannibals always
+  enemies hurt 90
+  wait 3
+core cannibals count
+core cannibals always
   enemies calm 2
-    enemies hurt 25
-      until 20 cannibals retreats
-      until 45 cannibals returns
-      core cannibals helped
+  enemies hurt 25
+    until 20 cannibals retreats
+    until 45 cannibals returns
+core cannibals helped
 core cannibals status
 core cannibals last
-core cannibals unwatch
-core cannibals level off
+# Again, because the calm ones may have noticed the fight by themselves
+enemies hurt 90
+enemies calm 2
+enemies hurt 25
+  until 20 cannibals retreats 2
+  until 45 cannibals returns 2
+core cannibals helped
+# Big ones and women have other actions
+enemies clear
+core cannibals count
+spawn FemaleCannibal 2
+spawn heavy
+enemies angry
+  wait 25
+enemies angry
+  wait 25
+core cannibals steers
+core cannibals status
 core cost
+core cannibals unwatch
+enemies clear
+# Off for the rest, so that nothing disturbs the other checks
+core cannibals level off
+core note cannibals2
 # PART 10: guns. First the guest shoots, this PC decides
 enemies clear
 time day
