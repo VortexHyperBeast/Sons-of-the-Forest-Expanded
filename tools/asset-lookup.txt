@@ -1,6 +1,5 @@
 # Regexes for names of scenes, assets and objects, printed when the commit message has [assets]
-# "tree <file regex> <regex>" prints what is below matching objects, "roots <file regex>" the top objects of a scene,
-# "from <regex>" by which Resources path something can be loaded
+# "tree <file regex> <regex>" prints what is below matching objects, "roots <file regex>" the top objects of a scene
 # The next line says which bundles are downloaded too
 # bundles .*(cutscenehelicopter|unitybuiltinshaders).*\.bundle$
 /race
