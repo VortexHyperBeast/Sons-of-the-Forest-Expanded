@@ -1,9 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-FMOD_StudioEventEmitter
-SonsFMODEventEmitter
-FMOD_StudioSystem
-FMOD\.Studio\.EventInstance
-Sons\.Electricity\.PowerGenerator
-names FMOD\.Studio\..*
-names .*(ElectricBattery|SolarPanel|ElectricityManager|PowerSource).*
+Construction\.StructureCreationUtils
+Construction\.PlaceSolarPanelOnGroundModule
+names Construction\.(ConstructionManager|ModuleProfile|ModuleProfileDatabase|ElementProfile|StructureElement|Structure)
+Construction\.ConstructionManager
