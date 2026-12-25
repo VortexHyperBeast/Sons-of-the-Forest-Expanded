@@ -18,8 +18,12 @@ internal static class Commands
                 return FastJoin.Host(Accounts.ReadPartner(allowFile), ParseMode(rest.FirstOrDefault() ?? "normal"));
             case "guest":
                 return FastJoin.Guest(Accounts.ReadPartner(allowFile));
+            case "invite":
+                return FastJoin.Invite(Accounts.ReadPartner(allowFile));
             case "title":
                 return FastJoin.ToTitle();
+            case "skip":
+                return Intro.Skip();
             case "status":
                 return Do(() => ConsoleLog.Info(World.Status()));
             case "god":
@@ -40,6 +44,20 @@ internal static class Commands
                     "virginia" => World.Companion(VailActorTypeId.Virginia),
                     _ => World.Spawn(name, count),
                 };
+            case "kill":
+                return World.Kill(rest.Length == 0 ? 1 : int.TryParse(rest[0], out var kills) ? kills : throw new CommandFailed("kill 2"));
+            case "core":
+                return Do(() => CoreCommands.Run(string.Join(' ', rest)));
+            case "clicks":
+                return Do(() =>
+                {
+                    if (rest.FirstOrDefault() == "report")
+                        ConsoleLog.Info(Clicks.Summary());
+                    else
+                        Clicks.Switch(ParseSwitch(rest));
+                });
+            case "wait":
+                return Wait(World.TryNumber(rest.FirstOrDefault(), out var seconds) && seconds is > 0 and <= 1200 ? seconds : throw new CommandFailed("wait 60, up to 1200 seconds"));
             case "list":
                 return Do(() => ConsoleLog.Info(World.List(rest.FirstOrDefault(), string.Join(' ', rest.Skip(1)))));
             case "menu":
@@ -60,6 +78,11 @@ internal static class Commands
         yield break;
     }
 
+    private static IEnumerable<Step> Wait(float seconds)
+    {
+        yield return Step.Wait(seconds);
+    }
+
     private static Mode ParseMode(string text) =>
         Enum.TryParse<Mode>(text, true, out var mode) && mode is Mode.Normal or Mode.Hard or Mode.HardSurvival or Mode.Peaceful
             ? mode
@@ -69,7 +92,7 @@ internal static class Commands
     {
         "on" => true,
         "off" => false,
-        _ => throw new CommandFailed("god on or god off"),
+        _ => throw new CommandFailed("on or off"),
     };
 
     private static Vector3 ParseTarget(string[] words)

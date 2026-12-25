@@ -1,4 +1,3 @@
-using Sons.Cutscenes;
 using Sons.Gameplay.GameSetup;
 using Sons.Gui;
 using Sons.Gui.Multiplayer;
@@ -21,7 +20,6 @@ internal static class FastJoin
     private const float PartnerTime = 900f;
     private const float InviteEvery = 15f;
     private const float WorldTime = 600f;
-    private const float IntroTime = 300f;
 
     public static IEnumerable<Step> Host(ulong partner, Mode mode)
     {
@@ -34,21 +32,29 @@ internal static class FastJoin
         Menu.Press("HostButton");
         yield return Step.Until("the New Game button", MenuTime, () => Menu.CanPress("NewGameButton"));
         yield return Step.Wait(1f);
+        GameSetupManager.SetSaveGameType(SaveGameType.Multiplayer);
+        RequireNewWorld();
         Menu.Press("NewGameButton");
-        yield return Step.Wait(3f);
-        yield return Step.Until("the host menu", MenuTime, () => HostMenu() != null);
+        var modeButton = $"{mode}Button";
+        yield return Step.Until($"the {modeButton}", MenuTime, () => Menu.CanPress(modeButton));
+        yield return Step.Wait(1f);
+        Menu.Press(modeButton);
+        yield return Step.Until("the host settings", MenuTime, () => Menu.CanPress("StartHostButton"));
+        yield return Step.Wait(1f);
+        if (GameSetupManager.GetMode(Mode.Custom) != mode)
+            GameSetupManager.SetMode(mode);
+        RequireNewWorld();
+        MakePrivate();
 
         var started = false;
         try
         {
-            PrepareNewWorld(mode);
-            HostMenu().ShowNewSaveSlot();
-            yield return Step.Wait(1f);
-            RequireNewWorld();
-            HostMenu().ShowLobbyMenu();
+            // This opens the lobby, the game itself starts with the next button.
+            Menu.Press("StartHostButton");
             yield return Step.Until("the Steam lobby", MenuTime,
                 () => CoopLobbyManager.ActiveIsValid() && CoopLobbyManager.ActiveIsOwner());
             LockLobby();
+            Lobby.RequireNoStrangers(partner);
             ConsoleLog.Info($"host: private lobby for {Lobby.Players} is open, new world, {mode}");
 
             var end = Time.realtimeSinceStartup + PartnerTime;
@@ -63,11 +69,12 @@ internal static class FastJoin
             }
 
             ConsoleLog.Info("host: the partner is in the lobby");
-            yield return Step.Until("the Start button", MenuTime, () => Dialog() != null && Dialog()._startButton.interactable);
+            yield return Step.Until("the Start button", MenuTime, () => Menu.CanPress("StartGameButton"));
             yield return Step.Wait(2f);
             Lobby.RequireNoStrangers(partner);
             RequireNewWorld();
-            Dialog().OnStartClicked();
+            LockLobby();
+            Menu.Press("StartGameButton");
             started = true;
         }
         finally
@@ -75,17 +82,44 @@ internal static class FastJoin
             // A half-made lobby must not stay open.
             if (!started && Dialog() != null)
                 Dialog().StopAllAndLeaveLobby(true);
+            else if (!started && CoopLobbyManager.IsInLobby())
+                CoopLobbyManager.LeaveActive();
         }
 
         foreach (var step in EnterWorld())
             yield return step;
+        if (CoopLobbyManager.ActiveIsValid())
+            LockLobby();
         yield return Step.Until("the partner in the game", WorldTime, () => World.ConnectedGuests() == 1);
+        ConsoleLog.Info("host: the partner is connected");
+    }
+
+    /// <summary>Lets the partner come (back) into the game that is running.</summary>
+    public static IEnumerable<Step> Invite(ulong partner)
+    {
+        if (!BoltNetwork.isRunning || !BoltNetwork.isServer || !CoopLobbyManager.ActiveIsValid())
+            throw new CommandFailed("only the host can do this, in a running game");
+        if (World.ConnectedGuests() > 0)
+            throw new CommandFailed("somebody is connected already");
+        Lobby.RequireNoStrangers(partner);
+        var end = Time.realtimeSinceStartup + PartnerTime;
+        while (World.ConnectedGuests() == 0)
+        {
+            if (Time.realtimeSinceStartup > end)
+                throw new CommandFailed($"the partner did not join within {PartnerTime:0} s");
+            if (!SteamMatchmaking.InviteUserToLobby(Lobby.Id, Lobby.ToSteamId(partner)))
+                throw new CommandFailed("Steam did not send the invite");
+            yield return Step.WaitUpTo(InviteEvery, () => World.ConnectedGuests() > 0);
+        }
+
+        Lobby.RequireNoStrangers(partner);
         ConsoleLog.Info("host: the partner is connected");
     }
 
     public static IEnumerable<Step> Guest(ulong partner)
     {
         RequireMenu();
+        CoreCommands.ForgetRefusal();
         Invites.WaitFor(partner);
         try
         {
@@ -143,27 +177,12 @@ internal static class FastJoin
 
     private static IEnumerable<Step> EnterWorld()
     {
-        yield return Step.Until("the world", PartnerTime, () => LocalPlayer._instance != null);
+        yield return Step.Until("the world", PartnerTime, () => LocalPlayer._instance != null || CoreCommands.Refusal() != null);
+        if (CoreCommands.Refusal() != null)
+            throw new CommandFailed($"refused: {CoreCommands.Refusal()}");
         ConsoleLog.Info("world loaded, skipping the intro");
-
-        var end = Time.realtimeSinceStartup + IntroTime;
-        var quiet = 0;
-        while (quiet < 3)
-        {
-            if (Time.realtimeSinceStartup > end)
-                throw new CommandFailed($"the intro did not end within {IntroTime:0} s");
-            if (CutsceneManager._instance != null && CutsceneManager.IsCutscenePlaying())
-            {
-                quiet = 0;
-                CutsceneManager.SkipActiveCutscene();
-            }
-            else
-            {
-                quiet = LocalPlayer.IsInWorld ? quiet + 1 : 0;
-            }
-
-            yield return Step.Wait(2f);
-        }
+        foreach (var step in Intro.Skip())
+            yield return step;
     }
 
     private static void RequireMenu()
@@ -174,34 +193,36 @@ internal static class FastJoin
             throw new CommandFailed("already in a lobby");
     }
 
-    private static void PrepareNewWorld(Mode mode)
-    {
-        GameSetupManager.SetSaveGameType(SaveGameType.Multiplayer);
-        GameSetupManager.ClearSelectedLoadSlot();
-        GameSetupManager.SetMode(mode);
-        MultiplayerUtilities.SetServerIsPrivate(true);
-        MultiplayerUtilities.SetServerClientCount(Lobby.Players);
-        MultiplayerUtilities.ClearServerPassword();
-        RequireNewWorld();
-    }
-
+    /// <summary>A slot that is still selected from an earlier game would mean a saved world.</summary>
     private static void RequireNewWorld()
     {
         if (GameSetupManager.GetSelectedSaveId() != 0 || GameSetupManager.GameLoadedFromSave())
+        {
+            ConsoleLog.Info("host: a save slot was selected, cleared it");
+            GameSetupManager.ClearSelectedLoadSlot();
+        }
+
+        if (GameSetupManager.GetSelectedSaveId() != 0 || GameSetupManager.GameLoadedFromSave())
             throw new CommandFailed("the menu has a saved world selected, only a new world is allowed");
+    }
+
+    private static void MakePrivate()
+    {
+        MultiplayerUtilities.SetServerIsPrivate(true);
+        MultiplayerUtilities.SetServerClientCount(Lobby.Players);
+        MultiplayerUtilities.ClearServerPassword();
         if (!MultiplayerUtilities.GetServerIsPrivate() || MultiplayerUtilities.GetServerClientCount() != Lobby.Players)
             throw new CommandFailed("the game would not be private for two players");
     }
 
-    /// <summary>The game made the lobby with these settings already. This makes sure that Steam agrees.</summary>
+    /// <summary>The game's "Friends Only" still lets friends in. Steam's "private" needs an invite.</summary>
     private static void LockLobby()
     {
+        MakePrivate();
         if (!SteamMatchmaking.SetLobbyType(Lobby.Id, ELobbyType.k_ELobbyTypePrivate) ||
             !SteamMatchmaking.SetLobbyMemberLimit(Lobby.Id, Lobby.Players))
             throw new CommandFailed("Steam did not make the lobby private");
     }
-
-    private static MultiplayerMenu HostMenu() => Menu.FindActive<MultiplayerMenu>();
 
     private static CoopLobbyDialogGui Dialog() => Menu.FindActive<CoopLobbyDialogGui>();
 

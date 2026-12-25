@@ -6,6 +6,6 @@ time 09:30
 give modern axe 1
 spawn kelvin
 spawn virginia
-spawn cannibal 2
+spawn MaleCannibal 2
 goto partner
 god off

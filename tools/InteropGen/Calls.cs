@@ -10,9 +10,57 @@ using LibCpp2IL;
 internal static class Calls
 {
     private const int MaxLines = 80;
+    private const string CallersOf = "callers ";
 
-    /// <param name="patterns">Regexes for "Namespace.Type::Method". Names are as in the game, so an async body is in "Type/&lt;Method&gt;d__1::MoveNext".</param>
-    public static void Print(ApplicationAnalysisContext app, IReadOnlyCollection<Regex> patterns)
+    /// <param name="lines">Regexes for "Namespace.Type::Method", "callers " in front prints who calls them instead. Names are as in the game, so an async body is in "Type/&lt;Method&gt;d__1::MoveNext".</param>
+    public static void Print(ApplicationAnalysisContext app, IReadOnlyCollection<string> lines)
+    {
+        PrintCalls(app, lines.Where(l => !l.StartsWith(CallersOf)).Select(ToRegex).ToList());
+        var callersOf = lines.Where(l => l.StartsWith(CallersOf)).Select(l => ToRegex(l.Substring(CallersOf.Length))).ToList();
+        if (callersOf.Count > 0)
+            PrintCallers(app, callersOf);
+    }
+
+    private static Regex ToRegex(string line) => new($"^({line.Trim()})$");
+
+    /// <summary>Prints who calls the named methods. Calls through interfaces, events and virtual methods cannot be seen.</summary>
+    private static void PrintCallers(ApplicationAnalysisContext app, IReadOnlyCollection<Regex> patterns)
+    {
+        var targets = new Dictionary<ulong, string>();
+        foreach (var method in app.AllTypes.SelectMany(t => t.Methods))
+        {
+            var name = NameOf(method);
+            if (method.UnderlyingPointer != 0 && patterns.Any(p => p.IsMatch(name)))
+                targets[method.UnderlyingPointer] = targets.TryGetValue(method.UnderlyingPointer, out var other) ? $"{other} | {name}" : name;
+        }
+
+        var callers = targets.Keys.ToDictionary(address => address, _ => new SortedSet<string>());
+        foreach (var method in app.AllTypes.SelectMany(t => t.Methods).Where(m => m.UnderlyingPointer != 0))
+        {
+            method.EnsureRawBytes();
+            var start = method.UnderlyingPointer;
+            var bytes = method.RawBytes.ToArray();
+            var decoder = Decoder.Create(64, new ByteArrayCodeReader(bytes), start);
+            while (decoder.IP < start + (ulong)bytes.Length)
+            {
+                decoder.Decode(out var instruction);
+                if (instruction.IsInvalid)
+                    break;
+                if ((instruction.IsCallNear || instruction.IsJmpShortOrNear) && callers.TryGetValue(instruction.NearBranchTarget, out var found) &&
+                    instruction.NearBranchTarget != start)
+                    found.Add(NameOf(method));
+            }
+        }
+
+        foreach (var (address, name) in targets.OrderBy(t => t.Value))
+        {
+            Console.WriteLine($"API callers of {name}: {callers[address].Count}");
+            foreach (var caller in callers[address].Take(MaxLines))
+                Console.WriteLine($"API      {caller}");
+        }
+    }
+
+    private static void PrintCalls(ApplicationAnalysisContext app, IReadOnlyCollection<Regex> patterns)
     {
         foreach (var type in app.AllTypes)
         foreach (var method in type.Methods)

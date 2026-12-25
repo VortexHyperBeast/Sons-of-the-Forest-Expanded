@@ -2,6 +2,7 @@ using RedLoader.Utils;
 using Sons.Gui;
 using SonsSdk;
 using SonsSdk.Attributes;
+using SotfExpanded.Shared;
 using UnityEngine;
 
 namespace ExpandedProof;
@@ -42,6 +43,7 @@ public sealed class ProofMod : SonsMod, IOnUpdateReceiver
     {
         if (!_ready || sonsScene != ESonsScene.Title)
             return;
+        BlockedLoad.AtTitle();
         Network.Reset();
         Saves.Reset();
     }
@@ -52,6 +54,7 @@ public sealed class ProofMod : SonsMod, IOnUpdateReceiver
             return;
         try
         {
+            BlockedLoad.Update();
             Network.Update();
             Saves.Update();
             RunCommand();

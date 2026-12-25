@@ -30,7 +30,7 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - name: Test what needs no game files
-        run: dotnet test tests/ExpandedProof.Tests && dotnet test tests/TestConsole.Tests
+        run: dotnet test tests/ExpandedCore.Tests && dotnet test tests/ExpandedProof.Tests && dotnet test tests/TestConsole.Tests
       - name: Make the files to compile against
         env:
           LOOKUP_CALLS: ${{ contains(github.event.head_commit.message, '[api]') && 'tools/calls-lookup.txt' || '' }}
@@ -39,40 +39,50 @@ jobs:
         if: ${{ contains(github.event.head_commit.message, '[api]') }}
         run: dotnet run --project tools/ApiDump -c Release -- .work/refs/_Redloader/Game tools/api-lookup.txt
       - name: Build the mods
-        run: dotnet build mods/ExpandedProof -c Release && dotnet build mods/TestConsole -c Release
+        run: for m in ExpandedCore ExpandedProof TestConsole; do dotnet build mods/$m -c Release || failed=1; done; [ -z "${failed:-}" ]
       - name: Pack
         run: |
-          out=mods/ExpandedProof/bin/Release/net6.0
-          mkdir -p package/Mods/ExpandedProof
-          cp $out/ExpandedProof.dll $out/ExpandedProof.pdb package/Mods/
-          cp $out/manifest.json package/Mods/ExpandedProof/
-          cp tools/ally.ps1 docs/TEST-PROOF.md package/
+          add() { # add <folder> <project> <mod>
+            out=mods/$2/bin/Release/net6.0
+            mkdir -p $1/Mods/$3
+            cp $out/$3.dll $out/$3.pdb $1/Mods/
+            cp $out/manifest.json $1/Mods/$3/
+          }
+          # For players: never with cheats or the save lock of the test PCs.
+          add player ExpandedCore ExpandedCore
+          # For our own test PCs.
+          add test ExpandedCore ExpandedCore
+          add test ExpandedProof ExpandedProof
+          add test TestConsole ExpandedTestConsole
+          cp tools/ally.ps1 tools/console.ps1 docs/TEST-*.md docs/steps/*.txt test/
           # Only these files may ever leave the build: nothing made from the game.
-          diff <(cd package && find . -type f | sort) - <<'F'
+          diff <(cd player && find . -type f | LC_ALL=C sort) - <<'F'
+          ./Mods/ExpandedCore.dll
+          ./Mods/ExpandedCore.pdb
+          ./Mods/ExpandedCore/manifest.json
+          F
+          diff <(cd test && find . -type f | LC_ALL=C sort) - <<'F'
+          ./Mods/ExpandedCore.dll
+          ./Mods/ExpandedCore.pdb
+          ./Mods/ExpandedCore/manifest.json
           ./Mods/ExpandedProof.dll
           ./Mods/ExpandedProof.pdb
           ./Mods/ExpandedProof/manifest.json
-          ./TEST-PROOF.md
-          ./ally.ps1
-          F
-          cd package && zip -r ../ExpandedProof.zip . && sha256sum ../ExpandedProof.zip
-      # Cheats: a package of its own, for our test PCs only. It must never be part of a player's download.
-      - name: Pack the test console
-        run: |
-          out=mods/TestConsole/bin/Release/net6.0
-          mkdir -p console/Mods/ExpandedTestConsole
-          cp $out/ExpandedTestConsole.dll $out/ExpandedTestConsole.pdb console/Mods/
-          cp $out/manifest.json console/Mods/ExpandedTestConsole/
-          cp tools/console.ps1 docs/TEST-CONSOLE.md docs/console-check.txt console/
-          diff <(cd console && find . -type f | sort) - <<'F'
           ./Mods/ExpandedTestConsole.dll
           ./Mods/ExpandedTestConsole.pdb
           ./Mods/ExpandedTestConsole/manifest.json
           ./TEST-CONSOLE.md
+          ./TEST-CORE.md
+          ./TEST-PROOF.md
+          ./ally.ps1
           ./console-check.txt
           ./console.ps1
+          ./core-host-1.txt
+          ./core-host-2.txt
           F
-          cd console && zip -r ../ExpandedTestConsole.zip . && sha256sum ../ExpandedTestConsole.zip
+          (cd player && zip -qr ../ExpandedCore.zip .)
+          (cd test && zip -qr ../ExpandedTest.zip .)
+          sha256sum *.zip
       - uses: actions/upload-artifact@v4
         with:
           name: packages
@@ -89,6 +99,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create test-run${{ github.run_number }} ExpandedProof.zip ExpandedTestConsole.zip --repo ${{ github.repository }}
+          gh release create test-run${{ github.run_number }} ExpandedCore.zip ExpandedTest.zip --repo ${{ github.repository }}
           --target ${{ github.sha }} --prerelease --title "Test build ${{ github.run_number }}"
-          --notes "For our own test PCs, not for playing. Expanded Proof checks messages, the allowlist and saving, and blocks existing saves. The test console starts test games by itself and has cheats."
+          --notes "Test builds, not finished. ExpandedCore.zip is the mod alone. ExpandedTest.zip is for our own test PCs only: it adds the save lock, the test console with cheats and the checklists."

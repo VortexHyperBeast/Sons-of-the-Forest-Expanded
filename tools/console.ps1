@@ -2,14 +2,14 @@
 Starts a private test game by itself and runs test commands in it. Test PCs only.
 Runs in Windows PowerShell 5.1 and needs Expanded Proof to be installed (ally.ps1), because of its save lock.
 
-  .\console.ps1 install                 add the test console (game closed)
+  .\console.ps1 install                 add or update the mods next to this script (game closed)
   .\console.ps1 partner 7656119...      the other test account: the host invites only this one, the guest follows only this one
   .\console.ps1 host [normal|peaceful]  start the game if needed, open a private new world, invite the partner, start at 2 of 2
   .\console.ps1 guest                   start the game if needed, accept the partner's invite
   .\console.ps1 do "spawn cannibal 2"   one command in the running game (docs/TEST-CONSOLE.md lists them)
   .\console.ps1 run steps.txt           one command per line, goes on after a FAIL
   .\console.ps1 cancel                  stop the running command (stopping the script with Ctrl+C does it too)
-  .\console.ps1 report                  PASS and FAIL lines so far
+  .\console.ps1 report                  PASS and FAIL lines so far, and the log of Expanded Core
 #>
 param(
     [Parameter(Mandatory = $true, Position = 0)]
@@ -32,10 +32,10 @@ function Stop-With([string]$Text) { Write-Output "FAIL $Text"; exit 1 }
 
 function Test-GameRunning { [bool](Get-Process -Name 'SonsOfTheForest*' -ErrorAction SilentlyContinue) }
 
-function Get-LogLines {
+function Get-LogLines([string]$File = $Log) {
     # The game may be writing at the same moment.
-    if (-not (Test-Path -LiteralPath $Log)) { return @() }
-    $stream = [IO.File]::Open($Log, 'Open', 'Read', 'ReadWrite')
+    if (-not (Test-Path -LiteralPath $File)) { return @() }
+    $stream = [IO.File]::Open($File, 'Open', 'Read', 'ReadWrite')
     try { (New-Object IO.StreamReader($stream)).ReadToEnd() -split "`r?`n" } finally { $stream.Dispose() }
 }
 
@@ -77,6 +77,12 @@ function Send-GameCommand([string]$Text, [int]$Limit) {
     }
 }
 
+# "wait 300" takes longer than other commands.
+function Get-Limit([string]$Text) {
+    if ($Text -match '^wait (\d+)') { return [int]$Matches[1] + 60 }
+    return $Seconds
+}
+
 function Assert-Installed {
     if (-not (Test-Path -LiteralPath (Join-Path $Game 'Mods/ExpandedTestConsole.dll'))) { Stop-With 'run "install" first' }
 }
@@ -89,7 +95,7 @@ switch ($Action) {
         if (-not (Test-Path -LiteralPath (Join-Path $mod 'ExpandedTestConsole.dll'))) { Stop-With 'Mods\ExpandedTestConsole.dll is not next to this script' }
         Copy-Item -Path (Join-Path $mod '*') -Destination (Join-Path $Game 'Mods') -Recurse -Force
         New-Item -ItemType Directory -Force -Path $Commands | Out-Null
-        Write-Output 'PASS install: the test console is in the game folder'
+        Write-Output 'PASS install: the mods of this package are in the game folder'
     }
     'partner' {
         if (-not (Test-Path -LiteralPath $Proof)) { Stop-With 'Expanded Proof is not installed (ally.ps1)' }
@@ -113,7 +119,7 @@ switch ($Action) {
         if (-not $Value.Trim()) { Stop-With 'give a command, such as "god on"' }
         if (-not $NoStart -and -not (Test-GameRunning)) { Stop-With 'the game is not running' }
         if (-not $Seconds) { $Seconds = 120 }
-        if (-not (Send-GameCommand $Value $Seconds)) { exit 1 }
+        if (-not (Send-GameCommand $Value (Get-Limit $Value))) { exit 1 }
     }
     'run' {
         Assert-Installed
@@ -121,7 +127,7 @@ switch ($Action) {
         if (-not $NoStart -and -not (Test-GameRunning)) { Stop-With 'the game is not running' }
         if (-not $Seconds) { $Seconds = 120 }
         $steps = @(Get-Content -LiteralPath $Value | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
-        $bad = @($steps | Where-Object { -not (Send-GameCommand $_ $Seconds) })
+        $bad = @($steps | Where-Object { -not (Send-GameCommand $_ (Get-Limit $_)) })
         if ($bad.Count -gt 0) { Stop-With "run: $($bad.Count) of $($steps.Count) steps failed: $($bad -join ', ')" }
         Write-Output "PASS run: all $($steps.Count) steps passed"
     }
@@ -134,5 +140,7 @@ switch ($Action) {
         $lines = @(Get-LogLines | Where-Object { $_ -match '^\S+ \S+ (PASS|FAIL) ' })
         if ($lines.Count -eq 0) { Stop-With 'report: no results, the test console did not load' }
         $lines | Select-Object -Last 60 | ForEach-Object { $_ -replace ' #\d+', '' }
+        $core = @(Get-LogLines (Join-Path $Game 'UserData/ExpandedCore/core.log') | Where-Object { $_ })
+        if ($core.Count -gt 0) { Write-Output "--- core.log, $(@($core | Where-Object { $_ -match '^\S+ \S+ FAIL ' }).Count) FAIL"; $core | Select-Object -Last 120 }
     }
 }

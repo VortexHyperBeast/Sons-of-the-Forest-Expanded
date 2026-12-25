@@ -1,0 +1,136 @@
+using System.IO.Compression;
+using System.Text.Json;
+using Xunit;
+
+namespace ExpandedCore.Tests;
+
+public sealed class CoreTests : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory().FullName;
+
+    public void Dispose() => Directory.Delete(_root, true);
+
+    [Fact]
+    public void Allowlist_reads_adds_and_keeps_notes()
+    {
+        var file = Path.Combine(_root, "allow.txt");
+        File.WriteAllText(file, "# friends\n76561190000000001 # Ann");
+        var list = new Allowlist(file);
+        Assert.False(list.Allows(76561190000000001));
+        Assert.True(list.Refresh());
+        Assert.True(list.Allows(76561190000000001));
+        Assert.True(list.Add(76561190000000002));
+        Assert.False(list.Add(76561190000000002));
+        Assert.False(list.Add(0));
+        var again = new Allowlist(file);
+        again.Refresh();
+        Assert.Equal(2, again.Count);
+        Assert.Contains("# Ann", File.ReadAllText(file));
+        File.Delete(file);
+        Assert.True(list.Refresh());
+        Assert.False(list.Allows(76561190000000001));
+    }
+
+    [Fact]
+    public void Redact_hides_accounts_and_the_windows_name()
+    {
+        Assert.Equal(@"C:\Users\<user>\AppData\Saves\...0123\x", Redact.Text(@"C:\Users\Some One\AppData\Saves\76561190000000123\x"));
+        Assert.Equal("...0007", Redact.Id(76561190000000007));
+        Assert.Equal("unknown", Redact.Id(0));
+    }
+
+    [Fact]
+    public void Safe_mode_stops_a_feature_that_keeps_failing_but_not_a_rare_error()
+    {
+        var rare = new SafeMode();
+        for (var i = 0; i < 50; i++)
+            Assert.False(rare.Error(i * 20f));
+        var bad = new SafeMode();
+        Assert.Equal(1, Enumerable.Range(0, 20).Count(i => bad.Error(i)));
+        Assert.True(bad.Off);
+        bad.Reset();
+        Assert.False(bad.Off);
+    }
+
+    [Fact]
+    public void Cost_meter_counts()
+    {
+        var meter = new CostMeter();
+        Assert.Equal(0, meter.Average);
+        var ms = System.Diagnostics.Stopwatch.Frequency / 1000;
+        meter.Add(ms);
+        meter.Add(3 * ms);
+        Assert.Equal(2, meter.Average, 3);
+        Assert.Equal(3, meter.Worst, 3);
+    }
+
+    [Fact]
+    public void Backups_copy_a_changed_world_and_keep_three()
+    {
+        var save = Path.Combine(_root, "Saves", "Multiplayer", "42");
+        var backups = new Backups(Path.Combine(_root, "backups"));
+        var time = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        Assert.Null(backups.Make(save, time));
+        Directory.CreateDirectory(Path.Combine(save, "sub"));
+        Assert.Null(backups.Make(save, time));
+        File.WriteAllText(Path.Combine(save, "sub", "a.txt"), "1");
+        var copy = backups.Make(save, time);
+        Assert.Equal("1", File.ReadAllText(Path.Combine(copy, "sub", "a.txt")));
+        Assert.Null(backups.Make(save, time.AddMinutes(1)));
+
+        // Something else in that folder is never touched.
+        var other = Directory.CreateDirectory(Path.Combine(copy, "..", "mine")).FullName;
+        for (var i = 1; i <= 5; i++)
+        {
+            File.WriteAllText(Path.Combine(save, "sub", "a.txt"), i.ToString());
+            File.SetLastWriteTimeUtc(Path.Combine(save, "sub", "a.txt"), time.AddHours(i));
+            Assert.NotNull(backups.Make(save, time.AddHours(i)));
+        }
+
+        Assert.True(Directory.Exists(other));
+        var kept = Directory.GetDirectories(Path.Combine(_root, "backups", "Multiplayer-42")).Select(Path.GetFileName).OrderBy(n => n).ToList();
+        Assert.Equal(new[] { "20260101-150000", "20260101-160000", "20260101-170000", "mine" }, kept);
+        Assert.Equal("5", File.ReadAllText(Path.Combine(save, "sub", "a.txt")));
+    }
+
+    [Fact]
+    public void Save_format_is_found_in_the_nested_text_of_a_save()
+    {
+        Assert.Equal(0, SaveFormat.Read(Path.Combine(_root, "none")));
+        var save = Directory.CreateDirectory(Path.Combine(_root, "save")).FullName;
+        Write(save, "GameStateSaveData.json", "{\"SotfExpandedFormat\":9}");
+        Assert.Equal(0, SaveFormat.Read(save));
+        // As SonsSdk stores it: our data as text, in a list as text, in the game's own wrapper.
+        var ours = JsonSerializer.Serialize(new { SotfExpandedFormat = 12, WorldId = "x" });
+        var list = JsonSerializer.Serialize(new[] { new { Name = "SotfExpanded", Data = ours } });
+        Write(save, "ModSaveData.json", JsonSerializer.Serialize(new { Version = "0.0.0", Data = new { Mod = JsonSerializer.Serialize(new { ModData = list }) } }));
+        Assert.Equal(12, SaveFormat.Read(save));
+        File.WriteAllText(Path.Combine(save, "ModSaveData.json"), "{\"SotfExpandedFormat\":7}");
+        Assert.Equal(7, SaveFormat.Read(save));
+    }
+
+    private static void Write(string folder, string name, string text)
+    {
+        using var zip = ZipFile.Open(Path.Combine(folder, "SaveData.zip"), ZipArchiveMode.Update);
+        using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+        writer.Write(text);
+    }
+
+    [Fact]
+    public void Freeze_watch_writes_the_start_and_the_end_once()
+    {
+        var lines = new List<string>();
+        var watch = new FreezeWatch(TimeSpan.FromSeconds(5), lines.Add);
+        var time = new DateTime(2026, 1, 1);
+        watch.Look(time.AddYears(1));
+        watch.Doing = "loading";
+        watch.Beat(time);
+        watch.Look(time.AddSeconds(4));
+        Assert.Empty(lines);
+        watch.Look(time.AddSeconds(6));
+        watch.Look(time.AddSeconds(9));
+        watch.Beat(time.AddSeconds(12));
+        watch.Beat(time.AddSeconds(13));
+        Assert.Equal(new[] { "freeze: no answer for 6 s, while: loading", "freeze: over after 12 s" }, lines);
+    }
+}

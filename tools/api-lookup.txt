@@ -1,5 +1,3 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Cutscenes\.(Cutscene|CrashCutsceneBase|OpeningCutscene|IntroLaptopController|CutsceneState)
-Sons\.Environment\.TimeOfDayHolder
-Sons\.Characters\.CharacterDefinition
+Sons\.Gui\.(SaveLoadMenuBase|LoadMenu)

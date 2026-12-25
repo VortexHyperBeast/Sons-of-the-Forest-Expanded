@@ -40,8 +40,8 @@ public sealed class ConsoleMod : SonsMod, IOnUpdateReceiver
         }
         catch (Exception e)
         {
-            // Only the guest command needs this.
-            ConsoleLog.Fail($"start, invites: {e}");
+            // Only the commands guest and clicks need this.
+            ConsoleLog.Fail($"start, patches: {e}");
         }
     }
 
@@ -49,6 +49,7 @@ public sealed class ConsoleMod : SonsMod, IOnUpdateReceiver
     {
         if (_inbox == null)
             return;
+        Clicks.Update();
         var now = Time.realtimeSinceStartup;
         if (_job == null)
         {

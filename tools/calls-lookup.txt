@@ -1,8 +1,9 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-Sons\.Ai\.Vail\.VailWorldSimulation::(?!get_|set_|OnDraw).*
-Sons\.Characters\.CharacterManager::.*
-Sons\.Characters\.CharacterDefinition::.*
-Sons\.Cutscenes\.(Cutscene|CrashCutsceneBase|HelicopterTreeCrashCutscene|CutsceneManager|FadeFromBlackCutscene)::(?!get_|set_).*
-Sons\.Cutscenes\.OpeningCutscene::(TransitionToCrashCutscene|Update|PostStartHook|Cleanup|OnSkip.*|Skip.*)
-Sons\.Environment\.TimeOfDay::(TryParse|SetDay)
-Sons\.Environment\.TimeOfDayHolder::(SetDirect.*|GetHoursCached|LateUpdate|SetFromHost)
+# "callers <regex>" prints which methods call them
+(.*\.)?LoadMenu::.*(Activat|Load|Slot).*
+(.*\.)?PauseMenu::(QuitToTitle.*|Quit.*)
+(.*\.)?LoadSave::.*
+Sons\.Characters\.CannibalVillage::(GetFamilyId|InitializeStimuli|Awake|UpdateSpawning)
+Sons\.Input\.InputManager::.*
+callers Sons\.Save\.SaveGameManager::Load
+callers (.*\.)?LoadMenu::LoadSlotActivated

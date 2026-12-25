@@ -165,4 +165,23 @@ public sealed class ConsoleTests : IDisposable
     [Fact]
     public void Partner_without_a_list_fails() =>
         Assert.Throws<CommandFailed>(() => Accounts.ReadPartner(Path.Combine(_folder, "none.txt")));
+
+    private static readonly string[] Items = { "ModernAxe", "FirefighterAxe", "Rope", "RopeGun", "9mmAmmo" };
+
+    [Theory]
+    [InlineData("modern axe", "ModernAxe")]
+    [InlineData("MODERNAXE", "ModernAxe")]
+    [InlineData("rope", "Rope")]
+    [InlineData("firefighter", "FirefighterAxe")]
+    [InlineData("9mm ammo", "9mmAmmo")]
+    public void Names_ignore_spaces_and_capitals(string text, string expected) =>
+        Assert.Equal(expected, Names.Find(text, Items, i => i, "item"));
+
+    [Fact]
+    public void Names_that_fit_several_or_none_fail_with_suggestions()
+    {
+        Assert.Contains("fits 2 items: ModernAxe, FirefighterAxe", Assert.Throws<CommandFailed>(() => Names.Find("axe", Items, i => i, "item")).Message);
+        Assert.Contains("close: ModernAxe", Assert.Throws<CommandFailed>(() => Names.Find("modern bow", Items, i => i, "item")).Message);
+        Assert.Contains("no item", Assert.Throws<CommandFailed>(() => Names.Find("-", Items, i => i, "item")).Message);
+    }
 }

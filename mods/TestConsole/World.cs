@@ -15,9 +15,11 @@ namespace ExpandedTestConsole;
 internal static class World
 {
     private const float CheckTime = 5f;
+    private const float ClockTolerance = 0.1f; // Hours. The clock goes on while the command waits.
     private const float NearPlayer = 80f;
     private const float CompanionDistance = 3f;
     private const int MaxSpawn = 20;
+    private const int SpotTries = 4;
 
     public static int ConnectedGuests()
     {
@@ -32,10 +34,10 @@ internal static class World
 
     public static string Status()
     {
-        var role = !BoltNetwork.isRunning ? "no network game" : BoltNetwork.isServer ? $"host, {ConnectedGuests()} guest(s)" : "guest";
+        var role = !BoltNetwork.isRunning ? (CoopLobbyManager.IsInLobby() ? $"in a lobby, {Lobby.Members().Count} of {CoopLobbyManager.ActiveMemberLimit()}" : "no network game") : BoltNetwork.isServer ? $"host, {ConnectedGuests()} guest(s)" : "guest";
         if (LocalPlayer._instance == null)
             return $"{role}, not in a world. {Menu.Describe()}";
-        return $"{role}, {(LocalPlayer.IsInWorld ? "in the world" : "in a menu or cutscene")}, at {Format(Position)}, " +
+        return $"{role}, {(Intro.Playing() is { } scene ? $"in cutscene {scene.name}" : LocalPlayer.IsInWorld ? "in the world" : "in a menu or cutscene")}, at {Format(Position)}, " +
                $"clock {Clock()}, god mode {(Cheats.GodModeEnabled ? "on" : "off")}, health {LocalPlayer.Vitals.GetHealth():0}";
     }
 
@@ -74,9 +76,14 @@ internal static class World
         RequireHost();
         DebugConsole.Instance._setTimeOfDay($"{hour:00}:{minute:00}");
         yield return Step.Wait(1f);
-        var wanted = hour + minute / 60f;
-        var off = Math.Abs(TimeOfDayHolder.GetHoursCached() - wanted);
-        if (Math.Min(off, 24f - off) > 0.5f)
+        if (HoursOff(hour, minute) > ClockTolerance)
+        {
+            ConsoleLog.Info($"the game's time command gave {Clock()}, setting it directly");
+            TimeOfDayHolder.SetDirect(TimeOfDayHolder.GetTimeOfDay().Days, hour, minute, 0, 0, true, 0f, null, true);
+            yield return Step.Wait(1f);
+        }
+
+        if (HoursOff(hour, minute) > ClockTolerance)
             throw new CommandFailed($"the clock shows {Clock()}");
         ConsoleLog.Info($"clock {Clock()}, speed {TimeOfDayHolder.GetBaseSpeedMultiplier():0.##}");
     }
@@ -101,23 +108,64 @@ internal static class World
         if (count is < 1 or > MaxSpawn)
             throw new CommandFailed($"1 to {MaxSpawn} at once");
         var characters = CharacterManager.Instance;
+        // The game also knows short names that are not in the list.
         if (characters.GetDefinition(name) == null)
-            throw new CommandFailed($"no character \"{name}\", see \"list characters\"");
+            name = Names.Find(name, Characters(), n => n, "character");
 
+        var world = VailWorldSimulation.Instance();
         var before = Living().Select(a => a.UniqueId).ToHashSet();
+        var refused = 0;
         for (var i = 0; i < count; i++)
         {
-            characters.DebugAddCharacter(name, true);
-            yield return Step.Wait(0.5f);
+            // The game picks a random spot and refuses when there is no free ground.
+            var placed = false;
+            for (var tries = 0; tries < SpotTries && !placed; tries++)
+            {
+                placed = characters.DebugAddCharacter(name, true);
+                yield return Step.Wait(0.5f);
+            }
+
+            refused += placed ? 0 : 1;
         }
 
         // The game itself may spawn others too, so only new ones close to the player count.
-        List<WorldSimActor> Added() => Living().Where(a => !before.Contains(a.UniqueId) && Near(a)).ToList();
-        yield return Step.WaitUpTo(CheckTime, () => Added().Count >= count);
-        var added = Added();
+        List<WorldSimActor> New() => Living().Where(a => !before.Contains(a.UniqueId)).ToList();
+        yield return Step.WaitUpTo(CheckTime, () => New().Count(Near) >= count);
+        var added = New().Where(Near).ToList();
         if (added.Count < count)
-            throw new CommandFailed($"{added.Count} of {count} appeared near the player");
+        {
+            var far = New().Where(a => !Near(a)).Select(a => $"{a.TypeId} {Vector3.Distance(a.Position(), Position):0} m").Take(5).ToList();
+            throw new CommandFailed($"{added.Count} of {count} {name} appeared near the player; the game refused {refused}, " +
+                                    $"enemies are {(world.ShouldSpawnEnemies ? "on" : "off (Peaceful)")} in this world, " +
+                                    $"new further away: {(far.Count == 0 ? "none" : string.Join(", ", far))}");
+        }
+
         ConsoleLog.Info($"new near the player: {string.Join(", ", added.Select(a => $"{a.TypeId} {a.UniqueId}"))}");
+    }
+
+    /// <summary>
+    /// Kills the nearest cannibals so that the game counts them as killed by the player: it only looks at whether a player hurt them.
+    /// </summary>
+    public static IEnumerable<Step> Kill(int count)
+    {
+        RequireHost();
+        var world = VailWorldSimulation.Instance();
+        for (var i = 0; i < count; i++)
+        {
+            var target = VailActorManager.GetActiveActors()
+                .Where(a => a != null && a.ClassId == VailActorClassId.Cannibal && !a.IsDead())
+                .OrderBy(a => Vector3.Distance(a.transform.position, Position)).FirstOrDefault();
+            if (target == null || Vector3.Distance(target.transform.position, Position) > NearPlayer)
+                throw new CommandFailed($"no living cannibal within {NearPlayer:0} m");
+            var before = world.GetCannibalsKilledByPlayerCount();
+            target._damageByPlayer = target.GetMaxHealth();
+            target.DamageActor(target.GetHealth() + 1f, false);
+            yield return Step.Until($"{target.TypeId} to die", CheckTime * 2, () => target == null || target.IsDead());
+            var counted = world.GetCannibalsKilledByPlayerCount() - before;
+            ConsoleLog.Info($"killed one, the game counts {counted:0.#} more killed by players");
+            if (counted <= 0)
+                throw new CommandFailed("the game did not count it as killed by a player: kill one by hand for tests of anger");
+        }
     }
 
     /// <summary>Never makes a second Kelvin or Virginia: a living one is brought to the player.</summary>
@@ -153,7 +201,7 @@ internal static class World
             "characters" => Characters(),
             _ => throw new CommandFailed("list items [text] or list characters [text]"),
         };
-        var found = names.Where(n => n.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
+        var found = names.Where(n => Names.Plain(n).Contains(Names.Plain(filter))).ToList();
         if (found.Count == 0)
             throw new CommandFailed($"no {what} with \"{filter}\"");
         return string.Join(", ", found);
@@ -183,13 +231,7 @@ internal static class World
     {
         if (int.TryParse(text, out var id))
             return Items().FirstOrDefault(i => i._id == id) ?? throw new CommandFailed($"no item {id}");
-        var matches = Items().Where(i => i.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
-        var exact = matches.FirstOrDefault(i => i.Name.Equals(text, StringComparison.OrdinalIgnoreCase));
-        if (exact != null || matches.Count == 1)
-            return exact ?? matches[0];
-        throw new CommandFailed(matches.Count == 0
-            ? $"no item \"{text}\""
-            : $"\"{text}\" fits {matches.Count} items: {string.Join(", ", matches.Take(15).Select(i => $"{i.Name} ({i._id})"))}");
+        return Names.Find(text, Items(), i => i.Name, "item");
     }
 
     private static IEnumerable<ItemData> Items()
@@ -242,8 +284,16 @@ internal static class World
 
     private static string Clock()
     {
-        var hours = TimeOfDayHolder.GetHoursCached();
-        return $"{(int)hours:00}:{(int)(hours % 1 * 60):00}";
+        var time = TimeOfDayHolder.GetTimeOfDay();
+        return $"{time.Hours:00}:{time.Minutes:00}";
+    }
+
+    /// <summary>How far the clock is from a time, also across midnight.</summary>
+    private static float HoursOff(int hour, int minute)
+    {
+        var time = TimeOfDayHolder.GetTimeOfDay();
+        var off = Math.Abs(time.Hours + time.Minutes / 60f - hour - minute / 60f);
+        return Math.Min(off, 24f - off);
     }
 
     private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);

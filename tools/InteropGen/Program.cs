@@ -4,7 +4,6 @@
 // With a file, it also prints what those methods call (see Calls.cs).
 using System.IO.Compression;
 using System.Text;
-using System.Text.RegularExpressions;
 using AssetRipper.Primitives;
 using Cpp2IL.Core;
 using Cpp2IL.Core.Api;
@@ -48,7 +47,7 @@ Cpp2IlApi.InitializeLibCpp2Il(gameAssembly, metadata, version, false);
 if (args.Length == 5)
 {
     Calls.Print(Cpp2IlApi.CurrentAppContext, File.ReadAllLines(args[4])
-        .Where(l => l.Trim() != "" && !l.StartsWith('#')).Select(l => new Regex($"^({l.Trim()})$")).ToList());
+        .Select(l => l.Trim()).Where(l => l != "" && !l.StartsWith('#')).ToList());
 }
 
 var layers = new List<Cpp2IlProcessingLayer> { new AttributeInjectorProcessingLayer() };

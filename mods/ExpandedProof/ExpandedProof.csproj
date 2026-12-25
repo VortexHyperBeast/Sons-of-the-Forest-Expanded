@@ -3,7 +3,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -11,6 +11,7 @@
     <Refs Condition="'$(Refs)' == ''">$(MSBuildThisFileDirectory)../../.work/refs/_Redloader</Refs>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Shared/*.cs" LinkBase="Shared" />
     <Reference Include="$(Refs)/net6/RedLoader.dll" Private="false" />
     <Reference Include="$(Refs)/net6/SonsSdk.dll" Private="false" />
     <Reference Include="$(Refs)/net6/0Harmony.dll" Private="false" />
