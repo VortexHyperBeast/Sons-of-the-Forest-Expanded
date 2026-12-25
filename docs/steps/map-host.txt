@@ -1,0 +1,40 @@
+# Host, started together with map-guest.txt: console run map-host.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core map on
+core map clear
+core costreset
+hold GPS Tracker
+# What the host marks
+core map here house orange Host
+core map line blue 0 0 150 50 300 0
+core note map1
+# What the guest marks, on this PC
+until 300 map has Guest
+until 60 map has Written by hand
+core note map2
+until 120 map has 77;88
+# The guest has changed the color of the host's house to green (4)
+until 60 map has ;4;;Host
+core note map3
+# The guest erases his own
+until 120 map count 3
+until 15 map device 0
+core map open
+  wait 2
+  core map screen
+  wait 15
+  core map close
+core note map4
+# Nonsense and a flood from the guest
+until 300 map count 200
+core map status
+core map saved
+core cost
+core map clear
+core map here flag green Late
+core note map5
+wait 10
+core map count 1

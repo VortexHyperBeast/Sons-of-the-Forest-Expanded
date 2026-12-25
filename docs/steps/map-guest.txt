@@ -1,0 +1,45 @@
+# Guest, started together with map-host.txt: console run map-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core status
+core costreset
+hold GPS Tracker
+until 300 expect map1
+until 15 map has Host
+  core map count 2
+  until 15 map device 0
+core map here star yellow Guest
+until 15 map has Guest
+core map open
+  core map zoom 4 0 0
+  wait 1
+  core map tool text
+  wait 1
+  core map click 40 40
+  wait 1
+  core map type Written by hand
+  until 10 map has Written by hand
+  core map screen
+  wait 15
+  core map close
+until 120 expect map2
+core map symbol skull red 77 88 Mine
+until 15 map has 77;88
+# Players may change each other's markings: the host's house gets another color
+core map recolor Host green
+until 15 map has ;4;;Host
+until 60 expect map3
+core map delete last
+until 15 map count 4
+core map delete last
+until 15 map count 3
+until 120 expect map4
+core map garbage
+wait 3
+core map count 3
+core map flood 300
+until 90 map count 200
+core cost
+until 120 expect map5
+until 15 map count 1
+  core map has Late
