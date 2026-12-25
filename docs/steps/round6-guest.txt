@@ -1,29 +1,15 @@
-# Guest, started together with round5-host.txt: console run round5-guest.txt
+# Guest, started together with round6-host.txt: console run round6-guest.txt
 # Indented lines belong to the line above them and are skipped when it failed
 god on
+core status
 core costreset
-# PART 1: only watch where Kelvin is, to compare with the host
-goto partner
-  where kelvin
-wait 40
-goto partner
-  where kelvin
-wait 40
-goto partner
-  where kelvin
-wait 40
-goto partner
-  where kelvin
-wait 40
-goto partner
-  where kelvin
-wait 40
-goto partner
-  where kelvin
-wait 40
+# PART 2: cannibals. Stands still; the fight must be visible here too
+until 1200 expect cannibals1
+  wait 15
+  enemies seen 3
 core cost
 until 1200 expect rescued
-# PART 2: guns
+# PART 3: guns
 core costreset
 core guns watch
 goto partner
@@ -41,7 +27,7 @@ until 120 expect guns4
   shoot pistol body 3-4 heavy
 until 120 expect guns5
 core cost
-# PART 3: Virginia. Waits until she needs help
+# PART 4: Virginia. Waits until she needs help
 until 1200 expect virginia1
   goto virginia
 until 4 virginia lies

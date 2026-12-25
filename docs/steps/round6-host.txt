@@ -1,42 +1,102 @@
-# Host, guest in the game, new world: console run round5-host.txt
+# Host, guest in the game, new world: console run round6-host.txt
 # Indented lines belong to the line above them and are skipped when it failed
+# PART 1: basics and the rescue, short
 god on
 time day
+core cannibals level off
+core ready
+core status
+core logcheck
 core costreset
-# PART 1: rescue, every step of it once with Kelvin
-follow kelvin
-  stuck kelvin path
-    rescued kelvin nudge
-follow kelvin
-  stuck kelvin spot
-    rescued kelvin hop
-follow kelvin
-  stuck kelvin area
-    rescued kelvin teleport
-follow kelvin
-  stuck kelvin map
-    rescued kelvin
-# With the guest as the followed player
-follow kelvin partner
-  stuck kelvin spot
-    rescued kelvin
-follow virginia
-  stuck virginia spot
-    rescued virginia hop
 follow virginia
   stuck virginia area
     rescued virginia teleport
 stuck off
-# Left alone when nothing is wrong
-follow kelvin
-  core rescue forget kelvin
-  core rescue forget virginia
-  wait 60
-  core rescue quiet kelvin
-  core rescue quiet virginia
 core cost
+# PART 2: cannibals. First as in the game, to compare. The guest stands still, this player stays 15 m from there
+enemies clear
+goto apart
+core costreset
+core cannibals watch
+wait 3
+core cannibals players 2
+core cannibals forgetchoices
+spawn MaleCannibal 4
+enemies near
+  wait 25
+enemies near
+  wait 25
+core cannibals untouched
+# The same ones with tactics
+core cannibals level smart
+core cannibals count
+core note cannibals1
+enemies near
+  wait 25
+enemies near
+  wait 25
+enemies near
+  wait 25
+core cannibals status
+core cannibals steers
+core cannibals limit
+core cannibals around
+core cannibals split
+core cannibals bolder
+core cannibals last
+core cost
+# More of them join, because two players are there
+enemies clear
+wait 25
+core cannibals level off
+core cannibals count
+spawn MaleCannibal 5
+enemies near 3
+  enemies calm 2
+core cannibals level smart
+enemies hurt 90
+  until 20 cannibals joined
+# A hurt one runs away and comes back with help
+enemies clear
+core cannibals level smart
+spawn MaleCannibal 5
+enemies near
+  enemies hurt 90
+  wait 3
+core cannibals count
+core cannibals always
+  enemies calm 2
+  enemies hurt 25
+    until 20 cannibals retreats
+    until 45 cannibals returns
+core cannibals helped
+core cannibals status
+core cannibals last
+# Again, because the calm ones may have noticed the fight by themselves
+enemies hurt 90
+enemies calm 2
+enemies hurt 25
+  until 20 cannibals retreats 2
+  until 45 cannibals returns 2
+core cannibals helped
+# Big ones and women have other actions
+enemies clear
+core cannibals count
+spawn FemaleCannibal 2
+spawn heavy
+enemies near
+  wait 25
+enemies near
+  wait 25
+core cannibals steers
+core cannibals status
+core cost
+core cannibals unwatch
+enemies clear
+# Off for the rest, so that nothing disturbs the other checks
+core cannibals level off
 core note rescued
-# PART 2: guns
+# PART 3: guns
 core costreset
 core guns watch
 # GUNS 1: the guest shoots, this PC decides. The guest comes here first
@@ -101,7 +161,7 @@ spawn MaleCannibal
 core guns on
 shoot pistol head 1
 core cost
-# PART 3: Virginia. Does she turn to the enemy, raise the gun and aim?
+# PART 4: Virginia. Does she turn to the enemy, raise the gun and aim?
 time day
 core virginia watch
 core guns watch
@@ -136,3 +196,7 @@ until 10 virginia down
   until 90 virginia up
 core virginia status
 core cost
+# As players will have it
+enemies clear
+core cannibals level smart
+core logcheck
