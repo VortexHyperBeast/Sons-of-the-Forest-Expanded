@@ -1,3 +1,4 @@
+using UnityEngine;
 using HarmonyLib;
 using Sons.Wearable.Race;
 using TheForest.Utils;

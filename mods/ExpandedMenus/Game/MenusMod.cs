@@ -1,8 +1,10 @@
+using UnityEngine;
 using System.Reflection;
 using HarmonyLib;
 using RedLoader.Utils;
 using Sons.Gui;
 using SonsSdk;
+using SonsSdk.Attributes;
 using SUI;
 
 namespace ExpandedMenus;

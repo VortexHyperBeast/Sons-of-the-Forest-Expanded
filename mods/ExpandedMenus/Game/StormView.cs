@@ -1,8 +1,10 @@
+using UnityEngine;
 using System.Runtime.CompilerServices;
 using ExpandedMenus.Storm;
-using FMODUnity;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine.SceneManagement;
+using Camera = UnityEngine.Camera;
+using Object = UnityEngine.Object;
 
 namespace ExpandedMenus;
 
@@ -39,7 +41,7 @@ public static class StormView
     private static byte[] _cloudBytes, _glowBytes;
     private static float _nextLook, _lastDraw, _aspect = 16 / 9f;
     private static bool _wanted, _failed;
-    private static StudioEventEmitter _sound;
+    private static FMOD_StudioEventEmitter _sound;
     private static float _loud = -1;
 
     /// <summary>The storm is on the screen, or will be in a moment.</summary>
@@ -311,7 +313,7 @@ public static class StormView
                 return;
             var camera = Camera.main;
             var place = camera == null ? null : camera.transform.Find("HelicopterAudioEmitter");
-            _sound = place == null ? null : place.GetComponent<StudioEventEmitter>();
+            _sound = place == null ? null : place.GetComponent<FMOD_StudioEventEmitter>();
             if (_sound == null)
                 return;
         }

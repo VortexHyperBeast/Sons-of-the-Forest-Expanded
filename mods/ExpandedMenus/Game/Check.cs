@@ -1,3 +1,4 @@
+using UnityEngine;
 using TheForest.Utils;
 
 namespace ExpandedMenus;
