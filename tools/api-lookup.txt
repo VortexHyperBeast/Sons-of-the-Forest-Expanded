@@ -6,3 +6,5 @@ DropItem
 Sons\.Gameplay\.SpawnedObjectTag
 Endnight\.Types\.SingletonBehaviour`1
 Sons\.Gameplay\.VirtualPickupSwitcher
+members (?i).*(pickupprefab|spawnpickup|addprop|spawnprefab|spawnitem|_spawn.*item|throwpickup).*
+Sons\.Items\.Core\.ItemData
