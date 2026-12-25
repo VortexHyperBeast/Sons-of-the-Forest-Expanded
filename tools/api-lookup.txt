@@ -1,3 +1,9 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Sons\.Ai\.Vail\.VailActor
+names .*(Golf|Cart|Vehicle|Sled|Tow|LogStorage|LogHolder|ItemStorage|Storage|Holder|Crate|Shelf|Stash|Container|Blueprint|StructureRecipe|StructureCrafting|Craftable).*
+.*GolfCart.*
+.*LogSled.*
+Sons\.Gameplay\..*Storage.*
+Sons\.Crafting\.Structures\.StructureRecipe
+Sons\.Crafting\.Structures\.StructureCraftingRecipeIngredient
+Sons\.Crafting\.Structures\.StructureCraftingSystem
