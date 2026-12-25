@@ -13,16 +13,11 @@ internal static class Check
         switch (words.FirstOrDefault())
         {
             case "status":
-                return $"INFO storm {(StormView.On ? "on" : "off")}, {StormView.Shown} pictures, {StormView.Cost:0.0} ms, sound {StormView.SoundState}, menu {Title.State}, character {Looks.Clean(Config.Character.Value)}, in the world {Characters.State}, {Core.Errors} errors";
+                return $"INFO background {(Title.CaveLit ? "red cave" : "of the game")}, menu {Title.State}, character {Looks.Clean(Config.Character.Value)}, in the world {Characters.State}, {Core.Errors} errors";
             case "errors":
                 return Core.Errors == 0 ? "PASS no errors in the menus" : $"FAIL {Core.Errors} errors, see UserData/ExpandedMenus/menus.log";
-            case "storm":
-                if (rest is "on" or "off")
-                {
-                    Config.StormEntry.Value = rest == "on";
-                    return $"INFO storm {rest}";
-                }
-                return StormView.On && StormView.Shown > 0 ? $"PASS the storm is shown, {StormView.Shown} pictures, {StormView.Cost:0.0} ms each" : "FAIL the storm is not shown";
+            case "cave":
+                return Title.CaveLit ? "PASS the cave is in red light" : "FAIL the cave is as in the game";
             case "title":
                 return Title.State.StartsWith("shows") ? $"PASS the menu {Title.State}" : $"FAIL the menu {Title.State}";
             case "press":
@@ -42,7 +37,7 @@ internal static class Check
             case "bar":
                 return PauseBar.Visible ? "PASS the pause bar is shown" : "FAIL the pause bar is not shown";
             default:
-                return "FAIL menus status, errors, storm [on|off], title, press X, character [X], look X or bar";
+                return "FAIL menus status, errors, cave, title, press X, character [X], look X or bar";
         }
     }
 }

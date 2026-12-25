@@ -4,9 +4,9 @@
 ## Part 1: main menu, one PC
 1. `ally install`, `console install`, start the game with the console. Wait for the main menu.
 2. `console run menus-title.txt`: all PASS.
-3. Picture of the main menu. Expected: helicopter with a search light on the right, sea, rain, now and then lightning; on the left the logo and a plain list (CONTINUE only with a single-player save, SINGLE PLAYER, MULTIPLAYER, ..., CHARACTER, QUIT). Not the cave of the game. Nothing covers the list.
-4. With `console do menus press X`, one picture each, then back: MULTIPLAYER (list changes), OPTIONS (settings page over a darker storm), MODS (list of mods), CHARACTER (nine lines, the last one is not cut off).
-5. Is the picture smooth, and is the helicopter heard, not too loud? If nobody can listen: `menus status` says "sound playing".
+3. Picture of the main menu. Expected: the cave of the game in red light instead of blue, the arms in the water low on the right, the camera drifts slowly; on the left the logo and a plain list (CONTINUE only with a single-player save, SINGLE PLAYER, MULTIPLAYER, ..., CHARACTER, QUIT). No helicopter.
+4. With `console do menus press X`, one picture each, then back: MULTIPLAYER (list changes), OPTIONS (settings page, black with a red glow), MODS (list of mods), CHARACTER (nine lines, the last one is not cut off).
+5. Back from OPTIONS and MODS the red cave is there again: `menus cave` = PASS.
 
 ## Part 2: character, one PC
 6. `console host alone`: must still work with the new menus (it presses the game's own buttons).
@@ -22,4 +22,4 @@
 ## By hand, when somebody sits in front of it
 13. Mouse and gamepad: list, character list (B or Escape goes back), settings, host, server list, loading screen, a message box, pause bar with LB and RB.
 14. A page with the list of saves: only look, open and delete nothing.
-15. Switch "Modern menus" off in MODS, start again: the menus of the game with the storm behind them.
+15. Switch "Modern menus" off in MODS, start again: the menus and the blue cave of the game.

@@ -456,16 +456,7 @@ public static partial class Options
         _bg = bg.rectTransform;
         Stretch(_bg);
 
-        // The storm of the main menu goes on behind the page (StormView puts it here), a little darker.
-        if (StormView.On)
-        {
-            var dim = New<RawImage>("Dim", _bg);
-            dim.texture = Texture2D.whiteTexture;
-            dim.color = new Color(0, 0, 0, 0.5f);
-            dim.raycastTarget = false;
-            Stretch(dim.rectTransform);
-        }
-        else Glows();
+        Glows();
 
         var shade = New<RawImage>("Shade", _bg);
         shade.texture = Shade();
@@ -477,9 +468,6 @@ public static partial class Options
         v.raycastTarget = false;
         Stretch(v.rectTransform);
     }
-
-    // The page that covers the main menu now, null when none does.
-    internal static RectTransform Behind => _bg && _panel && _bg.gameObject.activeInHierarchy ? _bg : null;
 
     static void Glows()
     {

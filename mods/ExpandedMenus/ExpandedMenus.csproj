@@ -4,7 +4,6 @@
     <TargetFramework>net6.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>ExpandedMenus</AssemblyName>
     <RootNamespace>ExpandedMenus</RootNamespace>
     <Version>0.1.0</Version>
@@ -41,7 +40,6 @@
     <Reference Include="$(Refs)/Game/Unity.Localization.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.ResourceManager.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.Addressables.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/FMOD.Unity.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.AnimationModule.dll" Private="false" />

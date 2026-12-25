@@ -10,6 +10,9 @@ public static partial class Title
     /// <summary>What the menu shows, for the check of the test console.</summary>
     internal static string State => !_built ? "is not up" : !_show ? "is behind another page" : $"shows {string.Join(", ", Lines.Select(l => l.T.text))}";
 
+    /// <summary>The camera and the lights of the title scene were found and changed.</summary>
+    internal static bool CaveLit => _cam && Lights.Count > 0;
+
     internal static bool PressLine(string label)
     {
         if (!_built || !_show)

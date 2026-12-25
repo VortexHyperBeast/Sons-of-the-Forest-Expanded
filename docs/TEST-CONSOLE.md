@@ -64,7 +64,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC; ends at once when the host is already further |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |
-| `menus status`, `menus errors`, `menus storm`, `menus title`, `menus press CHARACTER`, `menus character Asian`, `menus look Asian`, `menus bar` | each PC for itself | checks of Expanded Menus, see `TEST-MENUS.md`; `character` chooses for the next world, `look` says who the player really is |
+| `menus status`, `menus errors`, `menus cave`, `menus title`, `menus press CHARACTER`, `menus character Asian`, `menus look Asian`, `menus bar` | each PC for itself | checks of Expanded Menus, see `TEST-MENUS.md`; `character` chooses for the next world, `look` says who the player really is |
 | `clicks on`, `clicks report`, `clicks off` | both | writes why a mouse click in a menu worked or not |
 | `wait 60` | both | seconds, for step files |
 | `list items axe`, `list characters` | both | prints names |

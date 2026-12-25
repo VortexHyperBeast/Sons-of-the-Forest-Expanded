@@ -160,8 +160,74 @@ public static partial class Title
         _list.anchorMin = _list.anchorMax = _list.pivot = new Vector2(0, 1);
         _list.anchoredPosition = new Vector2(X, -600);
         _set = null;
+        Stage();
         Footer();
         _dirty = _moving = true;
+    }
+
+    // ---------------------------------------------------------------- the scene behind
+
+    // The game's shot of the arms in the water, turned a little to the left so they sit low on the right, on a wider
+    // lens, under red light instead of blue. The camera drifts slowly instead of running the game's animation.
+    static readonly Vector3 CamPos = new(5.37f, 0.82f, -200.88f), CamRot = new(-7, 257, -6);
+    const float CamFov = 22;
+    static readonly Color Red = new(1, 0.13f, 0.08f);
+    static Camera _cam;
+    static Animator _camAnim;
+    static readonly List<(Light l, Color c, bool temp)> Lights = new();
+
+    static void Stage()
+    {
+        var cam = Camera.main;
+        // Only the title scene we know: if a game update moves it, leave it as the game made it.
+        if (cam && (cam.transform.position - CamPos).sqrMagnitude < 4)
+        {
+            _cam = cam;
+            _camAnim = cam.GetComponent<Animator>();
+            if (_camAnim) _camAnim.enabled = false;
+        }
+        var scene = GameObject.Find("TwinsTitleScene");
+        if (!scene) return;
+        foreach (var l in scene.GetComponentsInChildren<Light>(true))
+        {
+            Lights.Add((l, l.color, l.useColorTemperature));
+            l.useColorTemperature = false;
+            l.color = Red;
+        }
+    }
+
+    static Vector2 _look;
+
+    static void Drift()
+    {
+        if (!_cam) return;
+        var t = Time.unscaledTime;
+        // The camera leans a little toward the mouse, easing after it.
+        var aim = Vector2.zero;
+        if (Application.isFocused && Mouse.current is { } m && Screen.width > 0)
+        {
+            var p = m.position.ReadValue();
+            aim = new Vector2(Mathf.Clamp(p.x / Screen.width * 2 - 1, -1, 1), Mathf.Clamp(p.y / Screen.height * 2 - 1, -1, 1));
+        }
+        _look = Vector2.Lerp(_look, aim, 1 - Mathf.Exp(-Time.unscaledDeltaTime * 0.9f));
+        // It turns toward the mouse, staying where it stands.
+        _cam.transform.position = CamPos;
+        _cam.transform.eulerAngles = CamRot + new Vector3(-_look.y * 1.2f + Mathf.Sin(t * 0.21f) * 0.2f, _look.x * 2f + Mathf.Sin(t * 0.15f + 1) * 0.3f, -_look.x * 0.45f);
+        _cam.fieldOfView = CamFov + Mathf.Sin(t * 0.09f) * 0.3f;
+    }
+
+    static void Unstage()
+    {
+        if (_camAnim) _camAnim.enabled = true;
+        _cam = null;
+        _camAnim = null;
+        foreach (var (l, c, temp) in Lights)
+            if (l)
+            {
+                l.color = c;
+                l.useColorTemperature = temp;
+            }
+        Lights.Clear();
     }
 
     static void Hide(Graphic g)
@@ -410,6 +476,7 @@ public static partial class Title
     // the menu's own, and the lines are written only while they are still easing.
     static void Update()
     {
+        Drift();
         if (_dirty)
         {
             _dirty = false;
@@ -605,6 +672,7 @@ public static partial class Title
     {
         _built = false;
         _choosing = false;
+        Unstage();
         if (_logo && _logoParent)
         {
             var l = _logo.GetComponent<RectTransform>();

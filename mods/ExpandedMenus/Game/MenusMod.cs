@@ -21,7 +21,6 @@ public sealed class MenusMod : SonsMod, IOnUpdateReceiver
     protected override void OnSdkInitialized()
     {
         Core.Open(Path.Combine(LoaderEnvironment.UserDataDirectory, "ExpandedMenus"));
-        StormView.MakeAhead();
         Core.Safe(() => SettingsRegistry.CreateSettings(this, null, typeof(Config)));
         // Each on its own: when a game update changes one menu, the others still work.
         int good = 0, bad = 0;
@@ -43,7 +42,6 @@ public sealed class MenusMod : SonsMod, IOnUpdateReceiver
         }
         SdkEvents.OnPauseMenuOpened.Subscribe(Paused);
         SdkEvents.OnPauseMenuClosed.Subscribe(Resumed);
-        Config.StormEntry.OnValueChanged.Subscribe((_, _) => StormView.LookNow());
         Config.Character.OnValueChanged.Subscribe((_, _) => Title.Changed());
         AppDomain.CurrentDomain.SetData("ExpandedMenus.check", (Func<string, string>)Check.Run);
         _ready = true;
@@ -57,7 +55,6 @@ public sealed class MenusMod : SonsMod, IOnUpdateReceiver
         if (!_ready)
             return;
         Core.InGame = scene is ESonsScene.Game or ESonsScene.Loading;
-        StormView.LookNow();
         if (scene == ESonsScene.Title)
         {
             Characters.Forget();
@@ -74,7 +71,6 @@ public sealed class MenusMod : SonsMod, IOnUpdateReceiver
     {
         if (!_ready)
             return;
-        StormView.Update();
         Core.Safe(Title.Tick);
         Core.Safe(Loading.Tick);
         Core.Safe(PauseBar.Tick);
