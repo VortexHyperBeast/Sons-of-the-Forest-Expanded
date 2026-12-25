@@ -89,3 +89,4 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - .NET sorts and searches over our own value types are compiled at first use and only when there is something to sort: run them once with two dummies in `Prepare` (45 ms measured).
 - Enemy tracking (`track ...`, `docs/TEST-CONSOLE.md`) is merged: use `track check` in step files, so that a PASS shows what somebody really did. New code that moves somebody calls `Orders.Told`. Not run in the game yet; next: `docs/TEST-RETEST.md`.
 - Next: step 7, respect, alliances, dark cloth, map icons.
+- Gyrocopter (extra, branch `claude/project-thread-st6zzl`): half built, not mergeable yet: only the plain logic with unit tests, nothing in the game. State and next steps: `docs/GYRO-NOTES.md`.
