@@ -1,9 +1,8 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-TheForest\.DebugConsole::(TrySetTimeOfDay|_survival|_robbyCarry|CanPlayerTeleport|_killRadius|TryRunDynamicCommand)
-TheForest\.Utils\.PlayerTeleportUtil::.*
-Sons\.Gameplay\.GameSetup\.GameSetupManager::(ClearSelectedLoadSlot|SetSaveGameType|SetMode|SetModeInternal|GameLoadedFromSave)
-Sons\.Loading\.LoadScene::.*
-Sons\.Gui\.LobbyInviteDialogController::(OnOption3|<OnOption3>.*)
-Sons\.Cutscenes\.Cutscene::(Skip.*|get_IsSkippable|CutsceneComplete)
-Sons\.Multiplayer\.CoopSteamManager::(Initialize|SetupCallbacks|Start|.*Callback.*)
-Sons\.Ai\.Vail\.VailActor::(Warp.*|Teleport.*|SetPosition.*)
+Sons\.Ai\.Vail\.VailWorldSimulation::(?!get_|set_|OnDraw).*
+Sons\.Characters\.CharacterManager::.*
+Sons\.Characters\.CharacterDefinition::.*
+Sons\.Cutscenes\.(Cutscene|CrashCutsceneBase|HelicopterTreeCrashCutscene|CutsceneManager|FadeFromBlackCutscene)::(?!get_|set_).*
+Sons\.Cutscenes\.OpeningCutscene::(TransitionToCrashCutscene|Update|PostStartHook|Cleanup|OnSkip.*|Skip.*)
+Sons\.Environment\.TimeOfDay::(TryParse|SetDay)
+Sons\.Environment\.TimeOfDayHolder::(SetDirect.*|GetHoursCached|LateUpdate|SetFromHost)

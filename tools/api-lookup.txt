@@ -1,11 +1,5 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*Cheats.*
-.*\.Cheats|Cheats
-Sons\.Environment\.TimeOfDay
-TheForest\.Utils\.PlayerTeleportUtil
-Sons\.Ai\.Vail\.(VailActor|VailWorldSimulation|State)
-Sons\.Gui\.(DynamicModalDialogController|LobbyInviteDialogController)
-Sons\.Items\.Core\.ItemData
-Sons\.Loading\.LoadScene
-Sons\.Multiplayer\.GameServerManager
+Sons\.Cutscenes\.(Cutscene|CrashCutsceneBase|OpeningCutscene|IntroLaptopController|CutsceneState)
+Sons\.Environment\.TimeOfDayHolder
+Sons\.Characters\.CharacterDefinition
