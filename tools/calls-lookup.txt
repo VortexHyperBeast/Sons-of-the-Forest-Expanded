@@ -1,18 +1,13 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Gameplay\.Swimming\.FloatController::.*
-Sons\.Physics\.(WaterForce|WaterLevelSensor|WaterUtilities|KeepOnWaterSurface|KeepRigidbodyOnOrUnderWaterSurface)::.*
-Sons\.Lodding\.(LodRange|LodRangeDefinition|LodSettings)::(Calc.*|GetLOD|GetLod.*|UpdateRanges|get_OcclusionScale)
-Construction\.ProceduralStructure::PreparePrefabElement
-Construction\.StructureElement::(Awake|Start|OnEnable|Init.*|OnSpawned)
-Construction\.Structure::(AddElement|OnElementsChanged|GetFirstElement|GetNthElement)
-Construction\.RuntimeStructureDatabase::(Register.*|EditedStructureElements|Get.*)
-UnityEngine\.Rendering\.HighDefinition\.FrameSettings::GetResolvedLODBias
-callers Sons\.Gameplay\.Swimming\.FloatController::.*
-callers Sons\.Physics\.(WaterForce|WaterUtilities|KeepOnWaterSurface|KeepRigidbodyOnOrUnderWaterSurface)::.*
-callers Sons\.Physics\.WaterLevelSensor::(get_.*|Set.*)
-callers Sons\.Lodding\.LodSettings::.*
-callers Sons\.Lodding\.LodRange(Definition)?::Calc.*
-callers UnityEngine\.Rendering\.HighDefinition\.FrameSettings::GetResolvedLODBias
-callers UnityEngine\.CullingGroup::SetBoundingDistances
-callers Construction\.RuntimeStructureDatabase::EditedStructureElements
+Construction\..*::(RefreshCulling|SetupCulling|RemoveFromCulling)
+TheForest\.Utils\.CullingGrid(\..*)?::.*
+Construction\.RuntimeStructureDatabase::(RegisterStructure|InsertedStructureElement|PostAwake)
+Sons\.TerrainDetail\.WorldObjectLocator::(GetLOD|ThreadedRefresh)
+Sons\.Inventory\..*StorageLods::.*
+callers Construction\..*::(RefreshCulling|SetupCulling|RemoveFromCulling)
+callers TheForest\.Utils\.CullingGrid::.*
+callers UnityEngine\.Rigidbody::(AddForce|AddForceAtPosition)
+callers Construction\.Structure::OnPostLoad
+callers Sons\.Utils\.DistanceActivationBase::(SetRadius|SetActiveRadius|GetRadius)
+callers Sons\.Crafting\.Structures\.ScrewStructureManager::(Register|Unregister)

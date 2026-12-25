@@ -1,11 +1,11 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Gameplay\.Swimming\.FloatController|Sons\.Physics\.(WaterForce|WaterLevelSensor|WaterUtilities|KeepOnWaterSurface|KeepRigidbodyOnOrUnderWaterSurface|Raft|IsOcean)
-Construction\.(Structure|StructureElement|RuntimeStructureDatabase|SuperStructureManager|ElementProfile|ProceduralStructure)
-Sons\.Utils\.(GenericDistanceActivator|PoolingActivation)|Sons\.TerrainDetail\.HLodDef
-Sons\.Gameplay\.(PickUp|TreeCutting\.TreeCutManager)|LogPickup|CoopWaterCollider|CoopWaterColliderRoot|objectOnWater
-Sons\.Lodding\.CullingGroups\.(HLodMonoManager|HLodStage|ObjectBoundingSphere)
-UnityEngine\.Rendering\.HighDefinition\.(FrameSettings|LODBiasMode)
-RamSpline
-names .*(FloatCont|WaterSens|FlowDir|RiverFlow|WaterFlow|FloatingLog|LogFloat|LogInWater|LogWater).*
-names Sons\.Gameplay\.Swimming\..*
+TheForest\.Utils\.(CullingGrid|CullingGrid/.*|TreeLodGrid)
+Construction\.(StructureGenerator|StructureExtensions|DefensiveWallStructure|FloorStructure)
+Sons\.Quality\.QualityProfile
+Sons\.Lodding\.(LodSettings|CustomBillboard)
+Endnight\.Utilities\.(PlayerLocation|MainThreadRunner)
+UnityEngine\.Rendering\.HighDefinition\.HDAdditionalCameraData
+names .*(Culling|Cull)(Grid|Cell|Renderer).*
+names Sons\.Gameplay\.Water.*
+names .*LogStorage.*
