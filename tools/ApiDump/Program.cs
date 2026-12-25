@@ -1,14 +1,20 @@
 // Prints the method and property signatures of a few named game types, to look up how to call them.
 //   ApiDump <folder with dlls> <file with one regex per line, matched against the full type name>
+// A line "names <regex>" prints only the names of the types.
 using System.Text.RegularExpressions;
 using Mono.Cecil;
 
-var patterns = File.ReadAllLines(args[1]).Where(l => l.Trim() != "" && !l.StartsWith('#'))
-    .Select(l => new Regex("^(" + l.Trim() + ")$")).ToList();
+const string NamesOnly = "names ";
+var lines = File.ReadAllLines(args[1]).Select(l => l.Trim()).Where(l => l != "" && !l.StartsWith('#')).ToList();
+var patterns = lines.Where(l => !l.StartsWith(NamesOnly)).Select(ToRegex).ToList();
+var namePatterns = lines.Where(l => l.StartsWith(NamesOnly)).Select(l => ToRegex(l.Substring(NamesOnly.Length))).ToList();
+static Regex ToRegex(string line) => new("^(" + line + ")$");
 
 foreach (var file in Directory.GetFiles(args[0], "*.dll").OrderBy(f => f))
 {
     using var module = ModuleDefinition.ReadModule(file);
+    foreach (var type in module.GetTypes().Where(t => !t.IsNested && namePatterns.Any(p => p.IsMatch(t.FullName))))
+        Console.WriteLine($"API name {type.FullName} : {type.BaseType?.Name}  [{Path.GetFileName(file)}]");
     foreach (var type in module.GetTypes().Where(t => patterns.Any(p => p.IsMatch(t.FullName))))
     {
         Console.WriteLine($"API ## {type.FullName} : {type.BaseType?.Name}  [{Path.GetFileName(file)}]");
