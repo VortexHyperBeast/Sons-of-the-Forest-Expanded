@@ -126,6 +126,8 @@ public sealed class StuckWatch
         // Ten seconds without walking are enough to see that this step did not help.
         _stillFor = StillAfter - NextStepAfter;
         _pennedFor = 0f;
+        // It may be where it wanted to go now: only a new wish to walk counts.
+        _wantedAt = float.NegativeInfinity;
         if (step == RescueStep.Teleport)
             _teleports++;
     }
