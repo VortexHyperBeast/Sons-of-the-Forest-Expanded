@@ -65,9 +65,10 @@ public sealed class GunTests
     {
         foreach (var gun in new[] { Gun.Bullet, Gun.HeavyBullet, Gun.Buckshot, Gun.Slug })
         foreach (var victim in new[] { Victim.Cannibal, Victim.BigCannibal, Victim.SmallMutant })
-            Assert.InRange(GunRules.Damage(GunRules.Share(gun, Zone.Leg, victim, false, 2f), Zone.Leg, 500f, 100f), 1f, 60f);
-        Assert.Equal(70f, GunRules.Damage(0.55f, Zone.Body, 70f, 100f));
-        Assert.Equal(55f, GunRules.Damage(0.55f, Zone.Body, 35f, 100f), 3);
+            Assert.InRange(GunRules.Damage(GunRules.Share(gun, Zone.Leg, victim, false, 2f), Zone.Leg, false, 500f, 100f), 1f, 60f);
+        Assert.Equal(70f, GunRules.Damage(0.55f, Zone.Body, false, 70f, 100f));
+        Assert.Equal(55f, GunRules.Damage(0.55f, Zone.Body, false, 35f, 100f), 3);
+        Assert.Equal(13f, GunRules.Damage(0.13f, Zone.Arm, true, 138f, 100f), 3); // Measured: not in a fight, five times the damage.
     }
 
     [Theory]
@@ -79,7 +80,9 @@ public sealed class GunTests
     public void Nobody_falls_in_a_tree(string state, bool falls) => Assert.Equal(falls, GunRules.CanFall(state));
 
     [Theory]
-    [InlineData("KnockDown_Front", true)]
+    [InlineData("Slip And Fall", true)]
+    [InlineData("Trip and Fall", true)]
+    [InlineData("Got Hit Explosion", false)]
     [InlineData("Fallback", false)]
     [InlineData("KnockedBack", false)]
     [InlineData(null, false)]

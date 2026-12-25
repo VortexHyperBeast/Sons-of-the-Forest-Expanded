@@ -36,7 +36,7 @@ internal sealed class Cannibals : IFeature
     public static readonly Type[] GameTypes =
     {
         typeof(PlayerStimuli), typeof(MonoBehaviourStimuli), typeof(IStimuli), typeof(VailController), typeof(StateSet), typeof(Group), typeof(GroupListItem), typeof(Thought),
-        typeof(Condition), typeof(ConditionSet), typeof(MaeSequence), typeof(VailActor.ActiveStimuliInfo), typeof(Stat), typeof(PlayerLocation), typeof(Priority),
+        typeof(Condition), typeof(ConditionSet), typeof(MaeSequence), typeof(VailActor.ActiveStimuliInfo), typeof(Stat), typeof(PlayerLocation), typeof(Sons.Ai.Vail.Priority),
     };
 
     private enum Range
@@ -164,8 +164,10 @@ internal sealed class Cannibals : IFeature
             return false;
         if (BoltNetwork.isClient)
             return true;
-        foreach (var type in new[] { VailActorTypeId.MaleCannibal, VailActorTypeId.FemaleCannibal, VailActorTypeId.FatMale, VailActorTypeId.FatFemale, VailActorTypeId.HeavyMale })
+        foreach (var type in Enum.GetValues<VailActorTypeId>())
         {
+            if (VailTypes.GetActorClass(type) != VailActorClassId.Cannibal)
+                continue;
             var prefab = SonsSdk.ActorTools.GetPrefab(type);
             if (prefab != null && prefab._controller != null)
                 MindOf(prefab);
@@ -441,7 +443,7 @@ internal sealed class Cannibals : IFeature
     private static bool AlwaysRetreat { get; set; }
 
     /// <summary>Being hit, falling or lying is never interrupted.</summary>
-    private static bool Busy(VailActor actor) => actor.IsProne() || actor.IsDying() || actor.GetActiveGroup() is { } group && group != null && IsUrgent(group);
+    private static bool Busy(VailActor actor) => LegShots.IsFalling(actor) || actor.IsProne() || actor.IsDying() || actor.GetActiveGroup() is { } group && group != null && IsUrgent(group);
 
     private static bool IsUrgent(Group group) => group._priorityValue?._id is "VeryHigh" or "Critical";
 
@@ -704,7 +706,7 @@ internal sealed class Cannibals : IFeature
 
     private static void Change(Member member, ref Group group, ref IStimuli stimuli, ref Thought thought, bool following)
     {
-        if (!Usable || group == null || thought == null)
+        if (!Usable || group == null || thought == null || LegShots.IsFalling(member.Actor))
             return;
         var move = member.Mind.Moves.GetValueOrDefault(thought.Pointer, Move.Other);
         var goes = 0;

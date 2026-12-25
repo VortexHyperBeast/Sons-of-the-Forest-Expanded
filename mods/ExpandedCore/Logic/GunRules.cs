@@ -22,7 +22,7 @@ public static class GunRules
     private static readonly string[] HeadWords = { "head", "neck", "face", "skull", "jaw", "helmet" };
     private static readonly string[] LegWords = { "leg", "foot", "feet", "thigh", "knee", "calf", "shin" };
     private static readonly string[] ArmWords = { "arm", "hand", "elbow", "wrist" };
-    private static readonly string[] FallWords = { "knockdown", "knockeddown", "knock down", "knocked down", "knock_down", "tripandfall", "fall down", "falldown", "tripped", "ragdoll" };
+    private static readonly string[] FallWords = { "slip and fall", "slipandfall", "trip and fall", "tripandfall" };
 
     /// <param name="impactType">The game's ImpactType.</param>
     /// <param name="projectileType">The game's ImpactProjectileType.</param>
@@ -45,11 +45,11 @@ public static class GunRules
     public static bool IsBig(string type) => type is "HeavyMale" or "FacelessMale" or "FatMale" or "FatFemale";
 
     /// <summary>
-    /// The game's own damage counts when it is higher, but not for a leg: it makes five times as much of a hit in a tree,
-    /// and a leg shot is there to spare him.
+    /// The game's own damage counts when it is higher, but not for a leg or armour: it makes five times as much of a hit
+    /// on somebody who is not in a fight, a leg shot is there to spare him, and armour costs one shot more.
     /// </summary>
-    public static float Damage(float share, Zone zone, float game, float maxHealth) =>
-        zone == Zone.Leg ? share * maxHealth : Math.Max(game, share * maxHealth);
+    public static float Damage(float share, Zone zone, bool armoured, float game, float maxHealth) =>
+        zone == Zone.Leg || armoured ? share * maxHealth : Math.Max(game, share * maxHealth);
 
     /// <summary>States, by the game's name, in which a leg shot brings him to the ground.</summary>
     public static bool CanFall(string state) => state is "Combat" or "World" or "Stalking" or "LeaveCombat" or "Hit" or "Default";
@@ -59,6 +59,8 @@ public static class GunRules
         var text = (name ?? "").ToLowerInvariant();
         return FallWords.Any(text.Contains);
     }
+
+    public static bool SoundsLikeBlast(string name) => (name ?? "").Contains("hit explosion", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The first name that says something counts.</summary>
     public static Zone ZoneOf(params string[] names)
