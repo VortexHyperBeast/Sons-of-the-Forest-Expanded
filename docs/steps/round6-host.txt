@@ -23,20 +23,20 @@ wait 3
 core cannibals players 2
 core cannibals forgetchoices
 spawn MaleCannibal 4
-enemies near
+enemies angry
   wait 25
-enemies near
+enemies angry
   wait 25
 core cannibals untouched
 # The same ones with tactics
 core cannibals level smart
 core cannibals count
 core note cannibals1
-enemies near
+enemies angry
   wait 25
-enemies near
+enemies angry
   wait 25
-enemies near
+enemies angry
   wait 25
 core cannibals status
 core cannibals steers
@@ -52,16 +52,15 @@ wait 25
 core cannibals level off
 core cannibals count
 spawn MaleCannibal 5
-enemies near 3
+enemies angry 3
   enemies calm 2
 core cannibals level smart
-enemies hurt 90
-  until 20 cannibals joined
+until 20 cannibals joined
 # A hurt one runs away and comes back with help
 enemies clear
 core cannibals level smart
 spawn MaleCannibal 5
-enemies near
+enemies angry
   enemies hurt 90
   wait 3
 core cannibals count
@@ -85,9 +84,9 @@ enemies clear
 core cannibals count
 spawn FemaleCannibal 2
 spawn heavy
-enemies near
+enemies angry
   wait 25
-enemies near
+enemies angry
   wait 25
 core cannibals steers
 core cannibals status

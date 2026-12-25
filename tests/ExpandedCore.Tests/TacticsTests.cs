@@ -24,7 +24,7 @@ public sealed class TacticsTests
     [InlineData("WalkToStopFar", Move.Closer)]
     [InlineData("HoldPositionShort", Move.Wait)]
     [InlineData("BackAwayScared", Move.Other)]
-    [InlineData("FleeFrom", Move.Flee)]
+    [InlineData("FleeFromStimuli", Move.Flee)]
     [InlineData("RunBack_10m", Move.Flee)]
     [InlineData("RunToHelpFight", Move.Charge)]
     [InlineData(null, Move.Other)]
@@ -147,4 +147,17 @@ public sealed class TacticsTests
         Assert.Equal(Move.Flee, Tactics.Wanted(Role.Retreat, Move.Notice, 8, true, true)[0]);
         Assert.All(new[] { Role.Free, Role.Attack, Role.Flank, Role.Distract, Role.Return }, r => Assert.Empty(Tactics.Wanted(r, Move.Other, 5, false, true)));
     }
+
+    [Theory]
+    [InlineData(Move.Attack, 0f, true)]
+    [InlineData(Move.Charge, 0f, true)]
+    [InlineData(Move.Flank, 50f, true)]
+    [InlineData(Move.Flank, 14f, false)]
+    [InlineData(Move.Wait, 90f, false)]
+    [InlineData(Move.Notice, 90f, false)]
+    public void A_fight_begins_when_they_attack_or_chase_not_when_they_are_curious(Move move, float anger, bool begins) =>
+        Assert.Equal(begins, Tactics.Begins(move, anger));
+
+    [Fact]
+    public void Warming_up_changes_nothing_and_does_not_fail() => Tactics.Warm();
 }

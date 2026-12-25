@@ -27,7 +27,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `status` | both | prints role, lobby members, cutscene, guests, position, clock, god mode, health |
 | `skip` | both | ends the cutscene that is playing; `host` and `guest` do it by themselves |
 | `god on`, `god off` | each player for themselves | the game's god mode switch |
-| `goto 100 50 -200`, `goto partner`, `goto apart` (15 m from the partner), `goto virginia` | both | the player is within 10 m |
+| `goto 100 50 -200`, `goto partner`, `goto apart` (about 15 m from the partner, on dry ground), `goto virginia` | both | the player is within 10 m |
 | `time 14:30`, `time day`, `time night` | host | the clock |
 | `give modern axe 1`, `give 379` (name or id, then how many) | both | the number in the inventory |
 | `spawn MaleCannibal 3` | host | new living characters near the player; a FAIL says what the game did instead |
@@ -40,7 +40,8 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `where kelvin` | both | where this PC sees them |
 | `kill 2` | host | nearest cannibals die, and the game counts them as killed by a player |
 | `enemies near`, `enemies near 3` | host | the nearest living cannibals stand 11 to 16 m around the players, in a fight |
-| `enemies calm 2` | host | the furthest ones wait 42 m away, behind the nearest one, and know of nothing |
+| `enemies angry`, `enemies angry 3` | host | the same, and they are furious and not afraid, as after a provocation |
+| `enemies calm 2` | host | the furthest ones wait 52 m away, behind the nearest one, and know of nothing; a FAIL says that they noticed the fight again |
 | `enemies hurt 25` | host | the nearest one has 25 % health left, as if a player did it |
 | `enemies clear` | host | all living cannibals within 120 m die, not counted as killed by a player |
 | `enemies seen 3` | both | that many are near on this PC, and at least one moves |
