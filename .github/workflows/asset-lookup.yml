@@ -24,7 +24,7 @@ jobs:
           cat list/manifest_*.txt | awk '{print "AST file", $1, $NF}' | grep -iE "catalog|level|assets|title|heli|crash|cutscene|weather|ocean" | grep -viE "\.resS$" | head -300
       - name: Files of the free server
         run: |
-          printf '%s\n' 'regex:^[^/\\]+_Data[/\\]globalgamemanagers(\.assets)?$' 'regex:^[^/\\]+_Data[/\\]level\d+$' 'regex:^[^/\\]+_Data[/\\](resources|sharedassets\d+)\.assets$' 'regex:^[^/\\]+_Data[/\\]StreamingAssets[/\\].*catalog.*$' > files.txt
+          printf '%s\n' 'regex:^[^/\\]+_Data[/\\]globalgamemanagers(\.assets)?$' 'regex:^[^/\\]+_Data[/\\]level\d+$' 'regex:^[^/\\]+_Data[/\\](resources|sharedassets\d+)\.assets$' 'regex:^[^/\\]+_Data[/\\]StreamingAssets[/\\].*catalog.*$' "$(sed -n 's/^# bundles /regex:/p' tools/asset-lookup.txt)" > files.txt
           ./depot/DepotDownloader -app 2465200 -os windows -osarch 64 -filelist files.txt -dir server | tail -3
       - name: Look
         run: python3 tools/asset-lookup.py server tools/asset-lookup.txt

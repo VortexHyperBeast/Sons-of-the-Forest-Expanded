@@ -11,7 +11,7 @@ lines = [l.strip() for l in open(sys.argv[2]) if l.strip() and not l.startswith(
 want = [re.compile(l, re.I) for l in lines if not l.startswith(("tree ", "roots "))]
 trees = [tuple(re.compile(p, re.I) for p in l.split(" ", 2)[1:]) for l in lines if l.startswith("tree ")]
 roots = [re.compile(l[6:], re.I) for l in lines if l.startswith("roots ")]
-MOST_TREES, MOST_DEEP, MOST_LINES = 3, 8, 500
+MOST_TREES, MOST_DEEP, MOST_LINES = 4, 8, 260
 data = glob.glob(os.path.join(root, "*_Data"))[0]
 
 
@@ -31,6 +31,19 @@ for obj in main.objects:
         for i, scene in enumerate(scenes):
             print("AST scene", i, scene)
 
+def loadable(env, where):
+    """What the game can load by a path: Resources folders and bundles keep a list of them."""
+    for obj in env.objects:
+        if obj.type.name in ("ResourceManager", "AssetBundle"):
+            paths = sorted({p for p, _ in obj.read_typetree()["m_Container"]})
+            print("AST loadable in", where, len(paths))
+            for p in paths:
+                if hit(p) or obj.type.name == "AssetBundle":
+                    print("AST loadable", p)
+
+
+loadable(main, "Resources")
+
 for catalog in glob.glob(os.path.join(data, "StreamingAssets", "**", "catalog*.*"), recursive=True):
     print("AST catalog", os.path.relpath(catalog, data), os.path.getsize(catalog))
     raw = open(catalog, "rb").read()
@@ -43,11 +56,13 @@ for catalog in glob.glob(os.path.join(data, "StreamingAssets", "**", "catalog*.*
     for i in found[:400]:
         print("AST asset", i)
 
-for path in sorted(glob.glob(os.path.join(data, "level*")) + glob.glob(os.path.join(data, "*.assets"))):
+for path in sorted(glob.glob(os.path.join(data, "level*")) + glob.glob(os.path.join(data, "*.assets")) + glob.glob(os.path.join(data, "StreamingAssets", "**", "*.bundle"), recursive=True)):
     if path.endswith((".resS", ".resource")):
         continue
     try:
         env = UnityPy.load(path)
+        if path.endswith(".bundle"):
+            loadable(env, os.path.basename(path))
         kinds, printed = collections.defaultdict(set), 0
         for obj in env.objects:
             if obj.type.name in ("GameObject", "Mesh", "Material", "AnimationClip", "Shader", "VisualEffectAsset", "AudioClip", "Texture2D"):
@@ -74,6 +89,23 @@ for path in sorted(glob.glob(os.path.join(data, "level*")) + glob.glob(os.path.j
             except Exception:
                 return "script"
 
+        def looks(part):
+            """The materials and shaders of a renderer, or the mesh."""
+            try:
+                node = part.parse_as_object()
+                if part.type.name == "MeshFilter":
+                    return "mesh " + node.m_Mesh.deref_parse_as_object().m_Name
+                names = []
+                for m in node.m_Materials:
+                    made = m.deref_parse_as_object()
+                    try:
+                        names.append(f"{made.m_Name}<{made.m_Shader.deref_parse_as_object().m_ParsedForm.m_Name}>")
+                    except Exception as e:
+                        names.append(f"{made.m_Name}<{type(e).__name__}>")
+                return part.type.name + " " + " ".join(names)
+            except Exception as e:
+                return f"{part.type.name} {type(e).__name__}"
+
         def show(go, depth, deepest):
             node = go.read_typetree()
             parts, transform = [], None
@@ -81,7 +113,7 @@ for path in sorted(glob.glob(os.path.join(data, "level*")) + glob.glob(os.path.j
                 part = go.assets_file.objects.get(c["component"]["m_PathID"])
                 if part is None:
                     continue
-                parts.append(script(part) if part.type.name == "MonoBehaviour" else part.type.name)
+                parts.append(script(part) if part.type.name == "MonoBehaviour" else looks(part) if "Mesh" in part.type.name and "Collider" not in part.type.name else part.type.name)
                 if part.type.name in ("Transform", "RectTransform"):
                     transform = part.read_typetree()
             if lines_left[0] <= 0:
