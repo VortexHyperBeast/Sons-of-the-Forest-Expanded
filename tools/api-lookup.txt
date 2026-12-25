@@ -1,19 +1,18 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*(HeldOnly|ItemInstance|PickupSpawn|InputAction|ScrewStructureManager|WorldItem|Interaction).*
-Sons\.Items\.Core\.(ItemInstance|ItemData|ItemUiData|HeldOnlyItemData|ItemDatabaseManager|ItemInstanceModule|Types)
-Sons\.Items\.Core\..*Module.*
-Sons\.Inventory\.(PlayerInventory|ItemInstanceManager|ItemInstance.*|PerishableItem.*|HeldOnly.*|InWorldLayoutItemGroup)
-TheForest\.Items\.Inventory\..*
-.*HeldOnlyItemController.*
-Sons\.Crafting\.Structures\.(StructureCraftingNode|ScrewStructure|ScrewStructureBase.*|ScrewStructureManager.*|IScrewStructure.*|StructureCraftingNodeIngredient|StructureRecipeDatabase)
-Sons\.Crafting\.BlueprintBookPage.*
-Sons\.Gui\.Input\.LinkUiElement
-Sons\.Input\.(InputCursorState|InputActionMapState|InputState|InputSystem)
-Sons\.Input\.GameInputActions.*
-Sons\.Input\.InputActionMap.*
-.*GenericInteraction
-Sons\.Gameplay\.GolfCartControllerDefinition
-Sons\.Environment\.WorldItem.*
-.*WorldItemManager
-.*WorldItemState
+names Sons\.(Input|Gui\.Input)\..*
+TheForest\.Items\.Utils\.ItemUtils
+TheForest\.Items\.Special\.HeldOnlyItemController/ControllerItemData
+Sons\.Input\.SonsInputMapping/(DefaultActions|IDefaultActions|UiActions|UIActions|MenuActions|InventoryActions)
+Sons\.Input\.InputState
+Sons\.Items\.Core\.ItemUiData
+Sons\.Crafting\.Structures\.StructureCraftingNode/CraftingIngredientLink
+Sons\.Crafting\.Structures\.StructureRecipe/(CategoryType|RelocateModeType|PlaceModeType)
+Sons\.Crafting\.Structures\.StructureCraftingNodeIngredient
+Sons\.Crafting\.Structures\.StructureGhostSwapper
+Sons\.Crafting\.StructureGhostSwapper
+StructureGhostSwapper
+Sons\.Crafting\.Structures\.ScrewStructureWithStorageMobile
+Sons\.Crafting\.Structures\.ScrewStructureWithStorageBase.1
+Sons\.Multiplayer\.BoltEntityBehaviourWrapper.*
+Sons\.Weapon\.BlueprintBookController

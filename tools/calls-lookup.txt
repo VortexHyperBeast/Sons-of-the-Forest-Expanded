@@ -1,10 +1,8 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Crafting\.Structures\.StructureCraftingNode::.*
-Sons\.Crafting\.Structures\.StructureCraftingSystem::(PlaceStructureNode|NetworkPlaceStructureNode|OnStructureCompleteEvent)
-Sons\.Crafting\.Structures\.ScrewStructureManager::.*
-Sons\.Gameplay\.LogSledController::(OnEnable|OnGameLoaded|Attached|Detached|OnInteraction|SetToKinematic|FixedUpdate|LateUpdate|LastUpdate|UpdatePosition|UpdateNetworkConnection|UpdateNetworkTranslationControl|SetupClientProxy|DisableOnNetworkProxy|ConnectPlayer|DisconnectPlayer|UpdateWeight|ValidateMainStorageItemPlacement|CheckFlipFixer|SetMainInteraction|SetStorageInteraction)
-callers Sons\.Gameplay\.LogSledController::(OnEnable|ValidateMainStorageItemPlacement|SetToKinematic|SetMainInteraction|OnInteraction)
-callers Sons\.Gameplay\.GolfCartController::(Start|OnEnable|SetToKinematic)
-.*HeldOnlyItemController::.*
-Sons\.Weapon\.BlueprintBookController::.*
+TheForest\.Items\.Inventory\.PlayerInventory::(AddItem|RemoveItem|AmountOf|HasRoomFor|GetMaxAmountOf|SanityCheckItems)
+Sons\.Weapon\.BlueprintBookController::(StartBlueprintSelectionMode|RefreshPages|.*Page.*)
+Sons\.Gameplay\.GenericInteraction::(CheckInputAction|InputActionTriggered|GrabEnter|ManagedUpdate)
+Sons\.Crafting\.Structures\.ScrewStructureWithStorageMobile::.*
+Sons\.Crafting\.Structures\.StructureCraftingNode/CraftingIngredientLink::.*
+callers Sons\.Crafting\.Structures\.StructureCraftingNode::(StructureCompleted|AddCraftingIngredientLink)
