@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ExpandedCore</AssemblyName>
     <RootNamespace>ExpandedCore</RootNamespace>
-    <Version>0.8.1</Version>
+    <Version>0.8.2</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>

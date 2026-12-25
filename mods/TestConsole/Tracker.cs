@@ -47,6 +47,7 @@ internal static class Tracker
     private static Transform _partner;
     private static int _turn;
     private static int _errors;
+    private static float? _before;
     private static Func<IntPtr, string> _orderOf;
     private static Action<long> _took;
 
@@ -82,10 +83,19 @@ internal static class Tracker
                 return Say(All.Select(t => t.Trail.Summary()).ToArray());
             case "check":
                 return Check(rest);
+            case "note":
+                Require();
+                RequireAction(rest);
+                _before = PerMinute(string.Join(' ', rest), out var was);
+                return Say($"noted: {was}");
+            case "more":
+                Require();
+                RequireAction(rest);
+                return More(string.Join(' ', rest));
             case "off":
                 return Off();
             default:
-                throw new CommandFailed($"track nearest 3, track new (of the last spawn), track kelvin, track virginia, track host (guest: the same as on the host), track mark, track status, track summary, track off, {Expectation.Help}");
+                throw new CommandFailed($"track nearest 3, track new (of the last spawn), track kelvin, track virginia, track host (guest: the same as on the host), track mark, track status, track summary, track note attack and later track more attack, track off, {Expectation.Help}");
         }
     }
 
@@ -285,6 +295,37 @@ internal static class Tracker
         }
 
         yield break;
+    }
+
+    private static void RequireAction(string[] words)
+    {
+        if (!IsHost)
+            throw new CommandFailed("only the host knows the actions");
+        if (words.Length == 0)
+            throw new CommandFailed("track note attack, then track mark, and later track more attack");
+    }
+
+    /// <summary>All of them together, as a player feels it.</summary>
+    private static float PerMinute(string action, out string text)
+    {
+        var began = All.Select(t => t.Trail.Began(action)).ToList();
+        var seconds = began.Max(b => b.Seconds);
+        if (seconds < 20f)
+            throw new CommandFailed($"only {seconds:0} s since the mark, too short to compare");
+        var perMinute = began.Sum(b => b.Times) * 60f / seconds;
+        text = FormattableString.Invariant($"\"{action}\" began {began.Sum(b => b.Times)} times in {seconds:0} s, {perMinute:0.0} per minute by {All.Count} together");
+        return perMinute;
+    }
+
+    private static IEnumerable<Step> More(string action)
+    {
+        if (_before is not { } before)
+            throw new CommandFailed("nothing noted to compare with, use track note first");
+        var now = PerMinute(action, out var text);
+        text += FormattableString.Invariant($", before {before:0.0}");
+        if (now <= before)
+            throw new CommandFailed(text);
+        return Say(text);
     }
 
     private static IEnumerable<Step> Off()

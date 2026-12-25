@@ -1,0 +1,175 @@
+# One PC alone, new world (console host alone): console run retest-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+# PART 1: does the tracking itself tell the truth? As in track-check.txt. If something fails here, "track" proves nothing below
+god on
+core ready
+enemies clear
+core costreset
+spawn MaleCannibal 2
+track new
+  track status
+  enemies near
+  track mark
+  track check all alive
+  track check any goes me in 30
+  track check any within 30 me for 5 in 30
+  enemies angry
+  track check any state combat in 10
+# He comes: his own steps, not the ones of the player
+  track mark
+  track check any closer me for 1 in 30
+  track summary
+  wait 20
+  core cost
+  enemies clear
+  track check all dead in 10
+track off
+# PART 2: the runner really runs away, another one is stopped
+time day
+core cannibals level off
+enemies clear
+goto apart
+core costreset
+core tribes on
+core tribes watch
+core tribes force calm
+spawn MaleCannibal 4
+track new
+enemies near
+  wait 3
+  track mark
+  kill 1
+    until 10 tribes ran
+    track check any told run home
+    track check any did flee
+    track check any away me for 5 in 40
+    until 90 tribes away
+    until 120 tribes home
+track off
+enemies clear
+core tribes force calm
+core tribes count
+spawn MaleCannibal 2
+track new
+enemies near
+  wait 3
+  kill 1
+    until 10 tribes ran
+      core tribes stop
+      until 5 tribes stopped
+      track check all dead in 10
+track off
+core tribes unwatch
+core tribes force calm
+core tribes off
+core cost
+# PART 3: a hurt one really runs away and really comes back
+enemies clear
+core costreset
+core cannibals watch
+core cannibals level smart
+spawn MaleCannibal 5
+track new
+enemies angry
+  enemies hurt 90
+  wait 3
+core cannibals count
+core cannibals always
+enemies calm 2
+  track mark
+  enemies hurt 25
+    until 20 cannibals retreats
+    track check any told flee
+    track check any away me for 3 in 20
+    until 45 cannibals returns
+    track mark
+    track check any closer me for 2 in 30
+core cannibals helped
+track off
+# PART 4: more attacks than in the game. The same six, first without, then with tactics
+enemies clear
+core cannibals level off
+core cannibals count
+core cannibals forgetchoices
+spawn MaleCannibal 6
+track new
+enemies angry
+track mark
+wait 25
+enemies angry
+wait 25
+track note attack
+core cannibals untouched
+core cannibals level smart
+core cannibals count
+enemies angry
+track mark
+wait 25
+enemies angry
+wait 25
+track more attack
+core cannibals bolder
+core cannibals steers
+core cannibals limit
+track off
+core cannibals unwatch
+core cannibals level off
+core cost
+# PART 5: leg shots and armour
+enemies clear
+time day
+core costreset
+core guns watch
+core guns count
+# A leg shot, three times, each on somebody else
+spawn MaleCannibal
+  track new
+  track mark
+  shoot pistol leg lives
+  core guns fell
+  track check any told leg shot
+  track check any did explosion
+  track off
+enemies clear
+spawn MaleCannibal
+  track new
+  track mark
+  shoot pistol leg lives
+  core guns fell
+  track check any told leg shot
+  track check any did explosion
+  track off
+enemies clear
+spawn MaleCannibal
+  track new
+  track mark
+  shoot pistol leg lives
+  core guns fell
+  track check any told leg shot
+  track check any did explosion
+  track off
+enemies clear
+spawn heavy
+  shoot pistol leg lives heavy
+  core guns staggered
+enemies clear
+# The plate has to be off after one hit, then the body is free
+spawn MaleCannibal
+  armour any 2
+  shoot pistol plate lives
+  shoot pistol body 1-2
+enemies clear
+spawn MaleCannibal
+  armour any 2
+  shoot pistol plate lives
+  shoot pistol body 1-2
+enemies clear
+spawn MaleCannibal
+  armour any 2
+  shoot pistol helmet 1
+enemies clear
+core cost
+# As players will have it
+core cannibals level smart
+core tribes on
+core logcheck

@@ -23,6 +23,17 @@ public sealed class TrailTests
     private static bool Good(Trail trail, string check, Trail other = null) => trail.Check(Expectation.Parse(check.Split(' ')), other).Good;
 
     [Fact]
+    public void Attacks_are_counted_when_they_begin_and_only_since_the_mark()
+    {
+        string Action(float t) => t % 4 < 1 ? "Run To Attack" : "Watch Enemy";
+        var trail = Walk(_ => 5, 11, Action);
+        Assert.Equal((2, 11f), trail.Began("attack")); // He was attacking at the first look already: that one began before.
+        trail.Mark();
+        Walk(_ => 5, 8, _ => "Watch Enemy", trail, 11.25f);
+        Assert.Equal(0, trail.Began("attack").Times);
+    }
+
+    [Fact]
     public void Running_away_is_away_from_one_and_closer_to_the_other()
     {
         var trail = Walk(t => 10 + 3 * t, 6);

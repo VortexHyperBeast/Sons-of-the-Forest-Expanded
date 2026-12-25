@@ -50,6 +50,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `track host` | guest | follows the same ones as the host, under the same names; waits up to 30 s for the host to begin |
 | `track mark` | both | the checks and the summary count from now on |
 | `track check any away me for 5 in 30` | both | what they really did, see "Tracking" |
+| `track note attack`, later `track mark` and `track more attack` | host | how often per minute all of them together began an action with that in its name; PASS when it is more than noted |
 | `track status`, `track summary`, `track off` | both | now; everything since the mark; the summary and the end |
 | `shoot pistol body 1-2`, `shoot rifle head 1 heavy` | both | gives and holds the gun, aims by itself at the nearest enemy (of that type; `heavy` is what `spawn heavy` makes, `big` any big cannibal) and fires real bullets until it is dead. Guns: `pistol`, `revolver`, `rifle`, `shotgun`, `slug`. Parts: `head`, `body`, `arm`, `leg`, `helmet`, `plate` (armour elsewhere). Then how many shots it may take, `lives` (one shot, must live) or `any` |
 | `armour any 2` | both | puts armour of tier 1 to 4 with a helmet on the nearest enemy (or a type), on this PC only |

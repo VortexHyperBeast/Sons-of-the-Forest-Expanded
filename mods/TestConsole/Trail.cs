@@ -147,6 +147,23 @@ public sealed class Trail
         return (parts.Count > most ? $"({parts.Count - most} before) " : "") + string.Join(" > ", shown);
     }
 
+    /// <summary>How often he began an action with this in its name since the mark, and in how many seconds.</summary>
+    public (int Times, float Seconds) Began(string action)
+    {
+        var looks = Since;
+        if (looks.Count < 2)
+            return (0, 0f);
+        bool Fits(Sight look) => look.Action.Contains(action, StringComparison.OrdinalIgnoreCase);
+        var times = 0;
+        for (var i = 1; i < looks.Count; i++)
+        {
+            if (Fits(looks[i]) && looks[i].Action != looks[i - 1].Action)
+                times++;
+        }
+
+        return (times, looks[^1].Time - looks[0].Time);
+    }
+
     // ---- the checks ----
 
     /// <summary>Did it happen since the mark? The answer says what was seen, also when it is no.</summary>
