@@ -24,6 +24,7 @@ internal sealed class Cannibals : IFeature
     private const float FightOver = 20f;
     private const float Seen = 60f; // Metres to a player, further away nobody is looked at.
     private const float TooAfraid = 70f;
+    private const float Panic = 90f; // He flees, no friend can stop him.
     private const float Angry = 45f; // Below about 40 the game does not let them attack.
     private const float VeryAngry = 60f;
     private const float FarEnough = 30f;
@@ -560,7 +561,7 @@ internal sealed class Cannibals : IFeature
             if (actor == null || actor.Pointer == caller.Pointer || actor.ClassId != VailActorClassId.Cannibal || actor.IsDead() || (int)actor.AreaMask != (int)caller.AreaMask || Tribes.RunsHome(actor))
                 continue;
             var known = Members.GetValueOrDefault(actor.Pointer);
-            if (known == null ? actor.GetState()?._name is not ("World" or "LeaveCombat" or "Stalking") : !rally || known.Role != Role.Free || known.Health < Tactics.RetreatBelow(Level) || Busy(actor))
+            if (known == null ? actor.GetState()?._name is not ("World" or "LeaveCombat" or "Stalking") : !rally || known.Role != Role.Free || known.Fear is { _currentValue: >= Panic } || known.Health < Tactics.RetreatBelow(Level) || Busy(actor))
                 continue;
             var distance = Vector3.Distance(actor.transform.position, place);
             if (distance < Calls)
