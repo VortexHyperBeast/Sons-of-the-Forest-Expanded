@@ -1,0 +1,26 @@
+# One PC alone, new world (console host alone): console run solar-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core costreset
+core solar set quieter30
+core solar place
+  wait 5
+  core solar report
+# The battery loop, for sure a sound of the panel
+  core solar battery
+    wait 3
+    core solar report
+    core solar set asingame
+    core solar report
+    core solar set silent
+    core solar report
+    core solar set quieter30
+    core solar report
+# A second panel placed later
+  goto apart
+  core solar place
+    wait 5
+    core solar report
+core cost
