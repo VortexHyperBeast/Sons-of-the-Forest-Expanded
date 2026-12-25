@@ -1,0 +1,59 @@
+# Runs tools/console.ps1 against a made-up game folder. A background job plays the game's part.
+$ErrorActionPreference = 'Stop'
+$root = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid())
+$game = Join-Path $root 'game'; $package = Join-Path $root 'package'
+New-Item -ItemType Directory -Force -Path "$game/Mods", "$game/UserData", "$package/Mods/ExpandedTestConsole" | Out-Null
+Copy-Item (Join-Path $PSScriptRoot '../tools/console.ps1') $package
+Set-Content "$package/Mods/ExpandedTestConsole.dll" 'dll'; Set-Content "$package/Mods/ExpandedTestConsole/manifest.json" '{}'
+$shell = (Get-Process -Id $PID).Path
+$script:failed = 0
+
+function Test-Step([string]$Expect, [string[]]$Arguments) {
+    $out = (& $shell -NoProfile -ExecutionPolicy Bypass -File "$package/console.ps1" @Arguments -Game $game 2>&1 | Out-String).Trim()
+    $ok = $out -match $Expect
+    if (-not $ok) { $script:failed++ }
+    Write-Output "$(if ($ok) { 'ok  ' } else { 'BAD ' }) $Arguments -> $out"
+}
+
+Test-Step '^FAIL Expanded Proof' 'install'
+Test-Step '^FAIL run "install"' 'host'
+Set-Content "$game/Mods/ExpandedProof.dll" 'dll'; New-Item -ItemType Directory "$game/UserData/ExpandedProof" | Out-Null
+Test-Step '^PASS install' 'install'
+Test-Step '^FAIL give the 17' 'partner', '12'
+Test-Step '^PASS partner' 'partner', '76561190000000001'
+Test-Step '^FAIL host normal' 'host', 'creative'
+Test-Step '^FAIL the game is not running' 'do', 'god on'
+Test-Step '^FAIL report' 'report'
+Test-Step 'no result within 2 s' 'do', 'god on', '-NoStart', '-Seconds', '2'
+if (Get-ChildItem "$game/UserData/ExpandedTestConsole/commands") { $script:failed++; Write-Output 'BAD  a command nobody took was left behind' }
+
+$player = Start-Job -ArgumentList $game -ScriptBlock {
+    param($game)
+    $data = "$game/UserData/ExpandedTestConsole"
+    while ($true) {
+        foreach ($file in Get-ChildItem "$data/commands/*.cmd") {
+            $text = (Get-Content -LiteralPath $file.FullName -Raw).Trim()
+            Remove-Item -LiteralPath $file.FullName
+            $result = if ($text -like 'bad*') { 'FAIL' } else { 'PASS' }
+            Add-Content "$data/console.log" "2026-01-01 00:00:00 INFO #$($file.BaseName) start: $text"
+            Add-Content "$data/console.log" "2026-01-01 00:00:00 $result #$($file.BaseName) $text"
+        }
+        Start-Sleep -Milliseconds 100
+    }
+}
+try {
+    Test-Step 'PASS host peaceful$' 'host', 'peaceful', '-NoStart', '-Seconds', '20'
+    Test-Step 'PASS guest$' 'guest', '-NoStart', '-Seconds', '20'
+    Test-Step 'PASS spawn cannibal 2$' 'do', 'spawn cannibal 2', '-NoStart', '-Seconds', '20'
+    Test-Step 'FAIL bad$' 'do', 'bad', '-NoStart', '-Seconds', '20'
+    Set-Content "$root/good.txt" '# comment', 'god on', '', 'time night'
+    Test-Step 'PASS run: all 2 ' 'run', "$root/good.txt", '-NoStart', '-Seconds', '20'
+    Set-Content "$root/stop.txt" 'god on', 'bad', 'never'
+    Test-Step 'FAIL run: 1 of 3 steps passed, stopped at: bad' 'run', "$root/stop.txt", '-NoStart', '-Seconds', '20'
+    Test-Step 'PASS god on' 'report'
+}
+finally {
+    Stop-Job $player; Remove-Job $player
+}
+if ($script:failed) { Write-Output "$script:failed steps failed"; exit 1 }
+Write-Output 'all steps passed'

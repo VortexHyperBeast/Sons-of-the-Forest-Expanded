@@ -1,0 +1,11 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ToniMacaroni/RedLoader/main/MetadataSchema.json",
+  "id": "ExpandedTestConsole",
+  "name": "Expanded Test Console",
+  "author": "VortexHyperBeast",
+  "version": "0.1.0",
+  "description": "Test PCs only: starts a private test game by itself and runs cheats from a script. Not for playing.",
+  "loaderVersion": "0.8.6",
+  "platform": "Universal",
+  "type": "Mod"
+}

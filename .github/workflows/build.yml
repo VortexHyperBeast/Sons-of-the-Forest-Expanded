@@ -1,5 +1,5 @@
 name: build
-# [skip ci] = no build, [release] = publish the package as a pre-release, [api] = print game types
+# [skip ci] = no build, [release] = publish the packages as a pre-release, [api] = print game types
 on:
   push:
     branches: ['claude/**', main]
@@ -18,6 +18,9 @@ jobs:
       - name: Test the script for the test PCs
         shell: powershell
         run: ./tests/ally-test.ps1
+      - name: Test the script of the test console
+        shell: powershell
+        run: ./tests/console-test.ps1
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -27,7 +30,7 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - name: Test what needs no game files
-        run: dotnet test tests/ExpandedProof.Tests
+        run: dotnet test tests/ExpandedProof.Tests && dotnet test tests/TestConsole.Tests
       - name: Make the files to compile against
         env:
           LOOKUP_CALLS: ${{ contains(github.event.head_commit.message, '[api]') && 'tools/calls-lookup.txt' || '' }}
@@ -35,8 +38,8 @@ jobs:
       - name: Look up game types
         if: ${{ contains(github.event.head_commit.message, '[api]') }}
         run: dotnet run --project tools/ApiDump -c Release -- .work/refs/_Redloader/Game tools/api-lookup.txt
-      - name: Build the mod
-        run: dotnet build mods/ExpandedProof -c Release
+      - name: Build the mods
+        run: dotnet build mods/ExpandedProof -c Release && dotnet build mods/TestConsole -c Release
       - name: Pack
         run: |
           out=mods/ExpandedProof/bin/Release/net6.0
@@ -53,10 +56,26 @@ jobs:
           ./ally.ps1
           F
           cd package && zip -r ../ExpandedProof.zip . && sha256sum ../ExpandedProof.zip
+      # Cheats: a package of its own, for our test PCs only. It must never be part of a player's download.
+      - name: Pack the test console
+        run: |
+          out=mods/TestConsole/bin/Release/net6.0
+          mkdir -p console/Mods/ExpandedTestConsole
+          cp $out/ExpandedTestConsole.dll $out/ExpandedTestConsole.pdb console/Mods/
+          cp $out/manifest.json console/Mods/ExpandedTestConsole/
+          cp tools/console.ps1 docs/TEST-CONSOLE.md console/
+          diff <(cd console && find . -type f | sort) - <<'F'
+          ./Mods/ExpandedTestConsole.dll
+          ./Mods/ExpandedTestConsole.pdb
+          ./Mods/ExpandedTestConsole/manifest.json
+          ./TEST-CONSOLE.md
+          ./console.ps1
+          F
+          cd console && zip -r ../ExpandedTestConsole.zip . && sha256sum ../ExpandedTestConsole.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: ExpandedProof
-          path: ExpandedProof.zip
+          name: packages
+          path: Expanded*.zip
   release:
     if: ${{ contains(github.event.head_commit.message, '[release]') }}
     needs: [scripts, build]
@@ -64,11 +83,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: ExpandedProof
+          name: packages
       - name: Publish the test build
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create proof-run${{ github.run_number }} ExpandedProof.zip --repo ${{ github.repository }}
-          --target ${{ github.sha }} --prerelease --title "Proof test build ${{ github.run_number }}"
-          --notes "Test build for our own test PCs. It only checks messages, the allowlist and saving, and it blocks existing saves. Not for playing."
+          gh release create test-run${{ github.run_number }} ExpandedProof.zip ExpandedTestConsole.zip --repo ${{ github.repository }}
+          --target ${{ github.sha }} --prerelease --title "Test build ${{ github.run_number }}"
+          --notes "For our own test PCs, not for playing. Expanded Proof checks messages, the allowlist and saving, and blocks existing saves. The test console starts test games by itself and has cheats."

@@ -1,0 +1,102 @@
+using Sons.Ai.Vail;
+using Sons.Gameplay.GameSetup;
+using TheForest;
+using UnityEngine;
+
+namespace ExpandedTestConsole;
+
+/// <summary>Turns a line such as "spawn cannibal 3" into the steps to run. docs/TEST-CONSOLE.md lists them.</summary>
+internal static class Commands
+{
+    public static IEnumerable<Step> Create(string line, string allowFile)
+    {
+        var words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var rest = words.Skip(1).ToArray();
+        switch (words.FirstOrDefault()?.ToLowerInvariant())
+        {
+            case "host":
+                return FastJoin.Host(Accounts.ReadPartner(allowFile), ParseMode(rest.FirstOrDefault() ?? "normal"));
+            case "guest":
+                return FastJoin.Guest(Accounts.ReadPartner(allowFile));
+            case "title":
+                return FastJoin.ToTitle();
+            case "status":
+                return Do(() => ConsoleLog.Info(World.Status()));
+            case "god":
+                return World.God(ParseSwitch(rest));
+            case "goto":
+                return World.GoTo(ParseTarget(rest));
+            case "time":
+                var (hour, minute) = ParseTime(rest.FirstOrDefault());
+                return World.SetTime(hour, minute);
+            case "give":
+                var (item, amount) = ParseCount(rest);
+                return World.Give(item, amount);
+            case "spawn":
+                var (name, count) = ParseCount(rest);
+                return name.ToLowerInvariant() switch
+                {
+                    "kelvin" or "robby" => World.Companion(VailActorTypeId.Robby),
+                    "virginia" => World.Companion(VailActorTypeId.Virginia),
+                    _ => World.Spawn(name, count),
+                };
+            case "list":
+                return Do(() => ConsoleLog.Info(World.List(rest.FirstOrDefault(), string.Join(' ', rest.Skip(1)))));
+            case "menu":
+                return Do(() => ConsoleLog.Info(Menu.Describe()));
+            case "press":
+                return Do(() => Menu.Press(string.Join(' ', rest)));
+            case "game":
+                // The game's own console command. It gives no result, so check the effect yourself.
+                return Do(() => DebugConsole.Instance.SendCommand(string.Join(' ', rest)));
+            default:
+                throw new CommandFailed($"unknown command \"{line}\"");
+        }
+    }
+
+    private static IEnumerable<Step> Do(Action action)
+    {
+        action();
+        yield break;
+    }
+
+    private static Mode ParseMode(string text) =>
+        Enum.TryParse<Mode>(text, true, out var mode) && mode is Mode.Normal or Mode.Hard or Mode.HardSurvival or Mode.Peaceful
+            ? mode
+            : throw new CommandFailed("host normal, hard, hardsurvival or peaceful");
+
+    private static bool ParseSwitch(string[] words) => words.FirstOrDefault() switch
+    {
+        "on" => true,
+        "off" => false,
+        _ => throw new CommandFailed("god on or god off"),
+    };
+
+    private static Vector3 ParseTarget(string[] words)
+    {
+        if (words.Length == 1 && words[0] == "partner")
+            return World.PartnerPosition();
+        if (words.Length == 3 && World.TryNumber(words[0], out var x) && World.TryNumber(words[1], out var y) && World.TryNumber(words[2], out var z))
+            return new Vector3(x, y, z);
+        throw new CommandFailed("goto X Y Z or goto partner");
+    }
+
+    private static (int Hour, int Minute) ParseTime(string text)
+    {
+        var parts = (text switch { "day" => "12:00", "night" => "23:00", _ => text ?? "" }).Split(':');
+        if (parts.Length == 2 && int.TryParse(parts[0], out var hour) && int.TryParse(parts[1], out var minute) &&
+            hour is >= 0 and < 24 && minute is >= 0 and < 60)
+            return (hour, minute);
+        throw new CommandFailed("time HH:MM, time day or time night");
+    }
+
+    /// <summary>"modern axe 2": the last word is the number, 1 if it is missing. "379" alone is an item's id.</summary>
+    private static (string Name, int Count) ParseCount(string[] words)
+    {
+        if (words.Length == 0)
+            throw new CommandFailed("a name is missing");
+        return words.Length > 1 && int.TryParse(words[^1], out var count) && count > 0
+            ? (string.Join(' ', words[..^1]), count)
+            : (string.Join(' ', words), 1);
+    }
+}

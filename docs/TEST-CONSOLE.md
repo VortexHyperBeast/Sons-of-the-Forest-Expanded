@@ -1,0 +1,36 @@
+# Test console
+
+For our own test PCs only: it starts a private test game without clicking and has cheats. It is a mod and a package of its own and never goes into a download for players.
+
+It does nothing unless the save lock of Expanded Proof is active, so existing worlds cannot be loaded or overwritten. The host always makes a new world, for two players, private. Only the partner account is invited, and the guest only follows the partner account.
+
+## Set up (once per PC)
+1. Expanded Proof is installed (`ally.ps1 backup`, `ally.ps1 install`). Close the game.
+2. Unzip `ExpandedTestConsole.zip` and open PowerShell in that folder. `console X` below means `powershell -ExecutionPolicy Bypass -File .\console.ps1 X`.
+3. `console install`
+4. `console partner <Steam ID of the other test account>`: on the host the guest's, on the guest the host's.
+
+## Start a test game
+- Guest PC: `console guest`. Host PC: `console host` (or `console host peaceful`). The order does not matter.
+- Both start the game if it is closed, and end with one line: `PASS host`, `PASS guest`, or `FAIL` with the reason and what was on the screen.
+- Keep the game open and do all checks in it. `console do title` goes back to the menu.
+- The host menu keeps "private, 2 players" afterwards.
+
+## Commands
+`console do "<command>"`, or `console run steps.txt` with one command per line. Every command ends with one PASS or FAIL line, also in `UserData/ExpandedTestConsole/console.log`.
+
+| Command | Where | Checked by |
+|---|---|---|
+| `status` | both | prints role, guests, position, clock, god mode, health |
+| `god on`, `god off` | each player for themselves | the game's god mode switch |
+| `goto 100 50 -200`, `goto partner` | both | the player is within 10 m |
+| `time 14:30`, `time day`, `time night` | host | the clock |
+| `give modern axe 1`, `give 379` (name or id, then how many) | both | the number in the inventory |
+| `spawn <character> 3` | host | new living characters near the player |
+| `spawn kelvin`, `spawn virginia` | host | brings the living one, makes a new one only if there is none |
+| `list items axe`, `list characters` | both | prints names |
+| `title` | both | main menu is back |
+| `menu`, `press <button>` | both | prints or presses the buttons on the screen |
+| `game <text>` | both | the game's own console command, **not checked**: PASS only means it was sent |
+
+Cheats can cause bugs of their own. Repeat a bug by normal play before fixing it.
