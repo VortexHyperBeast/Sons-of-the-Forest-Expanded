@@ -1,11 +1,13 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also the fields and numbers they use
-fields TheForest\.Items\.Special\.HeldOnlyItemController::(Update|Start|OnDisable|Controlling|Has|Lift|RemoveHeldItem|DropAll|PutDown|GetCurrentHeldGo|GetHeldItem|GetControlledItem|UpdateBoltEntity|get_Amount|get_HasItem|IKnockDown.*|IEnterSwimming.*|.*OnSerialize|.*OnDeserialize|.*ShouldSerialize)
-fields TheForest\.Items\.Special\.HeldOnlyItemController/.*::(MoveNext|.*GameObject.*|GetActiveRenderersCount|GetIdleState.*|.*OnDeserialize.*)
-fields TheForest\.Items\.Special\.HeldOnlyItemController\..*::(MoveNext|GetActiveRenderersCount|GetIdleState.*|.*OnDeserialize.*)
-fields Sons\.Multiplayer\.Client\.CoopHeldOnlyItemsController.*::.*
-TheForest\.Items\.Inventory\.PlayerInventory::(AddItem|AddItemInternal|HasRoomFor|GetMaxAmountOf|AmountOf|RemoveItem|DropAll.*|.*HeldOnly.*|Owns|CanAdd.*)
-callers TheForest\.Items\.Inventory\.PlayerInventory::(get_HeldOnlyItemController|.*HeldOnly.*)
-callers TheForest\.Items\.Special\.IHeldOnlyItemController::.*
-callers Sons\.Inventory\.ItemInstanceManager::.*
-.*(HeldOnlyCarry|HeldOnlyItem)State::.*
+callers TheForest\.Items\.Inventory\.PlayerInventory::(HasRoomFor|GetMaxAmountOf|DropHeldOnlyItem)
+fields TheForest\.Items\.Inventory\.PlayerInventory::(HasRoomFor|GetMaxAmountOf|RemoveAllItemsOnDeath|DropHeldOnlyItem|StashHeldItems)
+fields Sons\.Gameplay\.PickUp::(Collect|TryCollect|CanCollect|Interact|.*MainEffect|CollectLocal|TryAdd.*|HasRoom.*|SetDynamic|Update)
+Sons\.Gameplay\.LogSledController::.*
+Sons\.Crafting\.Structures\.StructureCraftingNode::(AddIngredient|TryAdd.*|Add.*|Consume.*|OnIngredient.*|Place.*)
+.*(StructureStorage|StorageStructure|ItemStorage|StructureItemStorage)[^:]*::(Add.*|TryAdd.*|Take.*|TryTake.*|OnAdd.*|OnTake.*|CanAdd.*|HeldItem.*|Remove.*)
+callers PlayerAnimatorControl::(RegisterKnockDownReceiver|.*KnockDown.*)
+PlayerAnimatorControl::.*[Kk]nock.*
+.*PlayerRespawn[^:]*::.*
+callers TheForest\.Items\.Inventory\.PlayerInventory::RemoveAllItemsOnDeath
+TheForest\.Items\.Inventory\.PlayerInventory::RemoveAllItemsOnDeath
