@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ExpandedTestConsole</AssemblyName>
     <RootNamespace>ExpandedTestConsole</RootNamespace>
-    <Version>0.11.0</Version>
+    <Version>0.10.0</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -27,9 +27,6 @@
     <Reference Include="$(Refs)/Game/Sons.Ai.Vail.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Animation.Mae.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Atmosphere.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Sons.Construction.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Sons.Construction.Utils.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Sons.TerrainDetail.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Settings.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Weapon.dll" Private="false" />

@@ -74,7 +74,6 @@ jobs:
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
           ./TEST-PROOF.md
-          ./TEST-REPAIR.md
           ./TEST-ROUND6.md
           ./TEST-ROUND7.md
           ./ally.ps1
@@ -83,9 +82,6 @@ jobs:
           ./core-host-1.txt
           ./core-host-2.txt
           ./core-retest.txt
-          ./repair-guest.txt
-          ./repair-host.txt
-          ./repair-solo.txt
           ./round6-guest.txt
           ./round6-host.txt
           ./round7-guest.txt

@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ExpandedCore</AssemblyName>
     <RootNamespace>ExpandedCore</RootNamespace>
-    <Version>0.8.0</Version>
+    <Version>0.7.2</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -33,9 +33,6 @@
     <Reference Include="$(Refs)/Game/AstarPathfindingProject.dll" Private="false" />
     <Reference Include="$(Refs)/Game/PackageTools.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Drawing.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Sons.Construction.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Sons.Construction.Utils.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Sons.Atmosphere.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.StatSystem.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gui.dll" Private="false" />
