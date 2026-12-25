@@ -17,11 +17,13 @@ public static class Settings
     public static ConfigEntry<string> Cannibals;
     public static ConfigEntry<bool> Tribes;
     public static ConfigEntry<bool> TribeNews;
+    public static ConfigEntry<bool> KnightBag;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
     internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
     internal static bool GunsOn => Shared("guns", Guns);
+    internal static bool KnightBagOn => Shared("knightBag", KnightBag);
 
     internal static void Init()
     {
@@ -45,6 +47,8 @@ public static class Settings
             "Host: cannibals get scared when they see a kill or strong armour. One may run home, and if you do not stop him his tribe hears of it. Tribes that are afraid raid less, tribes that also hate you come rarely but with more. Stories fade over some days. Off: as in the game.");
         TribeNews = category.CreateEntry("tribe_news", true, "News of the tribes",
             "For you alone: a short message when somebody runs home to warn his tribe, and what became of it.");
+        KnightBag = category.CreateEntry("knight_v_in_inventory", true, "Carry the Knight V in the inventory",
+            "Host: with the Knight V in your hands, E (A on a gamepad) puts it into your inventory. Click it there to take it out. When you switch it off, whoever has one stored gets it back into their hands.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
@@ -53,7 +57,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};knightBag={KnightBag.Value}");
 
     private static bool Shared(string name, ConfigEntry<bool> own)
     {

@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ExpandedCore</AssemblyName>
     <RootNamespace>ExpandedCore</RootNamespace>
-    <Version>0.8.2</Version>
+    <Version>0.9.0</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -37,6 +37,10 @@
     <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gui.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Multiplayer.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Input.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.TextRenderingModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gameplay.GameSetup.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Endnight.dll" Private="false" />
     <Reference Include="$(Refs)/Game/bolt.dll" Private="false" />

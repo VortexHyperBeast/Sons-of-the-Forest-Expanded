@@ -1,12 +1,3 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Gui\.UiManager
-Sons\.Gui\.UiElement
-Sons\.Gui\.UiElement/.*
-Sons\.Gui\.Input\.(LinkUiElement|IconInstance)
-Sons\.Input\.(SonsInputMapping|SonsInputMapping/DefaultActions|InputState)
-TheForest\.Utils\.Input/.*
-ItemUiData
-PlayerInventory/PlayerViews
-Sons\.Items\.Core\.EquipmentSlot
-TheForest\.Items\.Inventory\.PlayerInventory/(PlayerViews|EquipmentSlot)
+names Sons\.Ai\.Vail\.VailActor

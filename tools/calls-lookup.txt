@@ -1,15 +1,2 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Gui\.UiManager::(Update|LateUpdate|.*Interact.*|.*Closest.*|.*Active.*|FindElement|Set.*|Add.*|Remove.*)
-Sons\.Gui\.Input\.LinkUiElement::.*
-Sons\.Input\.InputSystem::GetInputActionFromName
-fields .*PlayerInventory\.<EquipSequence>d__190::MoveNext
-CoopPlayerCallbacks::OnEvent
-Sons\.Gameplay\.PickUp::(OnTake.*|Collect.*|TryCollect.*|MainEffect|.*AddItem.*|OnInputMethodActive|PrimaryAction.*)
-.*PlayerRetrieveDroppedInventoryAction::(SpawnAndFillDroppedInventoryBag|.*OnDeserialize)
-Sons\.Items\.Core\.ItemRenderable::(OnEnable|GetActiveAssetReference|GetCurrentRenderable|OnLoadDone|GetParent|SetItemId|UpdateCollisionLink)
-Endnight\.Rendering\.AssetReferenceRenderable::(OnEnable|OnLoadDone|AddColliders|StripColliders|SetRenderable|GetActiveAssetReference)
-HudGui::(ShowInventoryItemInfo|GetLeftClickActionName|UpdateTitleAndImage)
-Sons\.Inventory\.LayoutItem::(OnMouseEnter|OnDisable)
-Sons\.Inventory\.InventoryLayoutItemGroup::(Awake|WouldEnableVisualLayoutItem|GetNonUniqueCollectionValues)
-Sons\.Inventory\.InventoryEnableLayoutGroups::.*
