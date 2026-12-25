@@ -151,4 +151,31 @@ public sealed class CoreTests : IDisposable
         watch.Beat(time.AddSeconds(13));
         Assert.Equal(new[] { "freeze: no answer for 6 s, while: loading", "freeze: over after 12 s" }, lines);
     }
+
+    private static int CallsMuch(int number)
+    {
+        var list = new List<int> { number, 2 };
+        switch (number)
+        {
+            case 0: return 1;
+            case 1: return list.Count;
+            case 2: return (int)Math.Round(3.5);
+            case 3: return Math.Max(4, number);
+        }
+
+        return list.Select(n => (long)n + 5000000000L).Count(n => n > 3) + string.Concat("a", number.ToString()).Length;
+    }
+
+    [Fact]
+    public void Calls_in_a_method_are_found_and_compiled()
+    {
+        var method = typeof(CoreTests).GetMethod(nameof(CallsMuch), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        var called = IlCalls.In(method).ToList();
+        Assert.Contains(called, c => c.DeclaringType == typeof(Math) && c.Name == "Round");
+        Assert.Contains(called, c => c.DeclaringType == typeof(List<int>) && c.Name == "Add");
+        Assert.Contains(called, c => c.Name == "Select" && !c.ContainsGenericParameters);
+        Assert.Contains(called, c => c.DeclaringType == typeof(string) && c.Name == "Concat");
+        Assert.Equal(called.Distinct().Count(), IlCalls.Compile(new[] { method }, _ => true));
+        Assert.Equal(0, IlCalls.Compile(new[] { method }, _ => false));
+    }
 }

@@ -51,6 +51,8 @@ internal static class Commands
                 };
             case "kill":
                 return World.Kill(rest.Length == 0 ? 1 : int.TryParse(rest[0], out var kills) ? kills : throw new CommandFailed("kill 2"));
+            case "enemies":
+                return Enemies.Run(rest);
             case "follow":
                 return Stuck.Follow(ParseCompanion(rest.FirstOrDefault()), rest.Skip(1).FirstOrDefault() == "partner");
             case "where":
@@ -146,11 +148,13 @@ internal static class Commands
     {
         if (words.Length == 1 && words[0] == "partner")
             return World.PartnerPosition();
+        if (words.Length == 1 && words[0] == "apart")
+            return Enemies.Apart();
         if (words.Length == 1 && words[0] == "virginia")
             return Virginia.Body().transform.position + Vector3.right * 3f + Vector3.up * 0.5f;
         if (words.Length == 3 && World.TryNumber(words[0], out var x) && World.TryNumber(words[1], out var y) && World.TryNumber(words[2], out var z))
             return new Vector3(x, y, z);
-        throw new CommandFailed("goto X Y Z, goto partner or goto virginia");
+        throw new CommandFailed("goto X Y Z, goto partner, goto apart or goto virginia");
     }
 
     private static (int Hour, int Minute) ParseTime(string text)

@@ -100,10 +100,11 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
     private static void CompileAhead()
     {
         const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
-        foreach (var method in typeof(CoreMod).Assembly.GetTypes().Where(t => !t.ContainsGenericParameters).SelectMany(t => t.GetMethods(all)))
+        var ours = typeof(CoreMod).Assembly;
+        var types = ours.GetTypes().Where(t => !t.ContainsGenericParameters).ToList();
+        var methods = types.SelectMany(t => t.GetMethods(all)).Where(m => !m.IsAbstract && !m.ContainsGenericParameters).ToList();
+        foreach (var method in methods)
         {
-            if (method.IsAbstract || method.ContainsGenericParameters)
-                continue;
             try
             {
                 RuntimeHelpers.PrepareMethod(method.MethodHandle);
@@ -113,6 +114,21 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
                 // Then it is compiled when it is used, as usual.
             }
         }
+
+        // The game's side of the calls, many more. The start does not wait for it; .NET's own libraries are compiled already.
+        new Thread(() =>
+        {
+            var clock = Stopwatch.StartNew();
+            try
+            {
+                var count = IlCalls.Compile(methods, a => a != ours && a.GetName().Name is { } name && !name.StartsWith("System.") && name != "netstandard");
+                CoreLog.Info($"compiled {count} calls into the game ahead in {clock.ElapsedMilliseconds} ms");
+            }
+            catch (Exception e)
+            {
+                CoreLog.Info($"not compiled ahead: {e.Message}");
+            }
+        }) { IsBackground = true, Priority = ThreadPriority.Lowest }.Start();
     }
 
     private static void WatchForFreezes()
