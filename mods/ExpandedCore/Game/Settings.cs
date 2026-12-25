@@ -1,4 +1,5 @@
 using RedLoader;
+using RedLoader.Preferences;
 
 namespace ExpandedCore;
 
