@@ -1,0 +1,2 @@
+^(Male|Female|Fat|Cannibal|Heavy)
+Combat|LeaveCombat|Stalking
