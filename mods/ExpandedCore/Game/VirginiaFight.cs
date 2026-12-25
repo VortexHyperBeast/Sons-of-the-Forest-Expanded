@@ -477,7 +477,7 @@ internal sealed class VirginiaFight
         }
     }
 
-    private static IEnumerable<(Group Group, List<string> Thoughts)> GroupsOf(VailActor her, State state)
+    internal static IEnumerable<(Group Group, List<string> Thoughts)> GroupsOf(VailActor her, State state)
     {
         var groups = her._controller?.GetStateSet(state)?._groupsList;
         if (groups == null)

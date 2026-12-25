@@ -1,0 +1,20 @@
+# Guest, started together with guns-host.txt: console run guns-guest.txt  (about 4 minutes)
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core costreset
+core guns watch
+goto partner
+until 300 expect guns1
+  shoot pistol leg lives
+  shoot pistol head 1
+until 120 expect guns2
+  armour any 2
+  shoot pistol helmet 1
+until 120 expect guns3
+  armour any 2
+  shoot pistol plate lives
+  shoot pistol body 1-2
+until 120 expect guns4
+  shoot pistol body 3-4 heavy
+until 120 expect guns5
+core cost

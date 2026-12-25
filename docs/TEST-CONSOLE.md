@@ -20,7 +20,7 @@ It does nothing unless the save lock of Expanded Proof is active, so existing wo
 ## Commands
 Names of items and characters: spaces and capitals do not matter ("modern axe" is ModernAxe), part of a name is enough if only one fits.
 
-`console do "<command>"`, or `console run steps.txt` with one command per line (it goes on after a FAIL). Every command ends with one PASS or FAIL line, also in `UserData/ExpandedTestConsole/console.log`.
+`console do "<command>"`, or `console run steps.txt` with one command per line (it goes on after a FAIL, but skips the indented lines under a line that failed). Every command ends with one PASS or FAIL line, also in `UserData/ExpandedTestConsole/console.log`.
 
 | Command | Where | Checked by |
 |---|---|---|
@@ -39,7 +39,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `rescued kelvin` | host | waits up to 200 s for the core's rescue, and checks that the character is really out |
 | `where kelvin` | both | where this PC sees them |
 | `kill 2` | host | nearest cannibals die, and the game counts them as killed by a player |
-| `shoot pistol body 1-2`, `shoot rifle head 1 heavy` | both | gives and holds the gun, aims by itself at the nearest enemy (of that type) and fires real bullets until it is dead. Guns: `pistol`, `revolver`, `rifle`, `shotgun`, `slug`. Parts: `head`, `body`, `arm`, `leg`, `helmet`, `plate` (armour elsewhere). Then how many shots it may take, `lives` (one shot, must live) or `any` |
+| `shoot pistol body 1-2`, `shoot rifle head 1 heavy` | both | gives and holds the gun, aims by itself at the nearest enemy (of that type; `heavy` is what `spawn heavy` makes, `big` any big cannibal) and fires real bullets until it is dead. Guns: `pistol`, `revolver`, `rifle`, `shotgun`, `slug`. Parts: `head`, `body`, `arm`, `leg`, `helmet`, `plate` (armour elsewhere). Then how many shots it may take, `lives` (one shot, must live) or `any` |
 | `armour any 2` | both | puts armour of tier 1 to 4 with a helmet on the nearest enemy (or a type), on this PC only |
 | `virginia gun pistol`, `virginia gun shotgun` | host | she has it |
 | `virginia knock` | host | more damage than she can take; she must not be dead |
@@ -47,7 +47,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `down` | both | god mode off, this player goes to the ground; only with a partner in the game |
 | `revived` | both | waits up to 3 minutes until this player is helped up at the same place, then god mode on |
 | `revive` | both | helps up the partner next to this player |
-| `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC |
+| `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC; ends at once when the host is already further |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |
 | `clicks on`, `clicks report`, `clicks off` | both | writes why a mouse click in a menu worked or not |
