@@ -5,7 +5,7 @@ using Sons.Weapon;
 using TheForest;
 using TheForest.Utils;
 using UnityEngine;
-using Wire = Sons.Electricity.Wire;
+using GridWire = Sons.Electricity.Wire;
 
 namespace ExpandedCore;
 
@@ -248,7 +248,7 @@ internal static class PrinterChecks
     /// <summary>The first call builds solar panels, the next ones connect everything near. On a guest only the second.</summary>
     private static string Connect()
     {
-        var panels = UnityEngine.Object.FindObjectsOfType<SolarPanel>().Select(p => p.GetComponentInParent<Wire>() ?? p.GetComponentInChildren<Wire>())
+        var panels = UnityEngine.Object.FindObjectsOfType<SolarPanel>().Select(p => p.GetComponentInParent<GridWire>() ?? p.GetComponentInChildren<GridWire>())
             .Where(w => w && Vector3.Distance(w.transform.position, Here) < 30f).ToList();
         if (panels.Count == 0)
         {
@@ -281,7 +281,7 @@ internal static class PrinterChecks
         {
             foreach (var other in home.Wire._connectedWires.ToArray())
             {
-                if (other.TryCast<Wire>() is not { } wire)
+                if (other.TryCast<GridWire>() is not { } wire)
                     continue;
                 home.Wire.DisconnectWire(wire);
                 count++;

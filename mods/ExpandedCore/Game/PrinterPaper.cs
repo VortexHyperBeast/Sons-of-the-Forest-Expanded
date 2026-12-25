@@ -1,6 +1,6 @@
 using Sons.Gameplay;
 using Sons.Items.Core;
-using PlayerState = Sons.Player.PlayerState;
+using SavedState = Sons.Player.PlayerState;
 using SonsSdk;
 using TheForest.Utils;
 using UnityEngine;
@@ -29,7 +29,7 @@ internal static class PrinterPaper
     private static CheckIfDiscoveredBlueprintOwned _finder;
 
     /// <summary>True when this player has the page.</summary>
-    public static bool PageIsOpen => PlayerState.TryGetInstance(out var state) && state.GetBool(PageKey + PrinterItems.Paper, false);
+    public static bool PageIsOpen => SavedState.TryGetInstance(out var state) && state.GetBool(PageKey + PrinterItems.Paper, false);
 
     public static bool Known => _job;
 
@@ -216,7 +216,7 @@ internal static class PrinterPaper
         }
 
         // Got it before the game's part knew of it.
-        if (LocalPlayer.Inventory.AmountOf(PrinterItems.Paper, true, false) > 0 && PlayerState.TryGetInstance(out var state))
+        if (LocalPlayer.Inventory.AmountOf(PrinterItems.Paper, true, false) > 0 && SavedState.TryGetInstance(out var state))
         {
             state.Set(PageKey + PrinterItems.Paper, true);
             CoreLog.Info("printers: the page is open, the player had the blueprint already");

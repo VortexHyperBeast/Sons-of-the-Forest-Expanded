@@ -7,7 +7,7 @@ using SonsSdk;
 using SonsSdk.Networking;
 using TheForest.Utils;
 using UnityEngine;
-using Wire = Sons.Electricity.Wire;
+using GridWire = Sons.Electricity.Wire;
 
 namespace ExpandedCore;
 
@@ -21,7 +21,7 @@ internal static class HomePrinters
     {
         public ElectricDeviceScrewStructure Structure;
         public PowerFlowIndicator Power;
-        public Wire Wire;
+        public GridWire Wire;
         public Resin3dPrinter Printer;
         public Resin3dPrinterLaptop Laptop;
         public HomeDevice Saved;
@@ -121,7 +121,7 @@ internal static class HomePrinters
     {
         if (Homes.Any(h => h.Structure == structure))
             return;
-        var home = new Home { Structure = structure, Power = structure.GetComponent<PowerFlowIndicator>(), Wire = structure.GetComponent<Wire>() };
+        var home = new Home { Structure = structure, Power = structure.GetComponent<PowerFlowIndicator>(), Wire = structure.GetComponent<GridWire>() };
         var laptop = PrinterPlans.IsLaptop(structure._recipe);
         var saved = TakeSaved(laptop, home.Position);
         home.Saved = saved ?? new HomeDevice { IsLaptop = laptop, Place = SpotOf(structure.transform), Yaw = structure.transform.eulerAngles.y };
@@ -394,16 +394,16 @@ internal static class HomePrinters
 
     private static IEnumerable<IntPtr> WiresAt(IntPtr wire)
     {
-        foreach (var other in new Wire(wire)._connectedWires.ToArray())
+        foreach (var other in new GridWire(wire)._connectedWires.ToArray())
         {
-            if (other.TryCast<Wire>() is { } next && next)
+            if (other.TryCast<GridWire>() is { } next && next)
                 yield return next.Pointer;
         }
     }
 
     private static bool EndsAt(IntPtr wire)
     {
-        var hook = new Wire(wire);
+        var hook = new GridWire(wire);
         return hook.GetComponent<ElectricDevice>() || hook.GetComponentInChildren<PowerSource>(true);
     }
 
