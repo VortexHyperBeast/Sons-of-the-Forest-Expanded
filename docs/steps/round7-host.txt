@@ -7,6 +7,8 @@ core ready
 core status
 core cannibals level off
 enemies clear
+# The guest loads longer and then comes here. Only somebody near can shoot
+until 300 guns guest
 goto apart
 core costreset
 core tribes on
@@ -20,7 +22,7 @@ core tribes count
 spawn MaleCannibal 4
 enemies near
   core note tribes1
-  until 90 tribes saw
+  until 120 tribes saw
   until 15 tribes ran
   until 90 tribes away
   until 120 tribes home
