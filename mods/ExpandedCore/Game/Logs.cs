@@ -111,6 +111,8 @@ internal sealed class Logs : IFeature
     private static HeldOnlyItemController.ControllerItemData _logs;
     private static Pile _pile;
     private static float _nextLook;
+    private static ItemData _item;
+    private static int _usualMost;
 
     public string Name => "logs";
 
@@ -131,7 +133,9 @@ internal sealed class Logs : IFeature
     public void Reset()
     {
         Others.Clear();
-        (_inventory, _carrier, _logs, _pile, _nextLook) = (null, null, null, null, 0f);
+        if (_item != null)
+            _item._maxAmount = _usualMost;
+        (_inventory, _carrier, _logs, _pile, _nextLook, _item) = (null, null, null, null, 0f, null);
     }
 
     public void Update(float now)
@@ -175,7 +179,13 @@ internal sealed class Logs : IFeature
         if (logs == null || logs._held == null || logs._held.Length == 0)
             throw new InvalidOperationException("the logs on the player's shoulder were not found");
         (_inventory, _carrier, _logs, _pile) = (inventory, carrier, logs, new Pile(logs._held));
-        CoreLog.Info($"logs: the game has room for {_pile.Usual.Length}");
+        if (_item == null)
+        {
+            _item = ItemDatabaseManager.ItemById(LogId);
+            _usualMost = _item._maxAmount;
+        }
+
+        CoreLog.Info($"logs: the game has room for {_pile.Usual.Length}, the most of the item is {_usualMost}");
         return true;
     }
 
@@ -183,6 +193,10 @@ internal sealed class Logs : IFeature
     {
         if (_logs._held.Length != room)
             _logs._held = room > _pile.Usual.Length ? _pile.More : _pile.Usual;
+        // Holders and sleds ask the item how many somebody may have, and drop the log they give when it is too many. 0 is no limit.
+        var most = _usualMost > 0 ? Math.Max(_usualMost, room) : _usualMost;
+        if (_item._maxAmount != most)
+            _item._maxAmount = most;
     }
 
     private static void LookAtOthers()
@@ -269,8 +283,7 @@ internal sealed class Logs : IFeature
             return "FAIL not in a world";
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var number = words.Length > 1 && int.TryParse(words[1], out var n) ? n : LogPile.Most;
-        var data = ItemDatabaseManager.ItemById(LogId);
-        var state = $"carries {Carried}, room for {_logs._held.Length} (the game: {_pile.Usual.Length}), {(On ? "on" : "off")}, new ones {(_pile.Placed ? "placed" : "not placed yet")} and {(Settings.ShowFourLogs.Value ? "shown" : "hidden")}, item {data?.Name}, most {data?.MaxAmount}";
+        var state = $"carries {Carried}, room for {_logs._held.Length} (the game: {_pile.Usual.Length}), {(On ? "on" : "off")}, new ones {(_pile.Placed ? "placed" : "not placed yet")} and {(Settings.ShowFourLogs.Value ? "shown" : "hidden")}, item {_item.Name}, most {_item.MaxAmount} (the game: {_usualMost})";
         switch (words.FirstOrDefault())
         {
             case "status":

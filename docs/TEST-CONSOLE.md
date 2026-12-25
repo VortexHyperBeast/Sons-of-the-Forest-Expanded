@@ -59,6 +59,11 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `base remember`, `base bent 2`, `base straight` | both | remembers the shape of all pieces within 40 m; later at least 2 are crooked, or all are as they were (waits up to 30 s) |
 | `base hit 3` | host | real damage to the 3 nearest whole pieces, by the game's own test command, until 40 % of their health is gone |
 | `base hurt 10` | host | everything built within 40 m has 10 % health, only the number |
+| `logs give 4`, `logs pick 4`, `logs refuse`, `logs drop 1`, `logs dropall` | both | logs on this player's shoulder, one by one, with the functions behind the buttons; every log must be on the shoulder or on the ground afterwards. `refuse`: with full arms the nearest log stays on the ground |
+| `logs knock`, `logs swim` | both | falls down, or what happens when a player starts to swim: all carried logs must lie on the ground |
+| `logs remember`, `logs same` | both | counts all logs within 60 m (both players, ground, holders), later the number must be the same. Not the ones built into something |
+| `logs holder`, `logs store 4`, `logs take 4` | host builds, both use | a finished holder for logs, logs into it and out of it |
+| `logs plan`, `logs build 4` | host builds, both use | a blueprint that wants logs, carried logs into it |
 | `hours 4` | host | the clock goes on by 4 hours at once |
 | `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC; ends at once when the host is already further |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |

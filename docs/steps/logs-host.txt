@@ -1,0 +1,41 @@
+# Host, guest in the game, after logs-solo.txt went well: console run logs-host.txt
+god on
+time day
+core ready
+core cannibals level off
+core tribes off
+enemies clear
+core logs on
+core logs show off
+goto apart
+core note logs1
+# Both carry four, everybody sees it
+logs give 4
+core logs carried 4
+until 90 core logs partner 4
+core logs status
+core note logs2
+# The guest put all four down: this PC sees four logs on the ground, and picks none of them
+until 60 core logs partner 0
+wait 5
+logs remember
+core note logs3
+# The guest picked them up again
+until 90 core logs partner 4
+logs same
+# Now the host drops, the guest looks
+logs dropall
+core note logs4
+wait 20
+# For a picture: four on the guest's shoulder, as the host sees them
+core logs show on
+wait 5
+core logs status
+# Switched off by the host: the guest keeps four, but gets no third one after putting them down
+core logs off
+core note logs5
+until 60 core logs partner 2
+core logs on
+core note logs6
+until 60 core logs partner 4
+core cost

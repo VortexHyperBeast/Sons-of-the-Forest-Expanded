@@ -1,0 +1,32 @@
+# Guest, started together with logs-host.txt: console run logs-guest.txt
+god on
+core logs show off
+until 300 expect logs1
+goto partner
+wait 6
+logs give 4
+core logs carried 4
+until 120 expect logs2
+core logs partner 4
+logs dropall
+until 60 expect logs3
+logs remember
+logs pick 4
+logs same
+until 60 expect logs4
+until 20 core logs partner 0
+logs same
+core logs show on
+until 60 expect logs5
+wait 2
+core logs carried 4
+logs drop 2
+wait 2
+core logs room 2
+logs refuse
+until 60 expect logs6
+wait 2
+core logs room 4
+logs pick 2
+core logs carried 4
+core cost

@@ -87,6 +87,8 @@ internal static class Commands
                 return Buildings.Build(string.Join(' ', rest));
             case "base":
                 return Buildings.Run(rest);
+            case "logs":
+                return Carry.Run(rest);
             case "hours":
                 return Buildings.Hours(int.TryParse(rest.FirstOrDefault(), out var hours) && hours is > 0 and <= 48 ? hours : throw new CommandFailed("hours 3, up to 48"));
             case "until":
