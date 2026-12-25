@@ -1,2 +1,8 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-# "callers <regex>" prints which methods call them
+.*GolfCart[A-Za-z]*::(.*Enter.*|.*Exit.*|.*Sit.*|.*Seat.*|.*Driver.*|.*Passenger.*|Attached|Update|FixedUpdate|LateUpdate|.*Control.*)
+.*HangGlider[A-Za-z]*::.*
+.*StructureCraftingSystem::(PlaceStructureNode|NetworkPlaceStructureNode|RegisterStructure|.*OnDeserialize)
+.*StructureCraftingNode::(StructureCompleted|CancelStructure|Attached|Start|FinishAddingIngredient|InitColliders|IsStructureComplete)
+.*(BlueprintBook|StructureBook|BookPage)[A-Za-z]*::.*
+callers .*StructureRecipe::(get__?[iI]sDiscovered|set__isDiscovered|get_RecipePageId|get_StructureNodePrefab|get_BoltPrefabId)
+callers .*LocalPlayer::(set_IsInGolfCart|get_IsInGolfCart|set_IsGliding|get_IsGliding)

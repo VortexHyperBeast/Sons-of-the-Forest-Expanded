@@ -1,3 +1,7 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Sons\.Ai\.Vail\.VailActor
+names .*(Glider|GolfCart|BlueprintBook|StructureBook|BookPage|PagePickup|BlueprintPickup|RecipePage|Discover|Raft|Propeller|Helicopter|Chainsaw|FallDamage|LinkUi|InteractionElement|UiLink|FMOD_[A-Za-z]*|Rotor|Engine).*
+.*\.(GolfCart|GolfCart[A-Za-z]*|HangGlider[A-Za-z]*|PlayerHangGlider[A-Za-z]*|.*GolfCartAction|LinkUiElement|InWorldUi.*|ScrewStructureBase`1|CraftingIngredientLink|StructureCraftingRecipeIngredient|FirstPersonCharacter|FMOD_StudioEventEmitter|FMOD_StudioSystem)
+.*\.(BlueprintBook[A-Za-z]*|StructureBook[A-Za-z]*|.*BookPage[A-Za-z]*|.*PagePickup[A-Za-z]*|.*BlueprintPickup[A-Za-z]*|.*StructurePickup[A-Za-z]*)
+.*(GolfCart|HangGlider|Glider)[A-Za-z]*(State|Event)
+IPlayerState
