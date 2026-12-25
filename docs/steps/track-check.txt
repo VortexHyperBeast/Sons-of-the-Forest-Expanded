@@ -1,0 +1,25 @@
+# Host, alone or with a guest: does the tracking tell the truth? console run track-check.txt (about 3 minutes)
+# A guest runs "track host" and "track check any pose a" after the second line with "track new"
+god on
+core ready
+enemies clear
+core costreset
+spawn MaleCannibal 2
+track new
+  track status
+  enemies near
+  track mark
+  track check all alive
+  track check any goes me in 30
+  track check any within 30 me for 5 in 30
+  enemies angry
+  track check any state combat in 10
+# He comes: his own steps, not the ones of the player
+  track mark
+  track check any closer me for 1 in 30
+  track summary
+  wait 20
+  core cost
+  enemies clear
+  track check all dead in 10
+track off

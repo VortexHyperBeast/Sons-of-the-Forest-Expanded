@@ -155,9 +155,9 @@ core cannibals last
 # Again, because the calm ones may have noticed the fight by themselves
 enemies hurt 90
 enemies calm 2
-enemies hurt 25
-  until 20 cannibals retreats 2
-  until 45 cannibals returns 2
+  enemies hurt 25
+    until 20 cannibals retreats 2
+    until 45 cannibals returns 2
 core cannibals helped
 # Big ones and women have other actions
 enemies clear

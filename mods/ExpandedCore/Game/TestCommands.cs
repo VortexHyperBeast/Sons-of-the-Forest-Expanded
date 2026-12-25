@@ -47,10 +47,9 @@ public static class TestCommands
             "virginia" => Virginia.Test(rest),
             "cannibals" => Cannibals.Test(rest),
             "tribes" => Tribes.Test(rest),
-            "repair" => Repairs.Test(rest),
             "goggles" => Goggles.Test(rest),
             "allow" => SetAllow(rest),
-            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, cannibals status, tribes status, repair status, goggles status, allow on, allow off",
+            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, cannibals status, tribes status, goggles status, allow on, allow off",
         };
     }
 
@@ -59,6 +58,35 @@ public static class TestCommands
     {
         if (Worlds.Data.Parts.TryGetValue(NoteName, out var note))
             Session.State.Set(NoteName, note);
+    }
+
+    private const string TrackedName = "test-track";
+    private static readonly TestCost ConsoleCost = new();
+    private static bool _costShown;
+
+    /// <summary>What the mod last told this character. For the tracking of the test console.</summary>
+    public static string OrderOf(IntPtr actor) => Orders.Of(actor);
+
+    public static void FollowOrders(bool on)
+    {
+        if (on != Orders.Followed)
+            Orders.Follow(on);
+    }
+
+    /// <summary>Shows the time of the test console in "core cost", as a line of its own.</summary>
+    public static void ConsoleTook(long ticks)
+    {
+        if (!_costShown)
+            CoreMod.Features.Add(ConsoleCost);
+        _costShown = true;
+        ConsoleCost.Took(ticks);
+    }
+
+    /// <summary>The host's names for tracked characters, so that the guest uses the same.</summary>
+    public static string Tracked
+    {
+        get => Session.State.Get(TrackedName) ?? "";
+        set => Session.State.Set(TrackedName, value);
     }
 
     private static string RequireHost()

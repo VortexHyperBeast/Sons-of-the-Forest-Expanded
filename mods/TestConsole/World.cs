@@ -132,6 +132,9 @@ internal static class World
         ConsoleLog.Info($"{data.Name} ({id}): {before} -> {before + got}");
     }
 
+    /// <summary>By the last spawn command, for "track new".</summary>
+    public static List<int> LastSpawned { get; private set; } = new();
+
     public static IEnumerable<Step> Spawn(string name, int count)
     {
         RequireHost();
@@ -170,6 +173,7 @@ internal static class World
                                     $"new further away: {(far.Count == 0 ? "none" : string.Join(", ", far))}");
         }
 
+        LastSpawned = added.Select(a => a.UniqueId).ToList();
         ConsoleLog.Info($"new near the player: {string.Join(", ", added.Select(a => $"{a.TypeId} {a.UniqueId}"))}");
     }
 

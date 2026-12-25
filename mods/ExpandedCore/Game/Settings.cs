@@ -17,8 +17,6 @@ public static class Settings
     public static ConfigEntry<string> Cannibals;
     public static ConfigEntry<bool> Tribes;
     public static ConfigEntry<bool> TribeNews;
-    public static ConfigEntry<bool> Repairs;
-    public static ConfigEntry<int> RepairHours;
     public static ConfigEntry<bool> Goggles;
     public static ConfigEntry<int> GoggleEdge;
     public static ConfigEntry<int> GoggleBrightness;
@@ -53,11 +51,6 @@ public static class Settings
             "Host: cannibals get scared when they see a kill or strong armour. One may run home, and if you do not stop him his tribe hears of it. Tribes that are afraid raid less, tribes that also hate you come rarely but with more. Stories fade over some days. Off: as in the game.");
         TribeNews = category.CreateEntry("tribe_news", true, "News of the tribes",
             "For you alone: a short message when somebody runs home to warn his tribe, and what became of it.");
-        Repairs = category.CreateEntry("repairs", true, "Bases repair themselves",
-            "Host: damaged foundations, walls, floors, roofs, stairs, doors and fences get whole again by themselves, slowly. Fires, tents and furniture do not. What was destroyed stays gone. The repair tool works as always.");
-        RepairHours = category.CreateEntry("repair_hours", RepairPlan.UsualHours, "Hours until repaired",
-            "Host: how long the worst damage takes, in hours of the game's clock. Sleeping counts too. Small damage is gone sooner.");
-        RepairHours.SetRange(RepairPlan.LeastHours, RepairPlan.MostHours);
         Goggles = category.CreateEntry("goggles", true, "Better night vision goggles",
             "For you alone: the game's night vision goggles show much more in the dark and have a second, thermal mode. Off: as in the game.");
         GoggleKey = category.CreateKeybindEntry("goggle_key", EInputKey.n, "Goggles: night vision or thermal",

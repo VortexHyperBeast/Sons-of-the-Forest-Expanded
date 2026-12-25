@@ -160,6 +160,7 @@ internal sealed class VirginiaFall
         Weak = true;
         Virginia.SaveFalls(_fall.ToString());
         _health.SetCurrentValue(LeftOver);
+        Orders.Told(actor, "virginia", "go down");
         actor.InterruptCurrentAction(InterruptReason.Unknown);
         actor.SetCurrentState(State.Dying, false);
         Virginia.Tell("Virginia is down. Stay next to her to help her up.");

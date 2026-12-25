@@ -75,7 +75,7 @@ jobs:
           ./TEST-CORE.md
           ./TEST-GOGGLES.md
           ./TEST-PROOF.md
-          ./TEST-REPAIR.md
+          ./TEST-RETEST.md
           ./TEST-ROUND6.md
           ./TEST-ROUND7.md
           ./ally.ps1
@@ -84,17 +84,17 @@ jobs:
           ./core-host-1.txt
           ./core-host-2.txt
           ./core-retest.txt
+          ./guns-solo.txt
+          ./retest-solo.txt
           ./goggles-guest.txt
           ./goggles-host.txt
           ./goggles-solo.txt
-          ./repair-guest.txt
-          ./repair-host.txt
-          ./repair-solo.txt
           ./round6-guest.txt
           ./round6-host.txt
           ./round7-guest.txt
           ./round7-host.txt
           ./round7-solo.txt
+          ./track-check.txt
           F
           (cd player && zip -qr ../ExpandedCore.zip .)
           (cd test && zip -qr ../ExpandedTest.zip .)

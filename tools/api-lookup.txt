@@ -1,11 +1,3 @@
-# One regex per line, matched against the full type name
-Sons\.Ai\.Vail\.VailActorClassId
-UnityEngine\.Rendering\.HighDefinition\.(HDAdditionalLightData|LightUnit|GameObjectExtension|HDLightTypeAndShape|FilmGrain|Bloom|DrawRenderersCustomPass/.*|HDMaterial)
-UnityEngine\.Rendering\.(VolumeComponent|VolumeParameter|FloatParameter|ClampedFloatParameter)
-UnityEngine\.Rendering\.VolumeParameter`1
-UnityEngine\.UI\.RawImage
-UnityEngine\.ScreenCapture
-TheForest\.Items\.Inventory\.PlayerInventory
-TheForest\.Items\.Inventory\.PlayerInventory/PlayerViews
-TheForest\.Items\.(EquipmentSlot|.*/EquipmentSlot)|.*EquipmentSlot
-Sons\.Quality\.DynamicResolutionScaler
+# Game types to print in the build log when the commit message has [api]
+# "names <regex>" prints only the type names
+names Sons\.Ai\.Vail\.VailActor
