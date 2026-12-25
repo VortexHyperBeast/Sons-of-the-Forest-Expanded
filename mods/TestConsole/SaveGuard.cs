@@ -15,7 +15,7 @@ internal static class SaveGuard
 
     private static bool Locked(string method, params Type[] parameters)
     {
-        var patches = Harmony.GetPatchInfo(AccessTools.Method(typeof(SaveGameManager), method, parameters));
+        var patches = HarmonyLib.Harmony.GetPatchInfo(AccessTools.Method(typeof(SaveGameManager), method, parameters));
         return patches != null && patches.Prefixes.Any(p =>
             p.PatchMethod.DeclaringType?.Assembly.GetName().Name is "ExpandedProof" or "ExpandedCore");
     }

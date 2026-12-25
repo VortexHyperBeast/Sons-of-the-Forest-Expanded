@@ -118,6 +118,6 @@ switch ($Action) {
     'report' {
         $lines = @(Get-LogLines | Where-Object { $_ -match '^\S+ \S+ (PASS|FAIL) ' })
         if ($lines.Count -eq 0) { Stop-With 'report: no results, the test console did not load' }
-        $lines | Select-Object -Last 60
+        $lines | Select-Object -Last 60 | ForEach-Object { $_ -replace ' #\d+', '' }
     }
 }
