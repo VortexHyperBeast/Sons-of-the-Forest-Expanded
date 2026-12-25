@@ -1,7 +1,10 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*(GPS|Gps).*
-names .*MiniMap.*|.*MapItem.*|.*(Pocket|Handheld|Held)Map.*|Sons\..*Map(Icon|Marker|View|Controller|Display|System|Manager).*
-names .*WalkieTalkie.*|.*Smartphone.*|.*CellPhone.*
-Sons\.Gameplay\.GPS\..*
-.*(GPSTracker|GpsTracker).*
+names Sons\.Input\..*
+names .*PauseMenu.*|.*CursorManager.*|.*VirtualCursor.*|.*LockCursor.*
+names .*(TextInput|InputField|ScreenKeyboard|Signpost|WriteableSign|TextEntry).*
+names Sons\.Gui\.[A-Z].*
+Sons\.Input\.(InputSystem|InputState|SonsInput.*|InputCursor.*|VirtualCursor.*)(/InputState|/State)?
+.*PauseMenu
+TheForest\.Utils\.Input.*
+UnityEngine\.InputSystem\.Keyboard
