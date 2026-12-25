@@ -92,6 +92,8 @@ internal sealed class Ziplines : IFeature
     public string Doing { get; private set; } = "";
     private static bool Usable => Creatures.Patched && Settings.Ziplines.Value && Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld;
 
+    public long TakeHooked() => Creatures.TakeHooked();
+
     public Ziplines() => Creatures.Moved += Move;
 
     public bool Prepare()

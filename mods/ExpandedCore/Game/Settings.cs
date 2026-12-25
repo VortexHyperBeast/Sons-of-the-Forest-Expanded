@@ -17,6 +17,8 @@ public static class Settings
     public static ConfigEntry<string> Cannibals;
     public static ConfigEntry<bool> Tribes;
     public static ConfigEntry<bool> TribeNews;
+    public static ConfigEntry<bool> Mutants;
+    public static ConfigEntry<bool> Ziplines;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
@@ -45,6 +47,10 @@ public static class Settings
             "Host: cannibals get scared when they see a kill or strong armour. One may run home, and if you do not stop him his tribe hears of it. Tribes that are afraid raid less, tribes that also hate you come rarely but with more. Stories fade over some days. Off: as in the game.");
         TribeNews = category.CreateEntry("tribe_news", true, "News of the tribes",
             "For you alone: a short message when somebody runs home to warn his tribe, and what became of it.");
+        Mutants = category.CreateEntry("old_mutants", true, "Old mutants",
+            "Host: after day 20 an Armsy or a Creepy Virginia comes about every 5 days. Skinning one gives 3 mutant armours.");
+        Ziplines = category.CreateEntry("cannibal_ziplines", true, "Cannibals use ziplines",
+            "Host: cannibals ride your ziplines when that brings them to you sooner. A hit makes them fall off.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
