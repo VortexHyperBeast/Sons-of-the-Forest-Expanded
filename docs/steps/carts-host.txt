@@ -1,1 +1,38 @@
-# not written yet
+# Host, started together with carts-guest.txt: console run carts-host.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core costreset
+core carts makegolf
+until 15 carts golf
+core carts make
+until 10 carts count 1
+give Stick 10
+core carts put cargo 392 5
+until 5 carts has cargo 392 5
+core carts put golf 392 2
+goto partner
+wait 3
+core carts list
+core note carts1
+# The guest takes 2 and puts a log in
+until 300 carts has cargo 392 3
+until 60 carts has cargo 78 1
+core note carts2
+# The guest has hitched it
+until 120 carts pulled 1
+core carts drive golf 8
+wait 10
+core carts status
+core note carts3
+# The guest has let it go, and sent nonsense
+until 120 carts pulled 0
+wait 5
+core carts has cargo 392 3
+core carts wreck cargo
+until 15 carts has pile 392 3
+core note carts4
+until 120 carts count 0
+core carts saved
+core cost

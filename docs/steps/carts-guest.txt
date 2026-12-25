@@ -1,1 +1,34 @@
-# not written yet
+# Guest, started together with carts-host.txt: console run carts-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core status
+core costreset
+until 300 expect carts1
+core carts status
+core carts list
+until 15 carts has cargo 392 5
+core carts go cargo
+core carts look cargo
+wait 15
+core carts take cargo 392 2
+until 10 carts has cargo 392 3
+core carts give 78 1
+core carts put cargo 78 1
+until 10 carts has cargo 78 1
+until 60 expect carts2
+core carts hitch cargo
+until 10 carts pulled 1
+until 60 expect carts3
+core carts status
+core carts list
+wait 10
+core carts garbage
+wait 2
+core carts has cargo 392 3
+core carts free cargo
+until 10 carts pulled 0
+until 120 expect carts4
+until 15 carts has pile 392 3
+  core carts take pile 392 3
+  until 10 carts count 0
+core cost

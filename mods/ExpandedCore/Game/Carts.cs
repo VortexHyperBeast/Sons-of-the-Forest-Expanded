@@ -30,7 +30,7 @@ internal sealed class Carts : IFeature
     private const float BuiltWithin = 2f, BuiltTime = 15f;
     private const float MissingTime = 60f, WreckedTime = 3f, PullerGoneTime = 5f;
     private const float MovedWithin = 600f;
-    private const float HitchWithin = 6f;
+    private const float HitchWithin = 8f;
 
     private static readonly CartBook Book = new();
     private static readonly List<CartObject> Objects = new();
@@ -211,6 +211,8 @@ internal sealed class Carts : IFeature
             CartTow.Look();
         }
 
+        CartTow.KeepDriving();
+        Stare();
         _doing = "prompt";
         CartPrompt.Update(now);
         if (!CartScreen.IsBusy)
@@ -535,7 +537,22 @@ internal sealed class Carts : IFeature
 
     // ---- tests ----
 
-    private const string Usage = "carts status, list, bag, give ITEM N, put ID ITEM N, take ID ITEM N, has ID ITEM N, count N, make, golf, go ID, look ID, use, window, open ID, close, press NAME, all NAME, hitch ID, free ID, pulled N, wreck ID, special, saved, garbage, dump, power";
+    private const float StareTime = 25f;
+    private static CartObject _stare;
+    private static float _stareUntil;
+
+    /// <summary>A test looks at a cart: the mouse would turn the view back at once, so it is done again every frame.</summary>
+    public static void Stare()
+    {
+        if (_stare == null)
+            return;
+        if (_stare.Alive && Time.time < _stareUntil && LocalPlayer.IsInWorld)
+            LocalPlayer.MainCamTr.LookAt(_stare.PromptAt);
+        else
+            _stare = null;
+    }
+
+    private const string Usage = "carts status, list, bag, give ITEM N, put ID ITEM N, take ID ITEM N, has ID ITEM N, count N, make, makegolf, drive ID SECONDS, golf, go ID, look ID, use, window, open ID, close, press NAME, all NAME, hitch ID, free ID, pulled N, wreck ID, special, saved, garbage, dump, power";
 
     public static string Test(string text)
     {
@@ -581,18 +598,22 @@ internal sealed class Carts : IFeature
             case "count":
                 return Check(Shown.Values.Count(c => c.Kind != CartKind.Golf) == CartItems.Number(rest[0]), $"{Shown.Values.Count(c => c.Kind == CartKind.Cargo)} cargo cart(s), {Shown.Values.Count(c => c.Kind == CartKind.Pile)} pile(s)");
             case "make":
-                return Make(here.position + here.forward * 4f, here.rotation);
+                return Make(here.position + here.right * 3.5f, here.rotation);
+            case "makegolf":
+                return MakeGolf(here.position + here.right * 5f + Vector3.up, here.rotation);
+            case "drive":
+                return BoltNetwork.isClient ? "FAIL only the host" : CartTow.Drive(ObjectOf(IdOf(rest[0])) ?? throw new FormatException(), CartItems.Number(rest[1]));
             case "golf":
                 var golf = Objects.Where(o => o.Golf != null && o.Alive && o.Id != 0).OrderBy(o => Vector3.Distance(o.Root.position, here.position)).FirstOrDefault();
                 return Check(golf?.Layout != null, golf == null ? "no golf cart here" : FormattableString.Invariant($"golf cart {golf.Id}, {Vector3.Distance(golf.Root.position, here.position):0} m away, crates {golf.Layout}"));
             case "go":
                 var goal = ObjectOf(IdOf(rest[0])) ?? throw new FormatException();
                 var beside = goal.Kind == CartKind.Golf ? (goal.PromptAt - goal.Root.position) * 1.7f : goal.Root.right * 1.8f;
-                here.position = goal.Root.position + new Vector3(beside.x, 1f, beside.z);
+                PlayerTeleportUtil.GotoPosition(goal.Root.position + new Vector3(beside.x, 0.6f, beside.z));
                 return "PASS there";
             case "look":
                 var seen = ObjectOf(IdOf(rest[0])) ?? throw new FormatException();
-                LocalPlayer.MainCamTr.LookAt(seen.PromptAt);
+                (_stare, _stareUntil) = (seen, Time.time + StareTime);
                 return "PASS looks at it";
             case "use":
                 return CartPrompt.At == null ? "FAIL no prompt right now" : CartPrompt.Use(CartPrompt.At);
@@ -655,6 +676,25 @@ internal sealed class Carts : IFeature
         else
             UnityEngine.Object.Instantiate(prefab, at, turn);
         return "PASS made";
+    }
+
+    /// <summary>The game's own golf carts are far away from where a new world begins.</summary>
+    private static string MakeGolf(Vector3 at, Quaternion turn)
+    {
+        if (BoltNetwork.isClient)
+            return "FAIL only the host";
+        foreach (var prefab in Bolt.PrefabDatabase.Instance.Prefabs)
+        {
+            if (prefab == null || prefab.GetComponent<GolfCartController>() == null)
+                continue;
+            if (BoltNetwork.isRunning)
+                BoltNetwork.Instantiate(prefab, at, turn);
+            else
+                UnityEngine.Object.Instantiate(prefab, at, turn);
+            return "PASS made";
+        }
+
+        return "FAIL the game has no golf cart to copy";
     }
 
     /// <summary>What a broken or dishonest guest might send.</summary>

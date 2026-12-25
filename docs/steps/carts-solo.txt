@@ -1,1 +1,93 @@
-# not written yet
+# One PC alone, new world (console host alone): console run carts-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core carts status
+core carts power
+core costreset
+# PART 1: the riskiest first. A golf cart with crates on the roof
+core carts makegolf
+until 15 carts golf
+  core carts dump
+  core carts go golf
+  core carts look golf
+  wait 15
+# PART 2: things from the bag into it and back
+give Stick 10
+core carts bag
+core carts put golf 392 6
+until 5 carts has golf 392 6
+core carts take golf 392 2
+until 5 carts has golf 392 4
+core carts special
+# PART 3: logs come out of the arms and lie on the roof
+core carts give 78 1
+  core carts put golf 78 1
+  until 5 carts has golf 78 1
+core carts give 78 1
+  core carts put golf 78 1
+  until 5 carts has golf 78 2
+  wait 1
+  core carts look golf
+  wait 15
+# PART 4: a cargo cart, as if it had been built
+core carts make
+until 10 carts count 1
+  core carts dump
+  core carts go cargo
+  core carts look cargo
+  wait 15
+  core carts put cargo 392 3
+  until 5 carts has cargo 392 3
+# PART 5: the window, with the same clicks as a player
+  core carts look cargo
+  wait 1
+  core carts use
+    core carts window
+    wait 15
+    core carts press theirs Stick
+    until 5 carts has cargo 392 2
+    core carts all mine Stick
+    wait 1
+    core carts window
+    core carts press tab Food
+    wait 1
+    core carts press tab All
+    wait 1
+    core carts press close
+    wait 1
+# PART 6: towing. Two cargo carts behind the golf cart
+  core carts hitch cargo
+    until 5 carts pulled 1
+      core carts make
+      until 10 carts count 2
+        core carts list
+        core carts hitch cargo
+        wait 2
+        core carts drive golf 8
+        wait 4
+        core carts status
+        wait 8
+        core carts status
+        core carts pulled 2
+        core carts list
+        core cost
+        core carts free cargo
+        until 5 carts pulled 1
+# PART 7: a destroyed cart leaves its things on the ground
+core carts take golf 392 2
+wait 1
+core carts put cargo 392 1
+until 5 carts has cargo 392 1
+core carts wreck cargo
+until 15 carts has pile 392 1
+  core carts go pile
+  core carts look pile
+  wait 10
+  core carts take pile 392 1
+# PART 8: nonsense, and the world
+core carts garbage
+core carts saved
+core carts list
+core cost

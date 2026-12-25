@@ -123,6 +123,7 @@ internal static class CartTow
 
     private static void LateUpdate()
     {
+        Carts.Stare();
         if (Train.Count == 0 || _failed)
             return;
         var start = Stopwatch.GetTimestamp();
@@ -174,6 +175,38 @@ internal static class CartTow
     private static (Vector3 Place, Vector3 Up) Ground(Vector3 at, LayerMask mask) =>
         Physics.Raycast(at + Vector3.up * FromAbove, Vector3.down, out var hit, FromAbove + Down, mask, QueryTriggerInteraction.Ignore) ? (hit.point, hit.normal) : (at, Vector3.up);
 
+    // ---- for the tests: a cart moves without a driver ----
+
+    private const float TestSpeed = 4f, TestTurn = 12f;
+    private static CartObject _driven;
+    private static float _driveUntil;
+
+    public static string Drive(CartObject cart, int seconds)
+    {
+        (_driven, _driveUntil) = (cart, Time.time + seconds);
+        return "PASS on its way";
+    }
+
+    public static void KeepDriving()
+    {
+        if (_driven == null)
+            return;
+        if (Time.time > _driveUntil || !_driven.Alive || _driven.Layout is not { } place)
+        {
+            _driven = null;
+            return;
+        }
+
+        var root = _driven.Root;
+        var forward = root.position - root.TransformPoint(place.Rear);
+        forward.y = 0f;
+        var sled = Carts.Here.FirstOrDefault(o => o.Sled != null && o.Alive);
+        var next = root.position + forward.normalized * (TestSpeed * Time.deltaTime);
+        if (sled != null)
+            next.y = Ground(next, sled.Sled._groundCollisionLayerMask).Place.y + 0.05f;
+        root.SetPositionAndRotation(next, root.rotation * Quaternion.Euler(0f, TestTurn * Time.deltaTime, 0f));
+    }
+
     private static void SetPower()
     {
         var factor = Settings.GolfCartTorque;
@@ -199,6 +232,7 @@ internal static class CartTow
         Apart.Clear();
         _trainBefore = "";
         _failed = false;
+        _driven = null;
         if (_power != null)
             _power.TorqueCurveMultiplier = _torque;
         _power = null;
