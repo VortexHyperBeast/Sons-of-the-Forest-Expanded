@@ -1,9 +1,8 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Construction\.(StructureInfo|StructureType|StructureTypeID|StructureTypeUtils|StructureDistortionProcessor|StructureImpactProcessingData|CombinedLodsSwitchQueue|IStructureImpactProcessor|PresetStructure|CompoundStructure|TreeStructure|StackStructure|ConstructionUtils|PresetStructureUtils)
-Construction\.Utils\..*(Structure|Type|Preset).*
-Sons\.Environment\.TimeOfDay
-TheForest\.DebugConsole
-Sons\.Crafting\.Structures\.(StructureCraftingSystem|StructureRecipeDatabase)
-Sons\.Weapon\.(IImpactData|ImpactData|ImpactType)
-names .*(StructureType|ImpactData|ImpactType|PresetStructure|TimeOfDay|StructuresUtil|StructureUtils).*
+Construction\.(StructureCreationUtils|StructureTransformationUtils|FreeFormGhostPrefab|FreeFormStructureNodeLinker|ElementProfileDatabase|ProceduralStructure|AutoFoundations|PilarStructure|BeamStructure|FloorStructure|ConstructionVailActions|ScrewGhostExportUtils|Counter)
+Sons\.Crafting\.Structures\.(StructureCraftingNode|IScrewStructure)
+MeleeImpactData
+ExplosionImpactData
+Sons\.Weapon\.IImpactData
+IImpactData

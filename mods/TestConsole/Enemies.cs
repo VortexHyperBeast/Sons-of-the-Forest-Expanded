@@ -158,7 +158,7 @@ internal static class Enemies
         return place + Vector3.up * 0.5f;
     }
 
-    private static Vector3? DryPlace(Vector3 middle, Vector2 ring)
+    internal static Vector3? DryPlace(Vector3 middle, Vector2 ring)
     {
         for (var tries = 0; tries < 30; tries++)
         {
