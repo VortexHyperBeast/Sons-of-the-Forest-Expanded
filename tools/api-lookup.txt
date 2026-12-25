@@ -1,7 +1,7 @@
 # Game types to print in the build log when the commit message has [api]
-Sons\.Save\.(SaveGameManager|SaveGameType|GameState|SaveGameUtils|SaveGameData.*|SavesManager|PlayerSave.*)
-Sons\.Multiplayer\.(CoopServerCallbacks|CoopKick.*|MultiplayerUtilities|MultiplayerPlayerRoles.*|CoopClientCallbacks|CoopPeerStarter|CoopSteam.*|CoopLobby.*)
-.*\.(CoopServerCallbacks|CoopKick[A-Za-z]*|MultiplayerUtilities|CoopClientCallbacks|CoopSteam[A-Za-z]*|CoopLobby[A-Za-z]*|CoopPeerStarter|CoopPlayerCallbacks|CoopSharableStorage)
-Bolt\.(GlobalEventListener|GlobalEventListenerBase)
-.*\.?(BoltNetwork|BoltConnection|UdpEndPoint|UdpSteamID)
-.*\.GameSetupManager
+(.*\.)?(CoopServerCallbacks|CoopClientCallbacks|CoopServerInfo|CoopJoin.*Token|CoopConnect.*|CoopAccept.*|CoopToken.*|.*RefuseToken|.*KickToken)
+Bolt\.GlobalEventListenerBase
+.*UdpKit\.(UdpEndPoint|UdpSteamID)(/Native)?
+Steamworks\.CSteamID
+.*\.(SaveMenu|SaveGameMenu|LoadMenu|SaveSlot[A-Za-z]*|SaveUi[A-Za-z]*|.*SaveInteract.*|SavePoint.*|SaveDialog.*|LoadSaveGui.*|LoadSave)
+.*\.(PauseMenu|LocalPlayer|SteamDSConfig|MultiplayerMenu|HostMenu.*|.*HostGame.*)
