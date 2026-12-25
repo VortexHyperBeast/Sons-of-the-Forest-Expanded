@@ -1,5 +1,8 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-.*NightVision[A-Za-z]*(/.*)?::.*
-.*[A-Za-z]*::[A-Za-z_]*NightVision[A-Za-z_]*
-callers .*NightVision[A-Za-z]*(/.*)?::.*
+.*Coop.*::.*(HeldItem|Equipped|Equip|ItemsInHand|HandItem).*
+.*Remote.*::.*(HeldItem|Equipped|Equip|ItemInHand|HandItem).*
+.*HeldItem.*::.*
+TheForest\.Items\.Inventory\.PlayerInventory::(Equip|TryEquip|UnequipItemAtSlot|EquipPreviousUtility)
+callers TheForest\.Items\.Inventory\.PlayerInventory::(Equip|TryEquip|HasInSlot)
+UnityEngine\.Rendering\.HighDefinition\.DrawRenderersCustomPass::.*

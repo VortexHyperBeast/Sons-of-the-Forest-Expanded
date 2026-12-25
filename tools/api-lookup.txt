@@ -1,11 +1,14 @@
 # One regex per line, matched against the full type name
-names .*[Nn]ight[Vv]ision.*
-names .*[Gg]oggle.*
-names .*(Vignette|Overlay|Rebreather|HeadLamp|Headlight).*
-names .*(FullScreen|Fullscreen|PostProcess|CustomPass).*
-names .*(ScreenDamage|Binocular|ThermalV|Infrared|XRay|Outline).*
-.*\.?[A-Za-z]*NightVision[A-Za-z]*
-.*Goggles[A-Za-z]*
-UnityEngine\.Rendering\.HighDefinition\.(CustomPass|CustomPassVolume|DrawRenderersCustomPass|CustomPassInjectionPoint|FullScreenCustomPass|Vignette|VignetteMode|Exposure|ExposureMode|ColorAdjustments|HDAdditionalCameraData)
-UnityEngine\.Rendering\.(Volume|VolumeProfile|CompareFunction|CustomPassInjectionPoint)
-Sons\.Input\.InputSystem
+names .*(HeldItem|HeldView|RemoteItem|RemoteHeld|EquippedItem|PlayerItemView|HeldOnly|CoopPlayer|NetPlayer|ItemReplic).*
+names .*(BatteryIndicator|DynamicResolution|ActionBar|Radial).*
+Sons\.Weapon\.HeldControllerBase
+Sons\.Inventory\.VolumeContainerItemInstanceModule
+Sons\.Input\.InputState
+Sons\.Input\.Action|InputActions|TheForest\.Utils\.Input.*
+Sons\.Rendering\..*DynamicRes.*
+TheForest\.Utils\.LocalPlayer
+UnityEngine\.Rendering\.HighDefinition\.CustomPass/.*
+UnityEngine\.MaterialPropertyBlock
+UnityEngine\.ScreenCapture
+UnityEngine\.CustomYieldInstruction
+UnityEngine\.Profiling\.(Recorder|FrameTimingManager)|UnityEngine\.(FrameTimingManager|FrameTiming)
