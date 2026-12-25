@@ -1,7 +1,4 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Animation\.Mae\.(MaeSequence|AnimatorSetValue|AnimationParameter|AnimatorValueType|PlayAnimation.*|WaitForState)
-Endnight\.Extensions\.AnimatorExtensions
-Sons\.Ai\.Vail\.VailActor.AnimParam
-names Vail.*Event
-names .*(PlayAnim|Animation).*Event
+.*CoopMecanim.*
+.*Mecanim(Sync|State|Replic|Layer|Event|Transition).*

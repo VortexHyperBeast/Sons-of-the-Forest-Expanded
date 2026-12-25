@@ -1,9 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.VailActorNetworked::.*
-Sons\.Ai\.Vail\.VailActor::(OnEnterState|OnExitState|OnDeath|Revive|DyingRecoverHealth|SetInitialState|InterruptCurrentAction|SetActiveAction|EndActiveAction|PlayAnimation.*|.*Anim.*|IsProne|SetProneCollision|UpdateProne.*|HitReaction.*|OnHit.*)
-Sons\.Animation\.Mae\.(MaeSequence|PlayAnimation|ActionTemplate|WaitForState|AnimatorSetValue).*::.*
-Endnight\.Extensions\.AnimatorExtensions::.*
-callers Endnight\.Extensions\.AnimatorExtensions::(SetBoolSafe|SetTriggerSafe)
-callers UnityEngine\.Animator::(CrossFade.*|Play|SetTrigger.*)
-callers Sons\.Ai\.Vail\.VailActor::(OnEnterDying|OnEnterState|Revive)
+CoopMecanimReplicator::.*
+.*CoopMecanim.*::.*
+Sons\.Ai\.Vail\.VailActor::(OnEnterDying|OnExitDying|OnActorEnabled|PlayAnimationState)
+callers CoopMecanimReplicator::.*
