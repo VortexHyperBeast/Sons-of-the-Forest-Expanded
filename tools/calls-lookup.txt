@@ -1,7 +1,13 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.VailActor::.*(Damage|Hit|Dismember|Armou?r).*
-Sons\.Ai\.Vail\.DamageNode::.*
-Sons\.Ai\.Vail\.NpcArmourSystem::.*
-Sons\.Weapon\.(Bullet|Projectile|RangedWeapon)[^:]*::.*(Hit|Damage|Fire|Launch|Impact|Spawn|Collision).*
-callers Sons\.Ai\.Vail\.(VailActor|DamageNode)::.*Damage.*
+Sons\.Ai\.Vail\.VailActor::(OnImpact.*|ReceivedImpactFromClient|ServerProcessImpact|CheckRagdollImpact|ApplyImpactData|CreateStimuli|HandleKnockBack|UpdateStagger|ApplyImpactStats|OnDismembered|ReceivedDismember.*|SetDead|OnDeath|ForceDeath|TickNetworkActorServer|OnHitStructure|SetMaxHealthStat|DrainHealth)
+Sons\.Weapon\.(DamageNode|DamageController|DamageCallbackMono)::.*
+Sons\.Wearable\.Armour\.(NpcArmourSystem|NpcArmourPiece|NpcArmourSystem/ArmourSlotInfo)::.*
+Sons\.Weapon\.RangedWeapon::(Shoot.*|Sons_Ai.*)
+.*(ProxyBulletOnImpact|ProjectileNetworkProxy|ProjectileImpactData|Ballistics\.Bullet)::.*
+Sons\.Ai\.Vail\.ActorHealthSettings::.*
+callers Sons\.Ai\.Vail\.VailActor::(OnImpact.*|ServerProcessImpact|ReceivedImpactFromClient|SetDead|ForceDeath|CreateStimuli)
+callers Sons\.Weapon\.(DamageNode|DamageController)::(OnImpact|HandleImpact|ApplyNodeDamage.*|ForceBreak|CheckBreak|GetDamageMultiplier|WasImpactBlocked|IsValidImpact)
+callers Sons\.Weapon\.RangedWeapon::(Shoot|GetProjectileDamageMultiplier)
+callers VailHitEvent::.*
+callers Sons\.Weapon\.RangedWeaponController::(FireWeapon|OnFireWeaponNetwork|SpawnCasing)

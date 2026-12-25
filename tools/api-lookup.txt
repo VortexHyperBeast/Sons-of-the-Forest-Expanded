@@ -1,8 +1,10 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*(Weapon|Ammo|Bullet|Projectile|Damage|Hitbox|HitInfo|Armou?r|Gun|Firearm|Ballistic|Buckshot).*
-Sons\.Ai\.Vail\.(DamageNode|NpcArmourSystem|VailActor|VailActorClassId|VailActorTypeId)
-.*DamageNode.*
-.*NpcArmou?r.*
-Sons\.Weapon\.(RangedWeapon|Bullet|Projectile|RangedWeaponController|RangedWeaponProjectile).*
-(.*\.)?(DamageTypes|DamageType|IDamageable|HitData|DamageData|WeaponDamageData)
+names .*Impact.*
+(.*\.)?(IImpactData|IImpactSender|ImpactData|MeleeImpactData|ProjectileImpactData|ImpactType|ImpactProjectileType|ImpactMeleeType|ImpactExplosionType|VirtualImpact|IDamageCallbackSender|IBreakSender)
+(.*\.)?(AmmoProperties|ProjectileInfo|ProxyBulletOnImpact|ProjectileNetworkProxy|VirtualProjectileWeapon|IProxyBulletImpactReceiver|VailHitEvent|ProjectileItemInstance)
+Ballistics\.(Bullet|BulletInfo|BulletImpact|ImpactInfo|SurfaceImpactInfo|BulletData|Weapon|BulletHandler)
+Sons\.Weapon\.(DamageController|DamageCallbackMono|ImpactEffectManager)
+Sons\.Ai\.Vail\.(ActorHealthSettings|DismembermentController|StaggerController|VailActorNetworked|DamageReceivedStimuli|VailStatsManager|DismemberPartId|ActorTools|VailActorManager|HitReactType)(/.*)?
+.*VailHitEventReceiver.*
+Sons\.Gameplay\.GameSetup\.(GameSettingsManager|GameSettings).*
