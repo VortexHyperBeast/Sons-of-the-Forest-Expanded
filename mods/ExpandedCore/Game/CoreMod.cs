@@ -49,6 +49,8 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();
             CompileAhead();
             LongFrameProbe.Calibrate();
+            LoadedCode.Watch();
+            new Thread(LoadAhead) { IsBackground = true, Name = "Expanded load ahead" }.Start();
             _ready = true;
             CoreLog.Pass($"loaded: Sons of the Forest Expanded {Manifest.Version}");
         }
@@ -129,6 +131,20 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
                 CoreLog.Info($"not compiled ahead: {e.Message}");
             }
         }) { IsBackground = true, Priority = System.Threading.ThreadPriority.Lowest }.Start();
+    }
+
+    private static void LoadAhead()
+    {
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            var count = LoadedCode.LoadAhead(typeof(CoreMod).Assembly);
+            CoreLog.Info($"loaded {count} parts of the game ahead in {clock.ElapsedMilliseconds} ms");
+        }
+        catch (Exception e)
+        {
+            CoreLog.Info($"not loaded ahead: {e.Message}");
+        }
     }
 
     private static void WatchForFreezes()

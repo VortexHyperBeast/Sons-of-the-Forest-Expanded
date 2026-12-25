@@ -8,13 +8,15 @@ namespace ExpandedCore;
 /// <param name="Total">All of it, in ms.</param>
 /// <param name="Compiling">First use of a method: ours to avoid.</param>
 /// <param name="ModCleanup">.NET clears memory, for all mods together.</param>
-/// <param name="Waiting">The thread did not run: Windows gave the processor to something else.</param>
+/// <param name="Waiting">The thread did not run: it waited for the disk, or Windows gave the processor to something else.</param>
+/// <param name="Loaded">Parts of the game read from the disk meanwhile: ours to avoid.</param>
 /// <param name="GameCleanup">The game cleared its memory meanwhile. How long that took cannot be measured.</param>
-public readonly record struct LongFrame(double Total, double Compiling, double ModCleanup, double Waiting, bool GameCleanup)
+public readonly record struct LongFrame(double Total, double Compiling, double ModCleanup, double Waiting, bool GameCleanup, string Loaded = "")
 {
     /// <summary>What the feature itself took. With a clean-up of the game in it there is no telling, so nothing is held against the feature.</summary>
     // The clean-up runs on this thread or this thread waits for it, so both can be the same time.
-    public double Own => GameCleanup ? 0 : Math.Max(0, Total - Math.Max(ModCleanup, Waiting));
+    // Compiling can wait for the disk, so it can be longer than the time the thread ran.
+    public double Own => GameCleanup ? 0 : Loaded != "" ? Total - ModCleanup : Math.Max(Math.Min(Compiling, Total - ModCleanup), Total - Math.Max(ModCleanup, Waiting));
 
     public override string ToString()
     {
@@ -24,7 +26,9 @@ public readonly record struct LongFrame(double Total, double Compiling, double M
         if (ModCleanup > 0)
             parts.Add(FormattableString.Invariant($"mods' memory clean-up {ModCleanup:0.0}"));
         if (Waiting >= 0.5)
-            parts.Add(FormattableString.Invariant($"processor busy elsewhere {Waiting:0.0}"));
+            parts.Add(FormattableString.Invariant($"waiting {Waiting:0.0}"));
+        if (Loaded != "")
+            parts.Add($"loading {Loaded}");
         if (GameCleanup)
             parts.Add("game's memory clean-up in it");
         return FormattableString.Invariant($"{Total:0.0} ms: ") + string.Join(", ", parts);
@@ -38,6 +42,7 @@ public readonly struct LongFrameProbe
 
     private readonly TimeSpan _compiling;
     private readonly int _cleanups;
+    private readonly int _loaded;
     private readonly ulong _cycles;
     private readonly int _gameCleanups;
 
@@ -47,6 +52,7 @@ public readonly struct LongFrameProbe
         _gameCleanups = gameCleanups;
         _compiling = JitInfo.GetCompilationTime(currentThread: true);
         _cleanups = GC.CollectionCount(0);
+        _loaded = LoadedCode.Count;
         _cycles = Cycles();
     }
 
@@ -62,7 +68,7 @@ public readonly struct LongFrameProbe
 
         var waiting = _cyclesPerMs > 0 ? Math.Max(0, totalMs - cycles / _cyclesPerMs) : 0;
         return new LongFrame(totalMs, (JitInfo.GetCompilationTime(currentThread: true) - _compiling).TotalMilliseconds,
-            Math.Min(pause, totalMs), waiting, gameCleanups != _gameCleanups);
+            Math.Min(pause, totalMs), waiting, gameCleanups != _gameCleanups, LoadedCode.Since(_loaded));
     }
 
     /// <summary>How fast the processor counts. Takes about 10 ms, call it once at the start.</summary>

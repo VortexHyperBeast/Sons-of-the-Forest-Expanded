@@ -46,7 +46,7 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - A family id is made per village, patrol, search party and spawner point. Measured: 239 families for 931 cannibals and 59 villages, largest 12, none in two villages. A tribe needs a layer of our own.
 - RedLoader's message box (`GenericModalDialog`) is no dialog of the game and has no gamepad support: always use `Box.Show` (`mods/Shared/Box.cs`).
 - Stats of a character have the type's name: `AngerStat`, `FearStat` (0 to 100, both fade by themselves), `HealthStat`.
-- The first use of a game type can cost up to 80 ms: do it while loading (`CharacterLog.Warm`) or in `IFeature.Prepare`. `core cost` splits a frame over 1 ms (`LongFrame.cs`) and only fails for the feature's own part, compiling included; each one is a `long frame` line in `core.log`.
+- The first use of a game type can cost up to 80 ms: do it while loading (`CharacterLog.Warm`) or in `IFeature.Prepare`. `core cost` splits a frame over 1 ms (`LongFrame.cs`) and only fails for the feature's own part, compiling included; each one is a `long frame` line in `core.log`. "waiting" with "compiling" or "loading X" = the first use read a DLL of the game from the disk; `LoadedCode.cs` reads them at the start.
 - Guests only get "is angry" and "is scared" of a character over the network, no numbers. `IPlayerState.PlayerArmourIds` = armour of other players.
 - Refusing `SaveGameManager.Load` makes the game go on with an empty world under the refused number.
 - Mod data is loaded with the world on the host, and guests save and load their own copy: ignore it there.
