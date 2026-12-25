@@ -1,7 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Characters\.VailWorldEventData.*::.*
-Sons\.Ai\.Vail\.VailActor::(Deactivate|HasReceivedDamage|GetDamagedBy|UpdateDamageTakenStats|ReceivedDamage|ApplyImpactStats|OnDeath|TriggerOnHitEventStimuli|DamageActor)
-callers Sons\.Characters\.VailWorldEvents::(RunEvent|StartFindSearchGroupPath|TryGetSleepInterruptEvent|SleepInterruptEvent)
-callers Sons\.Ai\.Vail\.VailWorldSimulation::(OnActorDied|ConvertToWorldSimActor|OnPlayerSighted)
-callers Sons\.Ai\.Vail\.VailActor::(Deactivate|SetIsScared)
+[^:]*Trap[^:]*::.*(Reset|Trigger|Trip|Arm|Set|Attached|State|Spring|Serialize|Deserialize|Save|Load|Awake|Enable|Release|Collect|Take).*
+[^:]*Sleep[^:]*::.*(Start|Begin|End|Finish|Complete|Wake|Can|Update|Sleep|Skip).*
+callers [^:]*Trap[^:]*::.*(Reset|Trigger|Arm|Spring).*
+callers [^:]*Sleep[^:]*::.*(Start|Begin|End|Finish|Complete|Wake|Skip).*

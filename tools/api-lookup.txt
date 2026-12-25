@@ -1,8 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Characters\.VailWorldEventData(/.*)?
-Sons\.Ai\.Vail\.(DamageReceivedStimuli|StatsManagerDefinition|VailStatsManager|VailActorTypeId|VailActorClassId)
-Sons\.StatSystem\.StatsManager
-Sons\.Wearable\.WearablePiece
-Sons\.Ai\.Vail\.StimuliTypes\.(PlayerStimuli|SearchParty.*)
-Sons\.Ai\.Vail\.Memory\.MemoryEvent
+names .*Trap.*
+names .*Sleep.*
+.*Trap(s|Controller|Manager|Base|Trigger|Setup|Interaction|Reset)?(/.*)?
+.*Sleep(Manager|Controller|Interaction|System|ing|er|Screen)?
