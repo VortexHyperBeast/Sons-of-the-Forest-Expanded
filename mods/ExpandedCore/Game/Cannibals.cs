@@ -118,6 +118,7 @@ internal sealed class Cannibals : IFeature
     private static readonly Queue<string> Lines = new();
     /// <summary>What they chose by themselves or by us: attacks and hesitations, without [0] and with [1] this feature.</summary>
     private static readonly int[] Attacks = new int[2], Hesitations = new int[2];
+    private static int Waited;
     private static bool _patched;
     private static bool _ours;
     private static long _hooked;
@@ -191,6 +192,7 @@ internal sealed class Cannibals : IFeature
 
             _ = (Busy(actor), actor.FamilyId);
             _ = CanHelp(actor.transform.position, actor, true);
+            _ = ByDistance(new List<(VailActor, float)> { (actor, 2f), (actor, 1f) }); // Sorting is only compiled when there is something to sort.
             Members[actor.Pointer] = member;
             (_seriousAt, _calledMore) = (0f, true);
             Plan(0f);
@@ -569,8 +571,10 @@ internal sealed class Cannibals : IFeature
                 found.Add((actor, distance + (actor.FamilyId == caller.FamilyId ? 0f : 20f) + (known == null ? 0f : 100f)));
         }
 
-        return found.OrderBy(c => c.Distance).Select(c => c.Actor).ToList();
+        return ByDistance(found);
     }
+
+    private static List<VailActor> ByDistance(List<(VailActor Actor, float Distance)> found) => found.OrderBy(c => c.Distance).Select(c => c.Actor).ToList();
 
     /// <param name="rally">Also those who are in the fight already but do nothing.</param>
     private static int Call(Vector3 place, VailActor caller, int most, Player target, float now, bool rally = false)
@@ -779,7 +783,7 @@ internal sealed class Cannibals : IFeature
             Serious(now, $"{member.Name} goes for a player ({move})");
         if (_seriousAt < 0f || member.Role == Role.Free || (following && member.Role != Role.Retreat))
         {
-            Choice(move, goes, 1);
+            Choice(move, goes, 1, member.Role);
             return;
         }
 
@@ -806,7 +810,7 @@ internal sealed class Cannibals : IFeature
             if (Pick(member, target, wanted) is { } option)
             {
                 Swap(member, option, target, ref group, ref stimuli, ref thought);
-                Choice(option.Move, target.Id, 1);
+                Choice(option.Move, target.Id, 1, member.Role);
                 return;
             }
 
@@ -816,7 +820,7 @@ internal sealed class Cannibals : IFeature
                 stimuli = target.Stimuli.Cast<IStimuli>();
         }
 
-        Choice(move, goes, 1);
+        Choice(move, goes, 1, member.Role);
     }
 
     private static void Swap(Member member, Option option, Player player, ref Group group, ref IStimuli stimuli, ref Thought thought)
@@ -842,10 +846,17 @@ internal sealed class Cannibals : IFeature
         _expected = IntPtr.Zero;
     }
 
-    private static void Choice(Move move, int goes, int with)
+    private static void Choice(Move move, int goes, int with, Role role = Role.Free)
     {
         if (goes == 0)
             return;
+        // Whoever has to wait for his turn says nothing about courage.
+        if (role is Role.Flank or Role.Distract)
+        {
+            Waited++;
+            return;
+        }
+
         if (move is Move.Attack or Move.Charge)
             Attacks[with]++;
         else if (Moves.Hesitates(move))
@@ -891,7 +902,7 @@ internal sealed class Cannibals : IFeature
                 Count = new Counts();
                 return "PASS counted from now on";
             case "forgetchoices":
-                Attacks[0] = Attacks[1] = Hesitations[0] = Hesitations[1] = 0;
+                Attacks[0] = Attacks[1] = Hesitations[0] = Hesitations[1] = Waited = 0;
                 return "PASS";
             case "always":
                 AlwaysRetreat = true;
@@ -925,7 +936,7 @@ internal sealed class Cannibals : IFeature
                 return Check(Count.Reinforcements >= number, $"{Count}");
             case "bolder":
                 float Part(int with) => Attacks[with] / (float)Math.Max(1, Attacks[with] + Hesitations[with]);
-                return Check(Attacks[0] + Hesitations[0] >= 8 && Attacks[1] + Hesitations[1] >= 8 && Part(1) > Part(0), $"as in the game {Share(0)}, with tactics {Share(1)}");
+                return Check(Attacks[0] + Hesitations[0] >= 8 && Attacks[1] + Hesitations[1] >= 8 && Part(1) > Part(0), $"as in the game {Share(0)}, with tactics {Share(1)}, not counted {Waited} choices of those who wait for their turn");
             case "untouched":
                 return Check(Count.Swapped == 0, $"{Count}");
             default:

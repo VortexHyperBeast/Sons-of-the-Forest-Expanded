@@ -60,11 +60,6 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `down` | both | god mode off, this player goes to the ground; only with a partner in the game |
 | `revived` | both | waits up to 3 minutes until this player is helped up at the same place, then god mode on |
 | `revive` | both | helps up the partner next to this player |
-| `build base`, `build fire`, `build X` | host | a house of logs, a campfire, or a blueprint by its name, finished at once, 8 to 20 m away |
-| `base remember`, `base bent 2`, `base straight` | both | remembers the shape of all pieces within 40 m; later at least 2 are crooked, or all are as they were (waits up to 30 s) |
-| `base hit 3` | host | real damage to the 3 nearest whole pieces, by the game's own test command, until 40 % of their health is gone |
-| `base hurt 10` | host | everything built within 40 m has 10 % health, only the number |
-| `hours 4` | host | the clock goes on by 4 hours at once |
 | `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC; ends at once when the host is already further |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |

@@ -33,9 +33,6 @@
     <Reference Include="$(Refs)/Game/AstarPathfindingProject.dll" Private="false" />
     <Reference Include="$(Refs)/Game/PackageTools.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Drawing.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Sons.Construction.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Sons.Construction.Utils.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Sons.Atmosphere.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.StatSystem.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gui.dll" Private="false" />

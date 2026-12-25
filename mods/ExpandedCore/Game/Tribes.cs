@@ -204,6 +204,8 @@ internal sealed class Tribes : IFeature
         FindPlayers();
         ReadArmour();
         // Every step once, with whoever is there, so that nothing is new in a fight. Nobody is changed.
+        Hits[-1] = new Hit(HostKey, false, 0f); // Searching is only compiled when there is something to search.
+        ForgetHits(100f);
         foreach (var actor in VailActorManager.GetActiveActors())
         {
             if (actor == null || actor.IsDead())
@@ -437,8 +439,7 @@ internal sealed class Tribes : IFeature
         var passed = _lastLook == 0f ? 0f : Math.Min(now - _lastLook, 5f);
         _lastLook = now;
         FindPlayers();
-        foreach (var old in Hits.Where(h => now - h.Value.At > 60f).Select(h => h.Key).ToList())
-            Hits.Remove(old);
+        ForgetHits(now);
         foreach (var actor in VailActorManager.GetActiveActors())
         {
             if (actor == null || actor.ClassId != VailActorClassId.Cannibal || IsMuddy(actor.TypeId) || actor.IsDead())
@@ -490,6 +491,12 @@ internal sealed class Tribes : IFeature
                     Arrives(member);
             }
         }
+    }
+
+    private static void ForgetHits(float now)
+    {
+        foreach (var old in Hits.Where(h => now - h.Value.At > 60f).Select(h => h.Key).ToList())
+            Hits.Remove(old);
     }
 
     private static bool IsMuddy(VailActorTypeId type) => type is VailActorTypeId.MuddyMale or VailActorTypeId.MuddyFemale;
