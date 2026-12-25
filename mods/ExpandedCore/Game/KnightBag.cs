@@ -221,6 +221,9 @@ internal sealed class KnightBag : IFeature
         {
             var data = ItemDatabaseManager.ItemById(ItemId);
             __state = data == null ? null : Lift(data);
+            // It also cuts everything down to the most one may have, and runs before Prepare.
+            if (data != null && data._maxAmount < KnightBagRules.Most)
+                data._maxAmount = KnightBagRules.Most;
         }
 
         private static void Postfix((bool Drops, bool NotStored)? __state)
@@ -229,6 +232,13 @@ internal sealed class KnightBag : IFeature
             if (__state is { } game)
                 PutBack(ItemDatabaseManager.ItemById(ItemId), game);
         }
+    }
+
+    /// <summary>A right click would lay it on the crafting mat as a new one with a full battery, and nothing is made of it.</summary>
+    [HarmonyPatch(typeof(InventoryLayoutItemGroup), nameof(InventoryLayoutItemGroup.OnAddItemToMat))]
+    internal static class MatPatch
+    {
+        private static bool Prefix(InventoryLayoutItemGroup __instance) => __instance._itemId != ItemId;
     }
 
     // ---- for the test console ----

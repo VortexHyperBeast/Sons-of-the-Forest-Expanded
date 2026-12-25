@@ -1,0 +1,28 @@
+# Host, both in the game, new world: console run knightbag-host.txt (guest: knightbag-guest.txt at the same time)
+god on
+time day
+core note start
+core knightbag on
+goto apart
+knightbag clear
+# PART 1: both store and take out one at the same time
+core note bag1
+knightbag give
+  knightbag store
+    knightbag take
+    knightbag count 1
+    knightbag store
+wait 40
+# PART 2: the host switches it off, the guest gets theirs back too
+core note bag2
+core knightbag off
+until 15 core knightbag held
+wait 30
+core knightbag on
+core note bag3
+until 15 core knightbag offered
+knightbag store
+wait 40
+core note bag4
+core cost
+core report

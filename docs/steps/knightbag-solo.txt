@@ -1,0 +1,58 @@
+# One PC alone, new world (console host alone): console run knightbag-solo.txt (about 4 minutes)
+god on
+time day
+core ready
+core knightbag on
+goto apart
+core knightbag status
+core costreset
+# Store and take out, the battery stays as it is
+knightbag clear
+knightbag give
+  core knightbag held
+  core knightbag offered
+  knightbag drain
+  knightbag store
+    core knightbag stored 1
+    core knightbag hidden
+    knightbag take
+      knightbag charge
+      knightbag count 1
+# Three times in a row
+knightbag store
+knightbag take
+knightbag store
+knightbag take
+knightbag count 1
+# What the game does after loading must not remove it
+knightbag store
+  core knightbag reload
+  core knightbag stored 1
+# One more while one is stored
+knightbag second
+core knightbag stored 1
+knightbag clear
+# Dropping still works as in the game
+knightbag give
+  knightbag drop
+  knightbag count 1
+knightbag clear
+# Switched off with one stored: it comes back into the hands, and is not offered
+knightbag give
+  knightbag store
+    core knightbag off
+    until 15 core knightbag held
+    knightbag count 1
+    core knightbag hidden
+core knightbag on
+# Another thing drawn while it is held: the game drops it as before
+until 5 core knightbag offered
+give 379
+# The real key, only if the game is the front window
+knightbag key
+  knightbag take
+# One stays stored for the reload
+knightbag store
+core knightbag stored 1
+core cost
+core report

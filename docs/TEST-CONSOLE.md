@@ -54,6 +54,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `track status`, `track summary`, `track off` | both | now; everything since the mark; the summary and the end |
 | `shoot pistol body 1-2`, `shoot rifle head 1 heavy` | both | gives and holds the gun, aims by itself at the nearest enemy (of that type; `heavy` is what `spawn heavy` makes, `big` any big cannibal) and fires real bullets until it is dead. Guns: `pistol`, `revolver`, `rifle`, `shotgun`, `slug`. Parts: `head`, `body`, `arm`, `leg`, `helmet`, `plate` (armour elsewhere). Then how many shots it may take, `lives` (one shot, must live) or `any` |
 | `armour any 2` | both | puts armour of tier 1 to 4 with a helmet on the nearest enemy (or a type), on this PC only |
+| `knightbag give`, `store`, `take`, `drop`, `count 1`, `clear` (also `second`, `key`, `open`, `close`, `drain`, `charge`) | each player for themselves | the Knight V in the hand, the inventory and on the ground within 25 m: every step checks that none was lost or doubled. `store` = as the key, `key` = the real key E (the game must be the front window), `take` = opens the inventory and clicks it |
 | `wear` | both | this player puts on the strongest armour, up to 10 pieces |
 | `virginia gun pistol`, `virginia gun shotgun` | host | she has it |
 | `virginia knock` | host | more damage than she can take; she must not be dead |

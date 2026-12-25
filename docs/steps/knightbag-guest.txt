@@ -1,0 +1,26 @@
+# Guest, started together with knightbag-host.txt: console run knightbag-guest.txt
+god on
+core status
+# PART 1
+until 300 core expect bag1
+knightbag clear
+knightbag give
+  knightbag drain
+  knightbag store
+    knightbag take
+    knightbag charge
+    knightbag count 1
+    knightbag store
+# PART 2: the host's switch counts here
+until 300 core expect bag2
+until 20 core knightbag held
+  knightbag count 1
+  core knightbag hidden
+# PART 3: on again
+until 120 core expect bag3
+until 15 core knightbag offered
+  knightbag store
+  core knightbag reload
+  knightbag take
+  knightbag count 1
+core cost

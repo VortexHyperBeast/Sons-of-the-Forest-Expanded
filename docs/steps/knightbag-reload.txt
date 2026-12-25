@@ -1,0 +1,8 @@
+# After saving and loading the same test world: console run knightbag-reload.txt
+god on
+core ready
+until 20 core knightbag stored 1
+  knightbag take
+    knightbag count 1
+    knightbag store
+core cost
