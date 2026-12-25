@@ -36,9 +36,10 @@ Cannibals, once more after the fixes: the fight begins when they chase or circle
 - `enemies seen` on the guest: the fight moves there too.
 
 Guns:
-- `core guns fell`: a leg shot brought a normal cannibal to the ground (about 10 s). `core guns staggered`: big ones do not fall.
+- `core guns fell`: a leg shot brought a normal cannibal to the ground. PASS only when his head really went down (below 45 % of its height); the line also says how long the game called it lying and whether his bones were moved (`bones were CullUpdateTransforms` = nobody looked, the test moves them itself). `core guns staggered`: big ones do not fall.
 - `shoot pistol leg lives`: one leg shot never kills somebody healthy.
-- `shoot pistol plate lives`, then `body 1-2`: armour costs one shot more. The `guns: shot at` line must say `armour True`.
+- `shoot pistol plate lives`, then `body 1-2`: armour costs one shot more. The `guns: shot at` line must say `armour True`. After it a line `armour taken off ... off now: True` or `came off by itself`. "no free line to the body" = the plate is still on him, a fault of the mod.
+- `guns-solo.txt` runs only these, about 3 minutes.
 - `too late, the host is already at ...`: the guest was slower than the host's wait.
 
 Virginia (co-op only):
