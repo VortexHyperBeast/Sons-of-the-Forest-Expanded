@@ -16,7 +16,9 @@ internal static class Commands
         switch (words.FirstOrDefault()?.ToLowerInvariant())
         {
             case "host":
-                return FastJoin.Host(Accounts.ReadPartner(allowFile), ParseMode(rest.FirstOrDefault() ?? "normal"));
+                var alone = rest.LastOrDefault()?.ToLowerInvariant() == "alone";
+                var mode = ParseMode((alone ? rest.SkipLast(1) : rest).FirstOrDefault() ?? "normal");
+                return FastJoin.Host(alone ? FastJoin.Nobody : Accounts.ReadPartner(allowFile), mode);
             case "guest":
                 return FastJoin.Guest(Accounts.ReadPartner(allowFile));
             case "invite":
@@ -137,7 +139,7 @@ internal static class Commands
     private static Mode ParseMode(string text) =>
         Enum.TryParse<Mode>(text, true, out var mode) && mode is Mode.Normal or Mode.Hard or Mode.HardSurvival or Mode.Peaceful
             ? mode
-            : throw new CommandFailed("host normal, hard, hardsurvival or peaceful");
+            : throw new CommandFailed("host normal, hard, hardsurvival or peaceful, and \"alone\" behind it to start without the partner");
 
     private static bool ParseSwitch(string[] words) => words.FirstOrDefault() switch
     {

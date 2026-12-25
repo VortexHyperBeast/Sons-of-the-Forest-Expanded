@@ -5,6 +5,7 @@ Runs in Windows PowerShell 5.1 and needs Expanded Proof to be installed (ally.ps
   .\console.ps1 install                 add or update the mods next to this script (game closed)
   .\console.ps1 partner 7656119...      the other test account: the host invites only this one, the guest follows only this one
   .\console.ps1 host [normal|peaceful]  start the game if needed, open a private new world, invite the partner, start at 2 of 2
+  .\console.ps1 host alone              the same without a partner, nobody is invited
   .\console.ps1 guest                   start the game if needed, accept the partner's invite
   .\console.ps1 do "spawn cannibal 2"   one command in the running game (docs/TEST-CONSOLE.md lists them)
   .\console.ps1 run steps.txt           one command per line, goes on after a FAIL
@@ -110,7 +111,7 @@ switch ($Action) {
     }
     { $_ -in 'host', 'guest' } {
         Assert-Installed
-        if ($_ -eq 'host' -and $Value -notin '', 'normal', 'peaceful', 'hard', 'hardsurvival') { Stop-With 'host normal, peaceful, hard or hardsurvival' }
+        if ($_ -eq 'host' -and $Value -notmatch '^((normal|peaceful|hard|hardsurvival)( alone)?|alone)?$') { Stop-With 'host normal, peaceful, hard or hardsurvival, or host alone' }
         if ($_ -eq 'guest' -and $Value) { Stop-With 'guest takes no more words' }
         if (-not $NoStart -and -not (Test-GameRunning)) {
             Write-Output 'starting the game'

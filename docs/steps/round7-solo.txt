@@ -1,0 +1,217 @@
+# One PC alone, new world (console host alone): console run round7-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+# PART 1: basics
+god on
+time day
+core ready
+core status
+core cannibals level off
+enemies clear
+goto apart
+core costreset
+core tribes on
+core tribes watch
+core tribes force calm
+# PART 2: they see a kill, one runs home, his tribe hears of it
+spawn MaleCannibal 4
+enemies near
+  wait 3
+  kill 1
+    until 10 tribes saw
+    until 10 tribes ran
+    until 90 tribes away
+    until 120 tribes home
+core tribes knows host
+core tribes news has heard of you
+core tribes status
+core tribes last
+core cost
+# PART 3: the runner is stopped
+enemies clear
+wait 3
+core tribes force calm
+core tribes count
+spawn MaleCannibal 2
+enemies near
+  wait 3
+  kill 1
+    until 10 tribes ran
+      core tribes stop
+      until 5 tribes stopped
+core tribes news did not get home
+core tribes last
+wait 12
+# PART 4: the same while they fight cleverly
+enemies clear
+core cannibals level smart
+core tribes force calm
+core tribes count
+spawn MaleCannibal 4
+enemies near
+  wait 8
+  kill 1
+    until 10 tribes ran
+    until 90 tribes away
+    until 120 tribes home
+core tribes last
+# One is hurt and fetches help, another one runs home: never the same one
+enemies clear
+wait 3
+core tribes force calm
+core tribes count
+core cannibals watch
+core cannibals always
+spawn MaleCannibal 6
+enemies angry
+enemies hurt 25
+  until 20 cannibals retreats
+kill 1
+  until 15 tribes ran
+wait 30
+core tribes apart
+core cannibals status
+core cannibals last
+core cannibals unwatch
+core cannibals level off
+# PART 5: raids. Asked for as the game does it by itself
+enemies clear
+core tribes count
+core tribes force afraid
+core tribes raid
+core tribes refused
+core tribes force calm
+core tribes raid
+core tribes allowed
+wait 15
+core tribes force hateful
+core tribes raid
+  until 30 tribes larger
+core tribes last
+# PART 6: armour. Somebody alone whose tribe is afraid runs at the sight of it
+enemies clear
+wear
+until 60 tribes armour 1
+core tribes force afraid
+core tribes count
+spawn MaleCannibal
+enemies near 1
+  until 20 tribes ran
+  until 90 tribes away
+core tribes last
+# PART 7: kept in the world, and the cost
+core tribes saved
+core cost
+# From here on without the tribes, so that nothing disturbs the retests
+enemies clear
+core tribes unwatch
+core tribes force calm
+core tribes off
+# PART 8: cannibals, again after the fixes. First as in the game, to compare
+enemies clear
+goto apart
+core costreset
+core cannibals watch
+wait 3
+core cannibals players 1
+core cannibals forgetchoices
+spawn MaleCannibal 6
+enemies angry
+  wait 25
+enemies angry
+  wait 25
+core cannibals untouched
+# The same ones with tactics
+core cannibals level smart
+core cannibals count
+enemies angry
+  wait 25
+enemies angry
+  wait 25
+enemies angry
+  wait 25
+core cannibals status
+core cannibals steers
+core cannibals limit
+core cannibals around
+core cannibals bolder
+core cannibals last
+core cost
+# A hurt one runs away and comes back with help
+enemies clear
+core cannibals level smart
+spawn MaleCannibal 5
+enemies angry
+  enemies hurt 90
+  wait 3
+core cannibals count
+core cannibals always
+  enemies calm 2
+  enemies hurt 25
+    until 20 cannibals retreats
+    until 45 cannibals returns
+core cannibals helped
+core cannibals status
+core cannibals last
+# Again, because the calm ones may have noticed the fight by themselves
+enemies hurt 90
+enemies calm 2
+enemies hurt 25
+  until 20 cannibals retreats 2
+  until 45 cannibals returns 2
+core cannibals helped
+# Big ones and women have other actions
+enemies clear
+core cannibals count
+spawn FemaleCannibal 2
+spawn heavy
+enemies angry
+  wait 25
+enemies angry
+  wait 25
+core cannibals steers
+core cannibals status
+core cost
+core cannibals unwatch
+enemies clear
+# Off for the rest, so that nothing disturbs the other checks
+core cannibals level off
+# PART 9: guns, this player shoots
+enemies clear
+time day
+core costreset
+core guns watch
+core guns count
+spawn MaleCannibal
+  shoot pistol leg lives
+  core guns fell
+  shoot pistol head 1
+core guns count
+spawn heavy
+  shoot pistol leg lives heavy
+  core guns staggered
+  shoot pistol head 1 heavy
+spawn MaleCannibal
+  armour any 2
+  shoot pistol helmet 1
+spawn MaleCannibal
+  armour any 2
+  shoot pistol plate lives
+  shoot pistol body 1-2
+spawn heavy
+  shoot pistol body 3-4 heavy
+spawn heavy
+  shoot shotgun body 1-2 heavy
+spawn heavy
+  shoot rifle body 1-2 heavy
+# The game's own damage, to compare
+core guns off
+spawn MaleCannibal
+  shoot pistol body any
+core guns on
+shoot pistol head 1
+core cost
+# As players will have it
+enemies clear
+core cannibals level smart
+core tribes on
+core logcheck

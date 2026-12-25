@@ -3,27 +3,21 @@
 god on
 core status
 core costreset
-# PART 2: the news reach this PC
-until 900 expect tribes1
-  core tribes news has heard of you
-# PART 3
-until 300 expect tribes2
-  core tribes news did not get home
-# PART 5: this player kills one
-until 600 expect tribes3
+# PART 2: this player kills one, the news reach this PC
+until 600 expect tribes1
   shoot pistol head 1
-until 400 expect tribes4
+until 400 expect tribes2
   core tribes news has heard of you
-# PART 7
+# PART 3: the host sees this player's armour
 wear
-until 600 expect tribes5
+until 300 expect tribes3
 core cost
-# PART 9: cannibals. Stands still; the fight must be visible here too
+# PART 4: cannibals. Stands still; the fight must be visible here too
 until 300 expect cannibals1
   wait 15
   enemies seen 3
 until 1200 expect cannibals2
-# PART 10: guns
+# PART 5: guns
 core costreset
 core guns watch
 goto partner
@@ -41,7 +35,7 @@ until 120 expect guns4
   shoot pistol body 3-4 heavy
 until 120 expect guns5
 core cost
-# PART 11: Virginia. Waits until she needs help
+# PART 6: Virginia. Waits until she needs help
 until 1200 expect virginia1
   goto virginia
 until 4 virginia lies
