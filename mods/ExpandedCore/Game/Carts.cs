@@ -184,6 +184,9 @@ internal sealed class Carts : IFeature
         if (!Session.Ready || !LocalPlayer.IsInWorld || !MapArt.Ready())
             return false;
         _doing = "builds the crates";
+        // The list of blueprints was not there when the world began to load.
+        if (CartBlueprint.Recipe == null)
+            CartBlueprint.AddToGame();
         CartScreen.Build();
         _ = CartLooks.Wood;
         _ = CartLooks.CrateMesh(CartLooks.OnGround().Size);
@@ -252,8 +255,10 @@ internal sealed class Carts : IFeature
                 continue;
             }
 
-            if (cart != null)
-                thing.Draw(on ? cart : null);
+            if (cart == null)
+                continue;
+            thing.Draw(on ? cart : null);
+            thing.UseCrates(on);
         }
     }
 
@@ -344,7 +349,6 @@ internal sealed class Carts : IFeature
         thing.Id = cart.Id;
         WasBound.Add(cart.Id);
         Book.SetNet(cart, thing.Net);
-        thing.BecomeCargo();
     }
 
     private static float Far((float X, float Y, float Z) a, (float X, float Y, float Z) b) =>
@@ -395,7 +399,6 @@ internal sealed class Carts : IFeature
             if (Shown.Values.FirstOrDefault(c => c.Net == net && c.Kind == thing.Kind) is not { } cart)
                 continue;
             thing.Id = cart.Id;
-            thing.BecomeCargo();
         }
     }
 

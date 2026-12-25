@@ -25,7 +25,8 @@ internal static class CartBlueprint
     private const int BoltId = 78140;
 
     private static Transform _holder;
-    private static bool _failed;
+    private const int MostTries = 4;
+    private static int _failed;
 
     public static StructureRecipe Recipe { get; private set; }
 
@@ -35,7 +36,7 @@ internal static class CartBlueprint
     /// <summary>While a world loads, on every PC: the game makes a new list of blueprints for each one.</summary>
     public static void AddToGame()
     {
-        if (_failed)
+        if (_failed >= MostTries)
             return;
         try
         {
@@ -45,7 +46,7 @@ internal static class CartBlueprint
         }
         catch (Exception e)
         {
-            _failed = true;
+            _failed++;
             CoreLog.Fail($"carts: no blueprint for the cargo cart: {e}");
         }
     }

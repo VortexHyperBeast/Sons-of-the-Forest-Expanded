@@ -97,8 +97,9 @@ internal static class CartTow
     {
         foreach (var (cart, front) in Train)
         {
-            var theirs = front.Root.GetComponentsInChildren<Collider>(true).Where(c => !c.isTrigger).ToList();
-            foreach (var mine in cart.Root.GetComponentsInChildren<Collider>(true).Where(c => !c.isTrigger))
+            // Only what is switched on can be told so.
+            var theirs = front.Root.GetComponentsInChildren<Collider>().Where(c => c.enabled && !c.isTrigger).ToList();
+            foreach (var mine in cart.Root.GetComponentsInChildren<Collider>().Where(c => c.enabled && !c.isTrigger))
             {
                 foreach (var other in theirs)
                 {

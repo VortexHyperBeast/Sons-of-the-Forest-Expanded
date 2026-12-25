@@ -1,8 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-TheForest\.Items\.Inventory\.PlayerInventory::(AddItem|RemoveItem|AmountOf|HasRoomFor|GetMaxAmountOf|SanityCheckItems)
-Sons\.Weapon\.BlueprintBookController::(StartBlueprintSelectionMode|RefreshPages|.*Page.*)
-Sons\.Gameplay\.GenericInteraction::(CheckInputAction|InputActionTriggered|GrabEnter|ManagedUpdate)
-Sons\.Crafting\.Structures\.ScrewStructureWithStorageMobile::.*
-Sons\.Crafting\.Structures\.StructureCraftingNode/CraftingIngredientLink::.*
-callers Sons\.Crafting\.Structures\.StructureCraftingNode::(StructureCompleted|AddCraftingIngredientLink)
+(TheForest\.)?DebugConsole::(_spawnworldobject|_gotocoords|_goto|_spawn.*|.*[Gg]olf.*)
+Sons\.Gameplay\.LogSledController::(SetStorageInteraction|SetToKinematic|OnEnable|ValidateMainStorageItemPlacement)
+callers Sons\.Gameplay\.LogSledController::(SetStorageInteraction|SetToKinematic|OnEnable|ValidateMainStorageItemPlacement|OnInteraction)
+callers Sons\.Gameplay\.GolfCartController::OnEnable

@@ -9,6 +9,7 @@ namespace ExpandedCore;
 internal sealed class CartObject
 {
     private CartLooks _looks;
+    private bool _crates;
 
     public Transform Root { get; private init; }
     public GolfCartController Golf { get; private init; }
@@ -91,11 +92,13 @@ internal sealed class CartObject
         }
     }
 
-    /// <summary>The sled gets crates instead of its own places for logs.</summary>
-    public void BecomeCargo()
+    /// <summary>The sled gets crates instead of its own places for logs. The game switches them on again whenever somebody lets go of it.</summary>
+    public void UseCrates(bool on)
     {
-        if (Sled != null)
-            Sled.SetStorageInteraction(false);
+        if (Sled == null || (!on && !_crates) || Sled._isLocalPlayerConnected)
+            return;
+        _crates = on;
+        Sled.SetStorageInteraction(!on);
     }
 
     public void Draw(Cart cart)
@@ -124,8 +127,7 @@ internal sealed class CartObject
         }
 
         Draw(null);
-        if (Sled != null && Id != 0)
-            Sled.SetStorageInteraction(true);
+        UseCrates(false);
         Id = 0;
         Pulled = null;
     }

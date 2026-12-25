@@ -78,6 +78,7 @@ internal static class CartScreen
     private static Vector2 _at, _lastMouse;
     private static float _closedAt, _nextRefresh, _nextRepeat, _messageUntil;
     private static string _message;
+    private static int _openedIn;
 
     public static bool IsOpen => _open;
 
@@ -178,6 +179,7 @@ internal static class CartScreen
         _at = Theirs.Slots[0].Area.center;
         _lastMouse = UnityEngine.Input.mousePosition;
         Pretended.Clear();
+        _openedIn = Time.frameCount;
         Fill();
         _root.SetActive(true);
         Draw();
@@ -219,6 +221,9 @@ internal static class CartScreen
             return;
         }
 
+        // The press that opened it would also close it, or take something.
+        if (Time.frameCount == _openedIn)
+            return;
         if (_cart is not { Alive: true } || !Carts.All.ContainsKey(_cart.Id) || !Settings.CartsOn || Vector3.Distance(_cart.PromptAt, LocalPlayer.Transform.position) > CloseAfter)
         {
             Close();
