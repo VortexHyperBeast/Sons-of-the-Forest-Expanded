@@ -39,6 +39,10 @@ internal sealed class Virginia : IFeature
 
     private readonly VirginiaFight _fight = new();
     private readonly VirginiaGuard _guard = new();
+    private readonly VirginiaPose _pose = new();
+    public const string Helping = "Helping Virginia up...";
+    private const float HelpingSeen = 10f;
+
     private float _nextThought;
     private float _nextPlayers;
     private WorldData _readFrom;
@@ -86,6 +90,7 @@ internal sealed class Virginia : IFeature
     {
         if (!Session.Ready || !LocalPlayer.IsInWorld)
             return false;
+        WarmMessage();
         if (BoltNetwork.isClient)
             return true;
         FindPlayers();
@@ -100,6 +105,7 @@ internal sealed class Virginia : IFeature
         Safe.Reset();
         Leave();
         Falls.Reset();
+        _pose.Reset();
         Players.Clear();
         Lines.Clear();
         _readFrom = null;
@@ -122,6 +128,12 @@ internal sealed class Virginia : IFeature
             return;
         Doing = "shows a message";
         ShowNews();
+        if (BoltNetwork.isClient && Settings.Virginia.Value)
+        {
+            Doing = "pose";
+            _pose.Update(now);
+        }
+
         if (BoltNetwork.isClient || Time.timeScale == 0f)
             return;
         if (!On)
@@ -242,8 +254,24 @@ internal sealed class Virginia : IFeature
         var first = _shown == null && BoltNetwork.isClient;
         _shown = news;
         var text = news?.Split('|', 2).ElementAtOrDefault(1);
-        if (!first && !string.IsNullOrEmpty(text))
-            SonsTools.ShowMessage(text, 6f);
+        if (first || string.IsNullOrEmpty(text) || (text == Helping && !NearHer()))
+            return;
+        SonsTools.ShowMessage(text, 6f);
+    }
+
+    /// <summary>The game makes a new box for every message, so whoever is far away need not see every step.</summary>
+    private static bool NearHer()
+    {
+        var her = VailActorManager.FindActiveActor(VailActorTypeId.Virginia);
+        return her != null && Vector3.Distance(her.transform.position, LocalPlayer.Transform.position) < HelpingSeen;
+    }
+
+    /// <summary>The first box costs twice as much as the next ones: make one while loading and throw it away.</summary>
+    private static void WarmMessage()
+    {
+        var box = HudGui._instance == null ? null : HudGui._instance._generalMessageView;
+        if (box != null)
+            UnityEngine.Object.Destroy(UnityEngine.Object.Instantiate(box));
     }
 
     public static void SaveFalls(string text) => Worlds.Data.Parts[DataName] = text;
@@ -392,12 +420,11 @@ internal sealed class Virginia : IFeature
         var her = VailActorManager.FindActiveActor(VailActorTypeId.Virginia);
         if (her == null)
             return "FAIL she is not near a player";
-        foreach (var node in her.GetComponentsInChildren<DamageNode>())
+        var head = VirginiaPose.HeadOf(her);
+        if (head != null)
         {
-            if (GunRules.ZoneOf(node.GetName(), node.gameObject.name) != Zone.Head)
-                continue;
-            var height = node.transform.position.y - her.transform.position.y;
-            return FormattableString.Invariant($"{(height < 0.8f ? "PASS" : "FAIL")} her head is {height:0.00} m above the ground, state {her.GetState()?._name}, lying {her.IsProne()}");
+            var height = VirginiaPose.Height(her, head);
+            return FormattableString.Invariant($"{(height < VirginiaPose.LyingHead ? "PASS" : "FAIL")} her head is {height:0.00} m above the ground, state {her.GetState()?._name}, lying {her.IsProne()}");
         }
 
         return "FAIL her head was not found";

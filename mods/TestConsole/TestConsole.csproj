@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ExpandedTestConsole</AssemblyName>
     <RootNamespace>ExpandedTestConsole</RootNamespace>
-    <Version>0.8.0</Version>
+    <Version>0.9.1</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -39,6 +39,7 @@
     <Reference Include="$(Refs)/Game/com.rlabrecque.steamworks.net.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Ai.Utilities.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Physics.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.StatSystem.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Areas.dll" Private="false" />
     <Reference Include="$(Refs)/Game/AstarPathfindingProject.dll" Private="false" />

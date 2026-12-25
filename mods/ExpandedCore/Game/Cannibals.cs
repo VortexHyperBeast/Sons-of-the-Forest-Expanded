@@ -24,6 +24,7 @@ internal sealed class Cannibals : IFeature
     private const float FightOver = 20f;
     private const float Seen = 60f; // Metres to a player, further away nobody is looked at.
     private const float TooAfraid = 70f;
+    private const float Panic = 90f; // He flees, no friend can stop him.
     private const float Angry = 45f; // Below about 40 the game does not let them attack.
     private const float VeryAngry = 60f;
     private const float FarEnough = 30f;
@@ -189,9 +190,14 @@ internal sealed class Cannibals : IFeature
             }
 
             _ = (Busy(actor), actor.FamilyId);
+            _ = CanHelp(actor.transform.position, actor, true);
+            Members[actor.Pointer] = member;
+            (_seriousAt, _calledMore) = (0f, true);
+            Plan(0f);
             break;
         }
 
+        Tactics.Warm();
         CoreLog.Info($"cannibals: {Level}, {Minds.Count} kinds: {string.Join(", ", Minds.Values.Select(m => string.Join("+", m.Options.Select(o => $"{o.Value.Count} {o.Key}"))))}");
         Forget();
         return true;
@@ -260,7 +266,7 @@ internal sealed class Cannibals : IFeature
         {
             if (Members.Count >= MostFighters)
                 break;
-            if (actor == null || Members.ContainsKey(actor.Pointer) || actor.ClassId != VailActorClassId.Cannibal || !actor.IsInCombatAwareState() || actor.IsDead())
+            if (actor == null || Members.ContainsKey(actor.Pointer) || actor.ClassId != VailActorClassId.Cannibal || !actor.IsInCombatAwareState() || actor.IsDead() || Tribes.RunsHome(actor))
                 continue;
             var place = actor.transform.position;
             if (Players.Any(p => Vector3.Distance(p.Position, place) < Seen))
@@ -405,6 +411,8 @@ internal sealed class Cannibals : IFeature
             return;
         if (member.Health < 0.98f && _seriousAt < 0f)
             Serious(now, $"{member.Name} was hurt");
+        if (_seriousAt < 0f && member.Goes != 0 && Tactics.Begins(member.Doing, member.Anger?._currentValue ?? 0f))
+            Serious(now, $"{member.Name} goes for a player ({member.Doing})");
         if (_seriousAt < 0f)
             return;
         if (member.Role is Role.Attack or Role.Return && member.Anger is { } anger && anger._currentValue < Angry)
@@ -455,28 +463,52 @@ internal sealed class Cannibals : IFeature
         if (Nearest(member.Position) is not { } player || !member.Mind.Options.TryGetValue(Move.Flee, out var ways))
             return;
         // Without the game's conditions: he does not need to be scared to be clever.
-        var way = ways.FirstOrDefault(w => w.Name.EndsWith("FleeFrom")) ?? ways[0];
+        var way = Furthest(ways);
         Perform(member, way, player);
     }
 
+    /// <summary>He is hurt and gets away to come back with others, or was just called.</summary>
+    internal static bool FetchesHelp(VailActor actor) => Members.TryGetValue(actor.Pointer, out var member) && member.Role is Role.Retreat or Role.Return;
+
+    /// <summary>He has something better to do than to fight, see <see cref="Tribes"/>.</summary>
+    internal static void LetGo(VailActor actor) => Members.Remove(actor.Pointer);
+
+    /// <summary>Works whether this feature is on or not.</summary>
+    /// <returns>False when he is falling or hit right now, or cannot do it.</returns>
+    internal static bool RunAway(VailActor actor, PlayerStimuli from)
+    {
+        if (from == null || Busy(actor) || !MindOf(actor).Options.TryGetValue(Move.Flee, out var ways))
+            return false;
+        return Do(actor, Furthest(ways), from);
+    }
+
+    /// <summary>One way to flee is a real run, the other only backs off some metres.</summary>
+    private static Option Furthest(List<Option> ways) => ways.FirstOrDefault(w => w.Name.EndsWith("FleeFromStimuli")) ?? ways[0];
+
     private static bool Perform(Member member, Option option, Player player)
+    {
+        Tribes.Moved(member.Actor);
+        var took = Do(member.Actor, option, player.Stimuli);
+        Count.Swapped++;
+        Count.Took += took ? 1 : 0;
+        Note($"{member.Name} is told \"{option.Name}\", {(took ? "does it" : "does NOT do it")}");
+        return took;
+    }
+
+    private static bool Do(VailActor actor, Option option, PlayerStimuli player)
     {
         _ours = true;
         try
         {
-            member.Actor.PerformAction(option.Group, player.Stimuli.Cast<IStimuli>(), option.Thought, false);
+            actor.PerformAction(option.Group, player.Cast<IStimuli>(), option.Thought, false);
         }
         finally
         {
             _ours = false;
         }
 
-        var thought = member.Actor._activeThought;
-        var took = thought != null && thought.Pointer == option.Thought.Pointer;
-        Count.Swapped++;
-        Count.Took += took ? 1 : 0;
-        Note($"{member.Name} is told \"{option.Name}\", {(took ? "does it" : "does NOT do it")}");
-        return took;
+        var thought = actor._activeThought;
+        return thought != null && thought.Pointer == option.Thought.Pointer;
     }
 
     private static void KeepAway(Member member, float now)
@@ -507,7 +539,7 @@ internal sealed class Cannibals : IFeature
             return;
         }
 
-        var helpers = Call(member.Position, member.Actor, Tactics.Helpers(Level, Players.Count(p => !p.Down)), target, now);
+        var helpers = Call(member.Position, member.Actor, Tactics.Helpers(Level, Players.Count(p => !p.Down)), target, now, true);
         Count.Helpers += helpers;
         if (helpers == 0 && !Members.Values.Any(m => m != member && m.Role is Role.Attack or Role.Flank or Role.Distract))
         {
@@ -520,24 +552,40 @@ internal sealed class Cannibals : IFeature
         Send(member, target, now);
     }
 
-    /// <summary>The nearest of them who know nothing of the fight yet.</summary>
-    private static int Call(Vector3 place, VailActor caller, int most, Player target, float now)
+    /// <summary>The nearest of them who know nothing of the fight yet, then those who are in it but have lost heart.</summary>
+    private static List<VailActor> CanHelp(Vector3 place, VailActor caller, bool rally)
+    {
+        var found = new List<(VailActor Actor, float Distance)>();
+        foreach (var actor in VailActorManager.GetActiveActors())
+        {
+            if (actor == null || actor.Pointer == caller.Pointer || actor.ClassId != VailActorClassId.Cannibal || actor.IsDead() || (int)actor.AreaMask != (int)caller.AreaMask || Tribes.RunsHome(actor))
+                continue;
+            var known = Members.GetValueOrDefault(actor.Pointer);
+            if (known == null ? actor.GetState()?._name is not ("World" or "LeaveCombat" or "Stalking") : !rally || known.Role != Role.Free || known.Fear is { _currentValue: >= Panic } || known.Health < Tactics.RetreatBelow(Level) || Busy(actor))
+                continue;
+            var distance = Vector3.Distance(actor.transform.position, place);
+            if (distance < Calls)
+                found.Add((actor, distance + (actor.FamilyId == caller.FamilyId ? 0f : 20f) + (known == null ? 0f : 100f)));
+        }
+
+        return found.OrderBy(c => c.Distance).Select(c => c.Actor).ToList();
+    }
+
+    /// <param name="rally">Also those who are in the fight already but do nothing.</param>
+    private static int Call(Vector3 place, VailActor caller, int most, Player target, float now, bool rally = false)
     {
         if (most <= 0)
             return 0;
-        var calm = new List<(VailActor Actor, float Distance)>();
-        foreach (var actor in VailActorManager.GetActiveActors())
+        var called = new List<VailActor>();
+        foreach (var actor in CanHelp(place, caller, rally))
         {
-            if (actor == null || Members.ContainsKey(actor.Pointer) || actor.ClassId != VailActorClassId.Cannibal || actor.IsDead() || (int)actor.AreaMask != (int)caller.AreaMask)
-                continue;
-            var distance = Vector3.Distance(actor.transform.position, place);
-            if (distance < Calls && actor.GetState()?._name is "World" or "LeaveCombat" or "Stalking")
-                calm.Add((actor, distance + (actor.FamilyId == caller.FamilyId ? 0f : 20f)));
+            var known = Members.GetValueOrDefault(actor.Pointer);
+            if (called.Count >= most || (known == null && Members.Count >= MostFighters))
+                break;
+            Send(known ?? Meet(actor, now), target, now);
+            called.Add(actor);
         }
 
-        var called = calm.OrderBy(c => c.Distance).Take(Math.Min(most, MostFighters - Members.Count)).ToList();
-        foreach (var (actor, _) in called)
-            Send(Meet(actor, now), target, now);
         return called.Count;
     }
 
@@ -726,8 +774,8 @@ internal sealed class Cannibals : IFeature
         }
 
         var now = Time.realtimeSinceStartup;
-        if (_seriousAt < 0f && move == Move.Attack && goes != 0)
-            Serious(now, $"{member.Name} attacks");
+        if (_seriousAt < 0f && goes != 0 && Tactics.Begins(move, member.Anger?._currentValue ?? 0f))
+            Serious(now, $"{member.Name} goes for a player ({move})");
         if (_seriousAt < 0f || member.Role == Role.Free || (following && member.Role != Role.Retreat))
         {
             Choice(move, goes, 1);
@@ -741,7 +789,7 @@ internal sealed class Cannibals : IFeature
                 return;
             if (move == Move.Flee)
                 return;
-            var way = ways.FirstOrDefault(w => w.Name.EndsWith("FleeFrom")) ?? ways[0];
+            var way = Furthest(ways);
             Swap(member, way, from, ref group, ref stimuli, ref thought);
             return;
         }
@@ -774,6 +822,7 @@ internal sealed class Cannibals : IFeature
     {
         if (Watching)
             Note(FormattableString.Invariant($"{member.Name} ({member.Role}, {Vector3.Distance(member.Position, player.Position):0} m) does \"{option.Name}\" instead of \"{group._name}\""));
+        Tribes.Moved(member.Actor);
         group = option.Group;
         thought = option.Thought;
         stimuli = player.Stimuli.Cast<IStimuli>();

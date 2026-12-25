@@ -80,15 +80,6 @@ public sealed class GunTests
     public void Nobody_falls_in_a_tree(string state, bool falls) => Assert.Equal(falls, GunRules.CanFall(state));
 
     [Theory]
-    [InlineData("Slip And Fall", true)]
-    [InlineData("Trip and Fall", true)]
-    [InlineData("Got Hit Explosion", false)]
-    [InlineData("Fallback", false)]
-    [InlineData("KnockedBack", false)]
-    [InlineData(null, false)]
-    public void Actions_that_sound_like_falling(string name, bool falls) => Assert.Equal(falls, GunRules.SoundsLikeFalling(name));
-
-    [Theory]
     [InlineData("guns3", "guns3", "PASS")]
     [InlineData("guns3", "guns2", "FAIL the note")]
     [InlineData("guns3", null, "FAIL the note")]

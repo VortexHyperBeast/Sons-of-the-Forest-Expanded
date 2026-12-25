@@ -69,6 +69,9 @@ internal sealed class Guns : IFeature
     /// <summary>Bullets of this PC that hit an enemy since the test began.</summary>
     public static int OwnHits { get; private set; }
 
+    /// <summary>Where the last of them hit.</summary>
+    public static Zone OwnZone { get; private set; }
+
     /// <summary>Enemies the host saw die by a gun since the test began.</summary>
     public static int OwnKills { get; private set; }
     public static int GuestKills { get; private set; }
@@ -146,6 +149,7 @@ internal sealed class Guns : IFeature
             if (actor == null || VictimOf(actor) == Victim.Other || actor.IsDead())
                 return;
             OwnHits++;
+            OwnZone = ZoneOf(__instance);
             if (!On)
                 return;
             var piece = __instance.GetComponentInParent<NpcArmourPiece>();
@@ -420,6 +424,10 @@ internal sealed class Guns : IFeature
                 return Nearest(words.Skip(1).FirstOrDefault() ?? "") is { } actor && !BoltNetwork.isClient ? LegShots.StartTrial(actor) : "FAIL no enemy near, or not the host";
             case "fallen":
                 return LegShots.TrialResult();
+            case "staggered":
+                return $"{(LegShots.LastReacted ? "PASS" : "FAIL")} {LegShots.Last}";
+            case "zone":
+                return $"INFO {OwnZone}";
             case "fell":
                 return $"{(LegShots.LastFell ? "PASS" : "FAIL")} {LegShots.Last}";
             case "on" or "off":
@@ -437,7 +445,7 @@ internal sealed class Guns : IFeature
             case "parts":
                 return Parts(words.Skip(1).FirstOrDefault() ?? "");
             default:
-                return "FAIL core guns watch, count, on, off, last, shots, kills guest 3, kills me 3, parts fat, guest, falls, fallen, fell";
+                return "FAIL core guns watch, count, on, off, last, shots, kills guest 3, kills me 3, parts fat, guest, falls, fallen, fell, staggered, zone";
         }
     }
 

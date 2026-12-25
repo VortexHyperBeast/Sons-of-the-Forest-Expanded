@@ -79,6 +79,8 @@ internal static class Commands
                 return Shooting.Shoot(rest);
             case "armour":
                 return Shooting.Armour(rest.FirstOrDefault() ?? "", rest.Length > 1 && int.TryParse(rest[1], out var tier) ? tier : 2);
+            case "wear":
+                return Wear.Best();
             case "until":
                 return rest.Length > 1 && World.TryNumber(rest[0], out var most) && most is > 0 and <= 1200 ? Until(most, string.Join(' ', rest.Skip(1))) : throw new CommandFailed("until 600 expect ready");
             case "core":

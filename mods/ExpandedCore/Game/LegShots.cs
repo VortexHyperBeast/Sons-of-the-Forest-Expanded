@@ -7,23 +7,23 @@ namespace ExpandedCore;
 
 /// <summary>
 /// A leg shot brings a living enemy to the ground for a moment. Host only, guests see it like everything he does.
-/// Big ones do not know how to fall; they are staggered as hard as the game can.
+/// Big ones do not fall, they stagger.
 /// Never a ragdoll: that is death for somebody living.
 /// </summary>
 internal static class LegShots
 {
     private const float StartAfter = 0.1f; // All pellets of a blast have to be in first, each one starts an action of its own.
-    private const float FallTime = 2f;
+    private const float FallTime = 3f;
     private const float WatchTime = 12f;
     private const float Low = 0.45f; // Of the height of his head before. Crouching is higher.
     private const float BetweenTries = 4f;
 
     /// <summary>
-    /// In the order they are tried. Slip: the action "Slip And Fall" that normal cannibals have. Big ones do not have it; the hardest
-    /// thing they know is being hit by an explosion: Blast lets their own mind choose it, BlastDirect starts it.
-    /// The knock down status and the staggers of the game do nothing to cannibals (run in the game).
+    /// The hardest thing a cannibal knows is being hit by an explosion: Blast lets his own mind choose it, BlastDirect starts it.
+    /// Both bring normal cannibals to the ground (run in the game: down after 1.7 s, up again 9.7 s later) and make big ones stagger.
+    /// The actions with "fall" in their name, the knock down status and the staggers of the game do not (run).
     /// </summary>
-    private enum Way { Slip, Blast, BlastDirect }
+    private enum Way { Blast, BlastDirect }
 
     private static readonly Way[] Ways = Enum.GetValues<Way>();
 
@@ -47,7 +47,6 @@ internal static class LegShots
     }
 
     private static readonly List<Fall> Falls = new();
-    private static readonly Dictionary<VailActorTypeId, int> BestWay = new();
     private static readonly List<string> TrialResults = new();
     private static VailActor _trial;
     private static int _trialNext;
@@ -57,11 +56,11 @@ internal static class LegShots
     /// <summary>What became of the last one, for tests.</summary>
     public static string Last { get; private set; } = "nobody was hit in the leg";
     public static bool LastFell { get; private set; }
+    public static bool LastReacted { get; private set; }
 
     public static void Reset()
     {
         Falls.Clear();
-        BestWay.Clear();
         _trial = null;
         ForgetLast();
     }
@@ -69,7 +68,7 @@ internal static class LegShots
     public static void ForgetLast()
     {
         Last = "nobody was hit in the leg";
-        LastFell = false;
+        LastFell = LastReacted = false;
     }
 
     /// <summary>A leg shot brings him to the ground right now, nothing else should be asked of him.</summary>
@@ -89,8 +88,7 @@ internal static class LegShots
         // Not from a tree or a wall, in the water or already on the way down: the game has its own answer there.
         if (actor.IsDead() || actor.GetHealth() <= 0f || !GunRules.CanFall(actor.GetState()._name) || Falls.Any(f => f.Actor != null && f.Actor.Pointer == actor.Pointer))
             return;
-        var way = Ways[Math.Min(BestWay.GetValueOrDefault(actor.TypeId), Ways.Length - 1)];
-        Begin(actor, way, false);
+        Begin(actor, Way.Blast, false);
     }
 
     private static void Begin(VailActor actor, Way way, bool trial)
@@ -103,24 +101,6 @@ internal static class LegShots
     private static string Do(Fall fall)
     {
         var actor = fall.Actor;
-        if (fall.Way == Way.Slip)
-        {
-            var (group, thought) = Find(actor, GunRules.SoundsLikeFalling);
-            if (thought == null)
-            {
-                if (fall.Trial)
-                    return " (no such action)";
-                fall.Way = Way.Blast;
-                BestWay[actor.TypeId] = (int)Way.Blast;
-                return Do(fall);
-            }
-
-            // The bullet would start the usual twitch in the middle of the fall.
-            actor.ClearImmediateStimuli();
-            Perform(fall, group, thought, actor.ActorStimuli?.Cast<IStimuli>());
-            return $" \"{group._name}\"";
-        }
-
         var blast = VailActor.CreateStimuli(fall.Head, actor.transform.forward, ImpactType.Explosion, ImpactProjectileType.None, ImpactMeleeType.None, ImpactExplosionType.Bomb,
             -actor.transform.forward * 5f, 1f, true, null, false);
         if (blast == null)
@@ -210,7 +190,7 @@ internal static class LegShots
         if (low)
         {
             fall.DownAt = now;
-            LastFell = true;
+            LastFell = LastReacted = true;
             Last = $"{fall.Name}, by {fall.Way}{fall.Did}: is on the ground";
             return false;
         }
@@ -218,26 +198,19 @@ internal static class LegShots
         if (now < fall.Since + FallTime)
             return false;
         Tell(fall, false, FormattableString.Invariant($"stayed on the feet, head down to {fall.Lowest * 100f:0} % of its height, the action {(fall.Ran ? "ran" : "did NOT run")}, state {actor.GetState()._name}, now \"{actor.GetActiveGroup()?._name}\""));
-        var best = BestWay.GetValueOrDefault(actor.TypeId);
-        if (Ways[Math.Min(best, Ways.Length - 1)] == fall.Way)
-            BestWay[actor.TypeId] = Math.Min(best + 1, (int)Way.Blast);
         return true;
     }
 
     private static void Tell(Fall fall, bool fell, string text)
     {
         LastFell = fell;
+        LastReacted = fell || fall.Ran;
         Last = $"{fall.Name}, by {fall.Way}{fall.Did}: {text}";
         Guns.Note(Last);
         if (!fall.Trial)
             return;
-        TrialResults.Add($"{fall.Way}{fall.Did} {(fell ? "FELL" : "no")}");
-        if (fell && !_trialWorked)
-        {
-            _trialWorked = true;
-            BestWay[fall.Actor.TypeId] = (int)fall.Way;
-        }
-
+        TrialResults.Add($"{fall.Way}{fall.Did} {(fell ? "FELL" : fall.Ran ? "staggered" : "no")}");
+        _trialWorked |= fell || (fall.Ran && GunRules.IsBig(fall.Actor.TypeId.ToString()));
         _trialAt = Time.realtimeSinceStartup + BetweenTries;
     }
 

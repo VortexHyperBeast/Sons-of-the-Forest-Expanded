@@ -1,0 +1,50 @@
+# Guest, started together with round7-host.txt: console run round7-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core status
+core costreset
+# PART 2: the news reach this PC
+until 900 expect tribes1
+  core tribes news has heard of you
+# PART 3
+until 300 expect tribes2
+  core tribes news did not get home
+# PART 5: this player kills one
+until 600 expect tribes3
+  shoot pistol head 1
+until 400 expect tribes4
+  core tribes news has heard of you
+# PART 7
+wear
+until 600 expect tribes5
+core cost
+# PART 9: cannibals. Stands still; the fight must be visible here too
+until 300 expect cannibals1
+  wait 15
+  enemies seen 3
+until 1200 expect cannibals2
+# PART 10: guns
+core costreset
+core guns watch
+goto partner
+until 300 expect guns1
+  shoot pistol leg lives
+  shoot pistol head 1
+until 120 expect guns2
+  armour any 2
+  shoot pistol helmet 1
+until 120 expect guns3
+  armour any 2
+  shoot pistol plate lives
+  shoot pistol body 1-2
+until 120 expect guns4
+  shoot pistol body 3-4 heavy
+until 120 expect guns5
+core cost
+# PART 11: Virginia. Waits until she needs help
+until 1200 expect virginia1
+  goto virginia
+until 8 virginia lies
+virginia help
+where virginia
+core cost

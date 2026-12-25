@@ -176,7 +176,7 @@ internal sealed class VirginiaFall
         if (near && !_told)
         {
             _told = true;
-            Virginia.Tell("Helping Virginia up...");
+            Virginia.Tell(Virginia.Helping);
         }
 
         _told &= near;

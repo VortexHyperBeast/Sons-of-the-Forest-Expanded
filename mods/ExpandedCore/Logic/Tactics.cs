@@ -39,6 +39,7 @@ public static class Tactics
 {
     public const float Reach = 45f;
     public const float Aside = 20f; // Further from every friend than this = alone.
+    private const float AngryEnough = 40f; // Below it the game does not let them attack.
     private const float NearDown = 10f;
     private const float Turn = 8f;
     private const float LongestTurn = 14f;
@@ -69,6 +70,24 @@ public static class Tactics
     /// <summary>A few more join the fight against several players. Nobody is made for it, they live near. Alone: none.</summary>
     public static int Reinforcements(Cunning level, int players) =>
         level == Cunning.Off ? 0 : Math.Clamp(players - 1, 0, level == Cunning.Normal ? 1 : 3);
+
+    /// <summary>Is this the beginning of a real fight? Somebody who is only curious or shows off is left to the game.</summary>
+    public static bool Begins(Move move, float anger) => move is Move.Attack or Move.Charge || (move is Move.Flank or Move.Closer or Move.Taunt && anger >= AngryEnough);
+
+    /// <summary>Everything once, so that nothing has to be compiled in the middle of a fight.</summary>
+    public static void Warm()
+    {
+        var foes = new[] { new Foe(1, 0f, 0f, false, true, 0f, 1f), new Foe(2, 15f, 0f, false, true, 0f, 1f), new Foe(3, 30f, 0f, true, true, 0f, 1f) };
+        var fighters = Enumerable.Range(1, 12).Select(i => new Fighter(i, i, 5f, i % 4, (Role)(i % 6), i, i == 12)).ToList();
+        foreach (var level in Enum.GetValues<Cunning>())
+        {
+            Plan(fighters, foes, level);
+            _ = (AttackersPerPlayer(level, 2), Commits(level), RetreatBelow(level), RetreatChance(level), Helpers(level, 2), Reinforcements(level, 2), Parse(level.ToString()));
+        }
+
+        foreach (var role in Enum.GetValues<Role>())
+            Wanted(role, Move.Wait, 10f, false, true);
+    }
 
     /// <summary>How much a cannibal wants to go for this player.</summary>
     /// <param name="others">Cannibals who go for the same player already.</param>
