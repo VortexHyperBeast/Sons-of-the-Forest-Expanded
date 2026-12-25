@@ -1,13 +1,16 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.VailActor::(Revive|CanBeRevived|IsDying|WeaponShoot|FireRangedWeapon|IsValidStimuli|IsEnemy|ChooseNextAction|PerformAction|TryRunGroup|SetActiveStimuli|CheckTimmyFireWeaponFailsafe|StartCooldown|GroupInCooldown|UpdateActiveAction|EndCurrentAction|SetInjured|SetRagdoll|HasStimuli|MapStimuliTypes|StartAim|UpdateAnimatorAim|UpdateAimAssist|UpdateAlignTo|AlignTo|IsArmed|GetEquippedObject|SetStashAllActiveEquipped|TryGiveItem|OnEnterCombat|OnExitCombat|OnExitDying|OnExitState|MoveAlignedToTarget|CanSee|CanSeeCached|AddImmediateStimuli|ReceivedDamage|SampleShouldFight|RunGroup|PickupItem|ForceDeath|IsImmuneToPlayerTraps|TickClient|get_CurrentThoughtPriority|UpdateMeleeIsActive)
-Sons\.Ai\.Vail\.VailControllerBase::.*
-Sons\.Ai\.Vail\.(StateSet|Group|GroupListItem|VailController)::.*
-Sons\.Ai\.Vail\.VailActorAnimEvents::(.*Fire.*|.*Shoot.*|.*Weapon.*)
-Sons\.Ai\.Vail\.StimuliTypes\.(Virginia.*|PlayerStimuli)::(Spawn|SetDowned|SetAlive|IsValid|Validate)
-Sons\.Ai\.Vail\.VailWorldSimulation::(OnActorDied|KillVirginia|ReviveVirginia|.*Companion.*)
-Sons\.Weapon\.RangedWeapon::(Shoot|GetProjectile.*|TryShoot|.*Fire.*|SpawnProjectile|GetAmmo|GetSourceStimuli|SetOwner)
-Ballistics\.Weapon::Shoot
-.*(PlayerRevive|RevivePlayer|ReviveTrigger|RespawnDeadTrigger).*::.*
-callers Sons\.Ai\.Vail\.VailActor::(Revive|CanBeRevived|SetInjured|WeaponShoot|FireRangedWeapon|SetRagdoll|SetDamageEnabled|TryRunGroup|IsArmed)
-callers Sons\.Ai\.Vail\.StimuliTypes\.PlayerStimuli::(SetDowned|SetAlive)
+.*(VailRangedWeapon|VailWeapon|VailGun).*::.*
+Sons\.Gameplay\.ReviveVailActor::.*
+Sons\.Ai\.Vail\.VailActor::(DrainHealth|UpdateNearbyInfluence|SwitchStateFromThought|InitWorldActorMemory|GetMaxHealth|GetHealth|SetMaxHealthStat|InitStatsFromWorldSim|InitializeStatsManager|UpdateDamageTakenStats|MoveAlignedToTarget|MoveBehindCover|SetupMoveToWorld|MoveToTarget|IsInCombatAwareState|SetIsAngry|GetClosestValidStimuliInRange|IsStimuliInRange|OnOutfitChanged|UpdateTargetDir|GetAlignToDir|SetArmorLevel)
+Sons\.Ai\.Vail\.VailStatsManager::(UpdateStats|AdjustStat|SetStatValue)
+Sons\.Ai\.Vail\.Thought::(CanRun|ActorPassesConditions|GetSequence)
+Sons\.Ai\.Vail\.Stimuli::.*
+Sons\.Weapon\.DamageNode::(OnImpact|GetSourceStimuli)
+PlayerStats::(SetDyingState|HealedMp|StartDeathRoutine|Hit|HitFromEnemy|FallDownDead|KillMeFast|CheckDeath|Update.*Dying.*|.*Dying.*|.*Downed.*|KillPlayer|JustGotUp.*)
+BoltPlayerSetup::OnDyingChanged
+TheForest\.DebugConsole::_(hitlocalplayer|killlocalplayer|killplayer|virginia.*|robby.*|aighostplayer|aigodmode|vail.*|give.*actor.*)
+callers Sons\.Ai\.Vail\.VailActor::(SetCurrentState|OnDeath|SwitchStateFromThought|IsValidStimuli|MoveAlignedToTarget|SetupMoveToWorld|DrainHealth|DamageActor|ServerProcessImpact|SetIsAngry|OnImpactServer|IsEnemy)
+callers Sons\.Save\.GameState::SetIsVirginiaDead
+callers Sons\.Ai\.Vail\.WorldSimActor::(SetState|IsDead)
+implements .*IVailRangedWeapon
