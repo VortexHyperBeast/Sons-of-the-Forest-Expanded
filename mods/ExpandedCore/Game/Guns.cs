@@ -253,7 +253,7 @@ internal sealed class Guns : IFeature
             if (share <= 0f)
             {
                 if (Watching)
-                    _hit = new Hit { Actor = __instance, OnlyWatched = true };
+                    _hit = new Hit { Actor = __instance, OnlyWatched = true, ByVirginia = byVirginia };
                 return;
             }
 

@@ -132,7 +132,7 @@ internal static class LegShots
     private static bool Finished(Fall fall, float now)
     {
         var actor = fall.Actor;
-        if (actor == null || !actor.isActiveAndEnabled || actor.IsDead())
+        if (actor == null || !actor.isActiveAndEnabled || actor.IsDead() || actor.GetHealth() <= 0f)
             return true;
         var height = fall.Standing <= 0.1f ? 1f : HeadHeight(actor, fall.Head) / fall.Standing;
         fall.Lowest = Math.Min(fall.Lowest, height);
