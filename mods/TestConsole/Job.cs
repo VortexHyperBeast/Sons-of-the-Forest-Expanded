@@ -17,6 +17,23 @@ public sealed class Job
     /// <summary>Null after a command that worked.</summary>
     public string Error { get; private set; }
 
+    /// <summary>Stops where it is. The command still cleans up after itself.</summary>
+    public void Cancel(string reason)
+    {
+        if (Finished)
+            return;
+        Finished = true;
+        Error = reason;
+        try
+        {
+            _steps.Dispose();
+        }
+        catch (Exception e)
+        {
+            Error = $"{reason}, cleaning up failed: {e}";
+        }
+    }
+
     public void Update(float now)
     {
         if (Finished || now < _nextCheck)

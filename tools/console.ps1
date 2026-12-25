@@ -8,11 +8,12 @@ Runs in Windows PowerShell 5.1 and needs Expanded Proof to be installed (ally.ps
   .\console.ps1 guest                   start the game if needed, accept the partner's invite
   .\console.ps1 do "spawn cannibal 2"   one command in the running game (docs/TEST-CONSOLE.md lists them)
   .\console.ps1 run steps.txt           one command per line, goes on after a FAIL
+  .\console.ps1 cancel                  stop the running command (stopping the script with Ctrl+C does it too)
   .\console.ps1 report                  PASS and FAIL lines so far, and the log of Expanded Core
 #>
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet('install', 'partner', 'host', 'guest', 'do', 'run', 'report')]
+    [ValidateSet('install', 'partner', 'host', 'guest', 'do', 'run', 'cancel', 'report')]
     [string]$Action,
     [Parameter(Position = 1)]
     [string]$Value = '',
@@ -43,25 +44,37 @@ function Send-GameCommand([string]$Text, [int]$Limit) {
     New-Item -ItemType Directory -Force -Path $Commands | Out-Null
     $id = [DateTime]::UtcNow.Ticks
     $draft = Join-Path $Commands "$id.tmp"
+    $command = Join-Path $Commands "$id.cmd"
+    # The game cancels the command when this file is gone or no longer renewed.
+    $alive = Join-Path $Commands "$id.alive"
+    Set-Content -LiteralPath $alive -Value ''
     Set-Content -LiteralPath $draft -Value $Text -Encoding UTF8
-    Move-Item -LiteralPath $draft -Destination (Join-Path $Commands "$id.cmd")
+    Move-Item -LiteralPath $draft -Destination $command
     $shown = 0
     $end = (Get-Date).AddSeconds($Limit)
-    while ((Get-Date) -lt $end) {
-        $lines = @(Get-LogLines | Where-Object { $_ -match " #$id " })
-        for (; $shown -lt $lines.Count; $shown++) {
-            $line = $lines[$shown] -replace " #$id", ''
-            Write-Host $line
-            if ($line -match '^\S+ \S+ PASS ') { return $true }
-            if ($line -match '^\S+ \S+ FAIL ') { return $false }
+    try {
+        while ((Get-Date) -lt $end) {
+            $lines = @(Get-LogLines | Where-Object { $_ -match " #$id " })
+            for (; $shown -lt $lines.Count; $shown++) {
+                $line = $lines[$shown] -replace " #$id", ''
+                Write-Host $line
+                if ($line -match '^\S+ \S+ PASS ') { return $true }
+                if ($line -match '^\S+ \S+ FAIL ') { return $false }
+            }
+            if (-not (Test-Path -LiteralPath $alive)) {
+                Write-Host "FAIL ${Text}: cancelled"
+                return $false
+            }
+            (Get-Item -LiteralPath $alive).LastWriteTimeUtc = [DateTime]::UtcNow
+            Start-Sleep -Milliseconds 300
         }
-        Start-Sleep -Milliseconds 300
+        Write-Host "FAIL ${Text}: no result within $Limit s"
+        return $false
     }
-    # Not taken in time: it must not run later by surprise.
-    $left = Join-Path $Commands "$id.cmd"
-    if (Test-Path -LiteralPath $left) { Remove-Item -LiteralPath $left }
-    Write-Host "FAIL ${Text}: no result within $Limit s"
-    return $false
+    finally {
+        # Also after Ctrl+C: a command nobody waits for must not run later by surprise.
+        Remove-Item -LiteralPath $command, $alive -ErrorAction SilentlyContinue
+    }
 }
 
 # "wait 300" takes longer than other commands.
@@ -117,6 +130,11 @@ switch ($Action) {
         $bad = @($steps | Where-Object { -not (Send-GameCommand $_ (Get-Limit $_)) })
         if ($bad.Count -gt 0) { Stop-With "run: $($bad.Count) of $($steps.Count) steps failed: $($bad -join ', ')" }
         Write-Output "PASS run: all $($steps.Count) steps passed"
+    }
+    'cancel' {
+        $waiting = @(Get-ChildItem -Path (Join-Path $Commands '*') -Include '*.cmd', '*.alive' -ErrorAction SilentlyContinue)
+        $waiting | Remove-Item -ErrorAction SilentlyContinue
+        Write-Output "PASS cancel: $(@($waiting | Where-Object { $_.Extension -eq '.alive' }).Count) command(s) stopped"
     }
     'report' {
         $lines = @(Get-LogLines | Where-Object { $_ -match '^\S+ \S+ (PASS|FAIL) ' })

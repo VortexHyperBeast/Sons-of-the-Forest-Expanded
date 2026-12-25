@@ -38,10 +38,11 @@ public static class TestCommands
             "expect" => Session.State.Get(NoteName) == rest ? $"PASS the note is \"{rest}\"" : $"FAIL the note is \"{Session.State.Get(NoteName)}\"",
             "families" => Families(),
             "anger" => Anger(),
+            "format" => Format(),
             "block" => Block(),
             "version" => SetVersion(rest),
             "allow" => SetAllow(rest),
-            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, block, version X, allow on, allow off",
+            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, block, version X, allow on, allow off",
         };
     }
 
@@ -175,6 +176,16 @@ public static class TestCommands
         CoreLog.Info(FormattableString.Invariant($"anger: day 5, by times seen in a village 0: {Level(5, 0, 0, 0):0.###}, 10: {Level(5, 0, 10, 0):0.###}; by trees cut 0: {Level(5, 0, 0, 0):0.###}, 100: {Level(5, 0, 0, 100):0.###}, 1000: {Level(5, 0, 0, 1000):0.###}"));
         var raises = Level(5, 50, 0, 0) > Level(5, 0, 0, 0);
         return $"INFO kills {(raises ? "RAISE" : "do NOT raise")} the island's anger; the numbers are in core.log";
+    }
+
+    /// <summary>Can the version be read from the saved world, as it is done before loading?</summary>
+    private static string Format()
+    {
+        var id = (int)GameSetupManager.GetSelectedSaveId();
+        if (id == 0)
+            return "FAIL save this world first";
+        var format = SaveFormat.Read(SaveGameManager.GetSaveFolderForId(GameSetupManager.GetSaveGameType(), id));
+        return $"{(format == SaveFormat.Current ? "PASS" : "FAIL")} the saved world has format {format}, this mod writes {SaveFormat.Current}";
     }
 
     /// <summary>Plays a refused world: tries to save over this test world, then goes to the main menu with the message.</summary>

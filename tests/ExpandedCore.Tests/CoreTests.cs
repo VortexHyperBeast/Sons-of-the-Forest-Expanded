@@ -105,6 +105,8 @@ public sealed class CoreTests : IDisposable
         var list = JsonSerializer.Serialize(new[] { new { Name = "SotfExpanded", Data = ours } });
         Write(save, "ModSaveData.json", JsonSerializer.Serialize(new { Version = "0.0.0", Data = new { Mod = JsonSerializer.Serialize(new { ModData = list }) } }));
         Assert.Equal(12, SaveFormat.Read(save));
+        File.WriteAllText(Path.Combine(save, "ModSaveData.json"), "{\"SotfExpandedFormat\":7}");
+        Assert.Equal(7, SaveFormat.Read(save));
     }
 
     private static void Write(string folder, string name, string text)

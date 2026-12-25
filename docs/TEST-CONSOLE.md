@@ -13,6 +13,7 @@ It does nothing unless the save lock of Expanded Proof is active, so existing wo
 ## Start a test game
 - Guest PC: `console guest`. Host PC: `console host` (or `console host peaceful`). The order does not matter.
 - Both start the game if it is closed, and end with one line: `PASS host`, `PASS guest`, or `FAIL` with the reason and what was on the screen.
+- Stopping the script (Ctrl+C, or closing its window) cancels its command within 30 seconds. `console cancel` does it at once, from another window.
 - Keep the game open and do all checks in it. `console do title` goes back to the menu.
 - The host menu keeps "private, 2 players" afterwards.
 

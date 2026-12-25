@@ -27,6 +27,14 @@ public static class SaveFormat
     {
         if (!Directory.Exists(saveFolder))
             return 0;
+        // The game packs its files into a zip, but can also read them unpacked.
+        foreach (var file in Directory.GetFiles(saveFolder, "Mod*.json"))
+        {
+            var match = Marker.Match(File.ReadAllText(file));
+            if (match.Success)
+                return int.Parse(match.Groups[1].Value);
+        }
+
         foreach (var zip in Directory.GetFiles(saveFolder, "*.zip"))
         {
             using var archive = ZipFile.OpenRead(zip);

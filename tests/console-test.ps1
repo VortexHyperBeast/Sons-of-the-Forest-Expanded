@@ -27,6 +27,14 @@ Test-Step '^FAIL report' 'report'
 Test-Step 'no result within 2 s' 'do', 'god on', '-NoStart', '-Seconds', '2'
 if (Get-ChildItem "$game/UserData/ExpandedTestConsole/commands") { $script:failed++; Write-Output 'BAD  a command nobody took was left behind' }
 
+# "cancel" ends a script that is still waiting.
+$waiting = Start-Process $shell -PassThru -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$package/console.ps1`" guest -NoStart -Seconds 60 -Game `"$game`""
+$until = (Get-Date).AddSeconds(20)
+while (-not (Get-ChildItem "$game/UserData/ExpandedTestConsole/commands/*.cmd") -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 200 }
+Test-Step '^PASS cancel: 1 ' 'cancel'
+if (-not $waiting.WaitForExit(10000)) { $script:failed++; Write-Output 'BAD  the cancelled script is still waiting'; Stop-Process $waiting }
+if (Get-ChildItem "$game/UserData/ExpandedTestConsole/commands") { $script:failed++; Write-Output 'BAD  the cancelled command was left behind' }
+
 $player = Start-Job -ArgumentList $game -ScriptBlock {
     param($game)
     $data = "$game/UserData/ExpandedTestConsole"

@@ -46,6 +46,7 @@ internal sealed class CharacterLog : IFeature
     private float _nextPass;
     private float _nextWorld;
     private bool _writing;
+    private bool _playersFailed;
 
     public CharacterLog(string folder) => _folder = folder;
 
@@ -93,7 +94,8 @@ internal sealed class CharacterLog : IFeature
         {
             _nextWorld = now + WorldEvery;
             AddWorld();
-            AddPlayers();
+            if (!_playersFailed)
+                TryAddPlayers();
         }
     }
 
@@ -129,7 +131,7 @@ internal sealed class CharacterLog : IFeature
         if (actor == null) // Went away since the pass began.
             return;
         var data = actor.GetWorldSimActor();
-        var uid = data?.UniqueId ?? -actor.GetInstanceID();
+        var uid = data is { UniqueId: not 0 } ? data.UniqueId : -Math.Abs(actor.GetInstanceID()); // Guests may not know the real one.
         if (!_known.TryGetValue(uid, out var known))
             _known[uid] = known = Meet(actor);
 
@@ -213,6 +215,20 @@ internal sealed class CharacterLog : IFeature
         if (BoltNetwork.isClient || !VailWorldSimulation.TryGetInstance(out var world))
             return;
         Line("world", "", "", "anger level", $"day {world.DaysPassed}", "", $"killed {Number(world.GetCannibalsKilledByPlayerCount())}", "", "", "", Number(world.GetCannibalAngerLevel()));
+    }
+
+    /// <summary>The armour of other players is the least certain part: without it the rest goes on.</summary>
+    private void TryAddPlayers()
+    {
+        try
+        {
+            AddPlayers();
+        }
+        catch (Exception e)
+        {
+            _playersFailed = true;
+            CoreLog.Fail($"character log: armour of the players: {e}");
+        }
     }
 
     private void AddPlayers()

@@ -145,7 +145,7 @@ internal sealed class Session : IFeature
         }
 
         var seen = new HashSet<uint>();
-        foreach (var connection in Connections())
+        foreach (var connection in Connections().ToList()) // Refusing somebody changes the game's list.
         {
             seen.Add(connection.ConnectionId);
             Check(Find(connection, now), now);
@@ -279,6 +279,7 @@ internal sealed class Session : IFeature
         {
             _refusal = TestCommands.LastRefusal = null;
             _helloAt = now;
+            State.Clear(); // From here on only the host's values count.
             _toHost = new Link(new System.Random().Next(), Wire.ToHost, FromHost);
             _toHost.Send(Topic.Hello, SharedState.Pack(Version));
         }

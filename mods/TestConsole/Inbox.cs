@@ -8,12 +8,22 @@ public sealed class Inbox
     /// <summary>An old command must not start a game days later. The first start with the loader takes minutes.</summary>
     public static readonly TimeSpan MaxAge = TimeSpan.FromMinutes(15);
 
+    /// <summary>console.ps1 renews a file "number.alive" while it waits for the result, and deletes it when it stops.</summary>
+    public static readonly TimeSpan AliveFor = TimeSpan.FromSeconds(30);
+
     private readonly string _folder;
 
     public Inbox(string folder)
     {
         _folder = folder;
         Directory.CreateDirectory(folder);
+    }
+
+    /// <summary>True when nobody waits for this command any more, also after the script was killed.</summary>
+    public bool IsAbandoned(string id, DateTime utcNow)
+    {
+        var file = Path.Combine(_folder, id + ".alive");
+        return !File.Exists(file) || utcNow - File.GetLastWriteTimeUtc(file) > AliveFor;
     }
 
     /// <summary>Takes the oldest command. False if there is none.</summary>

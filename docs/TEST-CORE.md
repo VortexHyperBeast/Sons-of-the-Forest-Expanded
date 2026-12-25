@@ -18,7 +18,7 @@ A step fails: note the FAIL line and go on, unless old saves changed (`ally chec
    - b) First `console do "core allow on"`. Expected: `is not on the list of allowed players and was refused`. Then `console do "core allow off"`.
    - c) Expected: `has the same version 0.1.0`.
 8. **Refused world:** the guest leaves. `ally command save`, wait 5 s, `console do "core block"`. Expected: `PASS nothing was saved over`, then the main menu with the box "World not loaded".
-9. **Save and reload:** load that same test world the normal way (the newest one, name ExpandedProofTest). Expected in core.log: `backup: ... made before loading`, `mod data is back`. Then `console do "core expect second-note"`: PASS.
+9. **Save and reload:** load that same test world the normal way (the newest one, name ExpandedProofTest). Expected in core.log: `backup: ... made before loading`, `mod data is back`. Then `console do "core expect second-note"` and `console do "core format"`: PASS.
 10. **Load menu:** close the game, rename `UserData\ExpandedProof\testworlds.txt` to `off.txt`, start the game again and click the same world in the load menu. Expected: the box "World not loaded", the menu stays, no world loads. If a world does load, it must go back to the main menu by itself within a minute: note it. Close the game and rename the file back.
 11. Close the game, `ally check` (PASS), `console report`.
 

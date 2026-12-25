@@ -60,6 +60,13 @@ public sealed class ConsoleMod : SonsMod, IOnUpdateReceiver
             return;
         }
 
+        if (now >= _nextLook)
+        {
+            _nextLook = now + LookEvery;
+            if (_inbox.IsAbandoned(ConsoleLog.CommandId, DateTime.UtcNow))
+                _job.Cancel("cancelled, console.ps1 stopped waiting for it");
+        }
+
         _job.Update(now);
         if (_job.Finished)
             Finish(_job.Error);
