@@ -100,6 +100,7 @@ internal sealed class Printers : IFeature
     {
         try
         {
+            PrinterItems.Register();
             Register();
         }
         catch (Exception e)
@@ -117,6 +118,8 @@ internal sealed class Printers : IFeature
         PrinterItems.MakeInventoryModel(PrinterItems.Paper, PrinterPaper.Model(), 1f);
         _inInventory = true;
     }
+
+    public static void BeforeLoad() => TryRegister();
 
     /// <summary>The player is there, their things not yet.</summary>
     public static void GameStarted()

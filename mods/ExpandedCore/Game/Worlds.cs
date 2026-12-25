@@ -18,6 +18,12 @@ internal sealed class Worlds : ICustomSaveable<WorldData>
     /// <summary>The data of the world that is running. On a guest it is empty.</summary>
     public static WorldData Data { get; private set; } = new();
 
+    /// <summary>The host's world is back, before <see cref="Data"/> is used by anybody else.</summary>
+    public static event Action Loaded;
+
+    /// <summary>The last moment to put something into <see cref="Data"/>. Only on the host.</summary>
+    public static event Action Saving;
+
     public static void Init(string folder)
     {
         _backups = new Backups(Path.Combine(folder, "backups"));
@@ -31,6 +37,7 @@ internal sealed class Worlds : ICustomSaveable<WorldData>
         // Guests save too, but only the host's data counts.
         if (BoltNetwork.isClient)
             return new WorldData { ModVersion = Session.Version };
+        Tell(Saving);
         if (Data.WorldId == "")
             Data.WorldId = Guid.NewGuid().ToString("N");
         Data.SotfExpandedFormat = SaveFormat.Current;
@@ -48,6 +55,23 @@ internal sealed class Worlds : ICustomSaveable<WorldData>
         Data = data;
         CoreLog.Pass($"save: mod data is back (save number {data.Saves}, {data.Parts.Count} part(s), written by {data.ModVersion})");
         TestCommands.Loaded();
+        Tell(Loaded);
+    }
+
+    /// <summary>One that fails must not keep the others, or the world itself, from being saved.</summary>
+    private static void Tell(Action listeners)
+    {
+        foreach (var listener in listeners?.GetInvocationList() ?? Array.Empty<Delegate>())
+        {
+            try
+            {
+                ((Action)listener)();
+            }
+            catch (Exception e)
+            {
+                CoreLog.Fail($"world data: {e}");
+            }
+        }
     }
 
     /// <summary>Null when the world may be loaded.</summary>

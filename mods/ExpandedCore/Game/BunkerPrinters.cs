@@ -114,7 +114,7 @@ internal static class BunkerPrinters
 
     private static void Repair(Component device) => device.GetComponentInChildren<DamageNode>(true).RepairBreak();
 
-    private static void HasBroken(Station station, bool laptop)
+    internal static void HasBroken(Station station, bool laptop)
     {
         if (!station.IsThere)
             return;
