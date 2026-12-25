@@ -1,16 +1,12 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.StaggerController::.*
-Sons\.Ai\.Vail\.VailActor::(UpdateStagger|SetRagdoll|HandleRagdollChanged|OnRagdoll|SetRagdollSpringTrap|HandleKnockBack|IsStaggered|IsProne|SetProne|UpdateLimp.*|.*Knockdown.*|.*Limp.*|.*Trip.*|.*Stagger.*|SetCurrentState|RunGroup|TryRunGroup|IsDead|OnCaught.*|SetTrapped.*|.*OnTree.*|TestActiveRagdoll)
-Sons\.Ai\.Vail\.VailActor\.MoveState::StartKnockBack
-Sons\.Ai\.Vail\.VailActor/MoveState::StartKnockBack
-Sons\.Weapon\.DamageNode::.*
-Sons\.Weapon\.DamageController::.*
-Sons\.Weapon\.DamageCallbackMono::.*
-Sons\.Wearable\.Armour\.NpcArmourPiece::.*
-Sons\.Ai\.Vail\.VailActor::(OnImpact|OnImpactClient|OnImpactServer|OnArmou?r.*|GetHitNode.*)
-callers Sons\.Ai\.Vail\.VailActor::(SetRagdoll|UpdateStagger|SetRagdollSpringTrap)
-callers Sons\.Ai\.Vail\.StaggerController::(DoStagger|OnHitNode)
-callers Sons\.Weapon\.DamageNode::(OnImpact|HandleImpact)
-callers Sons\.Ai\.Vail\.ActorHealthSettings::GetMultiplierForImpact
-Sons\.Ai\.Vail\.ActorHealthSettings::.*
+Sons\.Gameplay\.StatusEffect(Manager)?::.*
+Sons\.Ai\.Vail\.VailActor::(ApplyStatusEffects|.*StatusEffect.*|AddImmediateStimuli|UpdateActiveAction|InterruptCurrentAction|OnEnterState|OnExitState|DrainHealth|OnImpactAnim.*|.*HitReact.*|ReceivedMessage)
+Sons\.Ai\.Vail\.VailActorNetworked::(ReceivedImpactFromClient|OnEvent.*)
+Sons\.Ai\.Vail\.VailActor::ReceivedImpactFromClient
+Sons\.Ai\.Vail\.StimuliTypes\.(TripAndFallStimuli|KnockedDownStatusStimuli|KnockedBackStatusStimuli|StatusEffectStimuli)::.*
+callers Sons\.Ai\.Vail\.StimuliTypes\.(TripAndFallStimuli|KnockedDownStatusStimuli|KnockedBackStatusStimuli|StatusEffectStimuli)::.*
+callers Sons\.Ai\.Vail\.VailActor::(ApplyStatusEffects|ServerProcessImpact|get_Knockdown|get_IsStaggered)
+callers Sons\.Gameplay\.StatusEffect(Manager)?::.*
+callers Sons\.Ai\.Vail\.VailActorManager::CreateStimuli
+callers Sons\.Weapon\.DamageCallbackMono::SendImpactCallback

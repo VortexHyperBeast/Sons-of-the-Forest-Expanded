@@ -1,6 +1,8 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Ai\.Vail\.StaggerController(/StaggerLocation)?
-Sons\.Ai\.Vail\.Actions\..*(Knock|Stagger|Limp|HitReact|Prone|Fall|Ragdoll|Trip).*
-names .*(Knock|Stagger|Limp|HitReact|Prone|Trip|Ragdoll).*
-Sons\.Ai\.Vail\.State
+Sons\.Gameplay\.StatusEffect.*
+Sons\.Ai\.Vail\.StimuliTypes\.(TripAndFallStimuli|KnockedDownStatusStimuli|StatusEffectStimuli)
+Sons\.Ai\.Vail\.ImmediateStimuli
+Sons\.Ai\.Vail\.StimuliQueries\.StaggerImpactStimuli
+names .*StatusEffect.*
+names Sons\.Ai\.Vail\.StimuliTypes\..*
