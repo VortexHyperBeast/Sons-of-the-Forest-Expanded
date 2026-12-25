@@ -1,3 +1,8 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Ai\.Vail\.VailActor.MoveState
+Sons\.Ai\.Vail\.(Group|Thought|StateSet|ImmediateStimuli|IImmediateStimuli|VailControllerBase|StimuliQuery|MonoBehaviourStimuli)
+Sons\.Ai\.Vail\.StimuliTypes\.(TripAndFallStimuli|ImpactStimuli|.*Slip.*|ExplosionEvent|.*Impact.*)
+Sons\.Ai\.Vail\.StimuliQueries\.(ImpactStimuli|.*ImpactStimuli|.*Trip.*|.*Slip.*)
+Sons\.Ai\.Vail\.VailActor/ActiveStimuliInfo
+Sons\.Ai\.Vail\.VailActorManager
+names Sons\.Ai\.Vail\..*(Stimuli|Slip|Trip).*

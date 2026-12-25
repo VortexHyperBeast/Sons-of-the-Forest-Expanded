@@ -1,4 +1,8 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.VailActor\.MoveState::.*
-callers Sons\.Ai\.Vail\.VailActor\.MoveState::(Move|Tick|StepUp|UpdateFalling)
+Sons\.Ai\.Vail\.VailControllerBase::(RunGroup|Run|TryRun.*|GetStateSet|IsValidStimuli|EvaluateGroup.*|CanRun.*)
+Sons\.Ai\.Vail\.(Group|GroupItem|StateSet|Thought|ThoughtItem|StateSet.*|Group.*)::.*
+Sons\.Ai\.Vail\.VailActor::(CreateStimuli|ProcessImmediateStimuli.*|.*ImmediateStimuli.*|SetActiveAction|StartAction|.*StartThought.*|RunThought|ActionBegin|.*ActiveAction.*|SetInjured|.*Falling.*|HandleBleeding|HitReact.*)
+callers Sons\.Ai\.Vail\.VailActorManager::(RegisterStimuli|.*Stimuli.*)
+callers Sons\.Ai\.Vail\.VailActor::(CreateStimuli|AddImmediateStimuli|SetInjured|TryRunGroup)
+callers Sons\.Ai\.Vail\.VailControllerBase::(RunGroup|IsValidStimuli)
