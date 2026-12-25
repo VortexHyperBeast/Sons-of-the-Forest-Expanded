@@ -96,7 +96,8 @@ internal sealed class PlacedTorches : IFeature
         WeatherSystem.Unregister(wettable);
         if (!forEver)
         {
-            WeatherSystem.Register(wettable);
+            if (WeatherSystem.Instance != null)
+                WeatherSystem.Instance.Register(wettable);
             return;
         }
 

@@ -38,6 +38,7 @@
     <Reference Include="$(Refs)/Game/Sons.Construction.Utils.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Atmosphere.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.FMOD.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/FMOD.Unity.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Input.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Interfaces.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />

@@ -21,6 +21,7 @@ Read this first every session; update it when things change (replace old lines).
 - `tests/`: unit tests (`dotnet test tests/X`, no game files needed), `ally-test.ps1` and `console-test.ps1`.
 - `tools/ally.ps1` (backup, install, check, remove on a test PC), `tools/console.ps1` (install or update, commands, report). Checklists: `docs/TEST-*.md`, step files `docs/steps/`.
 - `tools/get-references.sh` + `tools/InteropGen`: make the files to compile against. `tools/ApiDump` + `tools/api-lookup.txt`: print signatures of game types. `tools/InteropGen/Calls.cs` + `tools/calls-lookup.txt`: print what a game method calls, with `callers` who calls it, with `implements` which types have an interface.
+- `tools/torch-lookup.py`: with `[torch]` prints the object trees of torches, lighter and fires from the game data (an example for looking at other prefabs).
 - `tools/ai-lookup.py` + `tools/ai-lookup.txt`: with `[ai]` in the commit message `ai-lookup.yml` prints what characters can do (states, groups, thoughts, conditions).
 
 New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values through `Session.State.Set/Get`; saved text in `Worlds.Data.Parts`; do nothing unless `Session.Ready`; host decides (`!BoltNetwork.isClient`).
@@ -72,6 +73,7 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - `VailActor.UniqueId` stays with somebody, his body (`VailActor` object) is used again for others. `WorldSimActor.SetDestination` lets somebody without a body walk.
 - Never use the start argument `--savegame`: it loads a single-player save.
 - How a character chooses (read in calls and data): `ChooseNextAction` goes through the groups of his state by priority, tests the conditions (they are "unless" conditions; `ActorPassesConditions(..., false)` true = allowed) and ends in `PerformAction`, which is only called when something new begins. `Cannibals.cs` swaps the action there. The game's own "surround target" is there but switched off (priority Ignored). Below about 40 anger they do not attack.
+- Torches (read in calls and data): a wall torch has no fuel and cannot go out; a standing torch is a `CookingFireNew` under `StandingFireElement`, its fuel goes down in `FuelController.UpdateDrain` by `_drainRate` or `_drainRateRaining`, rain reaches it through `WeatherSystem.Register`. The lighter is `PlasmaLighterController`, its light is switched on again by `ShowLight`.
 - The first time our code calls a game method costs compiling (17.7 of 28 ms at the rescue's first hop, measured).
 
 ## State
@@ -90,4 +92,5 @@ New feature: a class that is an `IFeature`, added in `CoreMod.cs`; host values t
 - Enemy tracking (`track ...`, `docs/TEST-CONSOLE.md`) is merged: use `track check` in step files, so that a PASS shows what somebody really did. New code that moves somebody calls `Orders.Told`. Not run in the game yet; next: `docs/TEST-RETEST.md`.
 - After test-run140, **not built into a release and not run in the game**: the round 7 scripts wait for the guest, a body shot that hits an arm does not count in `shoot` (that was the big cannibal who "survived" 4 shots: 2 hit his arm, the damage was right), more of the fights and of Virginia's pose is compiled while loading.
 - Four logs: `claude/project-thread-8u92k8` (de5465b, contains this branch up to 6885599), not run in the game.
+- Lasting torch (`Torch.cs`, `TorchOutfit.cs`, `PlacedTorches.cs`, `Logic/TorchRules.cs`): branch `claude/project-thread-ls0k04`, **not run in the game**; next `docs/TEST-TORCH.md`. The torch item never leaves the inventory: the game goes on holding its lighter in the left hand, which is hidden and dressed with a copy of the torch. Key J (setting), or choose the torch in the inventory. Guests tell the host by the same requests as the map (topic 5 in `Session.cs`, copied unchanged from its branch). If the torch sits wrong in the fist: `core torch pose`.
 - Next: the combined build of all branches above, then step 7, respect, alliances, dark cloth, map icons.
