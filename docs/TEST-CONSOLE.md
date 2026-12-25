@@ -27,7 +27,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `status` | both | prints role, lobby members, cutscene, guests, position, clock, god mode, health |
 | `skip` | both | ends the cutscene that is playing; `host` and `guest` do it by themselves |
 | `god on`, `god off` | each player for themselves | the game's god mode switch |
-| `goto 100 50 -200`, `goto partner` | both | the player is within 10 m |
+| `goto 100 50 -200`, `goto partner`, `goto virginia` | both | the player is within 10 m |
 | `time 14:30`, `time day`, `time night` | host | the clock |
 | `give modern axe 1`, `give 379` (name or id, then how many) | both | the number in the inventory |
 | `spawn MaleCannibal 3` | host | new living characters near the player; a FAIL says what the game did instead |
@@ -41,6 +41,12 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `kill 2` | host | nearest cannibals die, and the game counts them as killed by a player |
 | `shoot pistol body 1-2`, `shoot rifle head 1 heavy` | both | gives and holds the gun, aims by itself at the nearest enemy (of that type) and fires real bullets until it is dead. Guns: `pistol`, `revolver`, `rifle`, `shotgun`, `slug`. Parts: `head`, `body`, `arm`, `leg`, `helmet`, `plate` (armour elsewhere). Then how many shots it may take, `lives` (one shot, must live) or `any` |
 | `armour any 2` | both | puts armour of tier 1 to 4 with a helmet on the nearest enemy (or a type), on this PC only |
+| `virginia gun pistol`, `virginia gun shotgun` | host | she has it |
+| `virginia knock` | host | more damage than she can take; she must not be dead |
+| `virginia help` | both | stands next to her for 8 s |
+| `down` | both | god mode off, this player goes to the ground; only with a partner in the game |
+| `revived` | both | waits up to 3 minutes until this player is helped up at the same place, then god mode on |
+| `revive` | both | helps up the partner next to this player |
 | `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |

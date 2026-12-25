@@ -1,11 +1,11 @@
 # Test round 3: rescue of Kelvin and Virginia, guns and headshots
 
-Core 0.3.2, console 0.5.2. `console X` means `powershell -ExecutionPolicy Bypass -File .\console.ps1 X` in the unzipped `ExpandedTest.zip`, `ally X` the same with `ally.ps1`. New world only, private, only the two test accounts. The scripts do everything by themselves: they hold Kelvin and Virginia, give the guns, aim and fire; the bullets and hits are the game's own.
+Core 0.4.0, console 0.6.0. `console X` means `powershell -ExecutionPolicy Bypass -File .\console.ps1 X` in the unzipped `ExpandedTest.zip`, `ally X` the same with `ally.ps1`. New world only, private, only the two test accounts. The scripts do everything by themselves: they hold Kelvin and Virginia, give the guns, aim and fire; the bullets and hits are the game's own.
 
 There is one turn between the PCs: **A** (both in the game). A step fails: go on, unless old saves changed (`ally check`), then stop at once.
 
 ## Host
-1. Game closed, unzip into a new folder, `console install`, `ally check`: PASS. Then `console host` (the guest runs `console guest`). `console report` shows `PASS loaded: ... 0.3.2` and no line `guns: stay as in the game`. Tell the guest: **A**.
+1. Game closed, unzip into a new folder, `console install`, `ally check`: PASS. Then `console host` (the guest runs `console guest`). `console report` shows `PASS loaded: ... 0.4.0` and no line `guns: stay as in the game`. Tell the guest: **A**.
 2. `console run round3-host.txt` (35 minutes, up to 55 if rescues fail; needs nobody). Two small screenshots: Kelvin in the pen (first 2 minutes), and one while a `shoot` command runs.
 3. Close the game, `ally check`, `console report`.
 

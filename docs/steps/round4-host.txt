@@ -1,0 +1,81 @@
+# Host, guest in the game, new world: console run round4-host.txt  (about 20 minutes)
+god on
+time day
+core costreset
+core virginia watch
+# PART 1: she fights. The guest keeps away
+follow virginia
+core virginia groups
+core virginia status
+virginia gun pistol
+wait 20
+core virginia quiet
+spawn MaleCannibal
+until 90 virginia kills 1
+core virginia last
+core virginia status
+follow virginia
+spawn MaleCannibal 2
+until 120 virginia kills 3
+core virginia last
+virginia gun shotgun
+follow virginia
+spawn MaleCannibal 2
+until 120 virginia kills 5
+core virginia last
+core virginia status
+core cost
+# PART 2: she goes down. This player helps, then the guest, then nobody
+follow virginia
+virginia knock
+until 10 virginia down
+wait 10
+core virginia down
+virginia help
+until 20 virginia up
+core virginia status
+follow virginia
+virginia knock
+until 10 virginia down
+core note help1
+until 90 virginia up
+core virginia status
+wait 10
+follow virginia
+virginia knock
+until 10 virginia down
+wait 150
+core virginia down
+until 60 virginia up
+# Too weak at first, then she can fight again
+core virginia status
+wait 100
+core virginia status
+# PART 3: she guards. First the guest is on the ground, this player helps
+follow virginia
+core costreset
+core note guard1
+until 90 virginia guards
+spawn MaleCannibal 2
+until 90 virginia kills 7
+core virginia guards
+core virginia last
+goto partner
+revive
+until 10 virginia guarded
+wait 10
+# Now this player is on the ground, and the guest helps
+follow virginia
+core virginia watch
+down
+until 30 virginia guards
+core virginia status
+core note guard2
+revived
+until 10 virginia guarded
+core virginia last
+core cost
+# Switched off she is as in the game
+core virginia off
+core virginia status
+core virginia on
