@@ -1,0 +1,25 @@
+name: build
+on:
+  push:
+    branches: ['claude/**', main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Make the files to compile against
+        run: ./tools/get-references.sh
+      - name: Look up game types
+        if: ${{ contains(github.event.head_commit.message, '[api]') }}
+        run: dotnet run --project tools/ApiDump -c Release -- .work/refs/_Redloader/Game tools/api-lookup.txt

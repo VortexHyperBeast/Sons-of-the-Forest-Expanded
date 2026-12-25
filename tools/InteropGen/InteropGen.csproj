@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RedLoaderLibs Condition="'$(RedLoaderLibs)' == ''">$(MSBuildThisFileDirectory)../../.work/redloader/_Redloader/net6</RedLoaderLibs>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The same Cpp2IL and Il2CppInterop files that RedLoader uses on a player's PC. -->
+    <Reference Include="$(RedLoaderLibs)/Cpp2IL.Core.dll" />
+    <Reference Include="$(RedLoaderLibs)/LibCpp2IL.dll" />
+    <Reference Include="$(RedLoaderLibs)/Il2CppInterop.Common.dll" />
+    <Reference Include="$(RedLoaderLibs)/Il2CppInterop.Generator.dll" />
+    <Reference Include="$(RedLoaderLibs)/AsmResolver*.dll" />
+    <Reference Include="$(RedLoaderLibs)/AssetRipper*.dll" />
+    <Reference Include="$(RedLoaderLibs)/Disarm.dll" />
+    <Reference Include="$(RedLoaderLibs)/Iced.dll" />
+    <Reference Include="$(RedLoaderLibs)/Gee.External.Capstone.dll" />
+    <Reference Include="$(RedLoaderLibs)/StableNameDotNet.dll" />
+    <Reference Include="$(RedLoaderLibs)/WasmDisassembler.dll" />
+    <Reference Include="$(RedLoaderLibs)/Mono.Cecil*.dll" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="6.0.0" />
+  </ItemGroup>
+</Project>

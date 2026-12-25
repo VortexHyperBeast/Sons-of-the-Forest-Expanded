@@ -1,0 +1,7 @@
+# Game types to print in the build log when the commit message has [api]
+Sons\.Save\.(SaveGameManager|SaveGameType|GameState|SaveGameUtils|SaveGameData.*|SavesManager|PlayerSave.*)
+Sons\.Multiplayer\.(CoopServerCallbacks|CoopKick.*|MultiplayerUtilities|MultiplayerPlayerRoles.*|CoopClientCallbacks|CoopPeerStarter|CoopSteam.*|CoopLobby.*)
+.*\.(CoopServerCallbacks|CoopKick[A-Za-z]*|MultiplayerUtilities|CoopClientCallbacks|CoopSteam[A-Za-z]*|CoopLobby[A-Za-z]*|CoopPeerStarter|CoopPlayerCallbacks|CoopSharableStorage)
+Bolt\.(GlobalEventListener|GlobalEventListenerBase)
+.*\.?(BoltNetwork|BoltConnection|UdpEndPoint|UdpSteamID)
+.*\.GameSetupManager

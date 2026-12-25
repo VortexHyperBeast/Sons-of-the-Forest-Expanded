@@ -1,0 +1,11 @@
+bin/
+obj/
+.work/
+*.user
+.vs/
+# Files made from the game must never be committed
+_RedLoader/
+_Redloader/
+GameAssembly.dll
+global-metadata.dat
+globalgamemanagers
