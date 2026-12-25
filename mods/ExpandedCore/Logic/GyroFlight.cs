@@ -287,9 +287,11 @@ public sealed class GyroFlight
         if (speed <= soft)
             return;
         Health = Math.Max(0f, Health - (speed - soft) * DamagePerSpeed);
-        if (speed > HurtsRiders)
-            RiderDamage = Math.Max(RiderDamage, (speed - HurtsRiders) * RiderDamagePerSpeed);
+        RiderDamage = Math.Max(RiderDamage, CrashDamage(speed));
     }
+
+    /// <summary>What a sudden change of speed does to a rider.</summary>
+    public static float CrashDamage(float speed) => Math.Max(0f, (speed - HurtsRiders) * RiderDamagePerSpeed);
 
     /// <summary>How a slope tilts it, seen in the direction it stands.</summary>
     private (float Nose, float Bank) Slope(Vector3 normal)

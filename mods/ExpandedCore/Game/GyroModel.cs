@@ -18,6 +18,7 @@ internal sealed class GyroModel
     private readonly List<Mesh> _own = new();
     private readonly List<Collider> _solid = new();
     private MeshRenderer[] _outlines = Array.Empty<MeshRenderer>();
+    private bool _isSolid;
     private float _progress = -1f;
     private float _angle;
 
@@ -29,7 +30,7 @@ internal sealed class GyroModel
         AddBox(new Vector3(0f, 0.62f, -0.05f), new Vector3(2.2f, 0.6f, 2.9f));
         AddBox(new Vector3(0f, 1.5f, -0.75f), new Vector3(0.7f, 1.4f, 1f));
         AddBox(new Vector3(0f, 1.4f, -2.9f), new Vector3(1.6f, 0.9f, 0.7f));
-        Solid = false;
+        SetSolidNow(false);
     }
 
     public Transform Transform => _root.transform;
@@ -39,12 +40,16 @@ internal sealed class GyroModel
     {
         set
         {
-            foreach (var box in _solid)
-            {
-                if (box.enabled != value)
-                    box.enabled = value;
-            }
+            if (value != _isSolid)
+                SetSolidNow(value);
         }
+    }
+
+    public void SetSolidNow(bool solid)
+    {
+        _isSolid = solid;
+        foreach (var box in _solid)
+            box.enabled = solid;
     }
 
     public void Place(Vector3 position, Quaternion turn) => _root.transform.SetPositionAndRotation(position, turn);

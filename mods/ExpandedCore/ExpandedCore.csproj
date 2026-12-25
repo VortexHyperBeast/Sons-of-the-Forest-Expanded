@@ -58,6 +58,7 @@
     <Reference Include="$(Refs)/Game/Unity.TextMeshPro.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.Localization.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.ResourceManager.dll" Private="false" />
+    <EmbeddedResource Include="gyro-page.png" LogicalName="ExpandedCore.gyro-page.png" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

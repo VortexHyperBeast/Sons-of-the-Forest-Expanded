@@ -36,6 +36,7 @@ internal sealed class Worlds : ICustomSaveable<WorldData>
         Data.SotfExpandedFormat = SaveFormat.Current;
         Data.ModVersion = Session.Version;
         Data.Saves++;
+        Gyros.WriteDown();
         CoreLog.Info($"save: number {Data.Saves}, {Data.Parts.Count} part(s)");
         return Data;
     }
