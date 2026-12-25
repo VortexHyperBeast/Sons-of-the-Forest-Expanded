@@ -1,13 +1,13 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also the fields and numbers they use
-callers TheForest\.Items\.Inventory\.PlayerInventory::(HasRoomFor|GetMaxAmountOf|DropHeldOnlyItem)
-fields TheForest\.Items\.Inventory\.PlayerInventory::(HasRoomFor|GetMaxAmountOf|RemoveAllItemsOnDeath|DropHeldOnlyItem|StashHeldItems)
-fields Sons\.Gameplay\.PickUp::(Collect|TryCollect|CanCollect|Interact|.*MainEffect|CollectLocal|TryAdd.*|HasRoom.*|SetDynamic|Update)
-Sons\.Gameplay\.LogSledController::.*
-Sons\.Crafting\.Structures\.StructureCraftingNode::(AddIngredient|TryAdd.*|Add.*|Consume.*|OnIngredient.*|Place.*)
-.*(StructureStorage|StorageStructure|ItemStorage|StructureItemStorage)[^:]*::(Add.*|TryAdd.*|Take.*|TryTake.*|OnAdd.*|OnTake.*|CanAdd.*|HeldItem.*|Remove.*)
-callers PlayerAnimatorControl::(RegisterKnockDownReceiver|.*KnockDown.*)
-PlayerAnimatorControl::.*[Kk]nock.*
-.*PlayerRespawn[^:]*::.*
-callers TheForest\.Items\.Inventory\.PlayerInventory::RemoveAllItemsOnDeath
-TheForest\.Items\.Inventory\.PlayerInventory::RemoveAllItemsOnDeath
+fields TheForest\.Items\.Inventory\.PlayerInventory::(GetAvailableSpaceForItem|AmountOf|TryEquip|HasInSlotOrNextSlot)
+callers TheForest\.Items\.Inventory\.PlayerInventory::GetAvailableSpaceForItem
+fields Sons\.Gameplay\.HeldItemStorageInteraction::.*
+fields Sons\.Gameplay\.ItemStorageController::(TryAddItem|.*Remove.*|.*Take.*)
+fields TheForest\.Player\.Actions\.PlayerStructureCraftingAction::.*
+Sons\.Crafting\.Structures\.StructureCraftingNode::FinishAddingIngredient
+callers Sons\.Crafting\.Structures\.StructureCraftingNode::(TryAddLogs|TryAddIngredient)
+callers PlayerAnimatorControl::StartKnockdown
+callers Bolt\..*set_HeldOnlyItemCount|PlayerState::set_HeldOnlyItemCount
+fields PlayerState_Meta::.*
+TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction::.*

@@ -1,10 +1,5 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*(StructureStorage|ItemStorage|StorageStructure|LogHolder|LogStorage|StructureCrafting).*
-Sons\.Gameplay\.PickUp
-Sons\.Gameplay\.LogSled(Controller|ControllerState)
-Sons\.Crafting\.Structures\.StructureCraftingNode
-Sons\.Crafting\.Structures\..*(Storage|Ingredient).*
-Construction\..*Storage.*
-Sons\.Gameplay\..*ItemStorage.*
-PlayerAnimatorControl
+TheForest\.Player\.Actions\.PlayerStructureCraftingAction
+Sons\.Save\.SaveGameManager
+Sons\.Gui\.LoadMenu
