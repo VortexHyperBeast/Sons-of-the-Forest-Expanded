@@ -17,6 +17,10 @@ internal sealed class VirginiaFight
     private const float WholeTime = 6f;
     private const float DirectAfter = 1.8f;
     private const float PointsAt = 25f;
+    private const float BarrelAt = 35f;
+    private const float TurnsPerSecond = 300f;
+    private const float FacesAt = 40f;
+    private const float TurnTime = 1.5f;
     private const float TooClose = 3.5f;
     private const float BackUp = 6f;
     private const float BackUpEvery = 6f;
@@ -37,20 +41,23 @@ internal sealed class VirginiaFight
         public int Kills;
         public int Held;
         public int Aimed;
-        public float WorstAim;
+        public float WorstBody;
+        public float WorstBarrel;
 
         public void Reset()
         {
             Shots = Direct = Hits = Kills = Held = Aimed = 0;
-            WorstAim = 0f;
+            WorstBody = WorstBarrel = 0f;
         }
 
-        public override string ToString() => FormattableString.Invariant($"{Shots} shots ({Direct} without an action of the game, gun on the target {Aimed} times, at worst {WorstAim:0} degrees off), {Hits} hits, {Kills} kills, {Held} shots held back for a friend");
+        public override string ToString() => FormattableString.Invariant($"{Shots} shots ({Direct} without an action of the game, gun on the target {Aimed} times, at worst body {WorstBody:0} and gun {WorstBarrel:0} degrees off), {Hits} hits, {Kills} kills, {Held} shots held back for a friend");
     }
 
     private sealed class Enemy
     {
         public VailActor Actor;
+        public float Distance;
+        public int Round;
         public float BlockedSince = -1f;
         public Transform Head;
         public Transform Chest;
@@ -86,6 +93,7 @@ internal sealed class VirginiaFight
     private float _lastEnemy;
     private bool _ourCombat;
     private Priority _priority;
+    private int _round;
 
     public static Counts Count { get; } = new();
     public static string Seen { get; private set; } = "sees no enemy";
@@ -120,6 +128,10 @@ internal sealed class VirginiaFight
         _ = somebody.GetComponent<Collider>();
         _ = somebody.GetComponentInParent<VailActor>();
         _ = somebody.ActorStimuli?.Cast<IStimuli>();
+        _ = somebody.ActorStimuli?.TryCast<PlayerStimuli>();
+        _ = Off(somebody.transform.forward, Vector3.right) + Vector3.SignedAngle(Vector3.forward, Vector3.right, Vector3.up);
+        _ = Nearest(place);
+        _ = Count.ToString();
         _ = somebody._activeThought?.Pointer;
         _ = (somebody.GetActiveGroup()?._name, Priority.VeryHigh, Virginia.Trust(somebody), somebody._controller?.HasStateSet(State.Combat));
         _ = UnityEngine.Random.insideUnitSphere * UnityEngine.Random.value;
@@ -231,8 +243,32 @@ internal sealed class VirginiaFight
             her.SetCurrentState(State.Combat, false);
         }
 
+        // First she turns to the enemy, then she raises the gun.
+        if (_running == null && now - _aimingSince < TurnTime && Off(her.transform.forward, victim.transform.position - her.transform.position) > FacesAt)
+            return;
         Shoot(her, victim, gun, held, now);
     }
+
+    /// <summary>
+    /// Every frame. The animation only bends her upper body, and the game turns the rest too slowly for an enemy at her side.
+    /// </summary>
+    public void Turn(float delta, float now)
+    {
+        var victim = _target?.Actor;
+        if (victim == null || _aimingSince < 0f || (_running != null && _shotAt >= _startedAt) || _her._moveState == null)
+            return;
+        var ahead = Flat(victim.transform.position - _her.transform.position);
+        if (ahead.sqrMagnitude < 0.01f)
+            return;
+        var off = Vector3.SignedAngle(Flat(_her.transform.forward), ahead, Vector3.up);
+        if (Math.Abs(off) > 3f)
+            _her._moveState.AddYaw(Math.Clamp(off, -TurnsPerSecond * delta, TurnsPerSecond * delta));
+    }
+
+    private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
+
+    /// <summary>Degrees between two directions, seen from above.</summary>
+    private static float Off(Vector3 direction, Vector3 wanted) => Vector3.Angle(Flat(direction), Flat(wanted));
 
     private void Shoot(VailActor her, VailActor victim, int gun, GameObject held, float now)
     {
@@ -257,7 +293,15 @@ internal sealed class VirginiaFight
             End();
         }
 
-        var action = _actions.Where(a => a.Gun == gun && (a.Works || a.Tries < MostTries)).OrderByDescending(a => a.Works).ThenBy(a => a.Tries).FirstOrDefault();
+        Action action = null;
+        foreach (var next in _actions)
+        {
+            if (next.Gun != gun || (!next.Works && next.Tries >= MostTries))
+                continue;
+            if (action == null || (next.Works && !action.Works) || (next.Works == action.Works && next.Tries < action.Tries))
+                action = next;
+        }
+
         var stimuli = victim.ActorStimuli;
         if (action != null && stimuli != null)
         {
@@ -272,10 +316,6 @@ internal sealed class VirginiaFight
             return;
         // Nothing of the game leads to a shot. Better a stiff one than none.
         PointAt(her, victim);
-        var ahead = victim.transform.position - her.transform.position;
-        ahead.y = 0f;
-        if (Vector3.Angle(her.transform.forward, ahead) > WideAngle * 0.5f && ahead.sqrMagnitude > 0.1f)
-            her.SetPositionAndRotation(her.transform.position, Quaternion.LookRotation(ahead), false);
         if (!held.activeInHierarchy)
         {
             her.SetStashAllActiveEquipped(false);
@@ -352,27 +392,38 @@ internal sealed class VirginiaFight
     private void Look(VailActor her)
     {
         var position = her.transform.position;
-        var near = new List<(VailActor Actor, float Distance)>();
+        _round++;
         foreach (var actor in VailActorManager.GetActiveActors())
         {
             if (actor == null || !IsEnemy(actor) || (int)actor.AreaMask != (int)her.AreaMask)
                 continue;
             var distance = Vector3.Distance(actor.transform.position, position);
-            if (distance < VirginiaRules.SeesAt)
-                near.Add((actor, distance));
-        }
-
-        var ids = new HashSet<int>();
-        foreach (var (actor, _) in near.OrderBy(n => n.Distance).Take(MostEnemies))
-        {
+            if (distance >= VirginiaRules.SeesAt)
+                continue;
             var id = actor.UniqueId;
-            ids.Add(id);
             if (!_enemies.TryGetValue(id, out var enemy) || enemy.Actor == null || enemy.Actor.Pointer != actor.Pointer)
-                _enemies[id] = new Enemy { Actor = actor };
+                _enemies[id] = enemy = new Enemy { Actor = actor };
+            enemy.Distance = distance;
+            enemy.Round = _round;
         }
 
-        foreach (var gone in _enemies.Keys.Where(k => !ids.Contains(k)).ToList())
-            _enemies.Remove(gone);
+        foreach (var (id, enemy) in _enemies)
+        {
+            if (enemy.Round != _round)
+                _enemies.Remove(id);
+        }
+
+        while (_enemies.Count > MostEnemies)
+        {
+            var (farthest, most) = (0, -1f);
+            foreach (var (id, enemy) in _enemies)
+            {
+                if (enemy.Distance > most)
+                    (farthest, most) = (id, enemy.Distance);
+            }
+
+            _enemies.Remove(farthest);
+        }
     }
 
     private void Choose(VailActor her, Vector3? downed, float now)
@@ -459,7 +510,7 @@ internal sealed class VirginiaFight
 
     /// <summary>Every shot of her gun comes by here, whoever started it.</summary>
     /// <returns>False: she holds it back.</returns>
-    public static bool Aim(RangedWeapon weapon, ref Vector3 targetPos, ref Vector3 targetVel)
+    public static bool Aim(RangedWeapon weapon, ref Vector3 targetPos, ref Vector3 targetVel, Vector3 forwardDir)
     {
         if (_her == null || weapon.GetComponentInParent<VailActor>() is not { } holder || holder.Pointer != _her.Pointer)
             return true;
@@ -497,12 +548,20 @@ internal sealed class VirginiaFight
             Count.Direct++;
         else if (_running != null && !_running.Works)
             _running.Works = true;
-        // Does it look right? The bullet flies to the target anyway.
-        var off = muzzle == null ? 180f : Vector3.Angle(muzzle.forward, targetPos - from);
-        Count.WorstAim = Math.Max(Count.WorstAim, off);
-        if (off < PointsAt)
+        // Does it look right? The bullet flies to the target anyway. Seen from above: her body, and the line from the grip to the muzzle.
+        var wanted = targetPos - _her.transform.position;
+        var body = Off(_her.transform.forward, wanted);
+        var barrel = muzzle == null ? 180f : Off(muzzle.position - weapon.transform.position, wanted);
+        Count.WorstBody = Math.Max(Count.WorstBody, body);
+        Count.WorstBarrel = Math.Max(Count.WorstBarrel, barrel);
+        if (body < PointsAt && barrel < BarrelAt)
             Count.Aimed++;
-        Virginia.Note(FormattableString.Invariant($"gun {off:0} degrees off the target"));
+        if (Virginia.Watching && muzzle != null)
+        {
+            var way = targetPos - from;
+            Virginia.Note(FormattableString.Invariant($"off the target: body {body:0}, barrel {barrel:0} ({(muzzle.position - weapon.transform.position).magnitude:0.00} m long), the game's own direction {Vector3.Angle(forwardDir, way):0}, muzzle forward {Vector3.Angle(muzzle.forward, way):0} up {Vector3.Angle(muzzle.up, way):0} right {Vector3.Angle(muzzle.right, way):0}, gun forward {Vector3.Angle(weapon.transform.forward, way):0} up {Vector3.Angle(weapon.transform.up, way):0} right {Vector3.Angle(weapon.transform.right, way):0}, arms turned {_her._aimYaw:0} raised {_her._aimPitch:0}"));
+        }
+
         Virginia.Note($"shoots at {(_shotVictim == null ? "her own choice" : $"{_shotVictim.TypeId} {_shotVictim.UniqueId}")}, {(_firing ? "directly" : $"action \"{_her.GetActiveGroup()?._name}\"")}");
         return true;
     }

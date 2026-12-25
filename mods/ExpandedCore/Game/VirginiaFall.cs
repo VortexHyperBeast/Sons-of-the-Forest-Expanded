@@ -68,6 +68,21 @@ internal sealed class VirginiaFall
         return false;
     }
 
+    /// <summary>The first look at somebody's numbers is slow.</summary>
+    public void Warm()
+    {
+        foreach (var actor in VailActorManager.GetActiveActors())
+        {
+            if (actor == null)
+                continue;
+            FindHealth(actor, _hurtAt);
+            _health = null;
+            break;
+        }
+
+        _ = Describe();
+    }
+
     public void Read(string text) => _fall.Read(text);
 
     public void Reset()
@@ -153,7 +168,10 @@ internal sealed class VirginiaFall
 
     private void Lie(VailActor actor, float now)
     {
-        var near = Virginia.Players.Any(p => !p.Dying && Vector3.Distance(p.Position, actor.transform.position) < HelpDistance);
+        var near = false;
+        var place = actor.transform.position;
+        foreach (var player in Virginia.Players)
+            near |= !player.Dying && Vector3.Distance(player.Position, place) < HelpDistance;
         var step = _revived ? FallStep.HelpedUp : _fall.Next(now, near);
         if (near && !_told)
         {
