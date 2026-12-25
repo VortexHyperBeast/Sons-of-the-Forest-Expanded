@@ -132,6 +132,19 @@ internal static class World
         ConsoleLog.Info($"{data.Name} ({id}): {before} -> {before + got}");
     }
 
+    /// <summary>Takes the flashlight in the hand, which switches it on.</summary>
+    public static IEnumerable<Step> Flashlight()
+    {
+        RequireWorld();
+        var id = FindItem("Flashlight")._id;
+        if (Amount(id) == 0)
+            LocalPlayer.Inventory.AddItem(id, 1, true, false, null);
+        yield return Step.WaitUpTo(CheckTime, () => Amount(id) > 0);
+        LocalPlayer.Inventory.TryEquip(id, false, false, false);
+        yield return Step.Until("the flashlight to shine", 15f, () => CoreCommands.Ask("flashlight status").StartsWith("PASS"));
+        CoreCommands.Run("flashlight status");
+    }
+
     public static IEnumerable<Step> Spawn(string name, int count)
     {
         RequireHost();
