@@ -1,6 +1,16 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.VailActor::(ChooseNextAction|SetActiveStimuli|PerformAction|TryRunGroup|IsValidStimuli|SetCurrentState|SetupMoveToWorld|InterruptCurrentAction|IsInCombatAwareState|GetClosestPlayer|UpdateThinking|Think|UpdateStimuli)
-Sons\.Ai\.Vail\.VailControllerBase::.*
-Sons\.Ai\.Vail\.VailController::.*
-callers Sons\.Ai\.Vail\.VailActor::(SetActiveStimuli|IsValidStimuli|ChooseNextAction|PerformAction|SetCurrentState)
+Sons\.Ai\.Vail\.VailActor::(Tick|LeadGroup|IsLeader|CannibalAlertOthers|SampleShouldFight|ProcessEvent|OnEnterCombat|OnExitCombat|StartCooldown|GroupInCooldown|HasStimuli|GetNearbyFriendCount|UpdateActiveAction|MoveToTarget|IsEnemy|ClearActiveAction|SwitchStateFromThought)
+Sons\.Ai\.Vail\.StateSet::(Run|RunGroup|RunPriorityGroup|GetValidGroups|CalculateGroupScore|UpdateScoreFromDrivers|GetStatFactor|CacheRuntimeGroupList|GetCurrentGroupScore)
+Sons\.Ai\.Vail\.Group::(Run|TryRunThought)
+Sons\.Ai\.Vail\.Thought::(CanRun|ActorPassesConditions|ShouldInterruptByCondition|GetRunPriority)
+Sons\.Ai\.Vail\.Condition::(ShouldFightCondition|GroupSizeCondition|Matches|CannibalAngerCondition|IsStealthCondition)
+Sons\.Ai\.Vail\.StimuliSorting\..*
+Sons\.Ai\.Vail\.StimuliQueries\.StimuliQuery`1::.*
+Sons\.Ai\.Vail\.StimuliQueries\.StimuliQueryTargetMonoBehaviour::.*
+Sons\.Ai\.Vail\.MonoBehaviourStimuli::Validate
+Sons\.Ai\.Vail\.StimuliTypes\.(PlayerStimuli|EventStimuli)::(Validate|IsValid|Fire|SetFlag|SetDowned|ShouldIgnore|AffectsActor)
+Sons\.Ai\.Vail\.VailActorManager::(TickServer|FindNearbyFriendCount|CreateStimuli|IsPlayerInCombatInternal)
+callers Sons\.Ai\.Vail\.VailActor::(LeadGroup|IsLeader|CannibalAlertOthers|GetNearbyFriendCount|SampleShouldFight|GroupInCooldown|StartCooldown|TickServer)
+callers Sons\.Ai\.Vail\.Thought::(CanRun|ActorPassesConditions|ShouldInterruptByCondition)
+callers Sons\.Ai\.Vail\.StimuliTypes\.PlayerStimuli::SetDowned

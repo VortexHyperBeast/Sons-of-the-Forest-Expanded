@@ -1,8 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names Sons\.Ai\..*
-Sons\.Ai\.Vail\.(VailActor|VailControllerBase|VailController|StateSet|State|Group|Thought|Condition|ConditionSet|VailActorManager|WorldSimActor|Priority|InterruptReason|MoveToParams|SpeedRangeSet|IStimuli|GroupItem|StimuliTargetId)
-Sons\.Ai\.Vail\.VailActor.ActiveStimuliInfo
-Sons\.Ai\.Vail\..*(Stimuli|Family|Attack|Threat|Target|Token|Perception|Sight|Flank|Circle)[A-Za-z]*
-Sons\.Ai\.Vail\.StimuliTypes\..*
-Endnight\.Utilities\.PlayerLocation
+Sons\.Ai\.Vail\.(ConditionType|ConditionOperator|StatDriver|GroupListItem|ThoughtAction|StateProfile|StimuliSorting\..*)
+Sons\.Ai\.Vail\.Thought.RunPriorityType
+Sons\.Ai\.Vail\.StimuliTypes\.PlayerStimuli.Flags
+Sons\.Animation\.Mae\.MaeSequence

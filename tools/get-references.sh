@@ -24,6 +24,10 @@ regex:^GameAssembly\.dll$
 regex:^[^/\\]+_Data[/\\]globalgamemanagers$
 regex:^[^/\\]+_Data[/\\]il2cpp_data[/\\]Metadata[/\\]global-metadata\.dat$
 F
+if [ -n "${LOOKUP_CALLS:-}" ]; then
+  $W/depot/DepotDownloader -app $SERVER_APP -os windows -osarch 64 -manifest-only -dir $W/manifest >/dev/null
+  cat $W/manifest/manifest_*.txt | awk '{print "API file " $0}' | sort -k3 -n -r | head -400
+fi
 $W/depot/DepotDownloader -app $SERVER_APP -os windows -osarch 64 -filelist $W/files.txt -dir $W/server | tail -5
 
 mkdir -p $W/refs/_Redloader
