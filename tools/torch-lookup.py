@@ -2,7 +2,7 @@
 """Prints how the game sets up torches and fires: item data of torch and lighter, and every prefab with a fire on it.
 Read from the free dedicated server, printed as short lines ("AI ..."), nothing is kept.
   torch-lookup.py <server folder>"""
-import collections, glob, os, sys
+import collections, glob, os, re, struct, sys
 import UnityPy
 from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
 
@@ -111,22 +111,74 @@ def plain(value, depth=0):
     return f"{value:.4g}" if isinstance(value, float) else str(value)[:80]
 
 
+def head_go(obj):
+    p = obj.parse_monobehaviour_head().m_GameObject
+    return deref(obj, {"m_FileID": p.m_FileID, "m_PathID": p.m_PathID})
+
+
+def root_of(go):
+    while True:
+        transform, _ = parts(go)
+        up = deref(transform, transform.parse_as_dict()["m_Father"])
+        if up is None:
+            return go
+        go = deref(up, up.parse_as_dict()["m_GameObject"])
+
+
+def texts(raw):
+    """Readable words in the raw data, for types whose layout cannot be read."""
+    return re.findall(rb"[A-Za-z_][A-Za-z0-9_ /:.]{3,60}", raw)
+
+
+print("AI unread", {k: n for k, n in counts.items() if n and k in ("KeyError", "FileNotFoundError", "ValueError", "AttributeError", "AssertionError", "EOFError", "TypeError")}, "types", len(counts))
+print("AI names", ", ".join(sorted(k for k in counts if re.search("fire|torch|lighter|burn|flash|light", k, re.I))))
+shown = set()
 for kind, obj in wanted:
     try:
-        d = obj.parse_as_dict()
-        if kind == "ItemData":
-            if any(w in d["_name"].lower() for w in ("torch", "lighter", "flashlight", "skull")):
-                print("AI ## item", {k: plain(v) for k, v in d.items() if v not in ([], None, "") and not k.startswith("m_")})
-                for field in ("_heldPrefab", "_propPrefab") if d["_name"].lower() in ("torch", "lighter") or "plasma" in d["_name"].lower() else ():
-                    t = deref(obj, d.get(field))
-                    if t is not None:
-                        print("AI prefab", d["_name"], field)
-                        show(deref(t, t.parse_as_dict()["m_GameObject"]))
-        elif kind == "CookingFireNew":
-            print("AI ## fire", path(go_of(obj)), {k: plain(v) for k, v in d.items() if k in ("_startsLit", "_infinitePutOut", "_leanToLight", "_fuel", "_cookingSurface", "_fuelSources", "_sprinklerPutOutRate", "_saveData", "_temperatureModifierVolume")})
-        elif kind in ("FireStructure", "TorchWeaponController", "PlasmaLighterController") or "ighter" in kind:
-            print("AI ##", kind, path(go_of(obj)) if d.get("m_GameObject", {}).get("m_PathID") else d.get("m_Name"), {k: plain(v) for k, v in d.items() if not k.startswith("m_")})
-        elif "orch" in str(d.get("m_Name")) or "orch" in str(d.get("_displayName", "")):
-            print("AI ##", kind, d.get("m_Name"), {k: plain(v) for k, v in d.items() if not k.startswith("m_")})
+        if kind in ("CookingFireNew", "TorchWeaponController", "PlasmaLighterController"):
+            go = head_go(obj)
+            print("AI ##", kind, path(go))
+            root = root_of(go)
+            if root.path_id not in shown:
+                shown.add(root.path_id)
+                show(root, 0, 6)
+        elif kind == "ItemData":
+            title = obj.parse_monobehaviour_head().m_Name
+            if re.search("torch|lighter|flashl|skulllamp", title, re.I):
+                raw = obj.get_raw_data()
+                print("AI ## item", title, [t.decode() for t in texts(raw)][:40])
+                for i in range(0, len(raw) - 12, 4):
+                    f, q = struct.unpack_from("<iq", raw, i)
+                    if 0 <= f < 60 and q > 1000:
+                        try:
+                            o = deref(obj, {"m_FileID": f, "m_PathID": q})
+                            if o is not None and o.type.name in ("Transform", "GameObject"):
+                                go = o if o.type.name == "GameObject" else deref(o, o.parse_as_dict()["m_GameObject"])
+                                print("AI item points at", i, path(go))
+                                if go.path_id not in shown and re.search("torch|light", title, re.I):
+                                    shown.add(go.path_id)
+                                    show(go, 0, 6)
+                        except Exception:
+                            pass
+        elif kind == "PropDefinition":
+            title = obj.parse_monobehaviour_head().m_Name
+            if re.search("torch|lighter|flashl", title, re.I):
+                try:
+                    print("AI ## prop", title, {k: plain(v) for k, v in obj.parse_as_dict().items() if not k.startswith("m_")})
+                except Exception:
+                    print("AI ## prop", title, texts(obj.get_raw_data()))
+        elif kind == "StructureRecipe":
+            title = obj.parse_monobehaviour_head().m_Name
+            if re.search("torch|lamp|fire|light|chandel", title, re.I):
+                print("AI ## recipe", title)
+                if title == "WallTorchRecipe":
+                    d = obj.parse_as_dict()
+                    for field in ("_builtPrefab", "_structureNodePrefab"):
+                        o = deref(obj, d[field])
+                        if o is not None:
+                            print("AI", field)
+                            show(o if o.type.name == "GameObject" else deref(o, o.parse_as_dict()["m_GameObject"]), 0, 6)
+        elif kind == "ElementProfile" and re.search("torch|fire", obj.parse_monobehaviour_head().m_Name, re.I):
+            print("AI ## element", obj.parse_monobehaviour_head().m_Name)
     except Exception as e:
         print("AI failed", kind, obj.path_id, type(e).__name__, str(e)[:150])
