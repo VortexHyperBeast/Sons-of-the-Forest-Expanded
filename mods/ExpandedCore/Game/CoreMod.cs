@@ -37,6 +37,8 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             Virginia.Patch(HarmonyInstance);
             Cannibals.Patch(HarmonyInstance);
             Tribes.Patch(HarmonyInstance);
+            ViewDistance.Patch(HarmonyInstance);
+            RiverLogs.Patch(HarmonyInstance);
             Session.Init(folder, Manifest.Version);
             Characters = new CharacterLog(Path.Combine(folder, "characters"));
             Features.Add(new Session(), vital: true);
@@ -47,6 +49,8 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             Features.Add(new Cannibals());
             Features.Add(new Tribes());
             Features.Add(new Repairs());
+            Features.Add(new ViewDistance());
+            Features.Add(new RiverLogs());
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();
