@@ -67,12 +67,26 @@ public sealed class CoreTests : IDisposable
     }
 
     [Fact]
+    public void What_our_code_refers_to_is_loaded_ahead()
+    {
+        LoadedCode.Watch();
+        var before = LoadedCode.Count;
+        Assert.True(LoadedCode.LoadAhead(typeof(CoreTests).Assembly) > 5);
+        Assert.Contains(AppDomain.CurrentDomain.GetAssemblies(), a => a.GetName().Name == "xunit.core");
+        Assert.Equal(LoadedCode.Count > before, LoadedCode.Since(before) != "");
+    }
+
+    [Fact]
     public void A_long_frame_blames_the_feature_only_for_its_own_part()
     {
         Assert.Equal(40, new LongFrame(40, 38, 0, 0, false).Own); // Compiling is ours.
         Assert.Equal(2, new LongFrame(40, 0, 38, 0, false).Own);
         Assert.Equal(1, new LongFrame(40, 0, 38, 39, false).Own); // The thread waited for the clean-up: counted once.
         Assert.Equal(0, new LongFrame(40, 0, 0, 0, true).Own);
+
+        Assert.Equal(65, new LongFrame(81, 65, 0, 63, false).Own); // It waited while compiling.
+        Assert.Equal(50, new LongFrame(50, 0, 0, 45, false, "Sons.Item").Own);
+        Assert.Equal(3, new LongFrame(50, 0, 0, 47, false).Own);
 
         var probe = new LongFrameProbe(7);
         GC.Collect();
