@@ -1,6 +1,6 @@
-Sons\.Ai\.Vail\.VailActor::(SetScaleMult|InitAnimatorParams|MeleeActivatedAudio|PlayDistantYellAudio|OnDeathAudio)
-Sons\.Ai\.Vail\.VailActorAnimEvents::(PlayAudioEvent|PlayOneshotUnmanaged|MeleeWeaponOn)
-callers Sons\.Ai\.Vail\.VailActor::SetScaleMult
-callers .*Vitals::(ApplyDamage|.*Hit.*|.*Damage.*)
-CoopServerCallbacks::OnEvent
-.*::OnImpact(Local)?Player.*
+(.*\.)?GatherablePickup::(?!\.ctor).*
+(.*\.)?PlayerStats::(Hit|hitFromEnemy|getHitFromEnemy.*|HitShark)
+callers (.*\.)?PlayerStats::(Hit|hitFromEnemy|getHitFromEnemy.*)
+Sons\.Ai\.Vail\.VailActorNetworked::(OnSetScale|SetScale.*|OnSkinned|SendScale.*)
+callers Sons\.Ai\.Vail\.VailActorNetworked::(OnSetScale|SendScale.*)
+Sons\.Characters\.VailSpawner::Sons\.Ai\.Vail\.IVailSpawner\.OnActorInitialized

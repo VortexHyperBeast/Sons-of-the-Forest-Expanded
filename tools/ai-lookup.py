@@ -159,10 +159,10 @@ if len(sys.argv) > 4 and sys.argv[4]:
                             continue
                         (_, script), _ = script_of(component)
                         names_.append(script)
-                        if "PickUp" in script:
+                        if "pickup" in script.lower():
                             try:
                                 data_ = component.parse_as_dict()
-                                names_[-1] += f"(item {data_.get('_itemId')} amount {data_.get('_amount')} add {data_.get('_amountToAdd')} more {short(data_.get('_additionalItems'))} picked {short(data_.get('OnPickedUp'))[:300]})"
+                                names_[-1] += f"({short(data_)[:700]})"
                             except Exception as e:
                                 names_[-1] += f"({type(e).__name__})"
                     print("AI   ", field, child_tree["m_Name"], names_)

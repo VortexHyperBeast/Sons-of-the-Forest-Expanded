@@ -1,13 +1,9 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.StatSystem\.Stat
-Sons\.Utils\.RandomRange
+(.*\.)?(GatherablePickup|PlayerStats|Vitals)
+Sons\.Ai\.Vail\.StimuliTypes\.(ConsumableStimuli|DeadBodyCreepyStimuli)
 Sons\.Animation\.Mae\.MaeSequence
-Sons\.Weapon\.DamageNode
-.*\.(Vitals|PlayerStats|FirstPersonCharacter|playerHitReactions|PlayerHitReactions|HitPlayer.*)
-Sons\.Player\..*(Vital|Damage|Hit).*
-Sons\.Ai\.Vail\.(VailActorLods|VailActorNetworked|VailActorPools|IVailSpawner|ActorHealthSettings|VailActorVariations)
-UnityEngine\.(ImageConversion|Animator)
-Pathfinding\.GraphMask
-Endnight\.Environment\.TerrainUtilities
-.*Sound(Tools|Player).*
+Pathfinding\.GraphNode
+Sons\.Ai\.Vail\.InterruptReason
+Endnight\.Types\.Season
+Sons\.Items\.Core\.(ItemData|ItemDatabaseManager)
