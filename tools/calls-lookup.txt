@@ -1,9 +1,5 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-TheForest\.DebugConsole::(TrySetTimeOfDay|_survival|_robbyCarry|CanPlayerTeleport|_killRadius|TryRunDynamicCommand)
-TheForest\.Utils\.PlayerTeleportUtil::.*
-Sons\.Gameplay\.GameSetup\.GameSetupManager::(ClearSelectedLoadSlot|SetSaveGameType|SetMode|SetModeInternal|GameLoadedFromSave)
-Sons\.Loading\.LoadScene::.*
-Sons\.Gui\.LobbyInviteDialogController::(OnOption3|<OnOption3>.*)
-Sons\.Cutscenes\.Cutscene::(Skip.*|get_IsSkippable|CutsceneComplete)
-Sons\.Multiplayer\.CoopSteamManager::(Initialize|SetupCallbacks|Start|.*Callback.*)
-Sons\.Ai\.Vail\.VailActor::(Warp.*|Teleport.*|SetPosition.*)
+# "callers <regex>" prints which methods call them
+Sons\.Ai\.Vail\.[^/]*::.*(Famil|Anger|Rage|Sentiment|Hostil|Grudge).*
+Sons\.Ai\.Vail\.(VailActor|WorldSimActor|VailWorldSimulation)::.*(Kill|Death|Die|Dead).*
+callers Sons\.Ai\.Vail\.[^/]*::.*(Famil|Anger|Rage|Sentiment|Hostil|Grudge).*
