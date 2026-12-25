@@ -1,9 +1,19 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*(Golf|Cart|Vehicle|Sled|Tow|LogStorage|LogHolder|ItemStorage|Storage|Holder|Crate|Shelf|Stash|Container|Blueprint|StructureRecipe|StructureCrafting|Craftable).*
-.*GolfCart.*
-.*LogSled.*
-Sons\.Gameplay\..*Storage.*
-Sons\.Crafting\.Structures\.StructureRecipe
-Sons\.Crafting\.Structures\.StructureCraftingRecipeIngredient
-Sons\.Crafting\.Structures\.StructureCraftingSystem
+names .*(HeldOnly|ItemInstance|PickupSpawn|InputAction|ScrewStructureManager|WorldItem|Interaction).*
+Sons\.Items\.Core\.(ItemInstance|ItemData|ItemUiData|HeldOnlyItemData|ItemDatabaseManager|ItemInstanceModule|Types)
+Sons\.Items\.Core\..*Module.*
+Sons\.Inventory\.(PlayerInventory|ItemInstanceManager|ItemInstance.*|PerishableItem.*|HeldOnly.*|InWorldLayoutItemGroup)
+TheForest\.Items\.Inventory\..*
+.*HeldOnlyItemController.*
+Sons\.Crafting\.Structures\.(StructureCraftingNode|ScrewStructure|ScrewStructureBase.*|ScrewStructureManager.*|IScrewStructure.*|StructureCraftingNodeIngredient|StructureRecipeDatabase)
+Sons\.Crafting\.BlueprintBookPage.*
+Sons\.Gui\.Input\.LinkUiElement
+Sons\.Input\.(InputCursorState|InputActionMapState|InputState|InputSystem)
+Sons\.Input\.GameInputActions.*
+Sons\.Input\.InputActionMap.*
+.*GenericInteraction
+Sons\.Gameplay\.GolfCartControllerDefinition
+Sons\.Environment\.WorldItem.*
+.*WorldItemManager
+.*WorldItemState
