@@ -4,3 +4,5 @@ Sons\.Gameplay\.SpawnedObjectManager.*
 DropItem
 (.*[./+])?TagType
 Sons\.Gameplay\.SpawnedObjectTag
+Endnight\.Types\.SingletonBehaviour`1
+Sons\.Gameplay\.VirtualPickupSwitcher
