@@ -41,8 +41,9 @@ public static class TestCommands
             "format" => Format(),
             "block" => Block(),
             "version" => SetVersion(rest),
+            "rescue" => RescueOf(rest),
             "allow" => SetAllow(rest),
-            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, block, version X, allow on, allow off",
+            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, allow on, allow off",
         };
     }
 
@@ -117,6 +118,30 @@ public static class TestCommands
     {
         Settings.OnlyAllowed.Value = text == "on";
         return $"PASS only allowed players: {Settings.OnlyAllowed.Value}";
+    }
+
+    /// <summary>"kelvin": did the last rescue work? "look kelvin": what the rescue sees now. "forget kelvin": before a new test.</summary>
+    private static string RescueOf(string text)
+    {
+        var problem = RequireHost();
+        if (problem != null)
+            return problem;
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var who = Rescue.Companions.FirstOrDefault(c => c.Name.Equals(words.LastOrDefault(), StringComparison.OrdinalIgnoreCase));
+        if (who == null)
+            return "FAIL rescue kelvin or rescue virginia";
+        if (!Settings.Rescue.Value)
+            return "FAIL the rescue is switched off in the settings";
+        switch (words.Length > 1 ? words[0] : "")
+        {
+            case "forget":
+                who.Forget();
+                return $"PASS the last rescue of {who.Name} is forgotten";
+            case "look":
+                return $"INFO {who.Name}: {who.Seen}";
+            default:
+                return who.Result ?? $"FAIL {who.Name}: {(who.Steps.Count == 0 ? "no rescue" : $"not finished, steps: {string.Join(", ", who.Steps)}")}; now {who.Seen}";
+        }
     }
 
     /// <summary>Is a family of the game a whole tribe, a village or less?</summary>

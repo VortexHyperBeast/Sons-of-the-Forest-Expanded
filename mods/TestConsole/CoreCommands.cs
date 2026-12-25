@@ -11,10 +11,16 @@ internal static class CoreCommands
 
     public static void ForgetRefusal() => Commands?.GetProperty("LastRefusal")?.SetValue(null, null);
 
-    public static void Run(string line)
+    /// <returns>Starts with PASS, FAIL or INFO.</returns>
+    public static string Ask(string line)
     {
         var run = Commands?.GetMethod("Run") ?? throw new CommandFailed("Expanded Core is not installed");
-        var answer = (string)run.Invoke(null, new object[] { line });
+        return (string)run.Invoke(null, new object[] { line });
+    }
+
+    public static void Run(string line)
+    {
+        var answer = Ask(line);
         if (answer.StartsWith("FAIL "))
             throw new CommandFailed(answer[5..]);
         ConsoleLog.Info(answer[(answer.IndexOf(' ') + 1)..]);

@@ -48,6 +48,12 @@ internal static class Commands
                 };
             case "kill":
                 return World.Kill(rest.Length == 0 ? 1 : int.TryParse(rest[0], out var kills) ? kills : throw new CommandFailed("kill 2"));
+            case "follow":
+                return Stuck.Follow(ParseCompanion(rest.FirstOrDefault()));
+            case "stuck":
+                return rest.FirstOrDefault() == "off" ? Do(Stuck.RemovePen) : Stuck.Put(ParseCompanion(rest.FirstOrDefault()), rest.Skip(1).FirstOrDefault());
+            case "rescued":
+                return Stuck.Rescued(ParseCompanion(rest.FirstOrDefault()));
             case "core":
                 return Do(() => CoreCommands.Run(string.Join(' ', rest)));
             case "clicks":
@@ -84,6 +90,13 @@ internal static class Commands
     {
         yield return Step.Wait(seconds);
     }
+
+    private static VailActorTypeId ParseCompanion(string name) => name?.ToLowerInvariant() switch
+    {
+        "kelvin" => VailActorTypeId.Robby,
+        "virginia" => VailActorTypeId.Virginia,
+        _ => throw new CommandFailed("kelvin or virginia"),
+    };
 
     private static Mode ParseMode(string text) =>
         Enum.TryParse<Mode>(text, true, out var mode) && mode is Mode.Normal or Mode.Hard or Mode.HardSurvival or Mode.Peaceful

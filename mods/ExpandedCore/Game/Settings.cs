@@ -10,6 +10,7 @@ public static class Settings
 
     public static ConfigEntry<bool> OnlyAllowed;
     public static ConfigEntry<bool> Backups;
+    public static ConfigEntry<bool> Rescue;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
@@ -22,6 +23,8 @@ public static class Settings
             "Host: only players on your list may join. When you switch it on in a running game, everybody who is playing is added to the list. More: \"Allow players in game\" in this mod's menu.");
         Backups = category.CreateEntry("backups", true, "Back up worlds",
             $"Copies a world before it is loaded with this mod, to UserData/ExpandedCore/backups. The last {ExpandedCore.Backups.Keep} copies of each world are kept.");
+        Rescue = category.CreateEntry("rescue", true, "Free stuck Kelvin and Virginia",
+            "Host: when Kelvin or Virginia cannot get on, they are helped by themselves: first a new path, then a small hop, then to where they wanted to go. Orders are kept.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",

@@ -35,7 +35,10 @@ function Test-GameRunning { [bool](Get-Process -Name 'SonsOfTheForest*' -ErrorAc
 function Get-LogLines([string]$File = $Log) {
     # The game may be writing at the same moment.
     if (-not (Test-Path -LiteralPath $File)) { return @() }
-    $stream = [IO.File]::Open($File, 'Open', 'Read', 'ReadWrite')
+    for ($try = 1; ; $try++) {
+        try { $stream = [IO.File]::Open($File, 'Open', 'Read', 'ReadWrite'); break }
+        catch [IO.IOException] { if ($try -ge 20) { throw }; Start-Sleep -Milliseconds 50 }
+    }
     try { (New-Object IO.StreamReader($stream)).ReadToEnd() -split "`r?`n" } finally { $stream.Dispose() }
 }
 
@@ -80,6 +83,7 @@ function Send-GameCommand([string]$Text, [int]$Limit) {
 # "wait 300" takes longer than other commands.
 function Get-Limit([string]$Text) {
     if ($Text -match '^wait (\d+)') { return [int]$Matches[1] + 60 }
+    if ($Text -match '^(rescued|stuck|follow) ') { return [Math]::Max($Seconds, 240) }
     return $Seconds
 }
 

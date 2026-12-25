@@ -37,6 +37,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             Characters = new CharacterLog(Path.Combine(folder, "characters"));
             Features.Add(new Session(), vital: true);
             Features.Add(Characters);
+            Features.Add(new Rescue());
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();

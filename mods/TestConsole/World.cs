@@ -225,7 +225,7 @@ internal static class World
             throw new CommandFailed("the player is not in a world (or in a menu or cutscene)");
     }
 
-    private static void RequireHost()
+    public static void RequireHost()
     {
         RequireWorld();
         if (BoltNetwork.isClient)
@@ -272,7 +272,7 @@ internal static class World
 
     private static bool Near(WorldSimActor actor) => Vector3.Distance(actor.Position(), Position) < NearPlayer;
 
-    private static WorldSimActor FindCompanion(VailActorTypeId type) => Living().FirstOrDefault(a => a.TypeId == type);
+    public static WorldSimActor FindCompanion(VailActorTypeId type) => Living().FirstOrDefault(a => a.TypeId == type);
 
     /// <summary>Somebody close to a player has a real body, everybody else only exists as data.</summary>
     private static void Bring(WorldSimActor actor, Vector3 target)
@@ -305,5 +305,5 @@ internal static class World
 
     private static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
 
-    private static string Format(Vector3 v) => FormattableString.Invariant($"{v.x:0} {v.y:0} {v.z:0}");
+    public static string Format(Vector3 v) => FormattableString.Invariant($"{v.x:0} {v.y:0} {v.z:0}");
 }

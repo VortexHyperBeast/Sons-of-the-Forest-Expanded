@@ -1,0 +1,367 @@
+using HarmonyLib;
+using Sons.Ai;
+using Sons.Ai.Vail;
+using Sons.Gameplay;
+using TheForest.Utils;
+using UnityEngine;
+
+namespace ExpandedCore;
+
+/// <summary>
+/// Host only. Frees Kelvin and Virginia when they are stuck: new path, then a small hop, then to where they wanted to go.
+/// The game has a first aid of its own (it stops a walk without progress and snaps to the ground next to it), but starts the same walk again and again.
+/// </summary>
+internal sealed class Rescue : IFeature
+{
+    private const string SpotsName = "badspots";
+    private const float LookEvery = 1f; // Both of them in turn, so each one every two seconds.
+    private const float FollowDistance = 15f;
+    private const float ArrivedDistance = 3f;
+    private const float UnderGround = 3f;
+    private const float SeenDistance = 40f;
+    private const float WaitUnseen = 10f;
+
+    private static readonly HashSet<string> Riding = new() { "InGolfCart", "OnRaft" };
+    private static readonly HashSet<string> Free = new() { "World", "Swimming", "Drowning" };
+
+    /// <summary>The game types this uses, see CharacterLog.Warm.</summary>
+    public static readonly Type[] GameTypes =
+    {
+        typeof(Robby), typeof(AiUtilities), typeof(AstarPath), typeof(Pathfinding.NNConstraint), typeof(Pathfinding.NNInfo), typeof(Pathfinding.GraphNode),
+        typeof(Pathfinding.GraphMask), typeof(Endnight.Utilities.PlayerLocation), typeof(Endnight.Environment.TerrainUtilities), typeof(Sons.Physics.WaterUtilities),
+        typeof(ProjectSettings), typeof(Physics), typeof(RaycastHit),
+    };
+
+    public static readonly Companion[] Companions = { new("Kelvin", VailActorTypeId.Robby), new("Virginia", VailActorTypeId.Virginia) };
+
+    private static bool _ownInterrupt;
+
+    private BadSpots _spots;
+    private WorldData _spotsOf;
+    private float _nextLook;
+    private int _turn;
+
+    /// <summary>One of the two, and what is going on with it.</summary>
+    internal sealed class Companion
+    {
+        public readonly string Name;
+        public readonly VailActorTypeId Type;
+        public readonly StuckWatch Watch = new();
+        public readonly List<string> Steps = new();
+        public VailActor Actor;
+        public Robby Robby;
+        public Vector3? FailedGoal;
+        public float FailedAt = float.NegativeInfinity;
+        public float DueSince = -1f;
+        public string Order = "";
+        public string Seen = "not looked at yet";
+
+        /// <summary>PASS or FAIL of the last rescue, null when there was none since the last Forget.</summary>
+        public string Result;
+
+        public Companion(string name, VailActorTypeId type)
+        {
+            Name = name;
+            Type = type;
+        }
+
+        public void Forget()
+        {
+            Steps.Clear();
+            Result = null;
+        }
+
+        public void Reset()
+        {
+            Forget();
+            Watch.Reset();
+            Actor = null;
+            Robby = null;
+            FailedGoal = null;
+            FailedAt = float.NegativeInfinity;
+            DueSince = -1f;
+            Seen = "not looked at yet";
+        }
+    }
+
+    public string Name => "rescue";
+
+    public string Doing { get; private set; } = "";
+
+    public void Reset()
+    {
+        foreach (var companion in Companions)
+            companion.Reset();
+        _spots = null;
+        _spotsOf = null;
+    }
+
+    public void Update(float now)
+    {
+        if (now < _nextLook || !Settings.Rescue.Value || BoltNetwork.isClient || !Session.Ready || !LocalPlayer.IsInWorld)
+            return;
+        _nextLook = now + LookEvery;
+        if (Time.timeScale == 0f || VailWorldSimulation._instance == null || VailWorldSimulation._instance.IsPaused)
+            return;
+        // The world's data comes with loading, which may be later than the first look.
+        if (_spotsOf != Worlds.Data)
+        {
+            _spotsOf = Worlds.Data;
+            _spots = BadSpots.Parse(Worlds.Data.Parts.TryGetValue(SpotsName, out var text) ? text : null);
+        }
+
+        _turn = (_turn + 1) % Companions.Length;
+        LookAt(Companions[_turn], now);
+    }
+
+    private void LookAt(Companion who, float now)
+    {
+        Doing = $"look at {who.Name}";
+        if (!Find(who))
+        {
+            who.Seen = "not near a player";
+            return;
+        }
+
+        var actor = who.Actor;
+        var position = actor.transform.position;
+        var goal = Goal(who, position);
+        var look = Describe(who, position, goal, now);
+        var known = _spots.Known(position.x, position.y, position.z);
+        var step = who.Watch.Next(now, look, known);
+        if (who.Watch.Ended != null)
+            Finish(who);
+        if (step == RescueStep.None)
+        {
+            who.DueSince = -1f;
+            return;
+        }
+
+        if (who.DueSince < 0f)
+            who.DueSince = now;
+        // Nobody should see it jump, if that can be avoided.
+        if (step != RescueStep.Nudge && look.Trap != Trap.UnderMap && now - who.DueSince < WaitUnseen &&
+            Endnight.Utilities.PlayerLocation.IsInPlayerView(position, SeenDistance, 0f))
+            return;
+        who.DueSince = -1f;
+        Take(who, step, position, goal, now);
+    }
+
+    /// <summary>Only somebody near a player has a body. The others are moved as data by the game and cannot get stuck.</summary>
+    private static bool Find(Companion who)
+    {
+        var actor = VailActorManager.FindActiveActor(who.Type);
+        if (actor == null)
+        {
+            who.Actor = null;
+            who.Robby = null;
+            return false;
+        }
+
+        if (who.Actor == null || who.Actor.Pointer != actor.Pointer)
+        {
+            who.Actor = actor;
+            who.Robby = who.Type == VailActorTypeId.Robby ? actor.GetComponent<Robby>() : null;
+        }
+
+        return actor.isActiveAndEnabled;
+    }
+
+    private static Transform FollowTarget(Companion who)
+    {
+        var target = who.Robby == null ? null : who.Robby.Sons_Ai_Vail_IRobbyCallbacks_GetFollowTarget();
+        return target == null ? null : target;
+    }
+
+    private static Vector3? Goal(Companion who, Vector3 position)
+    {
+        var actor = who.Actor;
+        // On a long way to the followed player the walk may be a detour, so the player counts.
+        var follow = FollowTarget(who);
+        if (follow != null && Vector3.Distance(follow.position, position) > FollowDistance)
+            return follow.position;
+        if (actor._hasMoveToTarget && actor._moveToTarget != null)
+            return actor._moveToTarget.position;
+        return Time.realtimeSinceStartup - who.FailedAt < StuckWatch.NextStepAfter ? who.FailedGoal : null;
+    }
+
+    private static Look Describe(Companion who, Vector3 position, Vector3? goal, float now)
+    {
+        var actor = who.Actor;
+        var state = actor.GetState()?._name ?? "";
+        var trap = UnderMap(actor, position) ? Trap.UnderMap : state is "Swimming" or "Drowning" && actor.IsInSwimmableWater() ? Trap.Water : Trap.None;
+        var hurt = actor.IsDead() || actor.IsDying() || state is "Injured" or "Dying" or "Dead" or "Captured";
+        var asked = who.Robby != null && (who.Robby._waitingForOrders || who.Robby._injuredState != Robby.InjuredState.None);
+        var busy = hurt || asked || Riding.Contains(state) || (trap != Trap.UnderMap && (!Free.Contains(state) || actor.IsSleeping()));
+
+        var distance = goal.HasValue ? Vector3.Distance(goal.Value, position) : -1f;
+        var walks = (actor._hasPath || actor._waitingForPath) && distance > ArrivedDistance;
+        var follow = FollowTarget(who);
+        var follows = follow != null && SameArea(follow, actor) && Vector3.Distance(follow.position, position) > FollowDistance;
+        // Swimming on the spot next to a swimming player is fine, alone it is not.
+        var swims = trap == Trap.Water && NearestPlayer(actor, position) is { } player && Vector3.Distance(player.position, position) > FollowDistance;
+        var failed = now - who.FailedAt <= LookEvery * Companions.Length;
+        var wants = walks || follows || swims || failed;
+
+        who.Seen = FormattableString.Invariant($"{state}{(busy ? " (busy)" : "")}, {(wants ? "wants to walk" : "does not want to walk")}, goal {(distance < 0f ? "unknown" : $"{distance:0} m away")}, ") +
+                   FormattableString.Invariant($"not moving for {who.Watch.StillFor:0} s, trap {trap}, at {position.x:0} {position.y:0} {position.z:0}{(who.Watch.Rescuing ? ", being rescued" : "")}");
+        return new Look(position.x, position.y, position.z, busy, wants, trap, distance);
+    }
+
+    private static bool UnderMap(VailActor actor, Vector3 position)
+    {
+        if ((int)actor.AreaMask != 0 || Endnight.Environment.TerrainUtilities.GetTerrainHeight(position) - position.y < UnderGround)
+            return false;
+        // Under the ground, but on a floor where one can walk: a cave entrance or a cellar.
+        AiUtilities.GetClosestNavMeshPoint(position, actor.GetNavGraphMask(), UnderGround, out var walkable, false);
+        return !walkable;
+    }
+
+    private void Take(Companion who, RescueStep step, Vector3 position, Vector3? goal, float now)
+    {
+        Doing = $"{step} of {who.Name}";
+        if (!who.Watch.Rescuing)
+        {
+            who.Steps.Clear();
+            who.Result = null;
+            who.Order = OrderOf(who);
+            var times = _spots.Add(position.x, position.y, position.z);
+            Worlds.Data.Parts[SpotsName] = _spots.ToString();
+            CoreLog.Info(FormattableString.Invariant($"rescue: {who.Name} is stuck: {who.Watch.Reason}, at {position.x:0.0} {position.y:0.0} {position.z:0.0}, time {times} here, order {who.Order}"));
+        }
+
+        Interrupt(who.Actor);
+        string text;
+        if (step == RescueStep.Nudge)
+        {
+            text = "nudge";
+        }
+        else
+        {
+            var place = step == RescueStep.Hop ? Landing.Hop(who.Actor, position, goal, _spots) : Teleport(who, position, goal);
+            if (place.HasValue)
+            {
+                Landing.Put(who.Actor, place.Value, goal);
+                text = FormattableString.Invariant($"{step.ToString().ToLowerInvariant()} {Vector3.Distance(place.Value, position):0.0} m to {place.Value.x:0.0} {place.Value.y:0.0} {place.Value.z:0.0}");
+            }
+            else
+            {
+                text = $"{step.ToString().ToLowerInvariant()} found no place";
+            }
+        }
+
+        who.Steps.Add(text);
+        CoreLog.Info($"rescue: {who.Name}: {text}");
+        var at = who.Actor.transform.position;
+        who.Watch.Took(step, now, at.x, at.y, at.z);
+    }
+
+    private Vector3? Teleport(Companion who, Vector3 position, Vector3? goal)
+    {
+        var actor = who.Actor;
+        // The second time the goal itself is probably the trouble.
+        var again = who.Steps.Any(s => s.StartsWith("teleport"));
+        var follow = FollowTarget(who);
+        if (follow != null && SameArea(follow, actor))
+            return Landing.NearPlayer(actor, follow, _spots);
+        if (goal.HasValue && !again && Vector3.Distance(goal.Value, position) > ArrivedDistance &&
+            Landing.NearGoal(actor, goal.Value, _spots) is { } nearGoal)
+            return nearGoal;
+        // Virginia does not walk up to strangers, so she is not put next to them either.
+        var player = NearestPlayer(actor, position);
+        if (player != null && (who.Robby != null || actor.GetWorldSimActor()?.GetPlayerSentimentLevel() > 0))
+            return Landing.NearPlayer(actor, player, _spots);
+        return Landing.Around(actor, position, _spots);
+    }
+
+    private static void Finish(Companion who)
+    {
+        var order = OrderOf(who);
+        var text = $"{who.Name}: {who.Watch.Ended}; steps: {string.Join(", ", who.Steps)}; order {(order == who.Order ? $"kept ({order})" : $"was {who.Order}, is {order}")}";
+        who.Result = $"{(who.Watch.Worked ? "PASS" : "FAIL")} {text}";
+        // Not a fault of the mod that needs a FAIL in a player's log.
+        CoreLog.Info($"rescue: {(who.Watch.Worked ? "worked" : "did not work")}, {text}");
+    }
+
+    /// <summary>Orders are separate from the walk, so a rescue keeps them. This is to prove it.</summary>
+    private static string OrderOf(Companion who)
+    {
+        if (who.Robby == null)
+            return "none";
+        if (FollowTarget(who) != null)
+            return "follow";
+        var order = who.Robby._activeOrder?.OrderData;
+        return order == null ? "none" : string.IsNullOrEmpty(order._itemName) ? "unnamed" : order._itemName;
+    }
+
+    private static void Interrupt(VailActor actor)
+    {
+        _ownInterrupt = true;
+        try
+        {
+            if (actor._waitingForPath)
+                actor.CancelFindPath();
+            actor.InterruptCurrentAction(InterruptReason.MovementStuck);
+        }
+        finally
+        {
+            _ownInterrupt = false;
+        }
+    }
+
+    private static bool SameArea(Transform player, VailActor actor)
+    {
+        foreach (var location in Endnight.Utilities.PlayerLocation._players)
+        {
+            if (location != null && (location.transform == player || location.transform.IsChildOf(player) || player.IsChildOf(location.transform)))
+                return location.AreaMask == (int)actor.AreaMask;
+        }
+
+        return false;
+    }
+
+    /// <summary>The nearest player in the same part of the world (outside, or the same cave).</summary>
+    private static Transform NearestPlayer(VailActor actor, Vector3 position)
+    {
+        Transform nearest = null;
+        var best = float.MaxValue;
+        foreach (var location in Endnight.Utilities.PlayerLocation._players)
+        {
+            if (location == null || !location.IsActive || location.AreaMask != (int)actor.AreaMask)
+                continue;
+            var distance = Vector3.Distance(location.transform.position, position);
+            if (distance >= best)
+                continue;
+            best = distance;
+            nearest = location.transform;
+        }
+
+        return nearest;
+    }
+
+    /// <summary>The game ends a walk when it finds no path or makes no progress. Until the next try the character looks idle, so this is remembered.</summary>
+    [HarmonyPatch(typeof(VailActor), nameof(VailActor.InterruptCurrentAction))]
+    internal static class InterruptPatch
+    {
+        private static void Prefix(VailActor __instance, InterruptReason reason)
+        {
+            if (reason is < InterruptReason.FindPathTimeout or > InterruptReason.NoProgress || _ownInterrupt || BoltNetwork.isClient)
+                return;
+            try
+            {
+                foreach (var who in Companions)
+                {
+                    if (who.Actor == null || who.Actor.Pointer != __instance.Pointer)
+                        continue;
+                    who.FailedAt = Time.realtimeSinceStartup;
+                    if (__instance._hasMoveToTarget && __instance._moveToTarget != null)
+                        who.FailedGoal = __instance._moveToTarget.position;
+                }
+            }
+            catch (Exception e)
+            {
+                CoreLog.Fail($"rescue, failed walk: {e.Message}");
+            }
+        }
+    }
+}

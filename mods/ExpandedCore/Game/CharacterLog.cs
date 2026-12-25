@@ -70,7 +70,7 @@ internal sealed class CharacterLog : IFeature
     /// <summary>Call while the world loads.</summary>
     public static void Warm()
     {
-        foreach (var type in GameTypes)
+        foreach (var type in GameTypes.Concat(Rescue.GameTypes))
             RuntimeHelpers.RunClassConstructor(type.TypeHandle);
     }
 

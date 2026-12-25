@@ -1,0 +1,149 @@
+using Xunit;
+
+namespace ExpandedCore.Tests;
+
+public sealed class RescueTests
+{
+    private const float Every = 2f;
+    private readonly StuckWatch _watch = new();
+    private float _now = 100f;
+
+    /// <summary>Looks until a step is due, at most for this many seconds.</summary>
+    private RescueStep Run(float seconds, Func<float, Look> look, bool known = false)
+    {
+        for (var end = _now + seconds; _now < end;)
+        {
+            _now += Every;
+            var step = _watch.Next(_now, look(_now), known);
+            if (step != RescueStep.None || _watch.Ended != null)
+                return step;
+        }
+
+        return RescueStep.None;
+    }
+
+    private static Look At(float x, float y = 0, float z = 0, bool busy = false, bool wants = true, Trap trap = Trap.None, float goal = 50) =>
+        new(x, y, z, busy, wants, trap, goal);
+
+    [Fact]
+    public void Standing_still_with_a_goal_goes_through_all_steps()
+    {
+        var began = _now;
+        Assert.Equal(RescueStep.Nudge, Run(60, _ => At(1)));
+        Assert.InRange(_now - began, StuckWatch.StillAfter, StuckWatch.StillAfter + 3 * Every);
+        _watch.Took(RescueStep.Nudge, _now, 1, 0, 0);
+        Assert.Equal(RescueStep.None, Run(StuckWatch.NextStepAfter - Every, _ => At(1)));
+        Assert.Equal(RescueStep.Hop, Run(2 * Every, _ => At(1)));
+        _watch.Took(RescueStep.Hop, _now, 5, 0, 0);
+        Assert.Equal(RescueStep.Teleport, Run(20, _ => At(5)));
+        _watch.Took(RescueStep.Teleport, _now, 40, 0, 0);
+        var x = 40f;
+        Assert.Equal(RescueStep.None, Run(20, _ => At(x += 3)));
+        Assert.True(_watch.Worked);
+        Assert.Contains("teleport", _watch.Ended);
+        Assert.False(_watch.Rescuing);
+    }
+
+    [Fact]
+    public void A_step_that_was_not_taken_yet_stays_due()
+    {
+        Run(60, _ => At(1));
+        _now += Every;
+        Assert.Equal(RescueStep.Nudge, _watch.Next(_now, At(1)));
+    }
+
+    [Fact]
+    public void Walking_resting_fighting_and_sleeping_are_left_alone()
+    {
+        var x = 0f;
+        Assert.Equal(RescueStep.None, Run(300, _ => At(x += 2)));
+        Assert.Equal(RescueStep.None, Run(300, _ => At(x, wants: false)));
+        Assert.Equal(RescueStep.None, Run(300, _ => At(x, busy: true)));
+        Assert.Null(_watch.Ended);
+    }
+
+    [Fact]
+    public void Working_with_short_walks_is_left_alone()
+    {
+        // Chops for 12 s, walks 6 m, and so on.
+        Assert.Equal(RescueStep.None, Run(600, t => At((int)(t / 14) * 6f, wants: t % 14 < 2, goal: 5)));
+    }
+
+    [Fact]
+    public void Paths_that_fail_now_and_then_count_as_wanting_to_walk()
+    {
+        Assert.Equal(RescueStep.Nudge, Run(60, t => At(0, wants: t % 6 < 2)));
+    }
+
+    [Fact]
+    public void Walking_around_in_a_pen_is_noticed_when_the_goal_is_far()
+    {
+        Assert.Equal(RescueStep.Nudge, Run(120, t => At(t % 4 < 2 ? 0 : 6)));
+        _watch.Reset();
+        Assert.Equal(RescueStep.None, Run(120, t => At(t % 4 < 2 ? 0 : 6, goal: 8)));
+    }
+
+    [Fact]
+    public void Under_the_map_is_quick_and_skips_the_nudge()
+    {
+        var began = _now;
+        Assert.Equal(RescueStep.Hop, Run(60, t => At(0, -t, wants: false, trap: Trap.UnderMap)));
+        Assert.InRange(_now - began, StuckWatch.UnderMapAfter, 10);
+        _watch.Took(RescueStep.Hop, _now, 0, 0, 0);
+        Assert.Equal(RescueStep.None, Run(60, _ => At(0, wants: false)));
+        Assert.True(_watch.Worked);
+    }
+
+    [Fact]
+    public void A_known_spot_skips_the_nudge()
+    {
+        Assert.Equal(RescueStep.Hop, Run(60, _ => At(0), known: true));
+    }
+
+    [Fact]
+    public void It_gives_up_for_a_while_and_then_tries_again()
+    {
+        Look Stuck(float _) => At(0);
+        var step = Run(60, Stuck);
+        var teleports = 0;
+        while (step != RescueStep.None)
+        {
+            teleports += step == RescueStep.Teleport ? 1 : 0;
+            _watch.Took(step, _now, 0, 0, 0);
+            step = Run(60, Stuck);
+        }
+
+        Assert.Equal(StuckWatch.MostTeleports, teleports);
+        Assert.False(_watch.Worked);
+        Assert.Contains("still stuck", _watch.Ended);
+        Assert.Equal(RescueStep.None, Run(StuckWatch.GiveUpFor - 10, Stuck));
+        Assert.Equal(RescueStep.Nudge, Run(20, Stuck));
+    }
+
+    [Fact]
+    public void After_a_long_gap_it_starts_from_zero()
+    {
+        Run(18, _ => At(0));
+        _now += 100;
+        Assert.Equal(RescueStep.None, Run(16, _ => At(0)));
+    }
+
+    [Fact]
+    public void Bad_spots_are_counted_kept_and_limited()
+    {
+        var spots = new BadSpots();
+        Assert.Equal(1, spots.Add(10.55f, 2, -3));
+        Assert.True(spots.Near(12, 2, -3));
+        Assert.False(spots.Known(10, 2, -3));
+        Assert.Equal(2, spots.Add(11, 2, -3));
+        var again = BadSpots.Parse(spots.ToString());
+        Assert.True(again.Known(10, 2, -3));
+        Assert.False(again.Near(20, 2, -3));
+        for (var i = 1; i < 100; i++)
+            again.Add(i * 100, 0, 0);
+        Assert.Equal(BadSpots.Most, again.Count);
+        Assert.True(again.Known(10, 2, -3));
+        Assert.Equal(0, BadSpots.Parse("x y z 1;1 2 3;NaN 1 1 1;1 1 1 -2").Count);
+        Assert.Equal(0, BadSpots.Parse(null).Count);
+    }
+}
