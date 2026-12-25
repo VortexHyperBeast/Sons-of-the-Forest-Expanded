@@ -73,19 +73,16 @@ jobs:
           ./Mods/ExpandedTestConsole/manifest.json
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
-          ./TEST-GUNS.md
           ./TEST-PROOF.md
-          ./TEST-RESCUE.md
+          ./TEST-ROUND3.md
           ./ally.ps1
           ./console-check.txt
           ./console.ps1
           ./core-host-1.txt
           ./core-host-2.txt
           ./core-retest.txt
-          ./guns-guest.txt
-          ./guns-host.txt
-          ./round2-guest.txt
-          ./round2-host.txt
+          ./round3-guest.txt
+          ./round3-host.txt
           F
           (cd player && zip -qr ../ExpandedCore.zip .)
           (cd test && zip -qr ../ExpandedTest.zip .)
