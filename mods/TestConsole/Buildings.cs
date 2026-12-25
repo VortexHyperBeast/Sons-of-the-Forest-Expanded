@@ -1,0 +1,217 @@
+using Construction;
+using Sons.Crafting.Structures;
+using Sons.Environment;
+using TheForest.Utils;
+using UnityEngine;
+
+namespace ExpandedTestConsole;
+
+/// <summary>Puts up buildings, damages them and compares their shape, to test the repairs of the core.</summary>
+internal static class Buildings
+{
+    private const float Around = 40f;
+    private const float Bent = 0.02f; // Metres, or the same share of a quarter turn.
+    private const float Straight = 0.05f;
+    private const float WantedDamage = 0.4f;
+    private const int MostHits = 25;
+    private const string TargetName = "ExpandedTarget";
+
+    private sealed record Shape(string Name, List<(Vector3 Place, Quaternion Turn)> Elements);
+
+    private static readonly Dictionary<(int, uint), Shape> Remembered = new();
+
+    /// <summary>"base": the first blueprint of a house made of real logs. "fire": what must be left alone. Else the name of a blueprint.</summary>
+    public static IEnumerable<Step> Build(string what)
+    {
+        World.RequireHost();
+        var place = Enemies.DryPlace(LocalPlayer.Transform.position, new Vector2(8f, 20f)) ?? throw new CommandFailed("no dry ground around this player");
+        var before = Near().Count;
+        if (what == "fire")
+        {
+            var builder = UnityEngine.Object.FindObjectOfType<ConstructionVailActions>() ?? throw new CommandFailed("the game's builder for characters was not found");
+            builder.Sons_Ai_Vail_IConstructionVailActions_BuildFire(place, Quaternion.identity);
+        }
+        else
+        {
+            var system = StructureCraftingSystem.TryGetInstance(out var crafting) ? crafting : throw new CommandFailed("the game's building system was not found");
+            var recipes = new List<StructureRecipe>();
+            foreach (var recipe in system._recipeDatabase.Recipes)
+            {
+                if (recipe != null)
+                    recipes.Add(recipe);
+            }
+
+            var houses = recipes.Where(r => r.UseFreeFormStructure && !r.IsTreeStructure && r.Category == StructureRecipe.CategoryType.Shelters).ToList();
+            ConsoleLog.Info($"houses of logs: {string.Join(", ", houses.Select(r => r.name))}");
+            var chosen = what == "base" ? houses.FirstOrDefault() ?? throw new CommandFailed("no blueprint of a house of logs") : Names.Find(what, recipes, r => r.name, "blueprint");
+            system.PlaceStructureNode(chosen, place, Quaternion.identity, false, default, true, false, null);
+            ConsoleLog.Info($"builds {chosen.name}");
+        }
+
+        yield return Step.WaitUpTo(15f, () => Near().Count > before);
+        yield return Step.Wait(5f); // It is put up piece by piece.
+        var now = Near();
+        if (now.Count <= before)
+            throw new CommandFailed("nothing was built");
+        ConsoleLog.Info($"{now.Count - before} new piece(s) at {World.Format(place)}: {string.Join(", ", now.GroupBy(Kind).Select(g => $"{g.Count()} {g.Key}"))}");
+    }
+
+    public static IEnumerable<Step> Run(string[] words)
+    {
+        World.RequireWorld();
+        var number = words.Length > 1 && int.TryParse(words[1], out var n) ? n : 1;
+        return words.FirstOrDefault() switch
+        {
+            "remember" => Remember(),
+            "bent" => Compare(true, number),
+            "straight" => Compare(false, number),
+            "hit" => Hit(number),
+            "hurt" => Hurt(number),
+            _ => throw new CommandFailed("base remember, base hit 3, base hurt 10, base bent, base straight"),
+        };
+    }
+
+    /// <summary>The clock goes on, as when the players sleep.</summary>
+    public static IEnumerable<Step> Hours(int hours)
+    {
+        World.RequireHost();
+        var before = Clock();
+        TimeOfDayHolder.SetDirectDayAndTime(TimeOfDayHolder.GetTimeOfDay().AddHours(hours), true, 0f, null, true);
+        yield return Step.Wait(1f);
+        var passed = Clock() - before;
+        if (Math.Abs(passed - hours) > 0.3)
+            throw new CommandFailed($"the clock went on by {passed:0.00} h, not {hours}");
+        ConsoleLog.Info($"the clock went on by {passed:0.00} h");
+    }
+
+    private static StructureDestructionManager Damage() =>
+        StructureDestructionManager.TryGetInstance(out var damage) ? damage : throw new CommandFailed("the game's damage to buildings was not found");
+
+    private static double Clock()
+    {
+        var time = TimeOfDayHolder.GetTimeOfDay();
+        return time.Days * 24d + time.Hours + time.Minutes / 60d;
+    }
+
+    private static string Kind(Structure structure) => structure.GetIl2CppType().Name;
+
+    private static List<Structure> Near()
+    {
+        var me = LocalPlayer.Transform.position;
+        return UnityEngine.Object.FindObjectsOfType<Structure>()
+            .Where(s => s != null && s.InstanceID != 0 && Vector3.Distance(s.transform.position, me) < Around)
+            .OrderBy(s => Vector3.Distance(s.transform.position, me)).ToList();
+    }
+
+    private static Shape ShapeOf(Structure structure)
+    {
+        var elements = new List<(Vector3, Quaternion)>();
+        var root = structure.ElementRoot;
+        for (var i = 0; i < root.childCount; i++)
+        {
+            var element = root.GetChild(i);
+            elements.Add((element.position, element.rotation));
+        }
+
+        return new Shape($"{Kind(structure)} {structure.InstanceID}", elements);
+    }
+
+    private static IEnumerable<Step> Remember()
+    {
+        Remembered.Clear();
+        foreach (var structure in Near())
+            Remembered[(structure.TypeID, structure.InstanceID)] = ShapeOf(structure);
+        if (Remembered.Count == 0)
+            throw new CommandFailed("no building near");
+        ConsoleLog.Info($"the shape of {Remembered.Count} piece(s)");
+        yield break;
+    }
+
+    /// <summary>How far something moved or turned; a piece with other parts than before counts as 1.</summary>
+    private static List<(string Name, float Off)> Differences()
+    {
+        var found = new List<(string, float)>();
+        foreach (var structure in Near())
+        {
+            if (!Remembered.TryGetValue((structure.TypeID, structure.InstanceID), out var old))
+                continue;
+            var now = ShapeOf(structure);
+            found.Add((old.Name, now.Elements.Count != old.Elements.Count ? 1f : now.Elements.Count == 0 ? 0f : now.Elements
+                .Zip(old.Elements, (a, b) => Math.Max(Vector3.Distance(a.Place, b.Place), Quaternion.Angle(a.Turn, b.Turn) / 90f)).Max()));
+        }
+
+        return found;
+    }
+
+    private static IEnumerable<Step> Compare(bool bent, int least)
+    {
+        if (Remembered.Count == 0)
+            throw new CommandFailed("base remember first");
+        bool Good()
+        {
+            var all = Differences();
+            return bent ? all.Count(d => d.Off > Bent) >= least : all.Count == Remembered.Count && all.All(d => d.Off < Straight);
+        }
+
+        yield return Step.WaitUpTo(30f, Good);
+        var differences = Differences();
+        var text = $"{differences.Count} of {Remembered.Count} piece(s) still there, {differences.Count(d => d.Off > Bent)} crooked, " +
+                   $"worst: {string.Join(", ", differences.OrderByDescending(d => d.Off).Take(4).Select(d => FormattableString.Invariant($"{d.Name} {d.Off:0.000}")))}";
+        if (!Good())
+            throw new CommandFailed(text);
+        ConsoleLog.Info(text);
+    }
+
+    /// <summary>Real damage by the game's own test command, until the pieces are clearly damaged.</summary>
+    private static IEnumerable<Step> Hit(int count)
+    {
+        World.RequireHost();
+        var damage = Damage();
+        var targets = Near().Where(s => Health(s) is { Max: > 0f } h && h.Now >= h.Max).Take(count).ToList();
+        if (targets.Count < count)
+            throw new CommandFailed($"only {targets.Count} whole piece(s) near");
+        foreach (var target in targets)
+        {
+            var name = target.gameObject.name;
+            var kind = Kind(target);
+            for (var hits = 0; hits < MostHits && target != null && Health(target) is var health && 1f - health.Now / health.Max < WantedDamage; hits++)
+            {
+                target.gameObject.name = TargetName; // The game's command finds it by name.
+                damage.DamageStructureDebug($"{TargetName} {Mathf.CeilToInt(health.Max * 0.15f)}");
+                if (target != null)
+                    target.gameObject.name = name;
+                yield return Step.Wait(0.6f); // Fast hits do not count.
+            }
+
+            if (target == null)
+                throw new CommandFailed($"{kind} was destroyed");
+            var left = Health(target);
+            var text = FormattableString.Invariant($"{kind} {target.InstanceID}: health {left.Now:0.#} of {left.Max:0.#}, crooked {StructureDestructionManager.IsDistorted(target)}");
+            if (left.Now >= left.Max)
+                throw new CommandFailed($"no damage: {text}");
+            ConsoleLog.Info(text);
+        }
+    }
+
+    /// <summary>Everything near has only this much health left, in percent. Not crooked: only the number changes.</summary>
+    private static IEnumerable<Step> Hurt(int percent)
+    {
+        World.RequireHost();
+        if (percent is < 1 or > 99)
+            throw new CommandFailed("base hurt 10");
+        var near = Near();
+        foreach (var structure in near)
+        {
+            var info = Damage().GetStructureInfo(structure, false);
+            info.Health = info.MaxHealth * percent / 100f;
+        }
+
+        if (near.Count == 0)
+            throw new CommandFailed("no building near");
+        ConsoleLog.Info($"{near.Count} piece(s) have {percent} % health");
+        yield break;
+    }
+
+    private static (float Now, float Max) Health(Structure structure) =>
+        StructureDestructionManager.TryGetStructureHealth(structure, out var now, out var max) ? (now, max) : (0f, 0f);
+}
