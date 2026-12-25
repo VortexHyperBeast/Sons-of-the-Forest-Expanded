@@ -38,13 +38,22 @@ if (Get-ChildItem "$game/UserData/ExpandedTestConsole/commands") { $script:faile
 $player = Start-Job -ArgumentList $game -ScriptBlock {
     param($game)
     $data = "$game/UserData/ExpandedTestConsole"
+    # Add-Content sometimes loses a line while the script reads the log, the mod does not.
+    function Add-Line([string]$Line) {
+        for ($try = 1; ; $try++) {
+            try { $stream = [IO.File]::Open("$data/console.log", 'Append', 'Write', 'ReadWrite'); break }
+            catch { if ($try -ge 50) { throw }; Start-Sleep -Milliseconds 20 }
+        }
+        $writer = New-Object IO.StreamWriter($stream)
+        try { $writer.WriteLine($Line) } finally { $writer.Dispose() }
+    }
     while ($true) {
         foreach ($file in Get-ChildItem "$data/commands/*.cmd") {
             $text = (Get-Content -LiteralPath $file.FullName -Raw).Trim()
             Remove-Item -LiteralPath $file.FullName
             $result = if ($text -like 'bad*') { 'FAIL' } else { 'PASS' }
-            Add-Content "$data/console.log" "2026-01-01 00:00:00 INFO #$($file.BaseName) start: $text"
-            Add-Content "$data/console.log" "2026-01-01 00:00:00 $result #$($file.BaseName) $text"
+            Add-Line "2026-01-01 00:00:00 INFO #$($file.BaseName) start: $text"
+            Add-Line "2026-01-01 00:00:00 $result #$($file.BaseName) $text"
         }
         Start-Sleep -Milliseconds 100
     }
@@ -57,7 +66,9 @@ try {
     Set-Content "$root/good.txt" '# comment', 'god on', '', 'time night'
     Test-Step 'PASS run: all 2 ' 'run', "$root/good.txt", '-NoStart', '-Seconds', '20'
     Set-Content "$root/mixed.txt" 'god on', 'bad', 'time day'
-    Test-Step '(?s)PASS time day.*FAIL run: 1 of 3 steps failed: bad' 'run', "$root/mixed.txt", '-NoStart', '-Seconds', '20'
+    Test-Step '(?s)PASS time day.*FAIL run: 1 of 3 steps failed, 0 skipped: bad' 'run', "$root/mixed.txt", '-NoStart', '-Seconds', '20'
+    Set-Content "$root/blocks.txt" 'bad', '  god on', '  time night', 'time day', '  time 12:00'
+    Test-Step '(?s)SKIP god on.*SKIP time night.*PASS time day.*PASS time 12:00.*FAIL run: 1 of 5 steps failed, 2 skipped: bad' 'run', "$root/blocks.txt", '-NoStart', '-Seconds', '20'
     Test-Step 'PASS god on' 'report'
     New-Item -ItemType Directory "$game/UserData/ExpandedCore" | Out-Null
     Set-Content "$game/UserData/ExpandedCore/core.log" '2026-01-01 00:00:00 PASS loaded', '2026-01-01 00:00:01 FAIL x'

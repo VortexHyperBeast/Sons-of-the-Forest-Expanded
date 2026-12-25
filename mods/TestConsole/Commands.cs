@@ -1,3 +1,4 @@
+using ExpandedCore;
 using Sons.Ai.Vail;
 using Sons.Gameplay.GameSetup;
 using TheForest;
@@ -55,9 +56,9 @@ internal static class Commands
             case "where":
                 return Do(() => ConsoleLog.Info(Stuck.Where(ParseCompanion(rest.FirstOrDefault()))));
             case "stuck":
-                return rest.FirstOrDefault() == "off" ? Do(Stuck.RemovePen) : Stuck.Put(ParseCompanion(rest.FirstOrDefault()), rest.Skip(1).FirstOrDefault());
+                return rest.FirstOrDefault() == "off" ? Do(Stuck.Off) : Stuck.Put(ParseCompanion(rest.FirstOrDefault()), rest.Skip(1).FirstOrDefault());
             case "rescued":
-                return Stuck.Rescued(ParseCompanion(rest.FirstOrDefault()));
+                return Stuck.Rescued(ParseCompanion(rest.FirstOrDefault()), rest.Skip(1).FirstOrDefault());
             case "virginia":
                 return rest.FirstOrDefault() switch
                 {
@@ -113,7 +114,7 @@ internal static class Commands
     /// <summary>Asks the core again and again, to wait for the other PC.</summary>
     private static IEnumerable<Step> Until(float seconds, string line)
     {
-        yield return Step.WaitUpTo(seconds, () => CoreCommands.Ask(line).StartsWith("PASS"));
+        yield return Step.WaitUpTo(seconds, () => CoreCommands.Ask(line) is var answer && (answer.StartsWith("PASS") || answer.StartsWith(TestNotes.TooLate)));
         CoreCommands.Run(line);
     }
 

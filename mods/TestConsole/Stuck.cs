@@ -1,6 +1,7 @@
 using Sons.Ai;
 using Sons.Ai.Vail;
 using Sons.Ai.Vail.StimuliTypes;
+using Sons.Animation.Mae;
 using Sons.Gameplay;
 using Sons.Physics;
 using TheForest.Utils;
@@ -11,16 +12,17 @@ namespace ExpandedTestConsole;
 /// <summary>Puts Kelvin or Virginia into places they cannot leave, and checks from outside whether Expanded Core got them out.</summary>
 internal static class Stuck
 {
-    private const float PenInside = 3f;
-    private const float PenHeight = 5f;
-    private const float WallThickness = 0.5f;
-    private const float RescueTime = 200f;
-    private const float LookEvery = 15f;
+    private const float RescueTime = 120f;
+    private const float LookEvery = 5f;
     private const float DeepUnder = 15f;
     private const float SwimDepth = 2.5f;
 
-    private static readonly List<GameObject> Pen = new();
-    private static Vector3 _place;
+    /// <summary>The core's small step goes at least 4 m, its longest 15 m.</summary>
+    private const float SmallPlace = 2f;
+    private const float LargePlace = 18f;
+
+    private const float RunSpeed = 2f;
+
     private static string _how;
 
     /// <summary>Kelvin gets up if he is still hurt from the crash, and follows. Virginia is made a friend.</summary>
@@ -58,93 +60,111 @@ internal static class Stuck
         ConsoleLog.Info($"Kelvin follows {(partner ? "the partner" : "this player")}, state {actor.GetState()._name}");
     }
 
-    /// <summary>The player is moved away, so that there is somewhere to go.</summary>
+    /// <summary>
+    /// path = a new path is enough; spot = must be put a few metres away; area = only far away it can walk again; map and water = put there and held.
+    /// The player is moved away, so that there is somewhere to go.
+    /// </summary>
     public static IEnumerable<Step> Put(VailActorTypeId type, string how)
     {
-        if (how is not ("pen" or "map" or "water"))
-            throw new CommandFailed("stuck kelvin pen, stuck kelvin map, stuck kelvin water or stuck off");
+        if (how is not ("path" or "spot" or "area" or "map" or "water"))
+            throw new CommandFailed("stuck kelvin path, spot, area, map or water, or stuck off");
         World.RequireHost();
-        RemovePen();
+        Off();
         foreach (var step in World.Companion(type))
             yield return step;
         yield return Step.Wait(1f);
         var actor = Body(type);
         CoreCommands.Run($"rescue forget {NameOf(type)}");
-        _how = how;
-        switch (how)
+        CoreCommands.Run("rescue watch on");
+        var place = how switch
         {
-            case "pen":
-                _place = actor.transform.position;
-                BuildPen(_place, actor);
-                break;
-            case "map":
-                _place = Endnight.Environment.TerrainUtilities.GetTerrainPosition(actor.transform.position) + Vector3.down * DeepUnder;
-                break;
-            default:
-                _place = FindWater(actor.transform.position);
-                break;
-        }
-
-        if (how != "pen")
-            actor.SetPositionAndRotation(_place, actor.transform.rotation, true);
-        yield return Step.Wait(1f);
-
-        if (!AiUtilities.RandomPointOnNavMeshRing(Flat(_place, LocalPlayer.Transform.position.y), new Vector2(35f, 45f), out var away, true))
+            "map" => Endnight.Environment.TerrainUtilities.GetTerrainPosition(actor.transform.position) + Vector3.down * DeepUnder,
+            "water" => FindWater(actor.transform.position),
+            _ => actor.transform.position,
+        };
+        if (!AiUtilities.RandomPointOnNavMeshRing(Flat(place, LocalPlayer.Transform.position.y), new Vector2(38f, 45f), out var away, true))
             throw new CommandFailed("found no place 40 m away for the player, start somewhere else");
+        _how = how;
+        if (how is "map" or "water")
+            actor.SetPositionAndRotation(place, actor.transform.rotation, true);
+        if (Vector3.Distance(actor.transform.position, place) > 1f)
+            throw new CommandFailed($"{type} could not be put to {World.Format(place)}");
+        Hold.Start(actor, how == "area" ? LargePlace : SmallPlace);
         foreach (var step in World.GoTo(away + Vector3.up))
             yield return step;
-        ConsoleLog.Info($"{type} is in the {how} at {World.Format(_place)}, the player {Vector3.Distance(_place, LocalPlayer.Transform.position):0} m away. Next: rescued {NameOf(type)}");
+        SendAway(type);
+        ConsoleLog.Info($"{type} is held ({how}) at {World.Format(place)}, the player {Vector3.Distance(place, LocalPlayer.Transform.position):0} m away. Next: rescued {NameOf(type)}");
     }
 
-    /// <summary>Waits for the core's own verdict and does not trust it: the character must really be out.</summary>
-    public static IEnumerable<Step> Rescued(VailActorTypeId type)
+    /// <summary>Waits for the core's own verdict and does not trust it: the character must really have been put out, by the core and not by the game.</summary>
+    /// <param name="by">The last step that was needed: nudge, hop or teleport. Null: any.</param>
+    public static IEnumerable<Step> Rescued(VailActorTypeId type, string by)
     {
         World.RequireHost();
         if (_how == null)
-            throw new CommandFailed("first: stuck kelvin pen");
+            throw new CommandFailed("first: stuck kelvin spot");
         var line = $"rescue {NameOf(type)}";
-        var leftBy = "";
-        var over = false;
-        for (var end = Time.realtimeSinceStartup + RescueTime; !over && leftBy != "the game" && Time.realtimeSinceStartup < end;)
+        var answer = "";
+        var byGame = false;
+        for (var end = Time.realtimeSinceStartup + RescueTime; Time.realtimeSinceStartup < end;)
         {
             yield return Step.WaitUpTo(LookEvery, () =>
             {
-                var answer = CoreCommands.Ask(line);
-                if (leftBy == "" && IsOut(type))
-                    leftBy = answer.Contains("no rescue") ? "the game" : "the rescue";
-                return over = answer.StartsWith("PASS");
+                answer = CoreCommands.Ask(line);
+                if (Hold.Active && _how == "path" && answer.Contains("steps: nudge"))
+                    Hold.End(); // As if the new path led around the obstacle.
+                byGame = !Hold.Active && answer.Contains("no rescue");
+                return byGame || Over(answer);
             });
-            if (over || leftBy == "the game")
+            if (byGame || Over(answer))
                 break;
             // So that a FAIL can be understood without another test.
-            ConsoleLog.Info(CoreCommands.Ask($"rescue look {NameOf(type)}"));
-            if (CoreCommands.Ask(line).Contains("no rescue"))
-                SendAway(type);
+            ConsoleLog.Info($"{CoreCommands.Ask($"rescue look {NameOf(type)}")}; {InGame(type)}; {Hold.Describe()}");
+            SendAway(type);
         }
 
-        if (leftBy == "the game")
-            throw new CommandFailed($"{type} left the {_how} before any rescue, so this proves nothing: do it again");
-        CoreCommands.Run(line);
-        if (!IsOut(type))
-            throw new CommandFailed($"the core says it worked, but {type} is still in the {_how}, at {World.Format(Body(type).transform.position)}");
-        ConsoleLog.Info($"{type} is out of the {_how}, now {Vector3.Distance(_place, Body(type).transform.position):0} m from it and {Vector3.Distance(LocalPlayer.Transform.position, Body(type).transform.position):0} m from the player");
-        RemovePen();
+        var held = Hold.Active;
+        var text = Hold.Describe();
+        Off();
+        if (byGame)
+            throw new CommandFailed($"{type} got out before any rescue, so this proves nothing: {text}");
+        if (!answer.StartsWith("PASS "))
+            throw new CommandFailed($"{answer}; {text}");
+        if (held)
+            throw new CommandFailed($"the core says it worked, but {type} was still held: {answer}; {text}");
+        if (by != null && !answer.Contains($"last step: {by}"))
+            throw new CommandFailed($"expected {by} as the last step: {answer}; {text}");
+        ConsoleLog.Info($"{answer[5..]}; {text}; now {Vector3.Distance(LocalPlayer.Transform.position, Body(type).transform.position):0} m from the player");
     }
 
-    /// <summary>Virginia may be content where she is. Then she is told to walk to the player, in the way she walked last.</summary>
+    public static void Off()
+    {
+        Hold.End();
+        _how = null;
+        if (CoreCommands.Ask("rescue watch off") is var answer && answer.StartsWith("FAIL "))
+            ConsoleLog.Info(answer);
+    }
+
+    private static bool Over(string answer) => answer.StartsWith("PASS ") || answer.Contains("still stuck after");
+
+    /// <summary>The game's own view of the walk.</summary>
+    private static string InGame(VailActorTypeId type)
+    {
+        var actor = VailActorManager.FindActiveActor(type);
+        return actor == null
+            ? "no body"
+            : FormattableString.Invariant($"game: path {actor._hasPath}, looks for one {actor._waitingForPath}, target {actor._hasMoveToTarget}, stuck for {actor._timeMovementStuck:0.0} s, no progress for {actor._timeWithoutWaypointProgress:0.0} s");
+    }
+
+    /// <summary>Virginia follows nobody. When she is content where she is, she is told to walk to the player.</summary>
     private static void SendAway(VailActorTypeId type)
     {
         var actor = VailActorManager.FindActiveActor(type);
         if (actor == null || type != VailActorTypeId.Virginia || actor._hasPath || actor._waitingForPath)
             return;
-        if (actor._moveToParams == null)
-        {
-            ConsoleLog.Info("Virginia does not want to go anywhere, and she has not walked yet");
-            return;
-        }
-
-        actor.SetupMoveToWorld(actor._moveToParams, LocalPlayer.Transform.position);
-        ConsoleLog.Info("Virginia did not want to go anywhere, told her to walk to the player");
+        actor.InterruptCurrentAction(InterruptReason.Unknown);
+        actor.SetupMoveToWorld(new MoveToParams { Speeds = SpeedRangeSet.Convert(RunSpeed), StopMinDistance = 1f, StopMaxDistance = 1f, MaxPathEndDistance = 5f }, LocalPlayer.Transform.position);
+        ConsoleLog.Info("told Virginia to walk to the player");
     }
 
     /// <summary>For host and guest: both must see the character at the same place.</summary>
@@ -155,70 +175,12 @@ internal static class Stuck
         return $"{type} is at {World.Format(position)}, {Vector3.Distance(position, LocalPlayer.Transform.position):0} m away";
     }
 
-    public static void RemovePen()
-    {
-        foreach (var wall in Pen)
-        {
-            if (wall != null)
-                UnityEngine.Object.Destroy(wall);
-        }
-
-        Pen.Clear();
-    }
-
     private static string NameOf(VailActorTypeId type) => type == VailActorTypeId.Robby ? "kelvin" : "virginia";
 
     private static VailActor Body(VailActorTypeId type)
     {
         var actor = VailActorManager.FindActiveActor(type);
         return actor != null ? actor : throw new CommandFailed($"{type} has no body near the player");
-    }
-
-    private static bool IsOut(VailActorTypeId type)
-    {
-        var actor = VailActorManager.FindActiveActor(type);
-        if (actor == null)
-            return false;
-        var position = actor.transform.position;
-        return _how switch
-        {
-            "pen" => Vector3.Distance(Flat(position, 0f), Flat(_place, 0f)) > PenInside * 0.5f * 1.5f + WallThickness,
-            "map" => Endnight.Environment.TerrainUtilities.GetTerrainHeight(position) - position.y < 1f,
-            _ => WaterUtilities.WorldPositionDepthInWater(position, false) < 1f,
-        };
-    }
-
-    /// <summary>Four walls that the game's paths know nothing about, as with a wrongly placed object.</summary>
-    private static void BuildPen(Vector3 middle, VailActor actor)
-    {
-        var layer = SolidLayer(actor);
-        const float out_ = (PenInside + WallThickness) / 2f;
-        foreach (var side in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
-        {
-            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            wall.name = "ExpandedTestPen";
-            wall.layer = layer;
-            wall.transform.position = middle + side * out_ + Vector3.up * (PenHeight / 2f - 1f);
-            wall.transform.rotation = Quaternion.LookRotation(side);
-            wall.transform.localScale = new Vector3(PenInside + WallThickness * 2f, PenHeight, WallThickness);
-            Pen.Add(wall);
-        }
-
-        ConsoleLog.Info($"pen on layer {layer} {LayerMask.LayerToName(layer)}");
-    }
-
-    /// <summary>A layer that stops the character itself, if possible one that also counts as ground for the game.</summary>
-    private static int SolidLayer(VailActor actor)
-    {
-        var ground = (int)ProjectSettings.StandableLayerMask();
-        var mover = actor._useActorMover && actor._actorMover != null ? actor._actorMover._layerMask : 0;
-        var body = actor._characterController != null ? actor._characterController.gameObject.layer : actor.gameObject.layer;
-        var stops = Enumerable.Range(0, 32).Where(l => (mover & (1 << l)) != 0 || !UnityEngine.Physics.GetIgnoreLayerCollision(l, body)).ToList();
-        string Names(IEnumerable<int> layers) => string.Join(", ", layers.Select(l => $"{l} {LayerMask.LayerToName(l)}"));
-        ConsoleLog.Info($"layers: body {Names(new[] { body })}; stop it: {Names(stops)}; ground: {Names(Enumerable.Range(0, 32).Where(l => (ground & (1 << l)) != 0))}");
-        if (stops.Count == 0)
-            throw new CommandFailed("nothing stops this character");
-        return stops.Where(l => LayerMask.LayerToName(l) != "Terrain").OrderByDescending(l => (ground & (1 << l)) != 0).DefaultIfEmpty(stops[0]).First();
     }
 
     private static Vector3 FindWater(Vector3 from)

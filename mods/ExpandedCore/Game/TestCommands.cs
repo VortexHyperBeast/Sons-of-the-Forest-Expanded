@@ -35,7 +35,7 @@ public static class TestCommands
             "costreset" => ResetCost(),
             "report" => $"PASS {Report.Make()}",
             "note" => SetNote(rest),
-            "expect" => Session.State.Get(NoteName) == rest ? $"PASS the note is \"{rest}\"" : $"FAIL the note is \"{Session.State.Get(NoteName)}\"",
+            "expect" => TestNotes.Expect(rest, Session.State.Get(NoteName)),
             "families" => Families(),
             "anger" => Anger(),
             "format" => Format(),
@@ -46,7 +46,7 @@ public static class TestCommands
             "guns" => Guns.Test(rest),
             "virginia" => Virginia.Test(rest),
             "allow" => SetAllow(rest),
-            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, guns watch, virginia status, allow on, allow off",
+            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, allow on, allow off",
         };
     }
 
@@ -136,6 +136,12 @@ public static class TestCommands
         if (problem != null)
             return problem;
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.FirstOrDefault() == "watch")
+        {
+            Rescue.Explaining = words.LastOrDefault() == "on";
+            return $"PASS every decision of the rescue in core.log: {(Rescue.Explaining ? "on" : "off")}";
+        }
+
         var who = Rescue.Companions.FirstOrDefault(c => c.Name.Equals(words.LastOrDefault(), StringComparison.OrdinalIgnoreCase));
         if (who == null)
             return "FAIL rescue kelvin or rescue virginia";

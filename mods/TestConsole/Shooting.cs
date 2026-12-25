@@ -14,8 +14,8 @@ namespace ExpandedTestConsole;
 internal static class Shooting
 {
     private const float Muzzle = 2f;
-    private const float FindTime = 60f;
-    private const float ShotTime = 20f;
+    private const float FindTime = 10f;
+    private const float ShotTime = 12f;
     private const float WatchAfter = 6f;
     private const float Near = 60f;
     private const int MostMisses = 6;
@@ -216,8 +216,21 @@ internal static class Shooting
 
     private static VailActor Target(string type) => VailActorManager.GetActiveActors()
         .Where(a => a != null && a.ClassId is VailActorClassId.Cannibal or VailActorClassId.Creepy && !a.IsDead())
-        .Where(a => (type is "" or "any" || a.TypeId.ToString().Contains(type, StringComparison.OrdinalIgnoreCase)) && Vector3.Distance(a.transform.position, LocalPlayer.Transform.position) < Near)
+        .Where(a => IsKind(a, type) && Vector3.Distance(a.transform.position, LocalPlayer.Transform.position) < Near)
         .MinBy(a => Vector3.Distance(a.transform.position, LocalPlayer.Transform.position));
+
+    /// <summary>"heavy" is what the game makes of "spawn heavy", one of two types.</summary>
+    private static bool IsKind(VailActor actor, string kind)
+    {
+        var type = actor.TypeId.ToString();
+        return kind switch
+        {
+            "" or "any" => true,
+            "big" => GunRules.IsBig(type),
+            "heavy" => type is "HeavyMale" or "FacelessMale",
+            _ => type.Contains(kind, StringComparison.OrdinalIgnoreCase),
+        };
+    }
 
     private static bool Gone(VailActor target) => target == null || !target.isActiveAndEnabled || target.IsDead();
 

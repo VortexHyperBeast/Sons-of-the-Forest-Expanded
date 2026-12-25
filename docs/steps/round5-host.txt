@@ -1,0 +1,103 @@
+# Host, guest in the game, new world: console run round5-host.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core costreset
+# PART 1: rescue, every step of it once with Kelvin
+follow kelvin
+  stuck kelvin path
+    rescued kelvin nudge
+follow kelvin
+  stuck kelvin spot
+    rescued kelvin hop
+follow kelvin
+  stuck kelvin area
+    rescued kelvin teleport
+follow kelvin
+  stuck kelvin map
+    rescued kelvin
+# With the guest as the followed player
+follow kelvin partner
+  stuck kelvin spot
+    rescued kelvin
+follow virginia
+  stuck virginia spot
+    rescued virginia hop
+follow virginia
+  stuck virginia area
+    rescued virginia teleport
+stuck off
+# Left alone when nothing is wrong
+follow kelvin
+  core rescue forget kelvin
+  core rescue forget virginia
+  wait 60
+  core rescue quiet kelvin
+  core rescue quiet virginia
+core cost
+core note rescued
+# PART 2: guns
+core costreset
+core guns watch
+# GUNS 1: the guest shoots, this PC decides. The guest comes here first
+until 300 guns guest
+core guns count
+spawn MaleCannibal
+  core note guns1
+  until 60 guns kills guest 1
+core guns fell
+core guns count
+spawn MaleCannibal
+  core note guns2
+  until 60 guns kills guest 1
+core guns count
+spawn MaleCannibal
+  core note guns3
+  until 60 guns kills guest 1
+core guns count
+spawn heavy
+  core note guns4
+  until 60 guns kills guest 1
+core note guns5
+core cost
+# GUNS 2: which of the game's ways brings somebody to the ground
+time day
+spawn MaleCannibal
+  core guns falls
+  until 80 guns fallen
+  shoot pistol head 1
+spawn heavy
+  core guns falls
+  until 80 guns fallen
+  shoot pistol head 1 heavy
+# GUNS 3: this player shoots
+core guns count
+spawn MaleCannibal
+  shoot pistol leg lives
+  core guns fell
+  shoot pistol head 1
+core guns count
+spawn heavy
+  shoot pistol leg lives heavy
+  core guns fell
+  shoot pistol head 1 heavy
+spawn MaleCannibal
+  armour any 2
+  shoot pistol helmet 1
+spawn MaleCannibal
+  armour any 2
+  shoot pistol plate lives
+  shoot pistol body 1-2
+spawn heavy
+  shoot pistol body 3-4 heavy
+spawn heavy
+  shoot shotgun body 1-2 heavy
+spawn heavy
+  shoot rifle body 1-2 heavy
+# The game's own damage, to compare
+core guns off
+spawn MaleCannibal
+  shoot pistol body any
+core guns on
+shoot pistol head 1
+core cost

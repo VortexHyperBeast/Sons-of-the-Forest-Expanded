@@ -6,7 +6,7 @@ public enum Zone { Body, Head, Arm, Leg }
 
 public enum Victim { Other, Cannibal, BigCannibal, SmallMutant, BigMutant, Boss }
 
-/// <summary>What a hit does, as a share of the victim's full health. The game's own damage counts when it is higher.</summary>
+/// <summary>What a hit does, as a share of the victim's full health.</summary>
 public static class GunRules
 {
     /// <summary>A share that kills whatever the victim has left.</summary>
@@ -22,6 +22,7 @@ public static class GunRules
     private static readonly string[] HeadWords = { "head", "neck", "face", "skull", "jaw", "helmet" };
     private static readonly string[] LegWords = { "leg", "foot", "feet", "thigh", "knee", "calf", "shin" };
     private static readonly string[] ArmWords = { "arm", "hand", "elbow", "wrist" };
+    private static readonly string[] FallWords = { "knockdown", "knockeddown", "knock down", "knocked down", "knock_down", "tripandfall", "fall down", "falldown", "tripped", "ragdoll" };
 
     /// <param name="impactType">The game's ImpactType.</param>
     /// <param name="projectileType">The game's ImpactProjectileType.</param>
@@ -38,6 +39,25 @@ public static class GunRules
             7 => Gun.Slug,
             _ => Gun.None, // Arrows, spears, stun gun.
         };
+    }
+
+    /// <summary>Those with about twice the health, by the game's name of their type.</summary>
+    public static bool IsBig(string type) => type is "HeavyMale" or "FacelessMale" or "FatMale" or "FatFemale";
+
+    /// <summary>
+    /// The game's own damage counts when it is higher, but not for a leg: it makes five times as much of a hit in a tree,
+    /// and a leg shot is there to spare him.
+    /// </summary>
+    public static float Damage(float share, Zone zone, float game, float maxHealth) =>
+        zone == Zone.Leg ? share * maxHealth : Math.Max(game, share * maxHealth);
+
+    /// <summary>States, by the game's name, in which a leg shot brings him to the ground.</summary>
+    public static bool CanFall(string state) => state is "Combat" or "World" or "Stalking" or "LeaveCombat" or "Hit" or "Default";
+
+    public static bool SoundsLikeFalling(string name)
+    {
+        var text = (name ?? "").ToLowerInvariant();
+        return FallWords.Any(text.Contains);
     }
 
     /// <summary>The first name that says something counts.</summary>
