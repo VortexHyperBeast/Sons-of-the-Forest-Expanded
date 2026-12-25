@@ -7,7 +7,7 @@ New, it has never run in the game. `console X` and `ally X` as in `TEST-ROUND7.m
 2. Exactly one FAIL is wanted: the first `core printers place`, with "the page is closed". Copy every other one, and the `printers:` lines of `core.log`.
 
 ## Co-op, only when solo went well
-3. `console host` and `console guest`. Both in the game: host `console run printer-host.txt`, guest `console run printer-guest.txt` at the same time. On the host the second `core printers print bunker` may FAIL ("no blueprint", busy, or broken), and `printed home` too when the guest is quicker in taking it.
+3. `console host` and `console guest`. Both in the game: host `console run printer-host.txt`, guest `console run printer-guest.txt` at the same time. On the host the second `core printers print bunker` may FAIL ("no blueprint", busy, or broken), and `done home` too when the guest is quicker in taking it.
 
 ## What it means
 - `ready`: the game's own printers were found and the blueprint is on their laptops. On a FAIL nothing else counts. If the printers only exist while somebody is in their bunker, `status` says `NOT ready` until then: go into a bunker with a 3D printer and start again.

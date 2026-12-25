@@ -15,7 +15,7 @@ namespace ExpandedCore;
 /// </summary>
 internal static class PrinterChecks
 {
-    private const string Usage = "FAIL printers status, ready, page open/closed, goto bunker/home, resin, print, printing, printed, waits (bunker/home), take, own parts/laptop/paper N, " +
+    private const string Usage = "FAIL printers status, ready, page open/closed, goto bunker/home, resin, print, printing, done, printed, waits (bunker/home), take, own parts/laptop/paper N, " +
         "collect, place, plans N, build, homes N, wire, unwire, power on/off, linked N, break/laptop/gone/back (bunker/home), loose N, saved, on/off";
     private const float Ahead = 3f;
     private const float Beside = 1.5f;
@@ -47,6 +47,7 @@ internal static class PrinterChecks
             "printing" => With(which, (p, _) => Judge(p.IsPrinting && !p.IsPaused, Describe(p))),
             "waits" => With(which, (p, _) => Judge(p.IsPrinting && p.IsPaused, Describe(p))),
             "printed" => With(which, (p, _) => Judge(p.HasCompletedPrintsOnTheBed && _resinBefore - p.CurrentResinVolume is > 98f and < 102f, $"{Describe(p)}, used {_resinBefore - p.CurrentResinVolume:0} ml")),
+            "done" => With(which, (p, _) => Judge(p.HasCompletedPrintsOnTheBed, Describe(p))),
             "take" => With(which, (p, _) => Take(p)),
             "own" => Own(which, words),
             "collect" => Collect(),

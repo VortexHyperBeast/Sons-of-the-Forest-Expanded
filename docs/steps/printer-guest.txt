@@ -11,7 +11,9 @@ until 600 expect printer1
   core printers print bunker
     wait 5
     core printers printing bunker
-    until 120 core printers take bunker
+    until 120 core printers done bunker
+    core printers printed bunker
+    core printers take bunker
     wait 3
     core printers own paper 1
     until 10 core printers page open
@@ -31,7 +33,9 @@ until 600 expect printer3
   core printers print home
     wait 5
     core printers printing home
-    until 120 core printers take home
+    until 120 core printers done home
+    core printers printed home
+    core printers take home
     wait 3
     core printers own paper 2
 until 300 expect printer4

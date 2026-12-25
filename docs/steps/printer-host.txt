@@ -44,7 +44,7 @@ core printers place
   core note printer3
   # PART 3: the guest prints at the base
   until 180 core printers printing home
-  until 150 core printers printed home
+  until 150 core printers done home
 wait 60
 core note printer4
 wait 30
