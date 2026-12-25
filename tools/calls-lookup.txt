@@ -1,6 +1,2 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-TheForest\.DebugConsole::_(spawn|drop|additem).*
-Construction\.ItemUtils::SpawnPickup
-callers Sons\.Inventory\.StructureStorageLods::Activate
-callers Sons\.Gameplay\.Swimming\.FloatController::OnEnable

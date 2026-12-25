@@ -78,6 +78,7 @@ jobs:
           ./TEST-RETEST.md
           ./TEST-ROUND6.md
           ./TEST-ROUND7.md
+          ./TEST-VIEW-RIVER.md
           ./ally.ps1
           ./console-check.txt
           ./console.ps1
@@ -89,12 +90,14 @@ jobs:
           ./repair-host.txt
           ./repair-solo.txt
           ./retest-solo.txt
+          ./river-solo.txt
           ./round6-guest.txt
           ./round6-host.txt
           ./round7-guest.txt
           ./round7-host.txt
           ./round7-solo.txt
           ./track-check.txt
+          ./view-solo.txt
           F
           (cd player && zip -qr ../ExpandedCore.zip .)
           (cd test && zip -qr ../ExpandedTest.zip .)

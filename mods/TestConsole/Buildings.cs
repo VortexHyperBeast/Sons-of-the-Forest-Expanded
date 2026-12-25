@@ -2,6 +2,7 @@ using ExpandedCore;
 using Construction;
 using Sons.Crafting.Structures;
 using Sons.Environment;
+using Sons.Physics;
 using TheForest.Utils;
 using UnityEngine;
 
@@ -16,6 +17,8 @@ internal static class Buildings
     private const float WantedDamage = 0.4f;
     private const int MostHits = 25;
     private const string TargetName = "ExpandedTarget";
+
+    private static Vector3 _middle;
 
     private sealed record Shape(string Name, List<(Vector3 Place, Quaternion Turn)> Elements);
 
@@ -68,7 +71,8 @@ internal static class Buildings
             "straight" => Compare(false, number),
             "hit" => words.Skip(1).FirstOrDefault() == "all" ? Hit(int.MaxValue) : Hit(number),
             "hurt" => Hurt(number),
-            _ => throw new CommandFailed("base remember, base hit 3, base hurt 10, base bent, base straight"),
+            "away" => Away(number),
+            _ => throw new CommandFailed("base remember, base hit 3, base hurt 10, base bent, base straight, base away 200"),
         };
     }
 
@@ -124,8 +128,21 @@ internal static class Buildings
             Remembered[(structure.TypeID, structure.InstanceID)] = ShapeOf(structure);
         if (Remembered.Count == 0)
             throw new CommandFailed("no building near");
+        _middle = Near().Aggregate(Vector3.zero, (sum, piece) => sum + piece.transform.position) / Remembered.Count;
         ConsoleLog.Info($"the shape of {Remembered.Count} piece(s)");
         yield break;
+    }
+
+    /// <summary>So many metres away from the remembered building, on the side from which this player looks at it without turning.</summary>
+    private static IEnumerable<Step> Away(int metres)
+    {
+        if (Remembered.Count == 0)
+            throw new CommandFailed("base remember first");
+        var look = LocalPlayer.MainCamTr.forward;
+        look.y = 0f;
+        var place = _middle - look.normalized * metres;
+        place.y = Math.Max(Endnight.Environment.TerrainUtilities.GetTerrainHeight(place), WaterUtilities.GetSeaLevel()) + 1f;
+        return World.GoTo(place);
     }
 
     /// <summary>How far something moved or turned; a piece with other parts than before counts as 1.</summary>

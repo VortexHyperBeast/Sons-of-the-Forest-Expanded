@@ -243,7 +243,7 @@ internal sealed class ViewDistance : IFeature
             _left = All.Count;
         }
 
-        if (world != _world)
+        if (world != _world && FindWorldNumbers())
         {
             _world = world;
             ScaleWorld();
@@ -345,17 +345,24 @@ internal sealed class ViewDistance : IFeature
     }
 
     /// <summary>One number for each step of the game's own setting "draw distance", the game reads them all the time.</summary>
-    private static void ScaleWorld()
+    private static bool FindWorldNumbers()
     {
-        if (WorldNumbers.Count == 0)
+        if (WorldNumbers.Count > 0)
+            return true;
+        var manager = LodManager.Instance;
+        if (manager == null)
+            return false;
+        foreach (var numbers in new[] { manager.RangeMultiplierPerQuality, manager.RangeMultiplierPerQualitySmall, manager.StipplingRangeMultiplierPerQuality })
         {
-            foreach (var numbers in new[] { LodManager.RangeMultiplierPerQuality, LodManager.RangeMultiplierPerQualitySmall, LodManager.StipplingRangeMultiplierPerQuality })
-            {
-                if (numbers != null)
-                    WorldNumbers.Add((numbers, numbers.ToArray()));
-            }
+            if (numbers != null)
+                WorldNumbers.Add((numbers, numbers.ToArray()));
         }
 
+        return WorldNumbers.Count > 0;
+    }
+
+    private static void ScaleWorld()
+    {
         foreach (var (numbers, usual) in WorldNumbers)
         {
             for (var i = 0; i < usual.Length; i++)
@@ -374,6 +381,7 @@ internal sealed class ViewDistance : IFeature
                 setting.Renderer = usual;
         }
 
+        WorldNumbers.Clear();
         Layers.Clear();
         Known.Clear();
         All.Clear();
@@ -481,6 +489,6 @@ internal sealed class ViewDistance : IFeature
         if (sizes.Count == 0)
             return "FAIL core view mark first, next to a building";
         sizes.Sort();
-        return FormattableString.Invariant($"INFO at {_buildings}x: circle of the grid {(_grid == null ? 0f : _grid._onRadius):0} (usual {_usualRadius:0}), pieces too small beyond {sizes[0]:0} to {sizes[^1]:0} m (half of them {sizes[sizes.Count / 2]:0}), layers {string.Join(", ", layers.Distinct())} (0 = no limit), camera up to {camera.farClipPlane:0} m, detail factor {bias:0.##}, world numbers {string.Join(" ", LodManager.RangeMultiplierPerQuality.Select(n => n.ToString("0.##")))}");
+        return FormattableString.Invariant($"INFO at {_buildings}x: circle of the grid {(_grid == null ? 0f : _grid._onRadius):0} (usual {_usualRadius:0}), pieces too small beyond {sizes[0]:0} to {sizes[^1]:0} m (half of them {sizes[sizes.Count / 2]:0}), layers {string.Join(", ", layers.Distinct())} (0 = no limit), camera up to {camera.farClipPlane:0} m, detail factor {bias:0.##}, world numbers {string.Join(" ", LodManager.Instance.RangeMultiplierPerQuality.ToArray().Select(n => n.ToString("0.##")))}");
     }
 }

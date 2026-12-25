@@ -1,0 +1,85 @@
+# One PC alone, new world (console host alone): console run view-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core cannibals level off
+core tribes off
+enemies clear
+core view buildings 1
+core view world 1
+goto apart
+build base
+  base remember
+  wait 5
+  core view mark
+  core view limits
+# PART 1: as in the game. From where is the house still drawn? "seen" only tells
+base away 100
+  wait 6
+  core view seen
+base away 200
+  wait 6
+  core view seen
+base away 300
+  wait 6
+  core view seen
+base away 450
+  wait 6
+  core view seen
+base away 700
+  wait 6
+  core view seen
+# PART 2: twice as far
+core costreset
+core view buildings 2
+wait 3
+core view limits
+base away 200
+  wait 6
+  core view seen
+base away 300
+  wait 6
+  core view seen
+base away 450
+  wait 6
+  core view seen
+base away 700
+  wait 6
+  core view seen
+# PART 3: four times as far
+core view buildings 4
+wait 3
+core view limits
+base away 300
+  wait 6
+  core view seen
+base away 450
+  wait 6
+  core view seen
+base away 700
+  wait 6
+  core view seen
+base away 1000
+  wait 6
+  core view seen
+core view further
+core cost
+# PART 4: frames next to the house, then with the island further away too
+base away 25
+wait 11
+core view fps
+core view buildings 1
+wait 11
+core view fps
+core view world 2
+wait 11
+core view fps
+core view world 4
+wait 11
+core view fps
+core view world 1
+core view buildings 2
+wait 11
+core view fps
+core cost

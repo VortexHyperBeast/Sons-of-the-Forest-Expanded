@@ -44,6 +44,7 @@ internal sealed class RiverLogs : IFeature
     private static readonly List<Floating> Swimming = new();
     private static bool _patched;
     private static int _cursor;
+    private static bool _watching; // Only tests: logs are followed also when the rivers are as in the game.
 
     public string Name => "river logs";
 
@@ -95,6 +96,7 @@ internal sealed class RiverLogs : IFeature
         Swimming.Clear();
         Safe.Reset();
         _cursor = 0;
+        _watching = false;
     }
 
     public void Update(float now)
@@ -103,10 +105,10 @@ internal sealed class RiverLogs : IFeature
             return;
         var wanted = RiverRules.Wanted(Settings.RiverSpeed);
         for (var checks = Math.Min(ChecksPerFrame, All.Count); checks > 0 && All.Count > 0; checks--)
-            Check(wanted > 0f, now);
+            Check(wanted > 0f || _watching, now);
         for (var i = Swimming.Count - 1; i >= 0; i--)
         {
-            if (wanted <= 0f || !Move(Swimming[i], wanted, now))
+            if (wanted <= 0f && !_watching || !Move(Swimming[i], wanted, now))
                 Swimming.RemoveAt(i);
         }
     }
@@ -213,10 +215,16 @@ internal sealed class RiverLogs : IFeature
             return $"PASS logs in rivers: {speed}";
         }
 
+        if (first == "watch")
+        {
+            _watching = true;
+            return $"{(_patched && !Safe.Off ? "PASS" : "FAIL")} logs are followed also when the rivers are as in the game";
+        }
+
         if (first == "status")
             return $"INFO patched {_patched}, {Settings.RiverSpeed}, {All.Count} things that can float, {All.Count(f => f.Body != null && f.Body._isInWater)} in water; {Describe()}";
         if (first != "moves" || words.Length < 2 || !float.TryParse(words[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var least))
-            return "FAIL core river off, fast, faster, status, moves 1.5";
+            return "FAIL core river off, fast, faster, watch, status, moves 1.5";
         var good = Swimming.Any(l => l.InRiver && l.Physics != null && Flat(l.Physics.velocity) >= least);
         return $"{(good ? "PASS" : "FAIL")} {Describe()}";
     }
