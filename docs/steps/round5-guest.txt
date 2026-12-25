@@ -41,3 +41,9 @@ until 120 expect guns4
   shoot pistol body 3-4 heavy
 until 120 expect guns5
 core cost
+# PART 3: Virginia. Waits until she needs help
+until 1200 expect virginia1
+  goto virginia
+  virginia help
+  where virginia
+core cost
