@@ -9,3 +9,8 @@
 callers .*StructureRecipe::get_.*
 callers .*BlueprintBookController::.*
 callers PrintedItemBlueprint::.*
+Resin3dPrinterLaptopState_Meta::.*
+Resin3dPrinterState_Meta::.*
+Resin3dPrinterSetRecipeIdEvent(_Meta)?::.*
+Resin3dPrinter/<PreparePrinter>.*::MoveNext
+Sons\.Gameplay\.PickUp::(Collect|MainEffect|ClearOut|DestroyThroughBolt|TryGetBoltEntity|Awake|GrabEnter)

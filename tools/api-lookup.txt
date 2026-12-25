@@ -16,3 +16,5 @@ Sons\.Crafting\.Structures\.(StructureCraftingNodeIngredient|ScrewStructure|Scre
 Sons\.Items\.Core\.(ItemData|Types|ItemUiData|ItemInstance|ItemInstanceManager)
 Sons\.Inventory\.(PlayerInventory|ItemInstanceManager|ItemInstance)
 Sons\.Electricity\..*
+Sons\.Player\.PlayerState
+Sons\.Crafting\.Structures\.ScrewStructureManager
