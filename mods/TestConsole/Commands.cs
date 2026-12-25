@@ -55,9 +55,9 @@ internal static class Commands
             case "where":
                 return Do(() => ConsoleLog.Info(Stuck.Where(ParseCompanion(rest.FirstOrDefault()))));
             case "stuck":
-                return rest.FirstOrDefault() == "off" ? Do(Stuck.RemovePen) : Stuck.Put(ParseCompanion(rest.FirstOrDefault()), rest.Skip(1).FirstOrDefault());
+                return rest.FirstOrDefault() == "off" ? Do(Stuck.Off) : Stuck.Put(ParseCompanion(rest.FirstOrDefault()), rest.Skip(1).FirstOrDefault());
             case "rescued":
-                return Stuck.Rescued(ParseCompanion(rest.FirstOrDefault()));
+                return Stuck.Rescued(ParseCompanion(rest.FirstOrDefault()), rest.Skip(1).FirstOrDefault());
             case "virginia":
                 return rest.FirstOrDefault() switch
                 {

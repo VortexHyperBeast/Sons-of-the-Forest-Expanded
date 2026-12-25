@@ -4,3 +4,5 @@ Sons\.Ai\.Vail\.VailActor
 names .*(ActorMover|RVO|LocalAvoid|NavmeshCut|NavMeshObstacle).*
 .*\.ActorMover
 Pathfinding\.NavmeshCut
+Sons\.Ai\.Vail\.InterruptReason
+Sons\.Animation\.Mae\.SpeedRangeSet

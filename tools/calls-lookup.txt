@@ -5,3 +5,6 @@ Sons\.Ai\.Vail\.VailActor::(Update|LateUpdate|FixedUpdate|OnAnimatorMove|CheckFo
 callers .*\.ActorMover::.*
 callers UnityEngine\.CharacterController::(Move|SimpleMove)
 callers Sons\.Ai\.Vail\.VailActor::(CheckForMovementProgress|SetPositionAndRotation|UpdatePathMove)
+callers Sons\.Ai\.Vail\.VailActor::MoveActor
+Sons\.Ai\.Vail\.VailActor/MoveState::(Tick|Move)
+Sons\.Ai\.Vail\.VailActor\.MoveState::(Tick|Move)

@@ -1,0 +1,44 @@
+# Host, guest in the game, new world: console run round5-host.txt  (about 15 minutes)
+god on
+time day
+core costreset
+# Every step of the rescue once, with Kelvin
+follow kelvin
+wait 5
+stuck kelvin path
+rescued kelvin nudge
+follow kelvin
+stuck kelvin spot
+rescued kelvin hop
+follow kelvin
+stuck kelvin area
+rescued kelvin teleport
+follow kelvin
+stuck kelvin map
+rescued kelvin
+follow kelvin
+stuck kelvin water
+rescued kelvin
+# With the guest as the followed player
+follow kelvin partner
+stuck kelvin spot
+rescued kelvin
+# Virginia
+follow virginia
+stuck virginia spot
+rescued virginia hop
+follow virginia
+stuck virginia area
+rescued virginia teleport
+follow virginia
+stuck virginia map
+rescued virginia
+stuck off
+# Left alone when nothing is wrong
+follow kelvin
+core rescue forget kelvin
+core rescue forget virginia
+wait 90
+core rescue quiet kelvin
+core rescue quiet virginia
+core cost

@@ -9,7 +9,10 @@ internal static class KelvinOrders
     /// <summary>Not on the same object as the character. Null when there is none.</summary>
     public static Robby Of(VailActor actor)
     {
-        var robby = actor.GetComponentInChildren<Robby>(true);
+        var robby = actor.GetRobbyCallbacks()?.TryCast<Robby>();
+        if (robby != null)
+            return robby;
+        robby = actor.GetComponentInChildren<Robby>(true);
         if (robby == null)
             robby = actor.GetComponentInParent<Robby>();
         if (robby != null)

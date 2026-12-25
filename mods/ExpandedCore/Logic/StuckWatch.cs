@@ -43,6 +43,9 @@ public sealed class StuckWatch
     private const float WantsFor = 8f;
     private const float LongestGap = 10f;
 
+    /// <summary>Between two tries to walk it may stand around for a while. The time before that still counts.</summary>
+    private const float ForgetAfter = 60f;
+
     private (float X, float Y, float Z) _still;
     private (float X, float Y, float Z) _penned;
     private (float X, float Y, float Z) _placed;
@@ -88,7 +91,7 @@ public sealed class StuckWatch
 
         if (look.WantsToWalk)
             _wantedAt = now;
-        Count(passed, look, now - _wantedAt <= WantsFor);
+        Count(passed, look, now - _wantedAt);
         Reason = Judge(look);
 
         if (Rescuing && HasRecovered(now, look))
@@ -147,16 +150,21 @@ public sealed class StuckWatch
         Reason = "";
     }
 
-    private void Count(float passed, Look look, bool wants)
+    private void Count(float passed, Look look, float idleFor)
     {
+        var wants = idleFor <= WantsFor;
         if (Away(_still, look) > StillRadius)
         {
             _still = (look.X, look.Y, look.Z);
             _stillFor = 0f;
         }
-        else
+        else if (wants)
         {
-            _stillFor = wants ? _stillFor + passed : 0f;
+            _stillFor += passed;
+        }
+        else if (idleFor > ForgetAfter)
+        {
+            _stillFor = 0f;
         }
 
         if (Away(_penned, look) > PennedRadius || !wants || look.GoalDistance < PennedGoal)
@@ -192,6 +200,16 @@ public sealed class StuckWatch
         if (now - _wantedAt > WantsFor * 2 && now - _stepAt > WantsFor * 2)
             return End(true, FormattableString.Invariant($"does not want to go anywhere any more ({Describe()})"));
         return false;
+    }
+
+    /// <summary>For the log: what it waits for.</summary>
+    public string Explain(float now)
+    {
+        if (now < _quietUntil)
+            return FormattableString.Invariant($"gave up, tries again in {_quietUntil - now:0} s");
+        if (Rescuing)
+            return FormattableString.Invariant($"{_done.ToString().ToLowerInvariant()} was {now - _stepAt:0} s ago, {(Reason == "" ? "watches whether it helped" : $"still stuck ({Reason})")}");
+        return Reason != "" ? $"stuck ({Reason})" : FormattableString.Invariant($"leaves it alone: not moving {_stillFor:0} of {StillAfter:0} s, small place {_pennedFor:0} of {PennedAfter:0} s, under the map {_underFor:0} of {UnderMapAfter:0} s");
     }
 
     private string Describe() => $"last step: {_done.ToString().ToLowerInvariant()}{(_knownSpot ? ", known bad spot" : "")}";

@@ -76,6 +76,7 @@ jobs:
           ./TEST-PROOF.md
           ./TEST-ROUND3.md
           ./TEST-ROUND4.md
+          ./TEST-ROUND5.md
           ./ally.ps1
           ./console-check.txt
           ./console.ps1
@@ -86,6 +87,8 @@ jobs:
           ./round3-host.txt
           ./round4-guest.txt
           ./round4-host.txt
+          ./round5-guest.txt
+          ./round5-host.txt
           F
           (cd player && zip -qr ../ExpandedCore.zip .)
           (cd test && zip -qr ../ExpandedTest.zip .)

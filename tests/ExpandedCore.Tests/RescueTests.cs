@@ -76,6 +76,19 @@ public sealed class RescueTests
     }
 
     [Fact]
+    public void Tries_with_long_breaks_in_between_add_up()
+    {
+        Assert.Equal(RescueStep.Nudge, Run(150, t => At(0, wants: t % 30 < 2)));
+    }
+
+    [Fact]
+    public void One_try_and_then_a_long_rest_is_left_alone()
+    {
+        Assert.Equal(RescueStep.None, Run(1200, t => At(0, wants: t % 120 < 2)));
+        Assert.Contains("leaves it alone", _watch.Explain(_now));
+    }
+
+    [Fact]
     public void Walking_around_in_a_pen_is_noticed_when_the_goal_is_far()
     {
         Assert.Equal(RescueStep.Nudge, Run(120, t => At(t % 4 < 2 ? 0 : 6)));

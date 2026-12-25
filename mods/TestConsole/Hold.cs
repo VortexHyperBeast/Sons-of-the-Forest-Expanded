@@ -1,0 +1,92 @@
+using HarmonyLib;
+using Sons.Ai.Vail;
+using UnityEngine;
+
+namespace ExpandedTestConsole;
+
+/// <summary>
+/// A place that a character cannot walk out of. Only its own steps are taken away: it still plans its way, moves its legs and finds no
+/// progress, like somebody who runs against a rock. Being put somewhere else (by the core or by the game itself) works as always.
+/// Walls cannot do that: nothing solid stops Kelvin or Virginia, the game leads them only by its map of walkable ground.
+/// </summary>
+internal static class Hold
+{
+    /// <summary>More than anybody can walk in one frame.</summary>
+    private const float Jump = 1.5f;
+    private const float Slip = 0.05f;
+
+    private static VailActor _actor;
+    private static Vector3 _middle;
+    private static Vector3 _at;
+    private static float _radius;
+
+    public static bool Active { get; private set; }
+
+    /// <summary>Steps that were taken away. 0 = the game moves the character in another way than expected.</summary>
+    public static int Steps { get; private set; }
+
+    /// <summary>How often it had moved in spite of that and was put back.</summary>
+    public static int PutBack { get; private set; }
+
+    /// <summary>Where it was put, for the log.</summary>
+    public static string Jumps { get; private set; } = "";
+
+    public static void Start(VailActor actor, float radius)
+    {
+        _actor = actor;
+        _middle = _at = actor.transform.position;
+        _radius = radius;
+        Steps = PutBack = 0;
+        Jumps = "";
+        Active = true;
+    }
+
+    public static void End()
+    {
+        Active = false;
+        _actor = null;
+    }
+
+    /// <summary>Every frame.</summary>
+    public static void Update()
+    {
+        if (!Active)
+            return;
+        if (_actor == null || !_actor.isActiveAndEnabled)
+        {
+            Jumps += " its body is gone;";
+            End();
+            return;
+        }
+
+        var now = _actor.transform.position;
+        var moved = Vector3.Distance(now, _at);
+        if (moved >= Jump)
+        {
+            Jumps += FormattableString.Invariant($" {moved:0.0} m to {now.x:0.0} {now.y:0.0} {now.z:0.0};");
+            _at = now;
+            if (Vector3.Distance(now, _middle) > _radius)
+                End();
+        }
+        else if (moved > Slip)
+        {
+            PutBack++;
+            _actor.SetPositionAndRotation(_at, _actor.transform.rotation, true);
+        }
+    }
+
+    public static string Describe() => FormattableString.Invariant($"{Steps} steps taken away, put back {PutBack} times, jumps:{(Jumps == "" ? " none" : Jumps)}");
+
+    [HarmonyPatch(typeof(VailActor), nameof(VailActor.MoveActor))]
+    internal static class MovePatch
+    {
+        private static bool Prefix(VailActor __instance, ref bool __result)
+        {
+            if (!Active || _actor is null || __instance.Pointer != _actor.Pointer)
+                return true;
+            Steps++;
+            __result = true;
+            return false;
+        }
+    }
+}

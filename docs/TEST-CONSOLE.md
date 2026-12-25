@@ -35,8 +35,8 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `day 5` | host | the day the characters count with |
 | `village` | host | goes to the nearest village with 4 or more living |
 | `follow kelvin`, `follow kelvin partner`, `follow virginia` | host | brings them; Kelvin gets up and follows that player, Virginia likes the player |
-| `stuck kelvin pen`, `map`, `water` (or `virginia`), `stuck off` | host | walls around them, under the map, or deep water; the player goes 40 m away |
-| `rescued kelvin` | host | waits up to 200 s for the core's rescue, and checks that the character is really out |
+| `stuck kelvin path`, `spot`, `area`, `map`, `water` (or `virginia`), `stuck off` | host | takes their steps away while they want to walk, as a rock does, until they are put out of the place: `path` needs a new path, `spot` a few metres, `area` 18 m; `map` and `water` put them there first. The player goes 40 m away. Every decision of the rescue is in `core.log` |
+| `rescued kelvin`, `rescued kelvin hop` | host | waits up to 200 s for the core's rescue, and checks that the core (not the game) got them out, with `nudge`, `hop` or `teleport` as the last step |
 | `where kelvin` | both | where this PC sees them |
 | `kill 2` | host | nearest cannibals die, and the game counts them as killed by a player |
 | `shoot pistol body 1-2`, `shoot rifle head 1 heavy` | both | gives and holds the gun, aims by itself at the nearest enemy (of that type) and fires real bullets until it is dead. Guns: `pistol`, `revolver`, `rifle`, `shotgun`, `slug`. Parts: `head`, `body`, `arm`, `leg`, `helmet`, `plate` (armour elsewhere). Then how many shots it may take, `lives` (one shot, must live) or `any` |

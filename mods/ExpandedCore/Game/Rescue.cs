@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Sons.Ai;
 using Sons.Ai.Vail;
@@ -21,6 +23,7 @@ internal sealed class Rescue : IFeature
     private const float UnderGround = 3f;
     private const float SeenDistance = 40f;
     private const float WaitUnseen = 10f;
+    private const float ExplainEvery = 4f;
 
     private static readonly HashSet<string> Riding = new() { "InGolfCart", "OnRaft" };
     private static readonly HashSet<string> Free = new() { "World", "Swimming", "Drowning" };
@@ -54,6 +57,7 @@ internal sealed class Rescue : IFeature
         public Vector3? FailedGoal;
         public float FailedAt = float.NegativeInfinity;
         public float DueSince = -1f;
+        public float NextExplained;
         public string Order = "";
         public string Seen = "not looked at yet";
 
@@ -70,12 +74,12 @@ internal sealed class Rescue : IFeature
         {
             Steps.Clear();
             Result = null;
+            Watch.Reset();
         }
 
         public void Reset()
         {
             Forget();
-            Watch.Reset();
             Actor = null;
             Robby = null;
             FailedGoal = null;
@@ -84,6 +88,9 @@ internal sealed class Rescue : IFeature
             Seen = "not looked at yet";
         }
     }
+
+    /// <summary>Only tests switch it on: every look and decision in the log.</summary>
+    public static bool Explaining { get; set; }
 
     public string Name => "rescue";
 
@@ -95,6 +102,35 @@ internal sealed class Rescue : IFeature
             companion.Reset();
         _spots = null;
         _spotsOf = null;
+        Explaining = false;
+    }
+
+    /// <summary>The first look at a character is slow: everything it needs is compiled before that.</summary>
+    public bool Prepare()
+    {
+        if (!Session.Ready || !LocalPlayer.IsInWorld)
+            return false;
+        if (BoltNetwork.isClient)
+            return true;
+        foreach (var type in new[] { typeof(Rescue), typeof(Landing), typeof(StuckWatch), typeof(KelvinOrders), typeof(BadSpots) })
+        {
+            foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            {
+                if (!method.IsAbstract && !method.ContainsGenericParameters)
+                    RuntimeHelpers.PrepareMethod(method.MethodHandle);
+            }
+        }
+
+        foreach (var companion in Companions)
+        {
+            if (!Find(companion))
+                continue;
+            var position = companion.Actor.transform.position;
+            _ = Describe(companion, position, Goal(companion, position), Time.realtimeSinceStartup);
+            _ = UnderMap(companion.Actor, position + Vector3.down * (UnderGround * 2f));
+        }
+
+        return true;
     }
 
     public void Update(float now)
@@ -132,6 +168,12 @@ internal sealed class Rescue : IFeature
         var step = who.Watch.Next(now, look, known);
         if (who.Watch.Ended != null)
             Finish(who);
+        if (Explaining && now >= who.NextExplained)
+        {
+            who.NextExplained = now + ExplainEvery;
+            CoreLog.Info($"rescue: looks at {who.Name}: {who.Seen}; {who.Watch.Explain(now)}, step {step}{(who.DueSince >= 0f ? ", waits until nobody looks" : "")}");
+        }
+
         if (step == RescueStep.None)
         {
             who.DueSince = -1f;
