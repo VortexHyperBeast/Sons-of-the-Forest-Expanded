@@ -4,3 +4,8 @@
 .*PrintedItem.*::.*
 .*BlueprintBook.*::.*
 .*StructureCraftingSystem::.*
+.*DiscoverableBlueprintsAchievement.*::.*
+.*CheckIfDiscoveredBlueprintOwned::.*
+callers .*StructureRecipe::get_.*
+callers .*BlueprintBookController::.*
+callers PrintedItemBlueprint::.*

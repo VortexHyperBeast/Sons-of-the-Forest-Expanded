@@ -8,3 +8,11 @@ Sons\..*(Resin3dPrinter|Resin3dPrinterLaptop|PrintedItemBlueprint|Resin3dPrinter
 Sons\.Crafting\.Structures\.(StructureCraftingSystem|StructureRecipe|StructureRecipeDatabase|StructureCraftingNode)
 Sons\..*(Resin3dPrinter|PrintedItem).*
 Bolt\.IResin3dPrinter.*
+(Resin3dPrinter|Resin3dPrinterLaptop|PrintedItemBlueprint|PrinterResinBottle|PrinterResinProperties|IResin3dPrinter.*State|Resin3dPrinter.*Event)
+Sons\.Gameplay\.(CheckIfDiscoveredBlueprintOwned|PickUp)
+Sons\.Gameplay\.Achievements\.DiscoverableBlueprintsAchievement
+.*(PlayerKnowledge|KnownRecipe|RecipeUnlock|Discoverable).*
+Sons\.Crafting\.Structures\.(StructureCraftingNodeIngredient|ScrewStructure|ScrewStructureDestruction|ElectricDeviceScrewStructure)
+Sons\.Items\.Core\.(ItemData|Types|ItemUiData|ItemInstance|ItemInstanceManager)
+Sons\.Inventory\.(PlayerInventory|ItemInstanceManager|ItemInstance)
+Sons\.Electricity\..*
