@@ -1,3 +1,4 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Gui\.(SaveLoadMenuBase|LoadMenu)
+Sons\.Gui\.DynamicModalDialogGui
+Sons\.StatSystem\.Stat
