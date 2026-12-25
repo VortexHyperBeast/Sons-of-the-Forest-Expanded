@@ -1,5 +1,8 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-TheForest\.Player\.Actions\.PlayerStructureCraftingAction
-Sons\.Save\.SaveGameManager
-Sons\.Gui\.LoadMenu
+names .*InWorldLayoutItemGroup.*
+.*\.InWorldLayoutItemGroup
+.*\.LayoutItemGroup.*
+Sons\.Inventory\.StructureStorage
+.*KnockdownType
+Sons\.Crafting\.Structures\.StructureRecipe

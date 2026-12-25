@@ -19,11 +19,14 @@ public static class Settings
     public static ConfigEntry<bool> TribeNews;
     public static ConfigEntry<bool> Repairs;
     public static ConfigEntry<int> RepairHours;
+    public static ConfigEntry<bool> FourLogs;
+    public static ConfigEntry<bool> ShowFourLogs;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
     internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
     internal static bool GunsOn => Shared("guns", Guns);
+    internal static bool FourLogsOn => Shared("fourLogs", FourLogs);
 
     internal static void Init()
     {
@@ -52,6 +55,10 @@ public static class Settings
         RepairHours = category.CreateEntry("repair_hours", RepairPlan.UsualHours, "Hours until repaired",
             "Host: how long the worst damage takes, in hours of the game's clock. Sleeping counts too. Small damage is gone sooner.");
         RepairHours.SetRange(RepairPlan.LeastHours, RepairPlan.MostHours);
+        FourLogs = category.CreateEntry("four_logs", true, "Carry four logs",
+            "Host: every player can carry four logs instead of two. When you switch it off, nobody loses a log: whoever carries more keeps them until they are put down.");
+        ShowFourLogs = category.CreateEntry("show_four_logs", false, "Show all four logs",
+            "For you alone: also draws the third and fourth log on the shoulder, on you and on the others. Off: it looks like two.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
@@ -60,7 +67,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};fourLogs={FourLogs.Value}");
 
     private static bool Shared(string name, ConfigEntry<bool> own)
     {

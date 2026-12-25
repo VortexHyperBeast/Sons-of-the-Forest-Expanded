@@ -1,13 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also the fields and numbers they use
-fields TheForest\.Items\.Inventory\.PlayerInventory::(GetAvailableSpaceForItem|AmountOf|TryEquip|HasInSlotOrNextSlot)
-callers TheForest\.Items\.Inventory\.PlayerInventory::GetAvailableSpaceForItem
-fields Sons\.Gameplay\.HeldItemStorageInteraction::.*
-fields Sons\.Gameplay\.ItemStorageController::(TryAddItem|.*Remove.*|.*Take.*)
-fields TheForest\.Player\.Actions\.PlayerStructureCraftingAction::.*
-Sons\.Crafting\.Structures\.StructureCraftingNode::FinishAddingIngredient
-callers Sons\.Crafting\.Structures\.StructureCraftingNode::(TryAddLogs|TryAddIngredient)
+fields Sons\.Inventory\.InWorldLayoutItemGroup::(.*Add.*|.*Remove.*|.*Take.*|On[A-Z].*|Grab.*|.*Perform.*|.*Interact.*)
+fields Sons\.Inventory\.StructureStorage::(.*Add.*|.*Remove.*|.*Take.*)
+callers Sons\.Inventory\.InWorldLayoutItemGroup::(.*Add.*|.*Take.*)
 callers PlayerAnimatorControl::StartKnockdown
-callers Bolt\..*set_HeldOnlyItemCount|PlayerState::set_HeldOnlyItemCount
-fields PlayerState_Meta::.*
-TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction::.*
