@@ -1,0 +1,198 @@
+using Sons.Ai.Vail;
+using Sons.Characters;
+using Sons.Gameplay.GameSetup;
+using Sons.Save;
+using SotfExpanded.Shared;
+using TheForest.Utils;
+using UnityEngine;
+
+namespace ExpandedCore;
+
+/// <summary>
+/// Checks that the mod does on itself. The test console calls Run with the words after "core"; nothing else does.
+/// The answer starts with PASS, FAIL or INFO.
+/// </summary>
+public static class TestCommands
+{
+    private const string NoteName = "test-note";
+    private const double AverageLimitMs = 0.2;
+    private const double WorstLimitMs = 1.0;
+
+    public static string Run(string line)
+    {
+        var words = (line ?? "").Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var rest = words.Length > 1 ? words[1].Trim() : "";
+        return (words.FirstOrDefault() ?? "") switch
+        {
+            "status" => $"INFO {Session.Version}, {Session.Describe()}, character log {(Settings.CharacterLogOn ? "on" : "off")}, saves of this world {Worlds.Data.Saves}",
+            "ready" => Session.Ready && LocalPlayer.IsInWorld ? $"PASS {Session.Describe()}" : $"FAIL {Session.Describe()}",
+            "log" => SetLog(rest),
+            "logcheck" => CheckLog(),
+            "cost" => Cost(),
+            "costreset" => ResetCost(),
+            "report" => $"PASS {Report.Make()}",
+            "note" => SetNote(rest),
+            "expect" => Session.State.Get(NoteName) == rest ? $"PASS the note is \"{rest}\"" : $"FAIL the note is \"{Session.State.Get(NoteName)}\"",
+            "families" => Families(),
+            "anger" => Anger(),
+            "block" => Block(),
+            "version" => SetVersion(rest),
+            "allow" => SetAllow(rest),
+            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, block, version X, allow on, allow off",
+        };
+    }
+
+    /// <summary>The note comes back with the world, and guests get it again.</summary>
+    internal static void Loaded()
+    {
+        if (Worlds.Data.Parts.TryGetValue(NoteName, out var note))
+            Session.State.Set(NoteName, note);
+    }
+
+    private static string RequireHost()
+    {
+        if (!LocalPlayer.IsInWorld)
+            return "FAIL the player is not in a world";
+        return BoltNetwork.isClient ? "FAIL only the host can do this" : null;
+    }
+
+    private static string SetLog(string text)
+    {
+        if (BoltNetwork.isClient)
+            return "FAIL the host's setting counts";
+        Settings.CharacterLog.Value = text == "on";
+        return $"PASS character log {(text == "on" ? "on, on every PC" : "off")}";
+    }
+
+    private static string CheckLog()
+    {
+        var moods = CoreMod.Characters.Moods.Values.ToList();
+        var cannibals = moods.Where(m => m.Cannibal).ToList();
+        var text = $"{CoreMod.Characters.Passes} passes, {moods.Count} characters near, {cannibals.Count} cannibals, " +
+                   $"{cannibals.Count(m => m.Fear >= 0 && m.Anger >= 0)} of them with fear and anger";
+        return CoreMod.Characters.Passes > 0 && moods.Count > 0 ? $"PASS {text}" : $"FAIL {text}";
+    }
+
+    private static string ResetCost()
+    {
+        CoreMod.Features.ResetCosts();
+        return "PASS the time per frame is measured from now on";
+    }
+
+    private static string Cost()
+    {
+        var (average, worst) = (CoreMod.Features.AverageMs, CoreMod.Features.WorstMs);
+        CoreLog.Info("time per frame:\n" + CoreMod.Features.Describe());
+        var good = average < AverageLimitMs && worst < WorstLimitMs;
+        return FormattableString.Invariant($"{(good ? "PASS" : "FAIL")} {average:0.000} ms per frame (limit {AverageLimitMs}), longest {worst:0.00} ms (limit {WorstLimitMs}); {CoreMod.Features.Describe().Replace(Environment.NewLine, "; ")}");
+    }
+
+    private static string SetNote(string note)
+    {
+        var problem = RequireHost();
+        if (problem != null)
+            return problem;
+        Worlds.Data.Parts[NoteName] = note;
+        Session.State.Set(NoteName, note);
+        return "PASS noted in the world and for the guests";
+    }
+
+    private static string SetVersion(string version)
+    {
+        if (BoltNetwork.isRunning || version == "")
+            return "FAIL core version X, in the main menu";
+        Session.Version = version;
+        return $"PASS this PC now says it has version {version}, until the game is closed";
+    }
+
+    private static string SetAllow(string text)
+    {
+        Settings.OnlyAllowed.Value = text == "on";
+        return $"PASS only allowed players: {Settings.OnlyAllowed.Value}";
+    }
+
+    /// <summary>Is a family of the game a whole tribe, a village or less?</summary>
+    private static string Families()
+    {
+        var problem = RequireHost();
+        if (problem != null)
+            return problem;
+        var world = VailWorldSimulation.Instance();
+        var villages = new List<(int Family, string Text)>();
+        foreach (var zone in world._vailZoneBases)
+        {
+            var village = zone == null ? null : zone.TryCast<CannibalVillage>();
+            if (village == null)
+                continue;
+            var family = village.GetFamilyId();
+            var center = village.GetCenterPosition();
+            villages.Add((family, FormattableString.Invariant($"village \"{village.DisplayName()}\": family {family}, {village.GetPopulation()} living, look {village.GetVariationSubset()}, creepy {village.IsCreepy}, at {center.x:0} {center.z:0}")));
+        }
+
+        var cannibals = new List<(int Family, Vector3 Position)>();
+        foreach (var actor in world.GetAllActors())
+        {
+            if (actor != null && actor.IsLiving() && actor.ClassId == VailActorClassId.Cannibal)
+                cannibals.Add((actor.FamilyId, actor.Position()));
+        }
+
+        foreach (var (_, text) in villages)
+            CoreLog.Info($"families: {text}");
+        var families = cannibals.GroupBy(c => c.Family).OrderByDescending(f => f.Count()).ToList();
+        foreach (var family in families)
+        {
+            var middle = family.Aggregate(Vector3.zero, (sum, c) => sum + c.Position) / family.Count();
+            var spread = family.Max(c => Vector3.Distance(c.Position, middle));
+            CoreLog.Info(FormattableString.Invariant($"families: family {family.Key}: {family.Count()} living around {middle.x:0} {middle.z:0}, up to {spread:0} m apart, village {(villages.Any(v => v.Family == family.Key) ? "yes" : "no")}"));
+        }
+
+        var villageFamilies = villages.Where(v => v.Family != 0).GroupBy(v => v.Family).ToList();
+        var shared = villageFamilies.Count(g => g.Count() > 1);
+        var outside = families.Count(f => villages.All(v => v.Family != f.Key));
+        return $"INFO {cannibals.Count} living cannibals in {families.Count} families, largest {(families.Count == 0 ? 0 : families[0].Count())}; {villages.Count} villages with {villageFamilies.Count} families, " +
+               $"{shared} families in more than one village, {outside} families without a village. " +
+               (shared > 0 ? "A family CAN be a whole tribe" : "A family is ONE village or group, not a whole tribe");
+    }
+
+    /// <summary>Asks the game's own formula. Nothing is changed.</summary>
+    private static string Anger()
+    {
+        var problem = RequireHost();
+        if (problem != null)
+            return problem;
+        var world = VailWorldSimulation.Instance();
+        float Level(int days, float killed, int seen, int trees) => VailWorldSimulation.GetCannibalAngerLevel(days, killed, seen, trees);
+        CoreLog.Info(FormattableString.Invariant($"anger: now {world.GetCannibalAngerLevel():0.###} on day {world.DaysPassed}, killed by players {world.GetCannibalsKilledByPlayerCount():0.#}"));
+        foreach (var days in new[] { 0, 5, 20 })
+        {
+            var kills = string.Join(", ", new[] { 0, 1, 5, 20, 50, 100 }.Select(k => FormattableString.Invariant($"{k}: {Level(days, k, 0, 0):0.###}")));
+            CoreLog.Info($"anger: day {days}, by kills {kills}");
+        }
+
+        CoreLog.Info(FormattableString.Invariant($"anger: day 5, by times seen in a village 0: {Level(5, 0, 0, 0):0.###}, 10: {Level(5, 0, 10, 0):0.###}; by trees cut 0: {Level(5, 0, 0, 0):0.###}, 100: {Level(5, 0, 0, 100):0.###}, 1000: {Level(5, 0, 0, 1000):0.###}"));
+        var raises = Level(5, 50, 0, 0) > Level(5, 0, 0, 0);
+        return $"INFO kills {(raises ? "RAISE" : "do NOT raise")} the island's anger; the numbers are in core.log";
+    }
+
+    /// <summary>Plays a refused world: tries to save over this test world, then goes to the main menu with the message.</summary>
+    private static string Block()
+    {
+        var problem = RequireHost();
+        if (problem != null)
+            return problem;
+        var id = (int)GameSetupManager.GetSelectedSaveId();
+        if (id == 0)
+            return "FAIL save this world first";
+        var type = GameSetupManager.GetSaveGameType();
+        var folder = SaveGameManager.GetSaveFolderForId(type, id);
+        var before = Stamp(folder);
+        BlockedLoad.Block("Test: this world was refused.");
+        SaveGameManager.Save(type, "ExpandedBlockTest", id);
+        return Stamp(folder) == before
+            ? "PASS nothing was saved over the refused world, going back to the main menu"
+            : "FAIL the refused world was saved over";
+    }
+
+    private static string Stamp(string folder) => string.Join("|", Directory.GetFiles(folder, "*", SearchOption.AllDirectories)
+        .OrderBy(f => f, StringComparer.Ordinal).Select(f => $"{f} {new FileInfo(f).Length} {File.GetLastWriteTimeUtc(f).Ticks}"));
+}

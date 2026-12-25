@@ -3,7 +3,10 @@ using Sons.Save;
 
 namespace ExpandedTestConsole;
 
-/// <summary>This console never works without the save lock of another Expanded mod: real worlds stay out of reach.</summary>
+/// <summary>
+/// This console never works without the save lock of Expanded Proof: real worlds stay out of reach.
+/// Expanded Core also has patches on loading and saving, but it is the players' mod and opens real worlds.
+/// </summary>
 internal static class SaveGuard
 {
     public static void Require()
@@ -17,6 +20,6 @@ internal static class SaveGuard
     {
         var patches = HarmonyLib.Harmony.GetPatchInfo(AccessTools.Method(typeof(SaveGameManager), method, parameters));
         return patches != null && patches.Prefixes.Any(p =>
-            p.PatchMethod.DeclaringType?.Assembly.GetName().Name is "ExpandedProof" or "ExpandedCore");
+            p.PatchMethod.DeclaringType?.Assembly.GetName().Name == "ExpandedProof");
     }
 }

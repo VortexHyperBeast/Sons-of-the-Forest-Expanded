@@ -1,7 +1,3 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-(.*\.)?(LoadMenu|PauseMenu|MultiplayerMenu|PlayerTracker|LoadSave)
-Sons\.Input\.(InputManager|InputCursorState)
-Sons\.Ai\.Vail\.(VailActorVariations.*|IVailSpawner)
-(.*\.)?(IVailActorState|IVailActorNetworkedState|IMecanimVailActorState)
-TheForest\.Utils\.LocalPlayer
+Sons\.Gui\.(SaveLoadMenuBase|LoadMenu)

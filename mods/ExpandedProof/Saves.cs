@@ -1,7 +1,9 @@
 using HarmonyLib;
 using Sons.Gameplay.GameSetup;
+using Sons.Gui;
 using Sons.Save;
 using SonsSdk;
+using SotfExpanded.Shared;
 using TheForest.Utils;
 using UnityEngine;
 
@@ -18,6 +20,7 @@ public sealed class ProofSaveData
 /// <summary>Keeps real saves untouched, and checks that the test world comes back as it was saved.</summary>
 internal sealed class Saves : ICustomSaveable<ProofSaveData>
 {
+    private const string Protected = "This world is protected. With the test mod only worlds that were made with it can be opened.";
     private const float PositionTolerance = 10f;
     private const float PositionCheckDelay = 5f;
 
@@ -148,7 +151,7 @@ internal sealed class Saves : ICustomSaveable<ProofSaveData>
         [HarmonyPriority(Priority.First)]
         private static bool Prefix(string dir, ref bool __state)
         {
-            __state = Allowed("save", dir, _lock.MayWrite);
+            __state = Allowed("save", dir, d => !BlockedLoad.Active && _lock.MayWrite(d));
             if (__state)
                 _currentDir = dir;
             return __state;
@@ -174,7 +177,22 @@ internal sealed class Saves : ICustomSaveable<ProofSaveData>
                 return true;
             }
 
+            BlockedLoad.Block(Protected);
             __result = false;
+            return false;
+        }
+    }
+
+    /// <summary>Stops in the load menu already. The check while loading stays for every other way.</summary>
+    [HarmonyPatch(typeof(LoadMenu), nameof(LoadMenu.LoadSlotActivated))]
+    internal static class LoadMenuPatch
+    {
+        [HarmonyPriority(Priority.First)]
+        private static bool Prefix(int saveId)
+        {
+            if (Allowed("load menu", SaveGameManager.GetSaveFolderForId(GameSetupManager.GetSaveGameType(), saveId), _lock.MayTouch))
+                return true;
+            SonsTools.ShowMessageBox("World not loaded", Protected);
             return false;
         }
     }

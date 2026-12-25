@@ -120,6 +120,31 @@ internal static class World
         ConsoleLog.Info($"new near the player: {string.Join(", ", added.Select(a => $"{a.TypeId} {a.UniqueId}"))}");
     }
 
+    /// <summary>
+    /// Kills the nearest cannibals so that the game counts them as killed by the player: it only looks at whether a player hurt them.
+    /// </summary>
+    public static IEnumerable<Step> Kill(int count)
+    {
+        RequireHost();
+        var world = VailWorldSimulation.Instance();
+        for (var i = 0; i < count; i++)
+        {
+            var target = VailActorManager.GetActiveActors()
+                .Where(a => a != null && a.ClassId == VailActorClassId.Cannibal && !a.IsDead())
+                .OrderBy(a => Vector3.Distance(a.transform.position, Position)).FirstOrDefault();
+            if (target == null || Vector3.Distance(target.transform.position, Position) > NearPlayer)
+                throw new CommandFailed($"no living cannibal within {NearPlayer:0} m");
+            var before = world.GetCannibalsKilledByPlayerCount();
+            target._damageByPlayer = target.GetMaxHealth();
+            target.DamageActor(target.GetHealth() + 1f, false);
+            yield return Step.Until($"{target.TypeId} to die", CheckTime * 2, () => target == null || target.IsDead());
+            var counted = world.GetCannibalsKilledByPlayerCount() - before;
+            ConsoleLog.Info($"killed one, the game counts {counted:0.#} more killed by players");
+            if (counted <= 0)
+                throw new CommandFailed("the game did not count it as killed by a player: kill one by hand for tests of anger");
+        }
+    }
+
     /// <summary>Never makes a second Kelvin or Virginia: a living one is brought to the player.</summary>
     public static IEnumerable<Step> Companion(VailActorTypeId type)
     {

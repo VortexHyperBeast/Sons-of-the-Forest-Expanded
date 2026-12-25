@@ -1,0 +1,254 @@
+using System.Globalization;
+using System.Text;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using Sons.Ai.Vail;
+using Sons.Multiplayer;
+using Sons.StatSystem;
+using Sons.Wearable.Armour;
+using TheForest.Utils;
+using UnityEngine;
+
+namespace ExpandedCore;
+
+/// <summary>
+/// Read only. Writes what the characters near this PC's player feel and do to a table, a few characters per frame.
+/// The network id is the same on every PC, so the tables of host and guest can be compared.
+/// </summary>
+internal sealed class CharacterLog : IFeature
+{
+    private const float PassEvery = 2f;
+    private const float WorldEvery = 30f;
+    private const float Range = 100f;
+    private const int MostCharacters = 40;
+    private const int PerFrame = 3;
+    private const string Head = "time;role;kind;uid;net;type;class;family;state;health;max;fear;anger;scared;angry;likes_player;x;y;z;distance;armour;dead";
+
+    /// <summary>What does not change for a character, so that it is looked up only once.</summary>
+    private sealed class Known
+    {
+        public string Type;
+        public string Class;
+        public bool Cannibal;
+        public string Net = "";
+        public Stat Fear;
+        public Stat Anger;
+    }
+
+    public readonly record struct Mood(bool Cannibal, int Family, float Fear, float Anger, Vector3 Position);
+
+    private readonly string _folder;
+    private readonly Dictionary<int, Known> _known = new();
+    private readonly HashSet<string> _described = new();
+    private readonly Queue<VailActor> _todo = new();
+    private readonly StringBuilder _lines = new();
+    private Dictionary<int, Mood> _building = new();
+    private string _file;
+    private float _nextPass;
+    private float _nextWorld;
+    private bool _writing;
+
+    public CharacterLog(string folder) => _folder = folder;
+
+    public string Name => "character log";
+
+    /// <summary>Everybody seen in the last finished pass, by unique id.</summary>
+    public Dictionary<int, Mood> Moods { get; private set; } = new();
+
+    public int Passes { get; private set; }
+
+    public void Reset()
+    {
+        _file = null;
+        _known.Clear();
+        _described.Clear();
+        _todo.Clear();
+        _lines.Clear();
+        _building.Clear();
+        Moods.Clear();
+        Passes = 0;
+        KillWatch.Reset();
+    }
+
+    public void Update(float now)
+    {
+        if (!Settings.CharacterLogOn || !Session.Ready || !LocalPlayer.IsInWorld)
+            return;
+        if (_file == null)
+            Start();
+        KillWatch.Update(now, Moods);
+
+        if (_todo.Count > 0)
+        {
+            for (var i = 0; i < PerFrame && _todo.Count > 0; i++)
+                Add(_todo.Dequeue());
+            if (_todo.Count == 0)
+                Finish();
+        }
+        else if (now >= _nextPass)
+        {
+            _nextPass = now + PassEvery;
+            Collect();
+        }
+        else if (now >= _nextWorld)
+        {
+            _nextWorld = now + WorldEvery;
+            AddWorld();
+            AddPlayers();
+        }
+    }
+
+    private void Start()
+    {
+        Directory.CreateDirectory(_folder);
+        _file = Path.Combine(_folder, $"characters-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
+        File.WriteAllText(_file, Head + Environment.NewLine);
+        CoreLog.Info($"character log: writing {Path.GetFileName(_file)}");
+    }
+
+    private void Collect()
+    {
+        var center = LocalPlayer.Transform.position;
+        var near = new List<(float Distance, VailActor Actor)>();
+        foreach (var actor in VailActorManager.GetActiveActors())
+        {
+            if (actor == null)
+                continue;
+            var distance = Vector3.Distance(actor.transform.position, center);
+            if (distance <= Range)
+                near.Add((distance, actor));
+        }
+
+        foreach (var (_, actor) in near.OrderBy(n => n.Distance).Take(MostCharacters))
+            _todo.Enqueue(actor);
+        if (_todo.Count == 0)
+            Finish();
+    }
+
+    private void Add(VailActor actor)
+    {
+        if (actor == null) // Went away since the pass began.
+            return;
+        var data = actor.GetWorldSimActor();
+        var uid = data?.UniqueId ?? -actor.GetInstanceID();
+        if (!_known.TryGetValue(uid, out var known))
+            _known[uid] = known = Meet(actor);
+
+        var position = actor.transform.position;
+        var family = actor.FamilyId;
+        var fear = known.Fear?._currentValue ?? -1f;
+        var anger = known.Anger?._currentValue ?? -1f;
+        var dead = actor.IsDead();
+        if (!dead)
+            _building[uid] = new Mood(known.Cannibal, family, fear, anger, position);
+        Line("npc", uid, known.Net, known.Type, known.Class, family, actor.GetState()?._name, Number(actor.GetHealth()), Number(actor.GetMaxHealth()),
+            Number(fear), Number(anger), Flag(actor.IsScared()), Flag(actor.IsAngry()), data?.GetPlayerSentimentLevel(),
+            Number(position.x), Number(position.y), Number(position.z), Number(Vector3.Distance(position, LocalPlayer.Transform.position)), "", Flag(dead));
+    }
+
+    private Known Meet(VailActor actor)
+    {
+        var known = new Known { Type = actor.TypeId.ToString(), Class = actor.ClassId.ToString(), Cannibal = actor.ClassId == VailActorClassId.Cannibal };
+        var entity = actor.GetComponent<BoltEntity>();
+        if (entity != null && entity.isAttached)
+            known.Net = entity.networkId.PackedValue.ToString("x");
+
+        var stats = actor.GetStatsManager()?.GetStatsManager()?.Stats;
+        if (stats == null)
+            return known;
+        var all = new List<string>();
+        foreach (var stat in stats)
+        {
+            if (stat == null)
+                continue;
+            var name = stat._statName ?? "";
+            if (string.IsNullOrEmpty(name))
+                name = stat.GetName() ?? "?";
+            if (name.Equals("Fear", StringComparison.OrdinalIgnoreCase))
+                known.Fear = stat;
+            else if (name.Equals("Anger", StringComparison.OrdinalIgnoreCase))
+                known.Anger = stat;
+            all.Add(FormattableString.Invariant($"{name} {stat._currentValue:0.#} (base {stat.GetBase():0.#}, fades {stat.GetFadeRate():0.###}, grows {stat.GetRegenRate():0.###}, {stat._min:0.#} to {stat._max:0.#})"));
+        }
+
+        // Once per type: how fast fear and anger go away by themselves is what the later features build on.
+        if (_described.Add(known.Type))
+        {
+            File.AppendAllText(Path.Combine(_folder, "stats.txt"), $"{Role} {known.Type}: {string.Join(", ", all)}{Environment.NewLine}");
+            CoreLog.Info($"character log: {known.Type} has {all.Count} stats, fear {(known.Fear == null ? "missing" : "found")}, anger {(known.Anger == null ? "missing" : "found")}");
+        }
+
+        return known;
+    }
+
+    private void Finish()
+    {
+        (Moods, _building) = (_building, Moods);
+        _building.Clear();
+        Passes++;
+        if (_lines.Length == 0 || _writing)
+            return;
+        var (file, text) = (_file, _lines.ToString());
+        _lines.Clear();
+        _writing = true;
+        Task.Run(() =>
+        {
+            try
+            {
+                File.AppendAllText(file, text);
+            }
+            catch (IOException e)
+            {
+                CoreLog.WriteFile("INFO", $"character log: lines lost, {e.Message}");
+            }
+            finally
+            {
+                _writing = false;
+            }
+        });
+    }
+
+    /// <summary>The anger of the whole island. Only the host knows it.</summary>
+    private void AddWorld()
+    {
+        if (BoltNetwork.isClient || !VailWorldSimulation.TryGetInstance(out var world))
+            return;
+        Line("world", "", "", "anger level", $"day {world.DaysPassed}", "", $"killed {Number(world.GetCannibalsKilledByPlayerCount())}", "", "", "", Number(world.GetCannibalAngerLevel()));
+    }
+
+    private void AddPlayers()
+    {
+        var me = LocalPlayer.Transform.position;
+        var armour = LocalPlayer.GameObject.GetComponentInChildren<PlayerArmourSystem>(true);
+        AddPlayer("me", LocalPlayer.Entity, me, armour == null ? null : armour.GetCurrentArmourIds(), 0f);
+        if (!BoltNetwork.isRunning)
+            return;
+        foreach (var entity in MultiplayerUtilities._playerEntities)
+        {
+            if (entity == null || !entity.isAttached || entity.isOwner)
+                continue;
+            var ids = entity.GetState<IPlayerState>().PlayerArmourIds;
+            var pieces = new int[ids.Length];
+            for (var i = 0; i < pieces.Length; i++)
+                pieces[i] = ids[i];
+            var position = entity.transform.position;
+            AddPlayer("other", entity, position, pieces, Vector3.Distance(position, me));
+        }
+    }
+
+    private void AddPlayer(string who, BoltEntity entity, Vector3 position, Il2CppStructArray<int> armour, float distance)
+    {
+        var net = entity != null && entity.isAttached ? entity.networkId.PackedValue.ToString("x") : "";
+        var worn = armour == null ? "?" : string.Join("+", armour.Where(id => id > 0));
+        Line("player", "", net, who, "", "", "", "", "", "", "", "", "", "", Number(position.x), Number(position.y), Number(position.z), Number(distance), worn);
+    }
+
+    private static string Role => !BoltNetwork.isRunning ? "alone" : BoltNetwork.isServer ? "host" : "guest";
+
+    private void Line(string kind, params object[] cells) =>
+        _lines.Append(DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture)).Append(';').Append(Role).Append(';').Append(kind)
+            .Append(';').AppendJoin(';', cells).AppendLine();
+
+    private static string Number(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string Flag(bool value) => value ? "1" : "0";
+}

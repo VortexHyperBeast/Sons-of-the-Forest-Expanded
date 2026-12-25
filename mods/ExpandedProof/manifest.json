@@ -3,7 +3,7 @@
   "id": "ExpandedProof",
   "name": "Expanded Proof",
   "author": "VortexHyperBeast",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Test mod only. Checks messages, the player allowlist and saving. Do not play with it.",
   "loaderVersion": "0.8.6",
   "platform": "Universal",

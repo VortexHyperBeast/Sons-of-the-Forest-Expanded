@@ -1,0 +1,41 @@
+using RedLoader;
+
+namespace ExpandedCore;
+
+/// <summary>The settings page of the mod (main menu > MODS). In a multiplayer game the host's settings count for everybody.</summary>
+public static class Settings
+{
+    private const string SharedName = "settings";
+
+    public static ConfigEntry<bool> OnlyAllowed;
+    public static ConfigEntry<bool> Backups;
+    public static ConfigEntry<bool> CharacterLog;
+    public static KeybindConfigEntry ReportKey;
+
+    internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
+
+    internal static void Init()
+    {
+        var category = ConfigSystem.CreateFileCategory("ExpandedCore", "Sons of the Forest Expanded", "ExpandedCore.cfg");
+        OnlyAllowed = category.CreateEntry("only_allowed_players", false, "Only allowed players",
+            "Host: only players on your list may join. When you switch it on in a running game, everybody who is playing is added to the list. More: \"Allow players in game\" in this mod's menu.");
+        Backups = category.CreateEntry("backups", true, "Back up worlds",
+            $"Copies a world before it is loaded with this mod, to UserData/ExpandedCore/backups. The last {ExpandedCore.Backups.Keep} copies of each world are kept.");
+        CharacterLog = category.CreateEntry("character_log", false, "Character log",
+            "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
+        ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
+            "Saves a small report to UserData/ExpandedCore/reports. It holds no names, accounts or folders.");
+    }
+
+    /// <summary>On the host: tells the guests when something changed.</summary>
+    internal static void Publish(SharedState state) =>
+        state.Set(SharedName, $"characterLog={CharacterLog.Value}");
+
+    private static bool Shared(string name, ConfigEntry<bool> own)
+    {
+        if (!BoltNetwork.isClient)
+            return own.Value;
+        var text = Session.State.Get(SharedName);
+        return text != null && text.Split(';').Contains($"{name}={true}");
+    }
+}
