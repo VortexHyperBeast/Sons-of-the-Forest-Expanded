@@ -1,2 +1,4 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
+Sons\.Wearable\.Race\.PlayerRace
+Sons\.Gui\.SceneLoadingIndicator

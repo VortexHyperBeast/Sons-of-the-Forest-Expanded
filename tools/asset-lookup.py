@@ -16,6 +16,11 @@ MOST_TREES, MOST_DEEP, MOST_LINES = 4, 8, 260
 data = glob.glob(os.path.join(root, "*_Data"))[0]
 
 
+def base_is_menu(path):
+    """The title, the options and the multiplayer menus."""
+    return os.path.basename(path) in ("level1", "level3", "level4", "level5")
+
+
 def hit(name):
     return any(w.search(name) for w in want)
 
@@ -121,6 +126,12 @@ for path in sorted(glob.glob(os.path.join(data, "level*")) + glob.glob(os.path.j
         env = UnityPy.load(path)
         if path.endswith(".bundle"):
             loadable(env, os.path.basename(path))
+        if base_is_menu(path):
+            for obj in env.objects:
+                if obj.type.name == "Canvas":
+                    c = obj.read_typetree()
+                    go = obj.assets_file.objects[c["m_GameObject"]["m_PathID"]]
+                    print("AST canvas", os.path.basename(path), go.peek_name(), "mode", c["m_RenderMode"], "order", c["m_SortingOrder"], "on" if c["m_Enabled"] else "off")
         kinds, printed = collections.defaultdict(set), 0
         for obj in env.objects:
             if obj.type.name in ("GameObject", "Mesh", "Material", "AnimationClip", "Shader", "VisualEffectAsset", "AudioClip", "Texture2D"):

@@ -3,6 +3,6 @@
 # "from <regex>" by which Resources path something can be loaded
 # The next line says which bundles are downloaded too
 # bundles .*(cutscenehelicopter|unitybuiltinshaders).*\.bundle$
-helicopter
-from ^(DroppedHelicopter|HelicopterExterior|HelicopterMainRotor|HelicopterTailRotor|HelicopterDoor\d)$
-tree ^resources ^DroppedHelicopter$
+/race
+player.*(head|arms)
+(head|arms).*player
