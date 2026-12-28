@@ -61,7 +61,7 @@ internal static class StoragePrompt
             _root.SetActive(false);
     }
 
-    private static string KeyOf(RedLoader.KeybindConfigEntry key) => key.Value.ToString().ToUpperInvariant();
+    private static string KeyOf(RedLoader.KeybindConfigEntry key) => (key.Value ?? "").Split('/')[^1].ToUpperInvariant();
 
     /// <summary>The keys of the keyboard call these at any time, so they only count while the line is there.</summary>
     public static void TakeKey() => _take = Visible;

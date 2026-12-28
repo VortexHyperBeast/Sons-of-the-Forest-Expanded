@@ -228,7 +228,7 @@ internal sealed class SaveForAll : IFeature
     {
         var type = GameSetupManager.GetSaveGameType();
         var world = GameSetupManager.GetGameId();
-        if (type != SaveGameType.Multiplayer || string.IsNullOrWhiteSpace(world) || !GameState.TryGetInstance(out var state) || state == null)
+        if (type != SaveGameType.Multiplayer || string.IsNullOrWhiteSpace(world) || !Sons.Save.GameState.TryGetInstance(out var state) || state == null)
             return "this world cannot be saved";
         var slot = _slots.Of(world);
         if (slot > 0 && !IsOurs(type, slot, world))
