@@ -66,10 +66,10 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |
 | `clicks on`, `clicks report`, `clicks off` | both | writes why a mouse click in a menu worked or not |
 | `wait 60` | both | seconds, for step files |
-| `list items axe`, `list characters` | both | prints names |
+| `list items axe`, `list characters`, `list commands rain` | both | prints names; `commands` are the game's own, for `game` |
 | `title` | both | main menu is back |
 | `menu`, `press <button>` | both | prints or presses the buttons on the screen; a mod's message box comes first, `press cancel` closes it |
-| `game <text>` | both | the game's own console command, **not checked**: PASS only means it was sent |
+| `game <text>` | both | the game's own console command, **not checked**: PASS only means it was sent, for example `game forcerain heavy`, `game season winter`, `game airunworldevent X`. A name the game does not list is noted in the log |
 
 ## Tracking
 Proves what a character did, not what the mod asked for. Order in a step file: `spawn`, `track new`, `track mark`, whatever should cause it, `track check ...`. Up to 12 at once, each looked at 4 times a second.

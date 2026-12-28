@@ -248,13 +248,34 @@ internal static class World
             throw new CommandFailed($"{type} has no body near the player, the game says: {reason}, area {FindCompanion(type)?.AreaMask}");
     }
 
+    /// <summary>The game's own console commands.</summary>
+    private static List<string> GameCommands()
+    {
+        var names = new List<string>();
+        foreach (var command in DebugConsole.Instance._availableConsoleMethods)
+            names.Add(command.Key);
+        names.Sort(StringComparer.OrdinalIgnoreCase);
+        return names;
+    }
+
+    /// <summary>The game says nothing about a wrong name, so this does.</summary>
+    public static void SendToGame(string[] words)
+    {
+        var name = words.FirstOrDefault() ?? throw new CommandFailed("game <command>, \"list commands [text]\" shows them");
+        // Not a failure: the game also knows a few that are not in its list.
+        if (!GameCommands().Contains(name, StringComparer.OrdinalIgnoreCase))
+            ConsoleLog.Info($"the game does not list a command \"{name}\"; \"list commands {name[..Math.Min(4, name.Length)]}\" shows similar ones");
+        DebugConsole.Instance.SendCommand(string.Join(' ', words));
+    }
+
     public static string List(string what, string filter)
     {
         var names = what switch
         {
             "items" => Items().Select(i => $"{i.Name} ({i._id})"),
             "characters" => Characters(),
-            _ => throw new CommandFailed("list items [text] or list characters [text]"),
+            "commands" => GameCommands(),
+            _ => throw new CommandFailed("list items [text], list characters [text] or list commands [text]"),
         };
         var found = names.Where(n => Names.Plain(n).Contains(Names.Plain(filter))).ToList();
         if (found.Count == 0)
