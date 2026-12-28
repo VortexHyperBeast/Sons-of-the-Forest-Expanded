@@ -92,12 +92,12 @@ internal sealed class CartLooks
     // ---- where ----
 
     /// <summary>The space the pictures of an object fill, seen from it. Works for prefabs too.</summary>
-    public static Bounds? Measure(Transform root, Func<Renderer, bool> which = null)
+    public static Bounds? Measure(Transform root)
     {
         Bounds? all = null;
         foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
         {
-            if (renderer.name is "Shadows" or "TerrainBumpProjector" or "GrassPusher" || (which != null && !which(renderer)) || !renderer.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null)
+            if (renderer.name is "Shadows" or "TerrainBumpProjector" or "GrassPusher" || !renderer.TryGetComponent<MeshFilter>(out var filter) || filter.sharedMesh == null)
                 continue;
             var part = Seen(root, renderer);
             if (all is { } old)
@@ -127,48 +127,21 @@ internal sealed class CartLooks
         return seen;
     }
 
-    /// <summary>On the roof, so that all four seats stay free.</summary>
-    public static Layout OnGolfCart(GolfCartController cart)
+    /// <summary>On the roof, so that all four seats stay free. The solar panel up there ends up inside the crates.
+    /// Fixed numbers: every golf cart is the same model, and neither the space of its pictures nor its colliders end at the roof
+    /// (measured in a picture of the game: the roof is at 1.63, the panel reaches 1.67, a collider 1.71).</summary>
+    public static Layout OnGolfCart()
     {
-        var root = cart.transform;
-        var all = Measure(root, r => r.enabled && r.gameObject.activeInHierarchy) ?? new Bounds(new Vector3(0f, 1f, 0f), new Vector3(1.3f, 2f, 2.6f));
-        // The roof is whatever reaches the top. When it is one piece with the rest, the middle part is taken.
-        var roof = Measure(root, r => r.enabled && r.gameObject.activeInHierarchy && Seen(root, r).max.y > all.max.y - 0.12f) ?? all;
-        var forth = root.InverseTransformPoint(cart._frontLeftWheelRendererTransform.position).z >= root.InverseTransformPoint(cart._rearLeftWheelRendererTransform.position).z ? 1f : -1f;
-        var wide = Mathf.Clamp(roof.size.x * 0.9f, 0.7f, 1.5f);
-        var length = Mathf.Clamp(roof.size.z * (roof.size.z > all.size.z * 0.85f ? 0.55f : 0.85f), 0.8f, 1.8f);
-        var size = new Vector3(wide / 2f - 0.03f, 0.26f, length);
-        var (x, z) = (roof.center.x, roof.center.z);
-        var y = TopOf(root, x, z, wide, all.max.y);
-        var rear = forth > 0f ? all.min.z : all.max.z;
+        const float roof = 1.62f, wide = 1.06f, middle = -0.09f;
+        var size = new Vector3(wide / 2f - 0.03f, 0.26f, 1.4f);
         return new Layout(
-            new[] { new Vector3(x - wide / 4f, y, z), new Vector3(x + wide / 4f, y, z) },
+            new[] { new Vector3(-wide / 4f, roof, middle), new Vector3(wide / 4f, roof, middle) },
             size,
-            new Vector3(x, y + size.y + 0.04f, z),
-            Mathf.Max(3, Mathf.FloorToInt(wide / LogThick)),
-            new Vector3(x, y + size.y / 2f, z),
-            new Vector3(x, 0f, rear - forth * 0.15f),
+            new Vector3(0f, roof + size.y + 0.04f, middle),
+            Mathf.FloorToInt(wide / LogThick),
+            new Vector3(0f, roof + size.y / 2f, middle),
+            new Vector3(0f, 0f, -1.52f),
             Vector3.zero);
-    }
-
-    /// <summary>What can be touched is where it looks to be, unlike the space the game keeps for the picture: with that the crates hung in the air.</summary>
-    private static float TopOf(Transform root, float x, float z, float wide, float most)
-    {
-        const float above = 1f, deepest = 0.6f;
-        var top = float.MinValue;
-        foreach (var collider in root.GetComponentsInChildren<Collider>())
-        {
-            if (!collider.enabled || collider.isTrigger)
-                continue;
-            foreach (var side in new[] { -0.3f, 0f, 0.3f })
-            {
-                var from = root.TransformPoint(new Vector3(x + side * wide, most + above, z));
-                if (collider.Raycast(new Ray(from, -root.up), out var hit, above + deepest))
-                    top = Mathf.Max(top, root.InverseTransformPoint(hit.point).y);
-            }
-        }
-
-        return top > most + 0.05f || top < most - deepest ? most : top;
     }
 
     /// <summary>Two crates where the logs of the sled would lie. Also used for the blueprint, so that both look the same.</summary>

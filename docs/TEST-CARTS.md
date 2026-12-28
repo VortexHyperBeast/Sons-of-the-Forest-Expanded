@@ -4,7 +4,7 @@ Part of the combined round: first **solo** on one PC, only then **co-op**. `cons
 
 ## Solo, one PC
 1. `console host alone`: PASS.
-2. `console run carts-solo.txt` (needs nobody, about 4 minutes). Small pictures while it waits 15 seconds: golf cart with empty crates (part 1), with two logs (part 3), cargo cart (part 4), window (part 5), and one while the golf cart drives (part 6).
+2. `console run carts-solo.txt` (needs nobody, about 4 minutes). Small pictures while it waits 15 seconds: golf cart with empty crates (part 1: they must stand on the roof, without a gap), with three logs (part 3), cargo cart (part 4), window (part 5), and one while the golf cart drives (part 6).
 3. Blueprint book: turn to the last pages. Is "Cargo cart" there, with a drawing and what it needs? If somebody is at the PC: place it, build it from sticks and logs, and check with `console core carts count N` that the finished one is a cargo cart (N = one more than before).
 4. Save this test world, main menu, load **this same world**, then `console core carts list`: the same things are in the same carts, and `golf` holds its logs. If saving needs a click, leave it out and say so.
 5. `console report`.

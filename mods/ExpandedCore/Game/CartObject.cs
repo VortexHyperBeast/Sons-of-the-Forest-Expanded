@@ -130,7 +130,7 @@ internal sealed class CartObject
         }
 
         if (_looks is not { Alive: true })
-            _looks = new CartLooks(Root, Golf != null ? CartLooks.OnGolfCart(Golf) : Sled != null ? CartLooks.OnSled(Root, Sled) : CartLooks.OnGround());
+            _looks = new CartLooks(Root, Golf != null ? CartLooks.OnGolfCart() : Sled != null ? CartLooks.OnSled(Root, Sled) : CartLooks.OnGround());
         _looks.Fill(cart);
     }
 
