@@ -39,7 +39,7 @@ internal static class StoringMore
         var spot = LocalPlayer.Transform.position + LocalPlayer.Transform.forward * 2.5f;
         yield return Step.WaitUpTo(12f, () =>
         {
-            LocalPlayer.MainCamTr.LookAt(spot);
+            World.LookAt(spot);
             return manager._staged?.Module != null;
         });
         var module = manager._staged?.Module ?? throw new CommandFailed("the game offers no place for what is in the hand: build one by hand");

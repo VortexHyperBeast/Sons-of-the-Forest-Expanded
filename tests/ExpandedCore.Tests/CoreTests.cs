@@ -85,6 +85,7 @@ public sealed class CoreTests : IDisposable
         Assert.Equal(0, new LongFrame(40, 0, 0, 0, true).Own);
 
         Assert.Equal(65, new LongFrame(81, 65, 0, 63, false).Own); // It waited while compiling.
+        Assert.Equal(2, new LongFrame(40, 0, 0, 0, false) { Waiting = 38 }.Own); // Inside the game's own work.
         Assert.Equal(50, new LongFrame(50, 0, 0, 45, false, "Sons.Item").Own);
         Assert.Equal(3, new LongFrame(50, 0, 0, 47, false).Own);
 

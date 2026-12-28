@@ -108,6 +108,18 @@ public sealed class TribeTests
         Assert.Empty(onTheWay);
     }
 
+    [Theory]
+    [InlineData(10f, false, 999f, false, true)] // Hears it.
+    [InlineData(40f, true, 0f, false, true)]
+    [InlineData(20f, false, 999f, true, true)] // Fights, his back is turned.
+    [InlineData(20f, false, 5f, false, true)] // On a tree, but he saw the killer a moment ago.
+    [InlineData(20f, false, 60f, false, false)]
+    [InlineData(20f, false, float.MaxValue, false, false)] // Knows of nobody: a quiet kill stays quiet.
+    [InlineData(40f, false, 5f, true, false)]
+    [InlineData(50f, true, 0f, true, false)]
+    public void Who_notices_a_kill(float distance, bool sees, float sinceSeen, bool fights, bool notices) =>
+        Assert.Equal(notices, TribeRules.Notices(distance, sees, sinceSeen, fights));
+
     [Fact]
     public void Big_ones_stand_and_give_courage()
     {

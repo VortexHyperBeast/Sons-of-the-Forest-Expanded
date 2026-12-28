@@ -32,8 +32,6 @@ internal sealed class Tribes : IFeature
     private const float SaveEvery = 5f;
     private const float Near = 70f; // Metres to a player, further away nobody is looked at.
     private const float Away = 55f;
-    private const float Witnesses = 45f;
-    private const float Hears = 12f;
     private const float SeesArmour = 25f;
     private const float Home = 45f;
     private const float InSight = 30f;
@@ -83,6 +81,7 @@ internal sealed class Tribes : IFeature
         public Stat Anger;
         public Vector3 Position;
         public readonly HashSet<string> Judged = new();
+        public readonly Dictionary<string, float> SawAt = new(); // When he last saw a player.
         public readonly Dictionary<string, Story> Stories = new();
         public Way Way;
         public bool Told; // The players were told that he runs.
@@ -215,7 +214,7 @@ internal sealed class Tribes : IFeature
                 continue;
             var member = Make(actor);
             foreach (var player in Players)
-                _ = (Sees(member, player), GroupOpinion(member.Position), player.Location.transform.position);
+                _ = (LooksFor(member, player, 0f), Notices(member, player, 0f, 0f), GroupOpinion(member.Position), player.Location.transform.position);
             _ = (actor.IsSleeping(), VailWorldSimulation.Instance().FindWorldActor(member.Id));
             break;
         }
@@ -635,6 +634,17 @@ internal sealed class Tribes : IFeature
 
     private static bool Sees(Member member, Player player) => player.Stimuli != null && member.Actor.CanSeeCached(player.Stimuli);
 
+    private static bool LooksFor(Member member, Player player, float now)
+    {
+        if (!Sees(member, player))
+            return false;
+        member.SawAt[player.Key] = now;
+        return true;
+    }
+
+    private static bool Notices(Member member, Player killer, float distance, float now) =>
+        TribeRules.Notices(distance, Sees(member, killer), member.SawAt.TryGetValue(killer.Key, out var at) ? now - at : float.MaxValue, member.Actor.IsInCombatAwareState());
+
     private static bool Alone(Member member) => !Members.Values.Any(m => m != member && m.Way != Way.Runs && HasBody(m) && Vector3.Distance(m.Position, member.Position) < InSight);
 
     /// <summary>A big one close by gives the others courage.</summary>
@@ -672,6 +682,13 @@ internal sealed class Tribes : IFeature
                 if (member.HasStory && distance > Away && !Cannibals.FetchesHelp(member.Actor))
                     GetsAway(member);
                 break;
+        }
+
+        // Who knows of a player still notices a kill while his back is turned.
+        if (distance < TribeRules.Witnesses)
+        {
+            foreach (var player in Players)
+                LooksFor(member, player, now);
         }
 
         if (member.Way != Way.Stays || distance > SeesArmour || Peace.IsAtPeace(member.Tribe) || Cannibals.FetchesHelp(member.Actor))
@@ -724,12 +741,20 @@ internal sealed class Tribes : IFeature
         var saw = new List<Member>();
         foreach (var member in Members.Values)
         {
-            if (member.Id == kill.Id || !HasBody(member) || Vector3.Distance(member.Position, kill.Place) > Witnesses || member.Actor.IsDead() || member.Actor.IsSleeping())
-                continue;
-            if (Vector3.Distance(member.Position, kill.Place) > Hears && !Sees(member, killer))
+            if (member.Id == kill.Id || !HasBody(member) || member.Actor.IsDead() || member.Actor.IsSleeping())
                 continue;
             if (Peace.IsAtPeace(member.Tribe))
                 continue; // The players fight others, which does not scare friends.
+            // Where he is now, the last look at him can be a second old.
+            var distance = Vector3.Distance(member.Actor.transform.position, kill.Place);
+            if (distance > TribeRules.Witnesses)
+                continue;
+            if (!Notices(member, killer, distance, now))
+            {
+                Note(FormattableString.Invariant($"{member.Name} did not notice the kill, {distance:0} m away, state {member.Actor.GetState()?._name}"));
+                continue;
+            }
+
             var story = StoryOf(member, killer.Key);
             story.Kills++;
             story.Cruel += kill.Cruel ? 1 : 0;

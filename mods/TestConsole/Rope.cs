@@ -1,4 +1,6 @@
 using Endnight.Environment;
+using Pathfinding;
+using Sons.Ai;
 using Sons.Gameplay.ZipLines;
 using Sons.TerrainDetail;
 using UnityEngine;
@@ -11,6 +13,7 @@ internal static class Rope
     private const float High = 3.6f;
     private const float Free = 3f; // Over the ground everywhere on the way.
     private const float CheckTime = 5f;
+    private const float Steep = 0.3f; // Down for each metre. More is not better: at the foot of a cliff nobody can stand.
 
     public static IEnumerable<Step> Put(float length)
     {
@@ -26,8 +29,9 @@ internal static class Rope
             {
                 var way = Quaternion.Euler(0f, degrees, 0f) * Vector3.forward;
                 var (from, to) = (Over(World.Position + way * away), Over(World.Position + way * (away + length)));
-                if (from.y - to.y > best && IsFree(from, to))
-                    (a, b, best) = (from, to, from.y - to.y);
+                var down = Math.Min(from.y - to.y, length * Steep) - Math.Max(0f, from.y - to.y - length * Steep);
+                if (down > best && CanStand(from) && CanStand(to) && IsFree(from, to))
+                    (a, b, best) = (from, to, down);
             }
         }
 
@@ -43,6 +47,12 @@ internal static class Rope
     {
         place.y = TerrainUtilities.GetTerrainHeight(place) + High;
         return place;
+    }
+
+    private static bool CanStand(Vector3 end)
+    {
+        AiUtilities.GetClosestNavMeshPoint(end + Vector3.down * High, (GraphMask)AiUtilities.TerrainNavGraphMask, 1.5f, out var walkable, false);
+        return walkable;
     }
 
     private static bool IsFree(Vector3 a, Vector3 b)

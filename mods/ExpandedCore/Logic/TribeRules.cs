@@ -58,6 +58,18 @@ public static class TribeRules
     public static float ScaredByStories(float tribeFear, float nerves) => tribeFear < 15f ? 0f : 0.5f * tribeFear * nerves;
     public static float AngryByStories(float tribeHatred) => tribeHatred < 15f ? 0f : 0.4f * tribeHatred;
 
+    public const float Witnesses = 45f;
+    private const float Hears = 12f;
+    private const float KnowsWithin = 30f;
+    private const float Remembers = 15f;
+
+    /// <summary>
+    /// Whether he notices a kill this many metres away: he hears it, sees the killer, or knows of the killer already, because he
+    /// fights or saw him a moment ago, and only has his back turned. Far off or without knowing of anybody he misses it.
+    /// </summary>
+    public static bool Notices(float distance, bool sees, float sinceSeen, bool fights) =>
+        distance <= Hears || (sees && distance <= Witnesses) || (distance <= KnowsWithin && (fights || sinceSeen <= Remembers));
+
     /// <summary>How likely somebody who saw a kill runs home, 0 to 1.</summary>
     public static float RunsAfterKill(int killsSeen, float armour, bool alone, bool brute) =>
         brute || killsSeen <= 0 ? 0f : Math.Clamp(0.15f + 0.2f * killsSeen + 0.3f * armour + (alone ? 0.25f : 0f), 0f, 0.9f);

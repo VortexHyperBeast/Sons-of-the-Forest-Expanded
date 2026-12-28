@@ -80,31 +80,58 @@ internal static class Goggles
             .MinBy(a => Vector3.Distance(a.transform.position, LocalPlayer.Transform.position)) ?? throw new CommandFailed($"no {type} near");
         ConsoleLog.Info(FormattableString.Invariant($"{target.TypeId} is {Vector3.Distance(target.transform.position, LocalPlayer.Transform.position):0} m away"));
         var until = Time.realtimeSinceStartup + 0.7f;
-        bool Look()
+        // The player's own way of looking: turning only the camera is undone by the game in the same frame.
+        void Look()
         {
             if (target != null)
-                LocalPlayer.MainCamTr.LookAt(target.transform.position + Vector3.up);
-            return Time.realtimeSinceStartup > until;
+                LocalPlayer.SetLookRotation(Quaternion.LookRotation(target.transform.position + Vector3.up - LocalPlayer.MainCamTr.position), false, false);
         }
 
-        yield return Step.WaitUpTo(2f, Look);
-        foreach (var step in Picture(name))
+        yield return Step.WaitUpTo(2f, () =>
+        {
+            Look();
+            return Time.realtimeSinceStartup > until;
+        });
+        foreach (var step in Picture(name, Look))
             yield return step;
+        if (target == null)
+            throw new CommandFailed($"the {type} is gone");
+        var at = LocalPlayer.MainCam.WorldToViewportPoint(target.transform.position + Vector3.up);
+        var where = FormattableString.Invariant($"{target.TypeId} at {at.x:0.00} {at.y:0.00} of the picture, {at.z:0} m away");
+        if (at.z <= 0f || at.x is < 0.15f or > 0.85f || at.y is < 0.15f or > 0.85f)
+            throw new CommandFailed($"not in the middle: {where}");
+        ConsoleLog.Info(where);
     }
 
     /// <summary>A picture of the whole screen, taken by the game itself.</summary>
-    public static IEnumerable<Step> Picture(string name)
+    /// <param name="meanwhile">In every frame until it is there.</param>
+    public static IEnumerable<Step> Picture(string name, Action meanwhile = null)
     {
         // Also of the inventory, the book and scenes.
         if (LocalPlayer._instance == null)
             throw new CommandFailed("there is no world");
         if (string.IsNullOrEmpty(name) || name.Any(c => !char.IsLetterOrDigit(c) && c != '-'))
             throw new CommandFailed("picture NAME, with letters, digits and - only");
+        // A test that stares at something shall have it in the picture.
+        if (meanwhile == null && CoreCommands.Installed && CoreCommands.Ask("turn").StartsWith("PASS"))
+        {
+            meanwhile = () => CoreCommands.Ask("turn");
+            yield return Step.WaitUpTo(0.7f, () =>
+            {
+                meanwhile();
+                return false;
+            });
+        }
+
         Directory.CreateDirectory(_folder);
         var file = Path.Combine(_folder, $"{name}.png");
         File.Delete(file);
         ScreenCapture.CaptureScreenshot(file);
-        yield return Step.Until("the picture", 10f, () => File.Exists(file) && new FileInfo(file).Length > 0);
+        yield return Step.Until("the picture", 10f, () =>
+        {
+            meanwhile?.Invoke();
+            return File.Exists(file) && new FileInfo(file).Length > 0;
+        });
         ConsoleLog.Info($"pictures/{name}.png, {new FileInfo(file).Length / 1024} KB");
     }
 

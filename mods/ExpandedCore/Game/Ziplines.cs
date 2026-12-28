@@ -48,6 +48,7 @@ internal sealed class Ziplines : IFeature
         public ZipLineController Controller;
         public Vector3 A, B;
         public Ride Ride;
+        public string Heights = "not read yet";
         public float Seconds;
         public float ReadAt;
         public float LastStart = float.NegativeInfinity;
@@ -94,6 +95,7 @@ internal sealed class Ziplines : IFeature
     private static bool Usable => Creatures.Patched && Settings.Ziplines.Value && Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld;
 
     public long TakeHooked() => Creatures.TakeHooked();
+    public double HookWaited => Creatures.Waited;
 
     public Ziplines() => Creatures.Moved += Move;
 
@@ -172,8 +174,12 @@ internal sealed class Ziplines : IFeature
         {
             if (controller == null || there.Count >= MostRopes)
                 continue;
+            // Where the game itself looks. What it calls their positions may be empty.
+            var (first, second) = (controller._anchorA, controller._anchorB);
+            if (first == null || second == null)
+                continue;
+            var (a, b) = (first.transform.position, second.transform.position);
             there.Add(controller.Pointer);
-            var (a, b) = (controller.AnchorAPosition, controller.AnchorBPosition);
             if (Ropes.TryGetValue(controller.Pointer, out var known) && known.A == a && known.B == b)
             {
                 if (now - known.ReadAt > ReadAgain && !ToRead.Contains(known))
@@ -197,20 +203,36 @@ internal sealed class Ziplines : IFeature
     {
         rope.ReadAt = now;
         var points = ZipRules.Points(Of(rope.A), Of(rope.B));
-        rope.Ride = ZipRules.Find(points, points.Select(p => Ground(Of(p))).ToList());
+        var ground = points.Select(p => Ground(Of(p), rope.Controller)).ToList();
+        rope.Ride = ZipRules.Find(points, ground);
+        var heights = ZipRules.Heights(points, ground);
+        if (rope.Ride == null && heights != rope.Heights)
+            CoreLog.Info($"ziplines: nobody can ride the rope at {rope.A.x:0} {rope.A.z:0}, {heights}");
+        rope.Heights = heights;
         rope.Seconds = rope.Ride == null ? 0f : ZipRules.Seconds(rope.Ride);
     }
 
     /// <summary>Null when nobody can stand under this point of the rope.</summary>
-    private static float? Ground(Vector3 rope)
+    private static float? Ground(Vector3 rope, ZipLineController of = null)
     {
-        if (!UnityEngine.Physics.Raycast(rope + Vector3.down * 0.4f, Vector3.down, out var hit, 200f, ProjectSettings.StandableLayerMask(), QueryTriggerInteraction.Ignore))
-            return null;
+        var from = rope + Vector3.down * 0.4f;
+        RaycastHit hit;
+        var tries = 0;
+        while (true)
+        {
+            if (!UnityEngine.Physics.Raycast(from, Vector3.down, out hit, 200f, ProjectSettings.StandableLayerMask(), QueryTriggerInteraction.Ignore))
+                return null;
+            // The hooks and the rope itself are no ground.
+            if (of == null || ++tries > 4 || hit.collider == null || !hit.collider.transform.IsChildOf(of.transform))
+                break;
+            from = hit.point + Vector3.down * 0.05f;
+        }
+
         var place = hit.point;
         // Only where somebody could jump up or let go the rest matters.
         if (rope.y - place.y > 6f)
             return place.y;
-        AiUtilities.GetClosestNavMeshPoint(place, (GraphMask)AiUtilities.TerrainNavGraphMask, 2.5f, out var walkable, false);
+        AiUtilities.GetClosestNavMeshPoint(place, (GraphMask)AiUtilities.TerrainNavGraphMask, 3f, out var walkable, false);
         return walkable && WaterUtilities.WorldPositionDepthInWater(place, false) < 1f ? place.y : null;
     }
 
@@ -284,7 +306,7 @@ internal sealed class Ziplines : IFeature
         var rider = new Rider { Actor = actor, Id = actor.UniqueId, Name = $"{actor.TypeId} {actor.UniqueId}", Rope = rope, Since = now, Health = actor.GetHealth() };
         Riders.Add(rider);
         // He is on his way: only being hit stops him.
-        Creatures.Hold(actor, (_, group, _) => Creatures.IsUrgent(group));
+        Creatures.Hold(actor, (who, group, _) => Creatures.IsUrgent(group) || Creatures.Refuse(who, group, 1f));
         _count.Sent++;
         Note(rider, FormattableString.Invariant($"goes to a zipline of {rope.Ride.Length:0} m, {Vector3.Distance(actor.transform.position, Of(rope.Ride.StartGround)):0} m away"));
     }
@@ -471,7 +493,7 @@ internal sealed class Ziplines : IFeature
             return "FAIL only the host knows";
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var usable = Ropes.Values.Where(r => r.Ride != null).ToList();
-        var state = $"{Ropes.Count} ropes, {usable.Count} can be ridden ({string.Join(", ", usable.Select(r => FormattableString.Invariant($"{r.Ride.Length:0} m in {r.Seconds:0.0} s")))}), now {string.Join(", ", Riders.Select(r => FormattableString.Invariant($"{r.Name} {r.Phase} {r.Way:0} m")).DefaultIfEmpty("nobody"))}; {_count}; last: {_last}";
+        var state = $"{Ropes.Count} ropes, {usable.Count} can be ridden ({string.Join(", ", usable.Select(r => FormattableString.Invariant($"{r.Ride.Length:0} m in {r.Seconds:0.0} s")))}), now {string.Join(", ", Riders.Select(r => FormattableString.Invariant($"{r.Name} {r.Phase} {r.Way:0} m")).DefaultIfEmpty("nobody"))}; {_count}; last: {_last}{string.Concat(Ropes.Values.Where(r => r.Ride == null).Take(3).Select(r => $"; cannot be ridden: {r.Heights}"))}";
         string Check(bool good) => $"{(good ? "PASS" : "FAIL")} {state}";
         switch (words.FirstOrDefault())
         {

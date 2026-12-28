@@ -439,20 +439,25 @@ internal sealed class Virginia : IFeature
             case "last":
                 return $"INFO {string.Join(" | ", Lines.TakeLast(5))}";
             case "faraway":
-                // Everybody who fights near her is 50 m away from her now, still in the fight.
+                // Everybody who fights near her is further away now, still in the fight, and has to run until she could see him.
                 (_warnedAt, _warnings) = (-VirginiaRules.FeelsAgain, 0);
                 if (Body == null)
                     return "FAIL she is not near a player";
+                var fighting = Wild.Enemies(Body.transform.position, VirginiaRules.FeelsUntil);
                 var moved = 0;
-                foreach (var (actor, _) in Wild.Enemies(Body.transform.position, VirginiaRules.FeelsUntil))
+                foreach (var (actor, _) in fighting)
                 {
-                    if (Wild.OnRing(Body.transform.position, 48f, 56f) is not { } place)
+                    // One try is one direction, and she may stand at a shore.
+                    Vector3? place = null;
+                    for (var i = 0; i < 20 && place == null; i++)
+                        place = Wild.OnRing(Body.transform.position, 54f, 62f);
+                    if (place == null)
                         continue;
-                    actor.SetPositionAndRotation(place, actor.transform.rotation, true);
+                    actor.SetPositionAndRotation(place.Value, actor.transform.rotation, true);
                     moved++;
                 }
 
-                return $"{(moved > 0 ? "PASS" : "FAIL")} {moved} moved to about 50 m from her";
+                return $"{(moved > 0 && moved == fighting.Count ? "PASS" : "FAIL")} {moved} moved to about 60 m from her, {fighting.Count} living ones fought near her, order {VirginiaOrder.Describe()}";
             case "uneasy":
                 return $"{(_warnings > 0 ? "PASS" : "FAIL")} warnings before enemies were here: {_warnings}";
             case "guarded":

@@ -88,6 +88,12 @@ public readonly struct LongFrameProbe
         }
     }
 
+    /// <summary>For work inside the game's own: a mark before it...</summary>
+    public static ulong Mark() => Cycles();
+
+    /// <summary>...and how many of the ms since then the thread did not run.</summary>
+    public static double WaitedSince(ulong mark, double ms) => _cyclesPerMs > 0 ? Math.Max(0, ms - (Cycles() - mark) / _cyclesPerMs) : 0;
+
     private static ulong Cycles() => OperatingSystem.IsWindows() && QueryThreadCycleTime(GetCurrentThread(), out var cycles) ? cycles : 0;
 
     [DllImport("kernel32.dll")]

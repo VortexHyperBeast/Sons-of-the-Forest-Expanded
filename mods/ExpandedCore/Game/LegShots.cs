@@ -32,6 +32,7 @@ internal static class LegShots
     private sealed class Fall
     {
         public VailActor Actor;
+        public IntPtr Pointer; // Still there when his body is not.
         public DamageNode Head;
         public string Name;
         public float Standing;
@@ -52,6 +53,7 @@ internal static class LegShots
 
     private static readonly List<Fall> Falls = new();
     private static readonly List<string> TrialResults = new();
+    private static IntPtr _latest; // Who was hit last. What an earlier one still does is not his result.
     private static VailActor _trial;
     private static int _trialNext;
     private static float _trialAt;
@@ -92,15 +94,27 @@ internal static class LegShots
     public static void Hit(VailActor actor)
     {
         // Not from a tree or a wall, in the water or already on the way down: the game has its own answer there.
-        if (actor.IsDead() || actor.GetHealth() <= 0f || !GunRules.CanFall(actor.GetState()._name) || Falls.Any(f => f.Actor != null && f.Actor.Pointer == actor.Pointer))
+        if (actor.IsDead() || actor.GetHealth() <= 0f || Falls.Any(f => f.Actor != null && f.Actor.Pointer == actor.Pointer))
             return;
+        var state = actor.GetState()._name;
+        if (!GunRules.CanFall(state))
+        {
+            _latest = actor.Pointer;
+            ForgetLast();
+            Last = $"{actor.TypeId} {actor.UniqueId}: left to the game, state {state}";
+            return;
+        }
+
         Begin(actor, Way.Blast, false);
     }
 
     private static void Begin(VailActor actor, Way way, bool trial)
     {
+        _latest = actor.Pointer;
+        ForgetLast();
+        Last = $"{actor.TypeId} {actor.UniqueId}: hit, nothing happened yet";
         var head = HeadOf(actor);
-        var fall = new Fall { Actor = actor, Head = head, Name = $"{actor.TypeId} {actor.UniqueId}", Standing = HeadHeight(actor, head), Since = Time.realtimeSinceStartup, Way = way, Trial = trial };
+        var fall = new Fall { Actor = actor, Pointer = actor.Pointer, Head = head, Name = $"{actor.TypeId} {actor.UniqueId}", Standing = HeadHeight(actor, head), Since = Time.realtimeSinceStartup, Way = way, Trial = trial };
         // Unity does not move the bones of somebody who is on no screen, then his head seems to stay where it was. Only tests look at it.
         if ((trial || Guns.Watching) && actor.GetAnimator() is { } animator && animator != null)
         {
@@ -124,6 +138,7 @@ internal static class LegShots
         fall.Thought = reaction;
         if (fall.Way == Way.Blast)
         {
+            Orders.Told(actor, "leg shot", "blast");
             actor.AddImmediateStimuli(blast);
             return "";
         }
@@ -207,8 +222,11 @@ internal static class LegShots
         if (height < Low && !fall.HeadLow)
         {
             fall.HeadLow = true;
-            LastFell = LastReacted = true;
-            Last = $"{fall.Name}, by {fall.Way}{fall.Did}: is on the ground";
+            if (actor.Pointer == _latest)
+            {
+                LastFell = LastReacted = true;
+                Last = $"{fall.Name}, by {fall.Way}{fall.Did}: is on the ground";
+            }
         }
 
         if (fall.DownAt > 0f)
@@ -233,10 +251,15 @@ internal static class LegShots
 
     private static void Tell(Fall fall, bool fell, string text)
     {
-        LastFell = fell;
-        LastReacted = fell || fall.Ran;
-        Last = $"{fall.Name}, by {fall.Way}{fall.Did}: {text}";
-        Guns.Note(Last);
+        var result = $"{fall.Name}, by {fall.Way}{fall.Did}: {text}";
+        if (fall.Pointer == _latest)
+        {
+            LastFell = fell;
+            LastReacted = fell || fall.Ran;
+            Last = result;
+        }
+
+        Guns.Note(result);
         if (!fall.Trial)
             return;
         TrialResults.Add($"{fall.Way}{fall.Did} {(fell ? "FELL" : fall.Ran ? "staggered" : "no")}");

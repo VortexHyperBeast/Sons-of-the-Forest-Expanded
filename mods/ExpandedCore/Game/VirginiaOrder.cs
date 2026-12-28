@@ -123,7 +123,7 @@ internal static class VirginiaOrder
         }
 
         if (now < _stareUntil && Her() is { } stared)
-            LocalPlayer.MainCamTr.LookAt(stared.transform.position + Vector3.up * HeadHeight);
+            PlayerView.Stare(stared.transform.position + Vector3.up * HeadHeight);
         if (now >= _nextLook)
         {
             _nextLook = now + LooksEvery;

@@ -1,5 +1,6 @@
 using Endnight.Environment;
 using Endnight.Utilities;
+using FMODCustom;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Sons.Ai.Vail;
@@ -19,6 +20,7 @@ internal static class BearBody
 {
     private const float LookEvery = 0.5f;
     private const float HeardWithin = 140f;
+    private const float HeardFull = 6f;
     private const float ActLasts = BearRules.RoarSeconds;
     private const float PostureEvery = 0.2f;
     private const float AngrySeconds = 12f;
@@ -33,6 +35,9 @@ internal static class BearBody
     private const float JawOpens = 27f;
 
     private static readonly string[] Sounds = { "bear-roar", "bear-growl", "bear-snarl" };
+    private static string _folder;
+    private static string _mute; // Why nobody hears them.
+    private static int _played;
 
     /// <summary>All of them are the game's normal kind of material, so they take a picture of ours. The first one that is loaded is copied.</summary>
     private static readonly string[] Materials = { "DeerArmor", "MooseSkinnedHeadRemoved" };
@@ -110,8 +115,9 @@ internal static class BearBody
     public static int Count => All.Count;
 
     /// <summary>At the start of the mod: reading takes a while, and nobody has to wait for it.</summary>
-    public static void Read()
+    public static void Read(string folder)
     {
+        _folder = Path.Combine(folder, "sounds");
         if (_step == 0)
             Load();
     }
@@ -147,6 +153,8 @@ internal static class BearBody
                     if (!model.Shape.Bones.SequenceEqual(_moves.Bones))
                         throw new InvalidDataException($"{model.Name} has other bones");
                 }
+
+                WriteSounds();
             });
             Steps.Clear();
             foreach (var model in Models.Values)
@@ -169,8 +177,7 @@ internal static class BearBody
                 for (var i = 0; i < 16; i++)
                     _mask.SetPixel(i % 4, i / 4, new Color(0f, 1f, 0f, 0.24f));
                 _mask.Apply();
-                foreach (var name in Sounds)
-                    SoundTools.RegisterSound(name, Bytes(name + ".wav"), true);
+                RegisterSounds();
             });
             _step = 1;
             return false;
@@ -204,6 +211,88 @@ internal static class BearBody
         using var memory = new MemoryStream();
         file.CopyTo(memory);
         return memory.ToArray();
+    }
+
+    /// <summary>The loader only takes sounds from files: what it is given from memory it does not play at a place.</summary>
+    private static void WriteSounds()
+    {
+        try
+        {
+            Directory.CreateDirectory(_folder);
+            foreach (var name in Sounds)
+                File.WriteAllBytes(Path.Combine(_folder, name + ".wav"), Bytes(name + ".wav"));
+        }
+        catch (Exception e)
+        {
+            Mute($"not written: {e.Message}");
+        }
+    }
+
+    private static void RegisterSounds()
+    {
+        try
+        {
+            foreach (var name in Sounds)
+            {
+                var sound = SoundTools.RegisterSound(name, Path.Combine(_folder, name + ".wav"), true);
+                sound.getMode(out var mode);
+                if (!mode.HasFlag(MODE._3D))
+                    Mute($"{name} was not loaded");
+            }
+        }
+        catch (Exception e)
+        {
+            Mute(e.Message);
+        }
+    }
+
+    /// <summary>A bear without a voice still is a bear: this is written down once and is no error of the feature.</summary>
+    private static void Mute(string why)
+    {
+        if (_mute != null)
+            return;
+        _mute = why;
+        CoreLog.Fail($"bears: no sounds, {why}");
+    }
+
+    private static void Play(string sound, Vector3 place, float volume, float pitch)
+    {
+        if (_mute != null)
+            return;
+        try
+        {
+            var channel = SoundTools.PlaySound(SoundTools.GetSound(sound), Audio3dAttributes.FromPosition(place), MODE._3D_WORLDRELATIVE | MODE._3D_LINEARSQUAREROLLOFF, HeardWithin, volume, pitch);
+            channel.set3DMinMaxDistance(HeardFull, HeardWithin);
+            _played++;
+        }
+        catch (Exception e)
+        {
+            Mute(e.Message);
+        }
+    }
+
+    /// <summary>For tests. Whether it sounds right only a person can tell.</summary>
+    public static (bool Good, string Text) Heard() => (_mute == null && _played > 0, _mute == null ? $"{_played} sounds played" : $"no sounds, {_mute}");
+
+    /// <summary>For tests: is a bear in the picture right now?</summary>
+    public static (bool Good, string Text) Seen()
+    {
+        var eyes = Camera.main;
+        var (good, text) = (false, "no bear near");
+        foreach (var worn in All.Values)
+        {
+            if (eyes == null || worn.Fur == null || worn.Actor == null)
+                continue;
+            var middle = worn.Parts[worn.Motion.Hips].position;
+            var at = eyes.WorldToViewportPoint(middle);
+            var seen = worn.Fur.isVisible && worn.Fur.enabled && at.z > 0f && at.x is > 0f and < 1f && at.y is > 0f and < 1f;
+            // The last line tells of a bear that is seen, if there is one.
+            if (good && !seen)
+                continue;
+            (good, text) = (good || seen, FormattableString.Invariant($"{worn.Look.Name} bear {at.z:0.0} m away, at {at.x:0.00} {at.y:0.00} of the screen, drawn {worn.Fur.isVisible}, {worn.Motion.Doing}"));
+        }
+
+        return (good, text);
     }
 
     /// <summary>Otherwise it is thrown away with the world.</summary>
@@ -443,7 +532,7 @@ internal static class BearBody
         if (eyes == null || Vector3.Distance(eyes.transform.position, place) > HeardWithin)
             return;
         var sound = act switch { BearAct.Roars => Sounds[0], BearAct.Swipes or BearAct.Flinches => Sounds[2], _ => Sounds[1] };
-        SoundTools.PlaySound(sound, place, HeardWithin, SoundTools.SfxVolume * (act == BearAct.Growls ? 0.6f : 1f), 0.94f + 0.03f * (number * 7 % 5));
+        Play(sound, place, SoundTools.SfxVolume * (act == BearAct.Growls ? 0.6f : 1f), 0.94f + 0.03f * (number * 7 % 5));
     }
 
     public static bool Any => All.Count > 0;

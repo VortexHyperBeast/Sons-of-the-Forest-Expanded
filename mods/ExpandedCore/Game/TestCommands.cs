@@ -43,6 +43,7 @@ public static class TestCommands
             "format" => Format(),
             "box" => ShowBox(),
             "windows" => PlayerView.Test(rest),
+            "turn" => PlayerView.Turn(),
             "block" => Block(),
             "version" => SetVersion(rest),
             "rescue" => RescueOf(rest),
