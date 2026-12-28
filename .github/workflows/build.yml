@@ -74,6 +74,7 @@ jobs:
           ./TEST-CARTS.md
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
+          ./TEST-KNIGHTV.md
           ./TEST-MAP.md
           ./TEST-PROOF.md
           ./TEST-REPAIR.md
@@ -91,6 +92,9 @@ jobs:
           ./core-host-2.txt
           ./core-retest.txt
           ./guns-solo.txt
+          ./knightv-guest.txt
+          ./knightv-host.txt
+          ./knightv-solo.txt
           ./map-guest.txt
           ./map-host.txt
           ./map-solo.txt

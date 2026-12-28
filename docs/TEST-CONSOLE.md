@@ -73,6 +73,8 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `trap catch`, `trap take`, `trap holds` | host, both, both | an animal is caught; this player takes it; it is still there |
 | `trap set mace`, `trap sprung all 60`, `trap list` | both | that is how it is, or becomes within 15 (or 60) seconds; all traps within 60 m |
 | `sleep` | host | everybody sleeps until the morning, with the game's own checks for enemies |
+| `strength 30` | each PC | sets your Strength level |
+| `knightv on`, `knightv limit hit`, `knightv drop 5 12`, `knightv stop 12`, `knightv count` | each PC | get on the Knight V, ask what throws you off, drop or stop the rider, count the falls (`TEST-KNIGHTV.md`) |
 | `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC; ends at once when the host is already further |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |
