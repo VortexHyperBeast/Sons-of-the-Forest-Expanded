@@ -103,7 +103,7 @@ spawn heavy
   until 10 peace cloth 1
   enemies ahead 6
   wait 1
-  picture peace-cloth-big at Male
+  picture peace-cloth-big at MaleCannibal
 # PART 10: killing a friend ends it
 core peace count
 core peace hit

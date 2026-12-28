@@ -22,6 +22,7 @@ One part by hand: `console host alone`, then `console run carts-solo.txt` (the n
 ## The pictures, and what to look for
 | Picture | Right when |
 |---|---|
+| `peace-*` | a dark band with a bright stripe on both upper arms, see `TEST-PEACE.md` |
 | `bear-*` | a bear with fur, on the ground, legs moving, not a stretched or white shape |
 | `zipline-rider` | the cannibal hangs at the rope |
 | `gyro-page` | the page lies in the book like the others |

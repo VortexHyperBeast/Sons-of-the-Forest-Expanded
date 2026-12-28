@@ -106,6 +106,9 @@ internal sealed class Peace : IFeature
                                              $"orders to help {HelpOrders} (game took {HelpTook}), blows of allies {HelpHits}, provoked {Provoked}, hits forgiven {Forgiven}, people at peace at most {Kept}";
     }
 
+    /// <summary>Normal men, the ones that "spawn MaleCannibal" brings.</summary>
+    private static readonly VailActorTypeId[] GuardKinds = { VailActorTypeId.Carl, VailActorTypeId.Andy, VailActorTypeId.Billy };
+
     private static readonly SafeMode Safe = new();
     private static readonly Dictionary<IntPtr, Kept> People = new();
     private static readonly Dictionary<int, int> TribeById = new();
@@ -173,7 +176,7 @@ internal sealed class Peace : IFeature
     internal static int? TribeOf(int id) => _book?.TribeOf(id);
 
     /// <summary>He belongs to a tribe that leaves the players alone, whatever he does right now.</summary>
-    internal static bool IsAtPeace(int tribe) => People.Count > 0 && Usable && _book != null && _book.BondOf(tribe, Tribes.Hours) >= Bond.Tolerated;
+    internal static bool IsAtPeace(int tribe) => Usable && _book != null && _book.BondOf(tribe, Tribes.Hours) >= Bond.Tolerated;
 
     /// <summary>He does not fight players now, so nobody fights him and no other feature makes him attack.</summary>
     internal static bool IsCalm(VailActor actor) => People.Count > 0 && Find(actor) is { } kept && !IsWarned(kept, Time.realtimeSinceStartup);
@@ -791,7 +794,7 @@ internal sealed class Peace : IFeature
         {
             if (Wild.OnRing(player, 70f, 110f) is not { } place)
                 continue;
-            var data = Wild.Spawn(VailActorTypeId.MaleCannibal, place);
+            var data = Wild.Spawn(GuardKinds[sent % GuardKinds.Length], place);
             if (data == null)
                 break;
             data.SetDestination(player, false);
