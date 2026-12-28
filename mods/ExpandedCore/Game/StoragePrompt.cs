@@ -13,6 +13,7 @@ internal static class StoragePrompt
     private static RectTransform _panel;
     private static Text _text;
     private static string _shown = "";
+    private static bool _take, _next;
 
     public static bool Visible => _root != null && _root.activeSelf;
 
@@ -55,17 +56,28 @@ internal static class StoragePrompt
 
     public static void Hide()
     {
+        _take = _next = false;
         if (Visible)
             _root.SetActive(false);
     }
 
-    private static string KeyOf(RedLoader.Preferences.KeybindConfigEntry key) => key.Value.ToString().ToUpperInvariant();
+    private static string KeyOf(RedLoader.KeybindConfigEntry key) => key.Value.ToString().ToUpperInvariant();
 
-    public static bool TakePressed() => Pressed(Settings.StorageKey) || Gamepad.current is { } pad && pad.leftStickButton.wasPressedThisFrame;
+    /// <summary>The keys of the keyboard call these at any time, so they only count while the line is there.</summary>
+    public static void TakeKey() => _take = Visible;
 
-    public static bool NextPressed() => Pressed(Settings.StorageNextKey) || Gamepad.current is { } pad && pad.rightStickButton.wasPressedThisFrame;
+    public static void NextKey() => _next = Visible;
 
-    private static bool Pressed(RedLoader.Preferences.KeybindConfigEntry key) => key.TriggeredThisFrame();
+    public static bool TakePressed() => Once(ref _take) || Gamepad.current is { } pad && pad.leftStickButton.wasPressedThisFrame;
+
+    public static bool NextPressed() => Once(ref _next) || Gamepad.current is { } pad && pad.rightStickButton.wasPressedThisFrame;
+
+    private static bool Once(ref bool pressed)
+    {
+        var was = pressed;
+        pressed = false;
+        return was;
+    }
 
     public static string Describe() => Visible ? $"\"{_shown}\"" : "(not to be seen)";
 }
