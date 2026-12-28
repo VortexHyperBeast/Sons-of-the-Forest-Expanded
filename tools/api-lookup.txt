@@ -1,18 +1,11 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-PlayerStats
-Vitals
-Sons\.Player\.Stats\..*
-Sons\.Multiplayer\.MultiplayerRespawnTimer
-Sons\.Multiplayer\.RevivePlayerInteraction
-Sons\.Gameplay\.DroppedBagUiMarker
-Sons\.Gameplay\.DyingTacticoolController
-Sons\.Gameplay\.PointsOfInterestData.*
-Sons\.Multiplayer\.Gui\.PlayerName
-(Bolt\.)?IPlayerState
-Sons\.Items\.Core\.Types
-Sons\.Player\.PlayerState
-Sons\.Multiplayer\.CoopDeathCutsceneHandler
-names .*(DroppedBag|DroppedInventory|LootBag|BagDrop|InventoryDrop|DropLoot|StoredItems|PlayerCorpse|GiftBag|GrabBag).*
-members .*(DropsOnDeath|DroppedBag|DropInventory|DropEquipment|OnDeath|LootOnDeath|KnockedOut).*
-names .*(PlayerNameTag|NameTag|PlayerSkill|Strength|HudGui|VitalsGui).*
+Sons\.Gameplay\.DroppedInventoryItemsPickup
+Sons\.Gameplay\.DroppedInventoryType
+TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction
+PlayerStats/.*DyingState
+PlayerStats/.*Respawn.*
+TheForest\.Items\.Inventory\.PlayerInventory
+Sons\.Items\.Core\.ItemInstanceManager|Sons\.Inventory\.ItemInstanceManager
+Sons\.Gameplay\.PickUp
+names .*(InteractionHoldTime|HoldInteraction|LinkUiElement|UiElementTimer|InteractionElement).*

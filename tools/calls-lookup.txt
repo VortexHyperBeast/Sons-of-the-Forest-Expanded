@@ -1,15 +1,16 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-PlayerStats/<.*(Respawn|Death|Dying).*>.*::MoveNext
-PlayerStats::(FinalizeKillPlayer|StartDeathRoutine|FallDownDead|Update|GetUp.*|WakeUp.*|.*Revive.*|.*Heal.*)
-Sons.Multiplayer.MultiplayerRespawnTimer::.*
-Sons.Multiplayer.RevivePlayerInteraction::.*
-Sons.Gameplay.DroppedBagUiMarker::.*
-Vitals::(TriggerDeath|TriggerKnockedOut|SetFullHealth|HealedMp|.*Revive.*|SetHealth|ApplyDamage|SetStrength.*|.*Strength.*)
-callers Sons.Items.Core.ItemData::(get_)?DropsOnDeath
-callers Sons.Items.Core.ItemData::(get_)?MaxAmount
-callers TheForest.Items.Inventory.PlayerInventory::GetMaxAmountOf
-callers Sons.Gameplay.DroppedBagUiMarker::.*
-callers Vitals::TriggerDeath
-fields Sons.Multiplayer.MultiplayerRespawnTimer::(Init|Update)
-fields PlayerStats::FinalizeKillPlayer
+PlayerStats[./+]<MultiplayerRespawnWorker>.*::MoveNext
+PlayerStats[./+]<ResetPlayerFromHeal>.*::MoveNext
+PlayerStats[./+]<DyingMpAudio>.*::MoveNext
+PlayerStats::(GameOver|DoBasicDeath|QuickKillPlayer|EndDeathRoutine|CheckFirstDeathOption|Hit|OnNetworkHit)
+fields PlayerStats[./+]<MultiplayerRespawnWorker>.*::MoveNext
+fields TheForest.Items.Inventory.PlayerInventory::RemoveAllItemsOnDeath
+Sons.Gameplay.DroppedInventoryItemsPickup::.*
+TheForest.Player.Actions.PlayerRetrieveDroppedInventoryAction::.*
+callers TheForest.Items.Inventory.PlayerInventory::RemoveAllItemsOnDeath
+callers PlayerStats::(MultiplayerRespawn|MultiplayerRespawnWorker|HealedMp|SetDyingState)
+callers Sons.Multiplayer.RevivePlayerInteraction::DoRevive
+callers Sons.Gameplay.DroppedInventoryItemsPickup::.*
+TheForest.Items.Inventory.PlayerInventory::(AddItem|CanAddItem|HasRoomFor|.*Max.*|.*Full.*)
+.*(ItemInstanceManager)::(.*Max.*|TryAddItem.*|AddItem.*|CanAdd.*|.*Room.*)
