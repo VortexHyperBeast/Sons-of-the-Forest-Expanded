@@ -25,8 +25,8 @@ follow kelvin
   core kelvin knock
     until 4 kelvin down
     core kidnap stepaway
-    enemies near 1
     core kidnap now
+    core kidnap bring
       until 40 kidnap pulled
       picture kidnap-pulls at Robby
       until 100 kidnap held
@@ -52,8 +52,8 @@ follow kelvin
   core kelvin knock
     until 4 kelvin down
     core kidnap stepaway
-    enemies near 1
     core kidnap now
+    core kidnap bring
       until 40 kidnap pulled
       enemies clear
       until 5 kidnap free
@@ -62,6 +62,7 @@ follow kelvin
       until 12 kelvin up
 core kidnap status
 core kelvin last
+core walks
 core cost
 enemies clear
 core virginia order ends

@@ -70,12 +70,24 @@ internal static class Creatures
     public static void Reset()
     {
         Gates.Clear();
+        Walks.Reset();
         Safe.Reset();
     }
 
     public static void Hold(VailActor actor, Gate gate) => Gates[actor.Pointer] = gate;
 
-    public static void Free(IntPtr actor) => Gates.Remove(actor);
+    /// <summary>He does what he wants again, also if we just led him somewhere.</summary>
+    public static void Free(IntPtr actor)
+    {
+        Gates.Remove(actor);
+        Walks.End(actor);
+    }
+
+    /// <summary>By the game's way or by ours.</summary>
+    public static bool IsOnHisWay(VailActor actor) => actor._hasPath || actor._waitingForPath || Walks.Has(actor);
+
+    /// <summary>For the log.</summary>
+    public static string Way(VailActor actor) => Walks.Has(actor) ? "is led by us" : Walks.Why(actor);
 
     public static bool Holds(VailActor actor) => Gates.ContainsKey(actor.Pointer);
 
@@ -100,9 +112,11 @@ internal static class Creatures
         return active != null && active.Pointer == thought.Pointer;
     }
 
-    /// <summary>Walks or runs to a place. His mind may choose something else, unless a gate is closed.</summary>
+    /// <summary>Walks or runs to a place. His mind may choose something else, unless a gate is closed. If the game does not move him, <see cref="Walks"/> does.</summary>
     public static void Walk(VailActor actor, Vector3 to, float speed, float stopAt, string feature)
     {
+        if (Walks.Begin(actor, to, null, speed, stopAt, feature))
+            return;
         if (actor._waitingForPath)
             actor.CancelFindPath();
         Orders.Told(actor, feature, $"walk to {to.x:0} {to.y:0} {to.z:0}");
@@ -113,6 +127,8 @@ internal static class Creatures
     /// <summary>Runs after somebody. The path changes when he moves.</summary>
     public static void Follow(VailActor actor, Transform who, float speed, float stopAt, string feature)
     {
+        if (Walks.Begin(actor, who.position, who, speed, stopAt, feature))
+            return;
         if (actor._waitingForPath)
             actor.CancelFindPath();
         Orders.Told(actor, feature, "follow");
@@ -142,13 +158,15 @@ internal static class Creatures
 
     private static void AfterMoves()
     {
-        if (Moved == null || Safe.Off)
+        if ((Moved == null && !Walks.Any) || Safe.Off)
             return;
         var start = Stopwatch.GetTimestamp();
         var mark = LongFrameProbe.Mark();
         try
         {
-            Moved();
+            // Kelvin's body is put behind the one who pulls him after that one moved.
+            Walks.Step();
+            Moved?.Invoke();
         }
         catch (Exception e)
         {

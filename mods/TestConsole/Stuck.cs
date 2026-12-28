@@ -56,7 +56,7 @@ internal static class Stuck
         }
 
         kelvin.ServerGiveOrders(Robby.OrderType.Follow, 0, 0, partner ? World.Partner() : LocalPlayer.Transform);
-        yield return Step.Until("Kelvin to follow", 5f, () => kelvin.Sons_Ai_Vail_IRobbyCallbacks_GetFollowTarget() != null);
+        yield return Step.Until("Kelvin to follow", 5f, () => KelvinOrders.Follows(kelvin) != null);
         ConsoleLog.Info($"Kelvin follows {(partner ? "the partner" : "this player")}, state {actor.GetState()._name}");
     }
 

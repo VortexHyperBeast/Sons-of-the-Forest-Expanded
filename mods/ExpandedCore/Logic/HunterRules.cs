@@ -19,7 +19,13 @@ public static class HunterRules
     public const float Arrived = 2.5f;
     /// <summary>A kill from further away than this was a shot or a throw.</summary>
     public const float FarKill = 8f;
-    public const float HidesFrom = 11f;
+    /// <summary>So close he knows where the player is whom he goes for, also behind a tree.</summary>
+    public const float Feels = 15f;
+    /// <summary>The same for one who is looking for a player.</summary>
+    public const float Finds = 7f;
+    /// <summary>Seconds without a sign of the player until they begin to look.</summary>
+    public const float LooksAfter = 2.5f;
+    public const float HidesFrom = 8f;
     public const float HidesFor = 5f;
     public const float CoverWithin = 14f;
     private const float Ahead = 18f;

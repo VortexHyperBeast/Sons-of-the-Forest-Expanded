@@ -36,9 +36,14 @@ public static class KidnapRules
     /// <summary>How likely they take him instead of leaving him there.</summary>
     public static float Chance(float hatred) => Math.Clamp(0.25f + hatred / 200f, 0.25f, 0.75f);
 
+    /// <summary>On his way he often stands next to a player, because he comes out of the fight: only a player at the one on the ground keeps him away then.</summary>
     /// <param name="lost">Part of his health the kidnapper lost since he began.</param>
     /// <param name="player">Metres from him to the nearest player who stands.</param>
-    public static bool LetsGo(float lost, float player) => lost > 0.3f || player < CatchesAt;
+    /// <param name="beside">The same from the one on the ground.</param>
+    public static bool LetsGo(bool pulls, float lost, float player, float beside) => lost > 0.3f || (pulls ? player : beside) < CatchesAt;
+
+    /// <summary>Which one goes, smaller is better: the nearest, but rather one whom no player keeps busy.</summary>
+    public static float Prefers(float metres, float player) => metres + (player < CatchesAt * 1.5f ? 100f : 0f);
 
     public static bool IsAway(float player, float seconds) => player > GoneAt || (seconds > LostAfter && player > 0.6f * GoneAt) || seconds > LongestDrag;
 

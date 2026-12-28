@@ -98,6 +98,7 @@ build base
 core kelvin skill trees 40
 core kelvin saved
 core kelvin status
+core walks
 core cost
 enemies clear
 core virginia order ends

@@ -10,7 +10,7 @@ namespace ExpandedCore;
 internal static class KelvinScreen
 {
     private const float Wide = 1080f, High = 760f, Side = 265f;
-    private const float Reach = 5f, CloseAfter = 9f;
+    private const float Reach = 5f, CloseAfter = 30f; // He goes on working while his list is open.
     private const int Rows = 8;
     private const float Step = 62f, Top = 220f;
 

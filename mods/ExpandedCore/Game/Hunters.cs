@@ -61,6 +61,7 @@ internal sealed class Hunters : IFeature
     private static HabitBook _book = new();
     private static WorldData _readFrom;
     private static bool _watching, _blocked;
+    private static string _noSearch = "-", _noHiding = "-"; // Why nobody did it last time.
 
     private float _nextLook;
 
@@ -167,14 +168,15 @@ internal sealed class Hunters : IFeature
     {
         foreach (var player in Cannibals.Players)
         {
-            if (player.KnownUntil <= 0f || now < player.KnownUntil || now - player.KnownUntil > 8f || Looked.GetValueOrDefault(player.Id) == player.KnownUntil)
+            // Not later: by then they ran up to a player they cannot know about.
+            var since = now - (player.KnownUntil - Cannibals.KnownFor);
+            if (player.KnownUntil <= 0f || since < HunterRules.LooksAfter || since > 14f || Looked.GetValueOrDefault(player.Id) == player.KnownUntil)
                 continue;
-            Looked[player.Id] = player.KnownUntil;
             // In a cave the ways are others, the game's own search has to do.
             if (player.Down || player.Location == null || player.Location.AreaMask != 0 || player.LastSeen == Vector3.zero)
                 continue;
             var last = player.LastSeen;
-            var searchers = People.Where(p => IsFree(p.Value.Actor, p.Key) && Vector3.Distance(p.Value.Actor.transform.position, last) < Near && Cannibals.Members.GetValueOrDefault(p.Value.Actor.Pointer) is not { Goes: not 0 })
+            var searchers = People.Where(p => IsFree(p.Value.Actor, p.Key) && Vector3.Distance(p.Value.Actor.transform.position, last) < Near && Cannibals.Members.GetValueOrDefault(p.Value.Actor.Pointer) is not { Knows: true })
                 .OrderBy(p => Vector3.Distance(p.Value.Actor.transform.position, last)).Take(HunterRules.Searchers(Cannibals.Level)).ToList();
             for (var i = 0; i < searchers.Count; i++)
             {
@@ -184,7 +186,12 @@ internal sealed class Hunters : IFeature
             }
 
             if (searchers.Count == 0)
+            {
+                _noSearch = $"{People.Count} known, near {People.Values.Count(p => Vector3.Distance(p.Actor.transform.position, last) < Near)}, free {People.Count(p => IsFree(p.Value.Actor, p.Key))}, know where a player is {Cannibals.Members.Values.Count(m => m.Knows)}";
                 continue;
+            }
+
+            Looked[player.Id] = player.KnownUntil;
             Count.Searches++;
             Note(FormattableString.Invariant($"{searchers.Count} look for a player, last seen at {last.x:0} {last.z:0}"));
         }
@@ -217,9 +224,10 @@ internal sealed class Hunters : IFeature
             return true;
         var player = Creatures.About is { } about && Tribes.IsPlayer(about.Pointer);
         var move = Cannibals.MoveOf(actor, thought);
+        // The game's own mind still knows where the player is, he does not.
         var found = errand.Kind switch
         {
-            Kind.Searches => (player && move != Move.Other) || (group._name ?? "").Contains("Noise"),
+            Kind.Searches => (player && move != Move.Other && Finds(actor)) || (group._name ?? "").Contains("Noise"),
             _ => player && move == Move.Attack && NearestPlayer(actor.transform.position) < InReach,
         };
         if (!found)
@@ -229,6 +237,8 @@ internal sealed class Hunters : IFeature
         errand.Over = true;
         return true;
     }
+
+    private static bool Finds(VailActor actor) => Cannibals.Players.Any(p => !p.Down && Cannibals.Notices(actor, p, HunterRules.Finds));
 
     private static float NearestPlayer(Vector3 place) => Cannibals.Players.Where(p => !p.Down).Select(p => Vector3.Distance(p.Position, place)).DefaultIfEmpty(999f).Min();
 
@@ -243,7 +253,7 @@ internal sealed class Hunters : IFeature
 
         if (Cannibals.Busy(actor))
             return;
-        if (errand.Kind == Kind.Searches && Cannibals.Players.Any(p => p.Stimuli != null && !p.Down && Vector3.Distance(p.Location.transform.position, actor.transform.position) < Near && actor.CanSeeCached(p.Stimuli)))
+        if (errand.Kind == Kind.Searches && Finds(actor))
         {
             Count.Found++;
             End(errand);
@@ -351,6 +361,7 @@ internal sealed class Hunters : IFeature
     {
         if (Tribes.Book == null)
             return;
+        var (waiting, close, bare) = (0, 0, 0);
         foreach (var member in Cannibals.Members.Values.ToList())
         {
             if (!People.TryGetValue(member.Id, out var known) || Expects(Tribes.TribeOf(member.Id)) is not (var expects and not Habit.None))
@@ -367,14 +378,25 @@ internal sealed class Hunters : IFeature
                 continue;
             }
 
-            if (expects != Habit.FromAfar || member.Role is not (Role.Flank or Role.Distract) || now < known.HidesNext || Errands.Values.Count(e => e.Kind == Kind.Hides) >= HidingAtOnce || !IsFree(member.Actor, member.Id))
+            if (expects != Habit.FromAfar || member.Role is not (Role.Flank or Role.Distract))
+                continue;
+            waiting++;
+            if (now < known.HidesNext || Errands.Values.Count(e => e.Kind == Kind.Hides) >= HidingAtOnce || !IsFree(member.Actor, member.Id))
                 continue;
             var place = member.Actor.transform.position;
             if (Cannibals.Players.FirstOrDefault(p => p.Id == member.Target) is not { } player || Vector3.Distance(player.Position, place) < HunterRules.HidesFrom)
+            {
+                close++;
                 continue;
+            }
+
             known.HidesNext = now + HidesAgain;
             if (TreeNear(place, HunterRules.CoverWithin) is not { } tree)
+            {
+                bare++;
                 continue;
+            }
+
             var (x, z) = HunterRules.Behind(tree.x, tree.z, player.Position.x, player.Position.z);
             if (Wild.Ground(new Vector3(x, place.y, z), 3f) is not { } cover)
                 continue;
@@ -382,6 +404,9 @@ internal sealed class Hunters : IFeature
             Count.Hides++;
             Note($"{member.Name} hides behind a tree");
         }
+
+        if (waiting > 0 || Cannibals.Members.Count > 0)
+            _noHiding = $"{Cannibals.Members.Count} in the fight, {waiting} wait and expect shots, {close} of them too close, {bare} without a tree";
     }
 
     private static Vector3? TreeNear(Vector3 place, float within)
@@ -430,7 +455,7 @@ internal sealed class Hunters : IFeature
             return "FAIL only the host knows";
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var here = Tribes.TribeHere(LocalPlayer.Transform.position);
-        var state = $"{Cannibals.Level}, tribe here {here} expects {Expects(here)}, led now {Errands.Count}, {Count.Text}";
+        var state = $"{Cannibals.Level}, tribe here {here} expects {Expects(here)}, led now {Errands.Count}, {Count.Text}; last without a searcher: {_noSearch}; hiding: {_noHiding}";
         string AtLeast(int count) => $"{(count >= (words.Length > 1 && int.TryParse(words[1], out var least) ? least : 1) ? "PASS" : "FAIL")} {state}";
         switch (words.FirstOrDefault())
         {
@@ -459,7 +484,18 @@ internal sealed class Hunters : IFeature
                 _blocked = true;
                 return "PASS the next one who comes closer is taken for stuck";
             case "away":
-                return Wild.PutPlayer(LocalPlayer.Transform.position, 70f);
+                return Wild.PutPlayer(LocalPlayer.Transform.position, 54f);
+            case "tired":
+                var tired = 0;
+                foreach (var person in People.Values)
+                {
+                    if (person.Energy is not { } energy)
+                        continue;
+                    energy._currentValue = 10f;
+                    tired++;
+                }
+
+                return $"{(tired > 0 ? "PASS" : "FAIL")} {tired} of {People.Count} are tired now{(tired == 0 && People.Count > 0 ? $", their stats: {Wild.StatNames(People.Values.First().Actor)}" : "")}";
             case "searches":
                 return AtLeast(Count.Searches);
             case "points":
@@ -475,7 +511,7 @@ internal sealed class Hunters : IFeature
             case "dodges":
                 return AtLeast(Count.Dodges);
             default:
-                return "FAIL core hunters status, watch, last, learn fromafar 4, forget, expects fromafar, block, away, searches, points 2, found, around, walls, hides, dodges";
+                return "FAIL core hunters status, watch, last, learn fromafar 4, forget, expects fromafar, block, tired, away, searches, points 2, found, around, walls, hides, dodges";
         }
     }
 }

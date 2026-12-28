@@ -179,7 +179,7 @@ internal sealed class Kidnapping : IFeature
     private static (VailActor Actor, int Id, int Tribe, float Distance) Taker(Vector3 place) =>
         Tribes.NearPeople.Where(p => p.Tribe >= 0 && !p.Actor.IsDead() && !Peace.IsAtPeace(p.Tribe) && !Peace.IsCalm(p.Actor) && !Tribes.RunsHome(p.Actor) && !Creatures.Holds(p.Actor) && !Cannibals.Busy(p.Actor))
             .Select(p => (p.Actor, p.Id, p.Tribe, Distance: Vector3.Distance(p.Actor.transform.position, place)))
-            .Where(p => p.Distance < KidnapRules.KidnapperWithin * (_forced ? 2.5f : 1f)).OrderBy(p => p.Distance).FirstOrDefault();
+            .Where(p => p.Distance < KidnapRules.KidnapperWithin * (_forced ? 2.5f : 1f)).OrderBy(p => KidnapRules.Prefers(p.Distance, PlayerFrom(p.Actor.transform.position))).FirstOrDefault();
 
     private static List<Vector3> CampsOf(int tribe) => Tribes.Camps.Where(c => c.Tribe == tribe).Select(c => c.Place).ToList();
 
@@ -208,11 +208,11 @@ internal sealed class Kidnapping : IFeature
         }
 
         var place = _kidnapper.transform.position;
-        var player = PlayerFrom(place);
+        var (player, beside) = (PlayerFrom(place), PlayerFrom(him.transform.position));
         var lost = (_kidnapperHealth - _kidnapper.GetHealth()) / Math.Max(1f, _kidnapper.GetMaxHealth());
-        if (KidnapRules.LetsGo(lost, player))
+        if (KidnapRules.LetsGo(_pulls, lost, player, beside))
         {
-            Escapes(_pulls ? "Kelvin was dropped. Help him up." : null, FormattableString.Invariant($"the kidnapper lost {lost * 100f:0} % of his health, nearest player {player:0} m"));
+            Escapes(_pulls ? "Kelvin was dropped. Help him up." : null, FormattableString.Invariant($"the kidnapper lost {lost * 100f:0} % of his health, nearest player {player:0} m from him, {beside:0} m from Kelvin"));
             return;
         }
 
@@ -227,9 +227,9 @@ internal sealed class Kidnapping : IFeature
             }
             else if (now - _began > LongestApproach)
             {
-                Escapes(null, "the kidnapper did not get to him in time");
+                Escapes(null, FormattableString.Invariant($"the kidnapper did not get to him in time, {Vector3.Distance(place, body):0} m left, {Creatures.Way(_kidnapper)}"));
             }
-            else if (!Cannibals.Busy(_kidnapper) && (now - _orderedAt > 3f || !(_kidnapper._hasPath || _kidnapper._waitingForPath) && now - _orderedAt > 1f))
+            else if (!Cannibals.Busy(_kidnapper) && (now - _orderedAt > 3f || !Creatures.IsOnHisWay(_kidnapper) && now - _orderedAt > 1f))
             {
                 _orderedAt = now;
                 Creatures.Walk(_kidnapper, body, 5f, 1.4f, "kidnapping");
@@ -244,7 +244,7 @@ internal sealed class Kidnapping : IFeature
             return;
         }
 
-        if (Cannibals.Busy(_kidnapper) || (now - _orderedAt < 4f && (_kidnapper._hasPath || _kidnapper._waitingForPath)) || now - _orderedAt < 1f)
+        if (Cannibals.Busy(_kidnapper) || (now - _orderedAt < 4f && Creatures.IsOnHisWay(_kidnapper)) || now - _orderedAt < 1f)
             return;
         _orderedAt = now;
         Creatures.Walk(_kidnapper, WayFrom(place), PullSpeed, 1.5f, "kidnapping");
@@ -489,7 +489,7 @@ internal sealed class Kidnapping : IFeature
             case "now":
                 if (!Usable || Kelvin.Body == null)
                     return $"FAIL setting {Settings.Kidnapping.Value}, Kelvin {Kelvin.On}, his body {Kelvin.Body != null}, tribes {Tribes.Book != null}";
-                _forced = true;
+                (_forced, _failed) = (true, "-");
                 return "PASS the next hostile one within 50 m takes him when he is down";
             case "pulled":
                 return $"{(_captive.State == Captivity.Dragged && _pulls && Kelvin.Body is { } body && _kidnapper != null && Vector3.Distance(body.transform.position, _kidnapper.transform.position) < 2.5f ? "PASS" : "FAIL")} {state}";
@@ -516,6 +516,16 @@ internal sealed class Kidnapping : IFeature
                     return $"FAIL {state}";
                 LocalPlayer.Transform.position = (Wild.Ground(new Vector3(_captive.X + 1f, 0f, _captive.Z + 1f), 15f) ?? new Vector3(_captive.X, _captive.Y, _captive.Z)) + Vector3.up;
                 return "PASS the player is in the camp";
+            case "bring":
+                // Away from the player, who would only draw him into a fight.
+                if (Kelvin.Body is not { } lies || lies == null || (_kidnapper ?? Taker(lies.transform.position).Actor) is not { } comes || comes == null)
+                    return $"FAIL nobody hostile is near who could take him, {state}";
+                var from = lies.transform.position - LocalPlayer.Transform.position;
+                from.y = 0f;
+                if (Wild.Ground(lies.transform.position + from.normalized * 9f, 5f) is not { } start)
+                    return "FAIL no ground behind him";
+                comes.SetPositionAndRotation(start, Quaternion.LookRotation(-from.normalized), true);
+                return FormattableString.Invariant($"PASS {comes.TypeId} stands {Vector3.Distance(start, lies.transform.position):0} m from him, the player {PlayerFrom(start):0} m");
             case "stepaway":
                 return Kelvin.Body is { } left && left != null ? Wild.PutPlayer(left.transform.position, 26f) : $"FAIL {state}";
             case "beside":
@@ -524,7 +534,7 @@ internal sealed class Kidnapping : IFeature
                 LocalPlayer.Transform.position = there.transform.position + there.transform.forward * 1.2f + Vector3.up * 0.5f;
                 return "PASS the player stands next to him";
             default:
-                return "FAIL core kidnap status, on, off, now, pulled, gone, held, sits, guarded, free, saved, old, stepaway, goto, beside";
+                return "FAIL core kidnap status, on, off, now, pulled, gone, held, sits, guarded, free, saved, old, bring, stepaway, goto, beside";
         }
     }
 }

@@ -51,6 +51,7 @@ public static class TestCommands
             "virginia" => Virginia.Test(rest),
             "kelvin" => Kelvin.Test(rest),
             "kidnap" => Kidnapping.Test(rest),
+            "walks" => Walks.Test(),
             "hunters" => Hunters.Test(rest),
             "scouts" => Scouts.Test(rest),
             "cannibals" => Cannibals.Test(rest),
