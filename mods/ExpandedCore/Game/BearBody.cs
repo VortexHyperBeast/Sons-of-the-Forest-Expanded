@@ -295,6 +295,31 @@ internal static class BearBody
         return (good, text);
     }
 
+    // ---- tests: does it move smoothly? ----
+
+    private static readonly string[] Paws = { "LFLegDigit11", "RFLegDigit11", "LBLegDigit11", "RBLegDigit11" };
+    private static List<BearFilm.Shot> _film;
+    private static int _filmed;
+    private static int[] _paws;
+
+    public static void Film(int bear)
+    {
+        (_film, _filmed) = (bear == 0 ? _film : new List<BearFilm.Shot>(), bear);
+        _paws ??= Paws.Select(n => Array.IndexOf(_moves.Bones, n)).ToArray();
+    }
+
+    public static (bool Good, string Text) Smooth() => _film == null ? (false, "nothing filmed") : BearFilm.Judge(_film);
+
+    private static void Shoot(Worn worn, Vector3 place, float gap)
+    {
+        if (_film.Count >= 4000 || gap > 0.5f)
+            return;
+        var shot = new BearFilm.Shot { Seconds = gap, Place = Of(place), Does = worn.Motion.Doing, Paws = new System.Numerics.Vector3[_paws.Length] };
+        for (var i = 0; i < _paws.Length; i++)
+            shot.Paws[i] = Of(worn.Parts[_paws[i]].position);
+        _film.Add(shot);
+    }
+
     /// <summary>Otherwise it is thrown away with the world.</summary>
     private static T Keep<T>(T thing) where T : UnityEngine.Object
     {
@@ -608,6 +633,9 @@ internal static class BearBody
             var (at, way) = (worn.Motion.Places[i], worn.Motion.Turns[i]);
             worn.Parts[i].SetLocalPositionAndRotation(new Vector3(at.X, at.Y, at.Z), new Quaternion(way.X, way.Y, way.Z, way.W));
         }
+
+        if (_filmed != 0 && worn.Id == _filmed)
+            Shoot(worn, place, gap);
     }
 
     private static System.Numerics.Vector3 Of(Vector3 v) => new(v.x, v.y, v.z);
