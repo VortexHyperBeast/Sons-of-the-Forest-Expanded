@@ -1,12 +1,7 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-VailActor
-CannibalVillage
-VailZoneBase
-WorldSimActor
-Sons.Items.Core.ItemData
-Sons.Items.Core.Types
-PickUp
-VailFamily
-names (?i)vail.*(faction|relation|friend|sentiment|famil|affection|tamed?)
-names (?i)(food|edible|consum)
+Sons\.Ai\.Vail\.(VailActor|CannibalVillage|WorldSimActor|VailWorldEvents|VailWorldSimulation|InterruptReason)
+.*VailWorldEvents/RunningEvent
+.*\.PickUp
+names .*[Vv]ail.*(Faction|Relation|Friend|Sentiment|Famil|Affection).*
+names .*(Edible|Food).*

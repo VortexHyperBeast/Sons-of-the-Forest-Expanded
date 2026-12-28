@@ -1,6 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons.Ai.Vail.VailActor::(IsValidStimuli|ShouldIgnoreStimuli|IsEnemy.*|CanAttack.*|IsInCombatAwareState|OnImpactServer|SetCurrentState|GetBoneTransform|CanSeeCached|SetActiveStimuli)
-Sons.Ai.Vail.CannibalVillage::.*
-Sons.Ai.Vail.VailWorldEvents::(CreateSearchParty|SpawnSearchParty)
-callers .*VailWorldSimulation::SpawnActor
+Sons\.Ai\.Vail\.VailWorldEvents::(CreateSearchParty|RunEvent)
+Sons\.Ai\.Vail\.VailActor::(IsEnemy|ProcessAttack.*|DealDamage.*|OnAnimationAttack.*|DoMelee.*)
+.*VailMeleeWeapon.*::.*
+callers Sons\.Ai\.Vail\.VailActor::IsEnemy
+callers Sons\.Ai\.Vail\.VailWorldSimulation::NewFamily
