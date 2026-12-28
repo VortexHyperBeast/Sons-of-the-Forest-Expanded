@@ -67,6 +67,11 @@ public static class ZipRules
         return best != null && best.Slope >= -0.02f ? best : null;
     }
 
+    /// <summary>For the log: how high the rope hangs, point by point. "-" where nobody can stand.</summary>
+    public static string Heights(IReadOnlyList<RopeSpot> rope, IReadOnlyList<float?> ground) =>
+        FormattableString.Invariant($"{rope[0].To(rope[^1]):0} m long, {rope[0].Y - rope[^1].Y:0} m down, over the ground ") +
+        string.Join(" ", rope.Select((_, i) => ground[i] is { } low ? Over(rope, i, low).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "-"));
+
     private static float Over(IReadOnlyList<RopeSpot> rope, int i, float ground) => rope[i].Y - ground;
 
     /// <summary>From the higher end to the lower one, a point every few metres.</summary>

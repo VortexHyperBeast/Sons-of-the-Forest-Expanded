@@ -19,6 +19,10 @@ internal static class Creatures
     private static readonly Dictionary<IntPtr, Gate> Gates = new();
     private static readonly SafeMode Safe = new();
     private static long _hooked;
+    private static double _waited;
+
+    /// <summary>ms of the time given by <see cref="TakeHooked"/> in which the thread did not run.</summary>
+    public static double Waited { get; private set; }
 
     /// <summary>For a gate, only while it is asked: what the action is about, or null.</summary>
     public static IStimuli About { get; private set; }
@@ -59,7 +63,7 @@ internal static class Creatures
     public static long TakeHooked()
     {
         var took = _hooked;
-        _hooked = 0;
+        (_hooked, Waited, _waited) = (0, _waited, 0);
         return took;
     }
 
@@ -141,6 +145,7 @@ internal static class Creatures
         if (Moved == null || Safe.Off)
             return;
         var start = Stopwatch.GetTimestamp();
+        var mark = LongFrameProbe.Mark();
         try
         {
             Moved();
@@ -150,7 +155,10 @@ internal static class Creatures
             Failed(e);
         }
 
-        _hooked += Stopwatch.GetTimestamp() - start;
+        var took = Stopwatch.GetTimestamp() - start;
+        _hooked += took;
+        if (took > Stopwatch.Frequency / 1000)
+            _waited += LongFrameProbe.WaitedSince(mark, took * 1000.0 / Stopwatch.Frequency);
     }
 
     private static void Failed(Exception e)

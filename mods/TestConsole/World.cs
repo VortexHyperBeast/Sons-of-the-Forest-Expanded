@@ -328,6 +328,19 @@ internal static class World
             throw new CommandFailed(NotInWorld);
     }
 
+    /// <summary>
+    /// Turns the player's own look, which stays: turning only the camera is undone by the game in the same frame, and pictures show something else.
+    /// The camera is turned as well, for what asks it before the player's look has reached it.
+    /// </summary>
+    public static void LookAt(Vector3 place)
+    {
+        var way = place - LocalPlayer.MainCamTr.position;
+        if (way.sqrMagnitude < 0.01f)
+            return;
+        LocalPlayer.SetLookRotation(Quaternion.LookRotation(way), false, false);
+        LocalPlayer.MainCamTr.LookAt(place);
+    }
+
     /// <summary>In the world, but the inventory or the food bag may be open: for the game that is not "in the world".</summary>
     public static void RequirePlaying()
     {

@@ -17,12 +17,15 @@ core bears here 45
 core bears here 18
   until 20 bears near
   picture bear-near at Moose
+  core bears seen
   core bears show roars
+  core bears heard
   wait 0.6
   picture bear-roars at Moose
   until 30 bears roared
   until 30 bears attacks
   until 60 bears swiped
+  picture bear-attack at Moose
   until 60 bears hitme
   core bears status
 # PART 3: small cannibals run from it, a group and a big one may fight

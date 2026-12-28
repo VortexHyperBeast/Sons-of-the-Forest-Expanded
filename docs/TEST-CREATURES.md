@@ -15,6 +15,9 @@
 ## What it means
 - `bears look` also writes which of the looks it is, the height of the head, the posture, the speed and the movement that plays. Bears of different homes look different: grizzly, dark brown, cinnamon, black. Watch one walk: no foot may slide, no jerk when it starts, turns or stops.
 - `bears look`: every part of the moose is hidden, ours is drawn with fur, 4 to 6 hides. "looks like a moose" = the shape is missing, `core.log` says why ("no material", "no bone").
+- `bears seen`: a bear is drawn and on the screen right now (right after a `picture`). `bears heard`: its sounds were played; whether they sound right only a person can tell. `picture X at Moose` fails when the bear is not near the middle of the picture.
+- `bears status`: only bears near a player have a body, the others of the 6 live elsewhere on the island. That is no fault.
+- `ziplines ropes` fails: `ziplines status` says for each rope how high it hangs, point by point, "-" where nobody can stand. Up to 4.8 m at the start, 4.2 m at the end.
 - `bears hitme`: the paw came down in front of the player and the game was told. Without god mode a blow costs about 26 health before armour; try once at the end with `god off`.
 - `bears fled`: a small cannibal was told to run and does. `bears fought`: a big one or a group goes for it, or it hunts one. Both have chance in them: repeat once before reporting.
 - `mutants none` on day 15 must PASS: they never come before day 21. `came` needs a player under the open sky.

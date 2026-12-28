@@ -174,7 +174,7 @@ internal static class Buildings
         var until = Time.realtimeSinceStartup + 6f;
         yield return Step.WaitUpTo(8f, () =>
         {
-            LocalPlayer.MainCamTr.LookAt(_middle + Vector3.up * 2f);
+            World.LookAt(_middle + Vector3.up * 2f);
             return Time.realtimeSinceStartup > until;
         });
         var answer = CoreCommands.Ask("view seen");

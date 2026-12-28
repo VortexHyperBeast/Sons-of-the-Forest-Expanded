@@ -72,7 +72,7 @@ internal static class Freeing
         if (Rope() is { } rope)
         {
             _cuts = true;
-            LocalPlayer.MainCamTr.LookAt(rope.transform.position);
+            World.LookAt(rope.transform.position);
             return "tied up, cuts the rope";
         }
 

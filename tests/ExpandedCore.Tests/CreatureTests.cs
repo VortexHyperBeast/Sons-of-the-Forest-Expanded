@@ -91,6 +91,13 @@ public sealed class CreatureTests
     }
 
     [Fact]
+    public void The_log_says_why_a_rope_cannot_be_ridden()
+    {
+        var rope = new List<RopeSpot> { new(0f, 10f, 0f), new(3f, 9f, 0f), new(6f, 8f, 0f) };
+        Assert.Equal("6 m long, 2 m down, over the ground 3.0 - 8.0", ZipRules.Heights(rope, new float?[] { 7f, null, 0f }));
+    }
+
+    [Fact]
     public void His_feet_never_touch_a_hill_in_between()
     {
         var ride = Rope(new(0f, 33f, 0f), new(90f, 3f, 0f), p => p.X < 6f ? 30f : p.X is > 40f and < 50f ? p.Y - 1f : p.X > 84f ? 0f : -10f);
