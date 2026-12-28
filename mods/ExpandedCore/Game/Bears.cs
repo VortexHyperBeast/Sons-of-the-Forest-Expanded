@@ -821,6 +821,12 @@ internal sealed class Bears : IFeature
             return $"{(good ? "PASS" : "FAIL")} {what}";
         }
 
+        if (first is "seen" or "heard")
+        {
+            var (good, what) = first == "seen" ? BearBody.Seen() : BearBody.Heard();
+            return $"{(good ? "PASS" : "FAIL")} {what}";
+        }
+
         if (first == "hitme")
             return $"{(_count.HitPlayer > 0 ? "PASS" : "FAIL")} {_count}";
         if (first == "status" && BoltNetwork.isClient)
@@ -838,7 +844,7 @@ internal sealed class Bears : IFeature
         var now = Time.realtimeSinceStartup;
         var me = LocalPlayer.Transform.position;
         var near = Here.Where(b => !b.Dead && Wild.HasBody(b.Actor, b.Id)).OrderBy(b => Vector3.Distance(b.Actor.transform.position, me)).FirstOrDefault();
-        var state = $"{_records.Count} homes, {_records.Count(r => r.Id != 0)} bears, {Here.Count} with a body" +
+        var state = $"{_records.Count} homes, {_records.Count(r => r.Id != 0)} bears, {Here.Count} of them near a player and with a body" +
                     (near == null ? "" : FormattableString.Invariant($", the nearest {near.Id} {near.Mood} {Vector3.Distance(near.Actor.transform.position, me):0.0} m away, health {near.Actor.GetHealth():0} of {near.Actor.GetMaxHealth():0}, size {near.Actor.GetScaleMult():0.00}")) +
                     $"; {_count}; last: {_last}";
         string Check(bool good) => $"{(good ? "PASS" : "FAIL")} {state}";
@@ -894,7 +900,7 @@ internal sealed class Bears : IFeature
             case "died":
                 return Check(Here.Any(b => b.Dead) && Here.Where(b => b.Dead).All(b => b.Record.BackAt > 0f && BearBody.IsWorn(b.Actor)));
             default:
-                return "FAIL core bears on, off, status, homes, here 30, near, look, calm, warns, attacks, goeshome, roared, swiped, charged, hitme, hitcannibal, fled, fought, show roars, show flinches, kill, died";
+                return "FAIL core bears on, off, status, homes, here 30, near, look, seen, heard, calm, warns, attacks, goeshome, roared, swiped, charged, hitme, hitcannibal, fled, fought, show roars, show flinches, kill, died";
         }
     }
 }

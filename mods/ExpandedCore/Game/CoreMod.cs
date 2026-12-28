@@ -134,7 +134,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         Parts.Add("bears", () => new Bears(), harmony =>
         {
             CreaturePatches(harmony);
-            BearBody.Read();
+            BearBody.Read(folder);
         }, inGame: BearBody.LoadAhead);
     }
 
