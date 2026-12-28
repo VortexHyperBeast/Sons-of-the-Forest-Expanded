@@ -229,8 +229,7 @@ if len(sys.argv) > 5 and sys.argv[5]:
         if obj.type.name != "AnimatorController":
             continue
         controller = obj.parse_as_dict()
-        print("AI controller", controller["m_Name"])
-        if not re.search(sys.argv[1].split("Vail")[0].strip("^") + "Controller", controller["m_Name"]):
+        if not re.search(sys.argv[2].split("Vail")[0].strip("^") + "Controller", controller["m_Name"]):
             continue
         text = dict(controller["m_TOS"])
         print("AI animator", controller["m_Name"], [(text.get(v["m_ID"]), v["m_Type"]) for v in controller["m_Controller"]["m_Values"]["data"]["m_ValueArray"]])
