@@ -1,6 +1,4 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-TheForest\.Items\.Special\.HeldOnlyItemController
-Sons\.Gameplay\.GenericInteraction
-Sons\.Gameplay\.LogSledController
-Sons\.Ai\.Vail\.VailActor
+Sons\.Animation\.Mae\.MoveToParams
+Sons\.Ai\.Vail\.MoveToParams
