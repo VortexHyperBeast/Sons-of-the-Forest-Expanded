@@ -104,6 +104,7 @@ New feature: a class that is an `IFeature`, added in `CoreMod.AddParts` with its
 - A test never needs a second player for a revive: `core kelvin patient` pretends one.
 
 ## State
+- **Torch fixes in progress** (thread branch `claude/project-thread-ls0k04`, on top of 662af01; round of test-run352): found so far: (1) the test world had no lighter, the torch needs one; (2) player stuck in `IsInMidAction` after `torch swim`: probably the game's `PlayerInventory.EquipSequence` for the left hand hung when the test pulled the player out of the water within a second (item waits in `_equipmentSlotsNext` for ever), real players could get that too; (3) a standing torch is no blueprint (stick and cloth), a wall torch is no `StructureElement` and needs a wall. Next: a guard that ends a hung equip, tests that give the lighter and wait in the water, real builds of both torches.
 - 2026-12-25: proof mod passed on both test PCs. Test console 0.3.0: all host menu pages, intro skipping, clock, names and spawn messages fixed after its first game test; these fixes, the invite and the join are **not yet run in the game**.
 - 2026-12-25: core 0.1.0 passed on both test PCs (join, late join, refusals, blocked load, backup, save). 0.1.1 fixes: fear and anger were not read, long frames, the game's "kicked" box over ours, clicks not seen. Next: "Retest of 0.1.1" in `docs/TEST-CORE.md`.
 - Open: RedLoader's MODS window did not react to the mouse on one test PC; `clicks on` shows why.
