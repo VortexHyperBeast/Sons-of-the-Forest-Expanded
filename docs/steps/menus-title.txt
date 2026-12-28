@@ -1,0 +1,13 @@
+# Main menu up, no world needed: console run menus-title.txt
+menus status
+menus cave
+menus title
+menus errors
+# The character list and the choice
+menus press CHARACTER
+  wait 1
+  menus title
+  menus press BACK
+menus character Asian
+menus errors
+menus status

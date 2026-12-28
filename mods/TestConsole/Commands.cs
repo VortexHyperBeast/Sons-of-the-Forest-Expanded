@@ -123,6 +123,8 @@ internal static class Commands
                 return Do(() => CoreCommands.Run(string.Join(' ', rest)));
             case "dive":
                 return Diving.Run(rest);
+            case "menus":
+                return Do(() => MenuCheck.Run(string.Join(' ', rest)));
             case "clicks":
                 return Do(() =>
                 {
