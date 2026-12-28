@@ -21,8 +21,9 @@ core ice out
 wait 60
 core ice thawed
 until 100 ice frozen
-# Summer never freezes
-core ice light
+# Summer never freezes. The first campfire has burnt out by now: a new one
+core ice fire
+until 30 ice light
 until 90 ice thawed
 game season summer
 core ice out

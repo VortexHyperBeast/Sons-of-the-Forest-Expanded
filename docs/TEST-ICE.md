@@ -7,4 +7,4 @@ Part of the combined test. Use a new test world.
 3. Co-op: host `ice-host.txt`, guest `ice-guest.txt`. Expected: the guest sees the collector thaw and freeze.
 4. Save while thawed, load: still thawed (frozen for at most a few seconds right after loading).
 
-Not yet run in the game: the campfire of `core ice fire` (built the way Kelvin does; if a FAIL, light a fire by hand next to the collector). A standing torch counts as a fire too.
+Measured in the solo round of test-run352: the collector thaws by a campfire, collects snow and freezes again. A campfire with no more wood burns out after about a minute. Not run: co-op and saving. A standing torch counts as a fire too.
