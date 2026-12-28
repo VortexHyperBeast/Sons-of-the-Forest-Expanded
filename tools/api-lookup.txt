@@ -1,11 +1,9 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Ai\.Vail\.(VailActorManager|VailLevelGrid|IActorGridObject|VailTypes|StimuliGrid.*|Memory.*|SearchParty.*)
-Construction\.(StructureInfo|StructureElement|SuperStructure|ConstructionManager|StructureCullingManager|StructureCulling.*Grid)
-Endnight\.Utilities\.(PlayerLocation|AiUtilities)
-Sons\.Ai\.AiUtilities
-TheForest\.Utils\.LocalPlayer
-PlayerStats
-IRobbyState
-Sons\.Weapon\.IImpactData|.*\.IImpactData
-names .*(NavMeshCut|StructureQuery|StructureFinder|BaseFinder|PlayerBase|StructureGrid).*
+names (Sons|TheForest|Endnight|Construction|Bolt|Global|)\.?.*(Craft|Storage|Holder|InWorldLayout|SaveUtils|SaveGame|SavePlayer|SaveMenu|SaveEvent|Shelter|ItemRing|Recipe|Ingredient).*
+Sons\.Multiplayer\..*Save.*|CoopSaveUtils|.*\.CoopSaveUtils
+Sons\.Save\.(SaveGameManager|SaveGameType)
+.*\.(CraftingSystem|ItemCraftingSystem|CraftingMat.*|InWorldLayoutItemGroup|InWorldLayoutItemGroupContainer|StructureStorage|HeldOnlyItemController)
+Sons\.Inventory\.PlayerInventory|.*\.PlayerInventory
+.*\.ItemInstanceManager
+members .*(SavePlayer|SaveGame|PlayerSave|CraftIngredient|TryCraft|CanCraft|HasIngredients|CombineItems|AddToCraft|SendSave|HostSave|ClientSave).*

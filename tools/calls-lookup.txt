@@ -1,11 +1,8 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-CoopPlayerCallbacks::OnEvent
-callers PlayerStats::HealedMp
-callers PlayerStats::StartResetFromHeal
-Sons\.Multiplayer\.RevivePlayerInteraction::.*
-Sons\.Ai\.Vail\.VailActor::(OnHitStructure|MoveToTarget|SetInjured|SetRobbyInjured)
-Sons\.Gameplay\.Robby::(CanChopTree|FindChopTreeStimuli|TryFindRepairTarget|SetInjuredState|ServerHelpUp|ServerCheckHelpUpFinished|FindHoldersNeedingItems|UpdateMaintainOrder|StartTakeBreak|RunOrder)
-Sons\.Ai\.Vail\.StimuliTypes\.StructureAttackStimuli::.*
-callers Sons\.Ai\.Vail\.StimuliTypes\.StructureAttackStimuli::Initialize
-Sons\.Ai\.Vail\.WorldSimActor::(ConvertFromVailActor|ConvertToVailActor)
+.*CoopSaveUtils::.*
+callers .*CoopSaveUtils::.*
+callers Sons\.Save\.SaveGameManager::Save
+Sons\.Save\.SaveGameManager::(Save|WriteSaveData|IsSaving).*
+.*CraftingSystem::.*
+callers .*PlayerInventory::(Owns|AmountOf|RemoveItem)
