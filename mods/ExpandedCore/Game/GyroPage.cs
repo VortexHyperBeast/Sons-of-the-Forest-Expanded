@@ -2,7 +2,6 @@ using System.Reflection;
 using HarmonyLib;
 using Sons.Crafting;
 using Sons.Crafting.Structures;
-using Sons.Player;
 using Sons.Weapon;
 using SonsSdk;
 using TheForest.Player.Actions;
@@ -68,7 +67,7 @@ internal static class GyroPage
         }
 
         // Without the mod, or in another world, the page that was open last may not exist.
-        var state = TheForest.Utils.LocalPlayer.GameObject.GetComponentInChildren<PlayerState>();
+        var state = TheForest.Utils.LocalPlayer.GameObject.GetComponentInChildren<Sons.Player.PlayerState>();
         if (state != null && state.Get(PageKey, 0) >= pages.Count)
             state.Set(PageKey, 0);
         var table = LocalizationTools.ItemsTable;
