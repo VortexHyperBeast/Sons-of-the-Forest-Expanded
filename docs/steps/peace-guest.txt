@@ -15,4 +15,11 @@ until 120 expect peace3
   goto 0 200 0
 until 120 expect peace4
   goto partner
+until 200 expect peace5
+  until 15 peace worn 2
+  core peace horn
+  core peace call
+  until 20 peace icons guards
+until 300 expect peace6
+  until 15 peace icons plea
 core cost

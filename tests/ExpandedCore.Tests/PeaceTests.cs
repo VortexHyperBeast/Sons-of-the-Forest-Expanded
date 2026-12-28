@@ -237,14 +237,14 @@ public sealed class PeaceTests
     [Fact]
     public void Each_kind_of_picture_can_be_left_out()
     {
-        var all = PeaceNews.Pictures("7,8,0;9,10,1", "0,0,2,0;10,0,1,1", "50,60,3,0", true, true, true, true);
+        var all = PeaceNews.Pictures("7,8,0;9,10,1", "0,0,2,0;10,0,1,1", "50,60,3,0", "", true, true, true, true);
         Assert.Equal(5, all.Count);
         Assert.All(all.Values, m => Assert.InRange(m.Shape, Symbols.ForPlayers, Symbols.Names.Count - 1));
         Assert.Equal("2", all["tribe:ally:1"].Text);
-        Assert.Equal(2, PeaceNews.Pictures("7,8,0;9,10,1", "0,0,2,0;10,0,1,1", "50,60,3,0", true, false, false, true).Count);
-        Assert.Single(PeaceNews.Pictures("7,8,0;9,10,1", "0,0,2,0;10,0,1,1", "50,60,3,0", false, false, true, true));
+        Assert.Equal(2, PeaceNews.Pictures("7,8,0;9,10,1", "0,0,2,0;10,0,1,1", "50,60,3,0", "", true, false, false, true).Count);
+        Assert.Single(PeaceNews.Pictures("7,8,0;9,10,1", "0,0,2,0;10,0,1,1", "50,60,3,0", "", false, false, true, true));
         // Only the one who is hurt pulses.
-        var dark = PeaceNews.Pictures("7,8,0;9,10,1", "0,0,2,0;10,0,1,1", "50,60,3,0", true, true, true, false);
+        var dark = PeaceNews.Pictures("7,8,0;9,10,1", "0,0,2,0;10,0,1,1", "50,60,3,0", "", true, true, true, false);
         Assert.Equal(new[] { "tribe:ally:2" }, all.Where(p => dark[p.Key] != p.Value).Select(p => p.Key));
     }
 
@@ -289,5 +289,111 @@ public sealed class PeaceTests
             var (nx, nz) = (ay * bz - az * by, ax * by - ay * bx);
             Assert.True(nx * P(0, 0) + nz * P(0, 2) > 0f);
         }
+    }
+
+    // ---- calling, asking for help, the cloth of players ----
+
+    [Fact]
+    public void Helping_the_ally_is_worth_something_and_ignoring_him_three_times_ends_it()
+    {
+        var book = With(0, 82f);
+        book.Accept(0, 0f);
+        Assert.Equal(Bond.Allied, book.Do(0, Deed.Ignored, 1f).After);
+        Assert.Equal(Bond.Allied, book.Do(0, Deed.Ignored, 2f).After);
+        Assert.Equal(Bond.Tolerated, book.Do(0, Deed.Ignored, 3f).After);
+        var other = With(0, 82f);
+        other.Accept(0, 0f);
+        other.Do(0, Deed.Ignored, 1f);
+        other.Do(0, Deed.Helped, 2f);
+        Assert.Equal(87f, other.RespectOf(0, 2f));
+    }
+
+    [Fact]
+    public void The_nearest_camp_that_is_not_too_near_asks()
+    {
+        Assert.Equal(2, PleaRules.Camp(new[] { 50f, 900f, 300f, 2000f }));
+        Assert.Equal(-1, PleaRules.Camp(new[] { 50f, 2000f }));
+        Assert.Equal(-1, PleaRules.Camp(Array.Empty<float>()));
+        Assert.Equal(new[] { 3, 4, 6, 6 }, new[] { 1, 2, 4, 8 }.Select(PleaRules.Attackers));
+    }
+
+    [Fact]
+    public void It_ends_as_the_players_deserve()
+    {
+        Assert.Equal(PleaEnd.GoesOn, PleaRules.Judge(false, 0, 10f, 500f));
+        Assert.Equal(PleaEnd.Ignored, PleaRules.Judge(false, 0, 0f, 500f));
+        Assert.Equal(PleaEnd.GoesOn, PleaRules.Judge(true, 2, 10f, 50f));
+        Assert.Equal(PleaEnd.Helped, PleaRules.Judge(true, 0, 0f, 50f));
+        Assert.Equal(PleaEnd.Lost, PleaRules.Judge(true, 1, 0f, 50f));
+        Assert.Equal(PleaEnd.Lost, PleaRules.Judge(true, 1, 99f, 300f));
+    }
+
+    [Fact]
+    public void The_world_keeps_a_camp_in_need()
+    {
+        var book = With(0, 90f);
+        book.Accept(0, 5f);
+        Assert.Equal(1, book.EnemyOfAlly(5f));
+        Assert.Equal(5f + PleaRules.FirstAfter, book.NextPlea);
+        book.NextCall = 80f;
+        foreach (var attackers in new[] { Array.Empty<int>(), new[] { 5, -7 } })
+        {
+            book.Plea = new Plea(10.5f, -20f, 1, 700f, attackers);
+            var back = Book();
+            Assert.True(back.Load(book.Save()));
+            Assert.Equal(book.Save(), back.Save());
+            Assert.Equal((80f, 53f, attackers.Length > 0), (back.NextCall, back.NextPlea, back.Plea.Fights));
+            Assert.Equal(attackers, back.Plea.Attackers);
+        }
+
+        // Without an ally nobody asks.
+        book.Do(0, Deed.Betrayed, 6f);
+        Assert.Null(book.Plea);
+        Assert.Equal(-1, book.EnemyOfAlly(6f));
+    }
+
+    [Fact]
+    public void Worlds_from_before_are_still_read()
+    {
+        var book = With(0, 90f);
+        book.Accept(0, 5f);
+        var old = string.Join('\n', book.Save().Split('\n').Select(l => l.StartsWith("A|") ? "A|0|12" : l));
+        var back = Book();
+        Assert.True(back.Load(old));
+        Assert.Equal((0, 12f, 0f, 0f), (back.Ally, back.NextGuards, back.NextCall, back.NextPlea));
+        foreach (var bad in new[] { "P|1", "P|1|2|1|9", "P|1|2|x|9|", "P|1|2|1|9|z" })
+            Assert.False(back.Load(old + "\n" + bad));
+    }
+
+    [Fact]
+    public void Rivals_attack_the_cloth_and_attackers_do_not_warn()
+    {
+        Assert.Equal(Bond.Hostile, PeaceRules.Of(Bond.Wary, false, 20f));
+        Assert.Equal(Bond.Wary, PeaceRules.Of(Bond.Wary, false, 50f));
+        Assert.Equal(Bond.Hostile, PeaceRules.Of(Bond.Wary, true, float.MaxValue));
+        Assert.Equal(Bond.Tolerated, PeaceRules.Of(Bond.Tolerated, true, 1f));
+    }
+
+    [Fact]
+    public void A_camp_in_need_pulses_on_the_map()
+    {
+        var bright = PeaceNews.Pictures("", "", "", PeaceNews.PackPlace(7.6f, -8f), true, true, true, true)["tribe:plea"];
+        var dark = PeaceNews.Pictures("", "", "", "8,-8", true, true, true, false)["tribe:plea"];
+        Assert.Equal((8, -8, "Camp attacked"), (bright.X, bright.Z, bright.Text));
+        Assert.NotEqual(bright, dark);
+        Assert.Empty(PeaceNews.Pictures("", "", "", "8,-8", true, true, false, true));
+        foreach (var broken in new[] { null, "", "8", "x,1", "99999,0" })
+            Assert.Null(PeaceNews.Place(broken));
+    }
+
+    [Fact]
+    public void The_horn_is_a_sound_file_without_clicks()
+    {
+        var file = HornSound.Make();
+        Assert.Equal(44 + 2 * (int)(EngineSound.Rate * HornSound.Seconds), file.Length);
+        var samples = Enumerable.Range(0, (file.Length - 44) / 2).Select(i => (int)BitConverter.ToInt16(file, 44 + i * 2)).ToArray();
+        Assert.InRange(samples.Max(), 15000, 30000);
+        Assert.InRange(Math.Abs(samples[0]) + Math.Abs(samples[^1]), 0, 600);
+        Assert.True(samples.Zip(samples.Skip(1), (a, b) => Math.Abs(a - b)).Max() < 14000);
     }
 }

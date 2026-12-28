@@ -9,8 +9,7 @@ namespace ExpandedCore;
 /// </summary>
 internal static class PeaceHelp
 {
-    private const float Fight = 45f; // From a player to the enemy.
-    private const float Joins = 65f;
+    internal const float Fight = 45f; // From a player to the enemy.
     private const float Runs = 18f;
     private const float Reach = 3.2f;
     private const float Again = 2.5f;
@@ -70,15 +69,19 @@ internal static class PeaceHelp
         }
 
         _lastThreat = now;
+        // They see the cloth of a player from further away.
+        var reach = threats.Select(t => (t.Place, Within: AllyCloth.IsWornNear(t.Place, Fight) ? PeaceRules.HelpsClothWithin : PeaceRules.HelpsWithin)).ToList();
         var helpers = new List<(Peace.Kept Who, float Distance)>();
         foreach (var ally in Peace.Allies)
         {
             if (!Wild.HasBody(ally.Actor, ally.Id) || ally.Actor.IsDead() || !Peace.IsCalm(ally.Actor) || now < ally.RestUntil)
                 continue;
             ally.Position = ally.Actor.transform.position;
-            var distance = threats.Min(t => Vector3.Distance(t.Place, ally.Position));
-            if (distance < Joins)
-                helpers.Add((ally, distance - (ally.Helps ? 20f : 0f)));
+            var near = reach.Where(t => Vector3.Distance(t.Place, ally.Position) < t.Within).ToList();
+            if (near.Count == 0)
+                continue;
+            var distance = near.Min(t => Vector3.Distance(t.Place, ally.Position));
+            helpers.Add((ally, distance - (ally.Helps ? 20f : 0f)));
         }
 
         var chosen = helpers.OrderBy(h => h.Distance).Take(PeaceRules.MostHelpers).Select(h => h.Who).ToList();
@@ -128,7 +131,7 @@ internal static class PeaceHelp
             Peace.Count.HelpTook++;
     }
 
-    private static bool Attacks(VailActor who, VailActor whom) =>
+    internal static bool Attacks(VailActor who, VailActor whom) =>
         Cannibals.MoveOf(who, who._activeThought) is Move.Attack or Move.Charge && who._activeStimuli?.MonoStimuli is { } goal && goal != null && goal.ParentActor is { } victim && victim != null && victim.Pointer == whom.Pointer;
 
     /// <summary>Whoever is attacked from close turns around now and then, which takes him off the players.</summary>

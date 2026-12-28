@@ -42,6 +42,23 @@ public sealed class PeaceBook
     /// <summary>From when on the ally can send guards again.</summary>
     public float NextGuards { get; set; }
 
+    /// <summary>From when on the players can call the ally again.</summary>
+    public float NextCall { get; set; }
+
+    /// <summary>From when on the ally may ask for help.</summary>
+    public float NextPlea { get; set; }
+
+    /// <summary>Null while nobody asks for help.</summary>
+    public Plea Plea { get; set; }
+
+    /// <summary>The tribe that attacks the ally: the rivals, or others who do not like the players either. -1 for none.</summary>
+    public int EnemyOfAlly(float hours)
+    {
+        if (Ally < 0)
+            return -1;
+        return _rivals[Ally] is >= 0 and var rival ? rival : Enumerable.Range(0, Count).Where(t => t != Ally && BondOf(t, hours) <= Bond.Wary).Append(-1).First();
+    }
+
     public IReadOnlyList<(float X, float Z)> Camps => _camps;
 
     /// <summary>Neighbours are rivals, always two of each other. With an odd number the last one has none.</summary>
@@ -127,7 +144,7 @@ public sealed class PeaceBook
         if (PeaceRules.Closes(deed) is > 0f and var closes)
             entry.ClosedUntil = Math.Max(entry.ClosedUntil, hours + closes);
         if (tribe == Ally && (entry.Respect < PeaceRules.FriendlyFrom || entry.ClosedUntil > hours))
-            Ally = -1;
+            (Ally, Plea) = (-1, null);
         return (before, BondOf(tribe, hours));
     }
 
@@ -141,6 +158,7 @@ public sealed class PeaceBook
             return -1;
         var old = Ally;
         Ally = tribe;
+        (Plea, NextCall, NextPlea) = (null, 0f, hours + PleaRules.FirstAfter);
         if (old >= 0)
             Put(old, Math.Min(RespectOf(old, hours), PeaceRules.LeftAlly), hours);
         if (_rivals[tribe] is >= 0 and var rival)
@@ -154,7 +172,7 @@ public sealed class PeaceBook
         if (!Knows(tribe))
             return;
         if (tribe == Ally)
-            Ally = -1;
+            (Ally, Plea) = (-1, null);
         Put(tribe, respect, hours);
         _tribes[tribe].ClosedUntil = 0f;
         _tribes[tribe].NextGift = 0f;
@@ -220,7 +238,9 @@ public sealed class PeaceBook
         var text = new StringBuilder(Format);
         foreach (var t in _tribes)
             text.Append(Line("B", t.Respect, t.Hours, t.ClosedUntil, t.Met ? 1 : 0, t.NextGift));
-        text.Append(Line("A", Ally, NextGuards));
+        text.Append(Line("A", Ally, NextGuards, NextCall, NextPlea));
+        if (Plea != null)
+            text.Append('\n').Append("P|").Append(Plea.Save());
         foreach (var (x, z) in _camps)
             text.Append(Line("C", x, z));
         foreach (var (id, tribe, until, guard) in _strangers)
@@ -239,7 +259,8 @@ public sealed class PeaceBook
         var tribes = new List<Entry>();
         var camps = new List<(float, float)>();
         var strangers = new List<(int, int, float, bool)>();
-        var (ally, guards) = (-1, 0f);
+        var (ally, guards, call, ask) = (-1, 0f, 0f, 0f);
+        Plea plea = null;
         try
         {
             foreach (var cells in lines.Skip(1).Select(l => l.Split('|')))
@@ -253,6 +274,12 @@ public sealed class PeaceBook
                         break;
                     case "A":
                         (ally, guards) = (Whole(1), Number(2));
+                        // Worlds of older versions do not have these.
+                        if (cells.Length > 4)
+                            (call, ask) = (Number(3), Number(4));
+                        break;
+                    case "P":
+                        plea = Plea.Read(cells.Skip(1).ToList());
                         break;
                     case "C":
                         camps.Add((Number(1), Number(2)));
@@ -263,7 +290,7 @@ public sealed class PeaceBook
                 }
             }
         }
-        catch (Exception e) when (e is FormatException or OverflowException or IndexOutOfRangeException)
+        catch (Exception e) when (e is FormatException or OverflowException or IndexOutOfRangeException or ArgumentOutOfRangeException)
         {
             return false;
         }
@@ -271,7 +298,8 @@ public sealed class PeaceBook
         if (tribes.Count != _tribes.Length || ally < -1 || ally >= _tribes.Length)
             return false;
         tribes.CopyTo(_tribes);
-        (Ally, NextGuards) = (ally, guards);
+        (Ally, NextGuards, NextCall, NextPlea) = (ally, guards, call, ask);
+        Plea = ally >= 0 && plea != null && Knows(plea.Enemy) ? plea : null;
         _camps.Clear();
         _camps.AddRange(camps);
         _strangers.Clear();

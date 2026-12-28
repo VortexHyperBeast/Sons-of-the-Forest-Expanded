@@ -41,9 +41,10 @@ public static class EngineSound
         return soft.Select(s => s / loudest).ToArray();
     }
 
-    private static byte[] Wave(Func<double, double> at)
+    internal static byte[] Wave(Func<double, double> at, double seconds = 1)
     {
-        var bytes = new byte[44 + Rate * 2];
+        var count = (int)(Rate * seconds);
+        var bytes = new byte[44 + count * 2];
         using var to = new BinaryWriter(new MemoryStream(bytes));
         to.Write("RIFF"u8);
         to.Write(bytes.Length - 8);
@@ -56,8 +57,8 @@ public static class EngineSound
         to.Write((short)2);
         to.Write((short)16);
         to.Write("data"u8);
-        to.Write(Rate * 2);
-        for (var i = 0; i < Rate; i++)
+        to.Write(count * 2);
+        for (var i = 0; i < count; i++)
             to.Write((short)(Math.Clamp(at((double)i / Rate), -1, 1) * 30000));
         return bytes;
     }

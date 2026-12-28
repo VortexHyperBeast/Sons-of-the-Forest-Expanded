@@ -66,7 +66,12 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         Parts.Add("virginia", () => new Virginia(), Virginia.Patch);
         Parts.Add("cannibals", () => new Cannibals(), Cannibals.Patch);
         Parts.Add("tribes", () => new Tribes(), Tribes.Patch);
-        Parts.Add("peace", () => new Peace(), Peace.Patch);
+        Parts.Add("peace", () => new Peace(), harmony =>
+        {
+            Peace.Patch(harmony);
+            AllyCloth.Init();
+            PeaceCall.Init(folder);
+        }, () => Settings.CallKey.Notify(PeaceCall.FromKey));
         Parts.Add("trading", () => new Trading(), harmony =>
         {
             CreaturePatches(harmony);

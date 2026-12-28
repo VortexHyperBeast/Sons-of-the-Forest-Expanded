@@ -29,6 +29,10 @@ public enum Deed
     FoughtRival,
     /// <summary>A fair deal, once a day.</summary>
     Traded,
+    /// <summary>Beat those who attacked the ally's camp.</summary>
+    Helped,
+    /// <summary>Did not come when the ally asked for help.</summary>
+    Ignored,
     /// <summary>Hit Kelvin or Virginia before their eyes.</summary>
     HitCompanion,
     /// <summary>Hit a friend again after the warning.</summary>
@@ -59,6 +63,14 @@ public static class PeaceRules
     public const float GuardsEvery = 72f;
     public const float GuardsStay = 24f;
     public const int Guards = 3;
+    /// <summary>Hours between two calls of the players, and how many come.</summary>
+    public const float CallsEvery = 72f;
+    public const float PartyStays = 12f;
+    public const int Party = 4;
+    /// <summary>How far allies come to help, in metres. They see the cloth of a player from further away.</summary>
+    public const float HelpsWithin = 45f, HelpsClothWithin = 65f;
+    /// <summary>The rivals of the ally attack a player who wears the cloth as soon as they are this close.</summary>
+    public const float RivalSees = 30f;
     public const int MostHelpers = 4;
     /// <summary>Hits this close together are one blow.</summary>
     public const float OneBlow = 3f;
@@ -78,6 +90,8 @@ public static class PeaceRules
         Deed.Saved => 12f,
         Deed.FoughtRival => 6f,
         Deed.Traded => 4f,
+        Deed.Helped => 15f,
+        Deed.Ignored => -10f,
         Deed.HitCompanion => -8f,
         Deed.HitFriend => -20f,
         Deed.Killed => -25f,
@@ -105,6 +119,11 @@ public static class PeaceRules
 
     /// <summary>How likely a raid of this tribe stays at home because of peace, 0 to 1.</summary>
     public static float StaysHome(Bond bond) => bond switch { Bond.Allied or Bond.Friendly => 1f, Bond.Tolerated => 0.6f, Bond.Wary => 0.2f, _ => 0f };
+
+    /// <summary>What he thinks of the players right now, whatever his tribe thinks.</summary>
+    /// <param name="attacks">He attacks a camp of the ally.</param>
+    /// <param name="cloth">Metres to the nearest player who wears the cloth of his rivals.</param>
+    public static Bond Of(Bond tribe, bool attacks, float cloth) => tribe <= Bond.Wary && (attacks || cloth < RivalSees) ? Bond.Hostile : tribe;
 
     /// <summary>How likely the rivals of a friendly tribe come instead, so that peace does not end all raids.</summary>
     public const float RivalComes = 0.4f;

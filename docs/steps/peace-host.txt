@@ -43,6 +43,21 @@ wait 25
 core peace is friendly
 core note peace4
   until 60 peace is allied
+# PART 5: both wear the cloth, the guest calls the allies
+enemies clear
+core peace make allied
+core peace count
+until 15 peace worn 2
+core note peace5
+  until 60 peace called 4
+  until 120 peace kept 2
+picture peace-cloth-partner
+# PART 6: a camp asks for help, the guest hears of it and sees it on the map
+core peace plea
+  core note peace6
+  wait 30
+  core peace late
+  until 20 peace ignored
 core peace saved
 core cost
 core peace unwatch
