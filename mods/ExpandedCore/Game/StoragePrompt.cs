@@ -19,6 +19,9 @@ internal static class StoragePrompt
     private static bool _take, _next, _hold;
     private static float _heldSince = float.MaxValue;
 
+    /// <summary>Our own value, for <see cref="IFeature.Rest"/>: <see cref="Visible"/> asks the game.</summary>
+    public static bool IsShown { get; private set; }
+
     public static bool Visible => _root != null && _root.activeSelf;
 
     public static void Build()
@@ -45,6 +48,7 @@ internal static class StoragePrompt
         if (_root == null)
             return;
         _hold = hold;
+        IsShown = true;
         var pad = Sons.Input.InputSystem.IsGamePad;
         var text = $"[{(pad ? hold ? "Hold left stick" : "Left stick" : KeyOf(Settings.StorageKey))}]  {what}";
         if (of > 1)
@@ -61,7 +65,7 @@ internal static class StoragePrompt
 
     public static void Hide()
     {
-        _take = _next = false;
+        _take = _next = IsShown = false;
         _heldSince = float.MaxValue;
         if (Visible)
             _root.SetActive(false);

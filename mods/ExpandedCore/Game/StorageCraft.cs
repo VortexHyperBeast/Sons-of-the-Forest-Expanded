@@ -40,6 +40,7 @@ internal sealed class StorageCraft : IFeature
     private static string _said = "";
 
     public string Name => "craft from storage";
+    public float Rest => StoragePrompt.IsShown || _waiting != null ? 0f : 0.1f;
     public string Doing { get; private set; } = "";
 
     /// <summary>Things are on their way from a shelf to this player.</summary>

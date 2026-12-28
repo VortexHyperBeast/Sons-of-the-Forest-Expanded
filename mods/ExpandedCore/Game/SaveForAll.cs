@@ -55,6 +55,7 @@ internal sealed class SaveForAll : IFeature
     private float _nextLook;
 
     public string Name => "save for everyone";
+    public float Rest => _worldSaved != null || _guestSaved ? 0f : 0.1f;
     public string Doing { get; private set; } = "";
 
     internal static void Init(string folder)
