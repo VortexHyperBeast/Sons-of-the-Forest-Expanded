@@ -88,7 +88,7 @@ internal static class Calls
         var decoder = Decoder.Create(64, new ByteArrayCodeReader(bytes), start);
         var numbers = new List<string>();
         var lines = 0;
-        while (decoder.IP < end && lines < (withFields ? MaxLines * 3 : MaxLines))
+        while (decoder.IP < end && lines < (withFields ? MaxLines * 8 : MaxLines))
         {
             decoder.Decode(out var instruction);
             if (instruction.IsInvalid)

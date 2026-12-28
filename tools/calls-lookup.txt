@@ -1,9 +1,8 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also which fields and branches
-fields Sons\.Ai\.Vail\.VailActor::(Tick|TickActorMovementServer|PerformAction|TryRunGroup|IsLastPathPoint|SetActiveAction|IsRelevant|CanSeeCached|UpdateSeenCache|ValidateStimuli.*)
-fields Sons\.Ai\.Vail\.VailActorManager::(TickServer|TickActor.*)
-fields Sons\.Ai\.Vail\.StateSet::Run
-fields Sons\.Ai\.Vail\.(Group|GroupListItem|Thought|VailController)::(Run.*|TryRun.*|Perform.*|Evaluate.*|Choose.*)
-fields Sons\.Ai\.Vail\.WorldSimActor::(IsRelevant|IsDead)
-fields Sons\.Ai\.Vail\.VailActor/ActiveStimuliInfo::(Validate|Position|get_MonoStimuli)
-callers Sons\.Ai\.Vail\.VailActor::(ClearPath|ReleasePath|ChooseNextAction|ClearActiveAction|PerformAction|UpdateActiveAction|FindPath)
+fields Sons\.Ai\.Vail\.VailActor::(Tick|EndCurrentAction|EndPath|HoldAtTarget|IncreasePathIndex|SetActiveAction|ValidatePersistentStimuli|OnAnimatorMove|TestLocalAvoidance|GetPathingPivotPosition|UpdateAlignTo)
+fields Sons\.Ai\.Vail\.VailActor\.ActiveStimuliInfo::.*
+fields Sons\.Ai\.Vail\.VailActor\.MoveState::Tick
+fields Sons\.Ai\.Vail\.VailActorManager::(UpdateActors|LateUpdate|Update|DeactivateOrDestroyActors)
+fields Sons\.Ai\.Vail\.VailActorAnimEvents::(OnAnimatorMove|Update.*)
+callers Sons\.Ai\.Vail\.VailActor::(EndPath|EndCurrentAction|HoldAtTarget|SetupMove.*|Tick|Deactivate|UseIsolation)
