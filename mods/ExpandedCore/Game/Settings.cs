@@ -19,6 +19,8 @@ public static class Settings
     public static ConfigEntry<bool> TribeNews;
     public static ConfigEntry<bool> Repairs;
     public static ConfigEntry<int> RepairHours;
+    public static ConfigEntry<bool> Traps;
+    public static ConfigEntry<int> TrapDistance;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
@@ -52,6 +54,11 @@ public static class Settings
         RepairHours = category.CreateEntry("repair_hours", RepairPlan.UsualHours, "Hours until repaired",
             "Host: how long the worst damage takes, in hours of the game's clock. Sleeping counts too. Small damage is gone sooner.");
         RepairHours.SetRange(RepairPlan.LeastHours, RepairPlan.MostHours);
+        Traps = category.CreateEntry("traps", true, "Traps reset while you sleep",
+            "Host: when you wake up, traps near the players that went off are set again. Traps you have already reset are not touched, and a caught animal stays in its trap until you take it. Traps that need new spears, leaves or explosives are not refilled.");
+        TrapDistance = category.CreateEntry("trap_distance", TrapRound.UsualDistance, "Distance to the traps",
+            "Host: how far from a sleeping player a trap may be, in metres.");
+        TrapDistance.SetRange(TrapRound.LeastDistance, TrapRound.MostDistance);
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",

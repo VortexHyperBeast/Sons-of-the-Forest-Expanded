@@ -1,0 +1,39 @@
+# Host, guest in the game, after traps-solo.txt went well: console run traps-host.txt
+god on
+time day
+core ready
+core cannibals level off
+core tribes off
+enemies clear
+goto apart
+core costreset
+core traps on
+core traps distance 100
+trap place spring
+trap place mace
+trap place spin
+trap place animal
+trap trigger spring
+trap trigger mace
+trap trigger spin
+trap catch
+wait 20
+# The guest resets the mace trap by hand
+core note traps1
+trap set mace 90
+core traps count
+time night
+enemies clear
+sleep
+  until 60 core traps resets 2
+wait 8
+core traps quiet
+trap set spring
+trap set mace
+trap set spin
+trap holds
+# The guest looks at the same traps
+core note traps2
+wait 30
+core traps status
+core cost

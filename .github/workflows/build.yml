@@ -78,6 +78,7 @@ jobs:
           ./TEST-RETEST.md
           ./TEST-ROUND6.md
           ./TEST-ROUND7.md
+          ./TEST-TRAPS.md
           ./ally.ps1
           ./console-check.txt
           ./console.ps1
@@ -95,6 +96,9 @@ jobs:
           ./round7-host.txt
           ./round7-solo.txt
           ./track-check.txt
+          ./traps-guest.txt
+          ./traps-host.txt
+          ./traps-solo.txt
           F
           (cd player && zip -qr ../ExpandedCore.zip .)
           (cd test && zip -qr ../ExpandedTest.zip .)
