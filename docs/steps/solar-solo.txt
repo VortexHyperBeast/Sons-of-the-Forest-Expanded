@@ -7,8 +7,9 @@ core costreset
 core solar set quieter30
 core solar place
   wait 5
-  core solar report
-# The battery loop, for sure a sound of the panel
+# A panel without battery upgrade is silent in the game: 0 sounds is right here
+  core solar report plain
+# The battery upgrade's loop is the panel's sound
   core solar battery
     wait 3
     core solar report
@@ -22,5 +23,7 @@ core solar place
   goto apart
   core solar place
     wait 5
+    core solar battery
+    wait 3
     core solar report
 core cost

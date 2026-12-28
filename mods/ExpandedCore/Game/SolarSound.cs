@@ -22,6 +22,8 @@ internal sealed class SolarSound : IFeature
     private static readonly Dictionary<IntPtr, FMOD_StudioEventEmitter> Emitters = new();
     private static readonly Dictionary<IntPtr, SonsFMODEventEmitter> OtherEmitters = new();
     private static bool _patched;
+    private static bool _testCall;
+    private static int _fromGame;
     private static SolarHum _hum = SolarVolume.Default;
 
     public string Name => "solar panel sound";
@@ -43,6 +45,7 @@ internal sealed class SolarSound : IFeature
         Emitters.Clear();
         OtherEmitters.Clear();
         Book.Clear();
+        _fromGame = 0;
     }
 
     public static void Patch(HarmonyLib.Harmony harmony)
@@ -71,6 +74,8 @@ internal sealed class SolarSound : IFeature
 
     private static void AfterPanelSound(SolarPanel __instance) => Guarded(() =>
     {
+        if (!_testCall)
+            _fromGame++;
         Panels[__instance.Pointer] = __instance;
         Apply(__instance._batterySfxEventInstance);
     });
@@ -147,14 +152,14 @@ internal sealed class SolarSound : IFeature
             case "battery":
                 return Battery();
             case "report":
-                return Report();
+                return Report(words.Length > 1 && words[1] == "plain");
             case "set" when words.Length > 1 && Enum.TryParse<SolarHum>(words[1], true, out var hum):
                 Settings.SolarSound.Value = hum.ToString();
                 _hum = hum;
                 ApplyAll();
                 return $"PASS solar panel sound: {hum}";
             default:
-                return "FAIL core solar place, battery, report, set asingame, set quieter30, set silent";
+                return "FAIL core solar place, battery, report, report plain, set asingame, set quieter30, set silent";
         }
     }
 
@@ -193,7 +198,10 @@ internal sealed class SolarSound : IFeature
         UnityEngine.Object.FindObjectsOfType<SolarPanelStructure>().ToArray()
             .OrderBy(p => Vector3.Distance(p.transform.position, LocalPlayer.Transform.position));
 
-    /// <summary>Gives the nearest panel the battery upgrade, whose loop is one of the panel's sounds.</summary>
+    /// <summary>
+    /// Gives the nearest panel the battery upgrade and so its loop, the only sound a panel has. A panel without the
+    /// upgrade is silent in the game. Works on each PC for itself.
+    /// </summary>
     private static string Battery()
     {
         if (!LocalPlayer.IsInWorld)
@@ -202,12 +210,47 @@ internal sealed class SolarSound : IFeature
         if (panel == null)
             return "FAIL no panel";
         panel.HasBatteryUpgrade = true;
-        panel.UpdateSfx();
-        return $"PASS battery upgrade set, its sound is \"{panel._batterySfx}\"";
+        _testCall = true;
+        try
+        {
+            panel.UpdateSfx();
+            var how = "the game's own update started it";
+            if (!Playing(panel._batterySfxEventInstance))
+            {
+                // So that the volume can still be measured. Which condition of the game was missing is in the answer.
+                how = "THE GAME DID NOT START IT, the test did";
+                if (!FMOD_StudioSystem.TryGetInstance(out var studio, false))
+                    return "FAIL no sound system";
+                var sound = studio.GetEvent(panel._batterySfx);
+                if (!sound.isValid())
+                    return $"FAIL no sound \"{panel._batterySfx}\"";
+                sound.set3DAttributes(FMODUnity.RuntimeUtils.To3DAttributes(panel.transform.position));
+                sound.start();
+                panel._batterySfxEventInstance = sound;
+                Panels[panel.Pointer] = panel;
+                Apply(sound);
+            }
+
+            var verdict = Playing(panel._batterySfxEventInstance) ? "PASS" : "FAIL";
+            return FormattableString.Invariant($"{verdict} battery upgrade on, \"{panel._batterySfx}\": {how}, power {panel.CurrentPowerOutput:0} W");
+        }
+        finally
+        {
+            _testCall = false;
+        }
+    }
+
+    private static bool Playing(EventInstance sound)
+    {
+        if (!sound.isValid())
+            return false;
+        sound.getPlaybackState(out var state);
+        return state != PLAYBACK_STATE.STOPPED;
     }
 
     /// <summary>Every sound on every panel with the game's volume and the one it has now.</summary>
-    private static string Report()
+    /// <param name="plain">A panel without battery upgrade: no sound is as it should be.</param>
+    private static string Report(bool plain)
     {
         if (!LocalPlayer.IsInWorld)
             return "FAIL not in a world";
@@ -225,6 +268,12 @@ internal sealed class SolarSound : IFeature
 
             sound.getVolume(out var now);
             sound.getPlaybackState(out var state);
+            if (state == PLAYBACK_STATE.STOPPED)
+            {
+                text.AppendLine($"  {kind} \"{path}\": stopped");
+                return;
+            }
+
             var game = Book.Game(sound.handle);
             playing++;
             if (game < 0f || Math.Abs(now - game * factor) > 0.001f)
@@ -245,8 +294,8 @@ internal sealed class SolarSound : IFeature
                 Line("emitter", emitter.GetEventPath(), emitter.instance);
         }
 
-        var verdict = playing > 0 && wrong == 0 ? "PASS" : "FAIL";
-        var head = FormattableString.Invariant($"{verdict} setting {_hum} (x{factor:0.####}), {panels} panels, {playing} sounds, {wrong} at a wrong volume, patched {_patched}, off {Safe.Off}");
+        var verdict = (plain ? panels > 0 : playing > 0) && wrong == 0 ? "PASS" : "FAIL";
+        var head = FormattableString.Invariant($"{verdict} setting {_hum} (x{factor:0.####}), {panels} panels, {playing} sounds, {wrong} at a wrong volume, patched {_patched}, off {Safe.Off}, updates by the game {_fromGame}");
         return $"{head}\n{text}".TrimEnd();
     }
 }

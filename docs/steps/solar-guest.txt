@@ -2,6 +2,9 @@
 core ready
 goto partner
 wait 5
+# The test's battery upgrade is only on the PC that set it
+core solar battery
+wait 3
 core solar report
 core solar set asingame
 core solar report
