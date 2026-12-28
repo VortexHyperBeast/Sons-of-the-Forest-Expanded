@@ -1,13 +1,8 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-.*\.?FirstPersonCharacter
-.*PlayerTeleportUtil
-.*\.ScrewStructure
-Construction\.ConstructionManager
-Construction\.ConstructionVailActions
-Construction\.ElementProfile
-Construction\.ElementProfileDatabase
-Construction\.ModulePlaceData
-Construction\.StructureElement
-names .*StandingFire.*
-names .*ProfileDatabase.*
+Construction\.RuntimeStructureDatabase
+Construction\.Counter
+TheForest\.Items\.Inventory\.EquipmentSlot
+Sons\.Items\.Core\.EquipmentSlot
+Sons\.Crafting\.Structures\.ScrewStructureBase.*
+names .*EquipmentSlot

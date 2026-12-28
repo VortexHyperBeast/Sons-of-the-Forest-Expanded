@@ -1,11 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-.*PlayerTeleportUtil::.*
-Construction\.ConstructionVailActions::.*BuildFire
-TheForest\.Items\.Inventory\.PlayerInventory::(HasInNextSlot|IsSlotNextEmpty|LockEquipmentSlot|OnDisable|OnEnable)
-Construction\.ConstructionManager::(CreateFire.*|AddElementToStructure|PlaceElement.*|CreateStructure.*)
-.*FirstPersonCharacter::(SetIsInMidAction|SetGrounded|.*Swim.*)
-.*AnimatorExtensions.*WaitForTagStartWorker.*
-callers .*FirstPersonCharacter::SetIsInMidAction
-callers TheForest\.Items\.Inventory\.PlayerInventory::LockEquipmentSlot
-callers .*StandingFire.*::.*
+Construction\.ConstructionVailActions.*BuildFire.*
+Construction\.FireStructure::(TryAddElementFromPresetTemplate|SetInstanceID|OnElementsChanged)
+TheForest\.Items\.Inventory\.PlayerInventory::(IsSlotNextEmpty|IsSlotEmpty|get_LeftHandItem)
+callers TheForest\.Items\.Inventory\.PlayerInventory::StopAllCoroutines

@@ -19,12 +19,15 @@ internal static class Torches
         return words.FirstOrDefault() switch
         {
             null => Held(() => CoreCommands.Run("torch take")),
+            "lighter" => GiveLighter(),
+            "hang" => Hang(),
+            "dip" => Swim(0f),
             "right" => Held(TakeRight),
             "with" => With(string.Join(' ', words.Skip(1))),
             "bag" => Bag(),
-            "swim" => Swim(),
+            "swim" => Swim(6f),
             "build" => Build(words.Skip(1).FirstOrDefault()),
-            _ => throw new CommandFailed("torch, torch right, torch with modern axe, torch bag, torch swim, torch build standing, torch build wall"),
+            _ => throw new CommandFailed("torch, torch right, torch with modern axe, torch bag, torch swim, torch dip (in and out at once), torch hang, torch lighter, torch build standing, torch build wall"),
         };
     }
 
@@ -34,6 +37,8 @@ internal static class Torches
 
     private static IEnumerable<Step> Held(Action how)
     {
+        foreach (var step in GiveLighter())
+            yield return step;
         if (World.Amount(World.FindItem(Item)._id) == 0)
         {
             foreach (var step in World.Give(Item, 1))
@@ -79,56 +84,125 @@ internal static class Torches
         CoreCommands.Run("torch held");
     }
 
-    private static IEnumerable<Step> Swim()
+    /// <summary>A new test world has skipped the crash, where every player finds the lighter.</summary>
+    private static IEnumerable<Step> GiveLighter()
+    {
+        var id = PlayerInventory.GetPrimaryLighterId();
+        if (World.Amount(id) > 0)
+            yield break;
+        Inventory.AddItem(id, 1, true, false, null);
+        yield return Step.Until("the lighter in the inventory", 5f, () => World.Amount(id) > 0);
+        ConsoleLog.Info($"the lighter ({id}) was missing, given");
+    }
+
+    /// <param name="stay">Long enough for the game to change the hands. 0: out again at once, which once left the player busy for ever.</param>
+    private static IEnumerable<Step> Swim(float stay)
     {
         var back = LocalPlayer.Transform.position + Vector3.up * 0.5f;
         PlayerTeleportUtil.GotoPosition(Stuck.FindWater(back));
         yield return Step.WaitUpTo(12f, () => LocalPlayer.InWater);
         var wet = LocalPlayer.InWater;
+        yield return Step.Wait(stay);
         yield return Step.WaitUpTo(6f, () => !Burns);
         var burned = Burns;
-        ConsoleLog.Info($"in water {wet}, under water {LocalPlayer.IsUnderwater}, torch: {CoreCommands.Ask("torch status")}");
+        ConsoleLog.Info($"in water {wet}, under water {LocalPlayer.IsUnderwater}, torch: {CoreCommands.Ask("torch status")}; {CoreCommands.Ask("hands status")}");
         PlayerTeleportUtil.GotoPosition(back);
-        yield return Step.WaitUpTo(LightTime * 2, () => !LocalPlayer.InWater && Burns);
+        // The core frees stuck hands after 30 s at most.
+        yield return Step.WaitUpTo(45f, () => !LocalPlayer.InWater && CoreCommands.Ask("hands free").StartsWith("PASS"));
+        yield return Step.WaitUpTo(LightTime * 2, () => Burns);
         if (!wet)
             throw new CommandFailed("the player did not get into deep water");
         if (burned)
             throw new CommandFailed("the torch went on burning in the water");
+        CoreCommands.Run("hands free");
         CoreCommands.Run("torch held");
+    }
+
+    /// <summary>The hands hang as they did once; the core has to free them.</summary>
+    private static IEnumerable<Step> Hang()
+    {
+        CoreCommands.Run("hands hang");
+        yield return Step.Wait(5f);
+        if (CoreCommands.Ask("hands free").StartsWith("PASS"))
+            throw new CommandFailed("the game freed the hands by itself, nothing was tested");
+        yield return Step.WaitUpTo(15f, () => CoreCommands.Ask("hands free").StartsWith("PASS"));
+        CoreCommands.Run("hands free");
     }
 
     private static IEnumerable<Step> Build(string what)
     {
         World.RequireHost();
-        var wanted = what switch
+        var place = Enemies.DryPlace(LocalPlayer.Transform.position, new Vector2(3f, 8f)) ?? throw new CommandFailed("no dry ground around this player");
+        return what switch
         {
-            "standing" => "StandingFire",
-            "wall" => "WallTorch",
+            "standing" => Stand(place),
+            "wall" => Hang(place),
             _ => throw new CommandFailed("torch build standing or torch build wall"),
         };
-        var system = StructureCraftingSystem.TryGetInstance(out var crafting) ? crafting : throw new CommandFailed("the game's building system was not found");
-        var recipes = new List<StructureRecipe>();
-        foreach (var recipe in system._recipeDatabase.Recipes)
+    }
+
+    /// <summary>A stick with cloth in the ground is no blueprint but a fire with another first piece: put up as the game puts up Kelvin's campfires.</summary>
+    private static IEnumerable<Step> Stand(Vector3 place)
+    {
+        ElementProfile profile = null;
+        foreach (var one in Resources.FindObjectsOfTypeAll<ElementProfile>())
         {
-            if (recipe != null)
-                recipes.Add(recipe);
+            if (one != null && one.name == "StandingFireProfile")
+                profile = one;
         }
 
-        var chosen = recipes.FirstOrDefault(r => r.name.Contains(wanted, StringComparison.OrdinalIgnoreCase))
-                     ?? throw new CommandFailed($"no blueprint with {wanted}, with fire or torch: {string.Join(", ", recipes.Select(r => r.name).Where(n => n.Contains("fire", StringComparison.OrdinalIgnoreCase) || n.Contains("torch", StringComparison.OrdinalIgnoreCase)))}");
-        var place = Enemies.DryPlace(LocalPlayer.Transform.position, new Vector2(3f, 8f)) ?? throw new CommandFailed("no dry ground around this player");
-        var before = Count(wanted);
-        system.PlaceStructureNode(chosen, place, Quaternion.identity, false, default, true, false, null);
-        yield return Step.WaitUpTo(20f, () => Count(wanted) > before);
+        if (profile == null || profile.Prefab == null)
+            throw new CommandFailed("the game's standing torch was not found");
+        var before = CountStanding();
+        var fire = new GameObject("Fire").AddComponent<FireStructure>();
+        fire.SetInstanceID((uint)fire.Counter.IncrementThenGetValue());
+        fire.gameObject.name = $"Fire{fire.InstanceID}";
+        fire.transform.SetPositionAndRotation(place, Quaternion.identity);
+        RuntimeStructureDatabase.RegisterStructure(fire);
+        fire.AddElement(profile.Prefab);
+        yield return Step.WaitUpTo(10f, () => CountStanding() > before);
         yield return Step.Wait(2f);
-        if (Count(wanted) <= before)
-            throw new CommandFailed($"{chosen.name} was not built at {World.Format(place)}");
-        ConsoleLog.Info($"built {chosen.name} at {World.Format(place)}");
+        if (CountStanding() <= before)
+            throw new CommandFailed($"the standing torch is not there at {World.Format(place)}");
+        ConsoleLog.Info($"a standing torch at {World.Format(place)}");
     }
 
-    private static int Count(string name)
+    private static IEnumerable<Step> Hang(Vector3 place)
+    {
+        var system = StructureCraftingSystem.TryGetInstance(out var crafting) ? crafting : throw new CommandFailed("the game's building system was not found");
+        StructureRecipe chosen = null;
+        foreach (var recipe in system._recipeDatabase.Recipes)
+        {
+            if (recipe != null && recipe.name == "WallTorchRecipe")
+                chosen = recipe;
+        }
+
+        if (chosen == null)
+            throw new CommandFailed("no blueprint for a wall torch");
+        var before = Walls().Count;
+        system.PlaceStructureNode(chosen, place + Vector3.up * 1.2f, Quaternion.identity, false, default, true, false, null);
+        yield return Step.WaitUpTo(20f, () => Walls().Count > before);
+        yield return Step.Wait(2f);
+        var walls = Walls();
+        if (walls.Count <= before)
+            throw new CommandFailed($"no wall torch at {World.Format(place)}, near it: {string.Join(", ", Around3(place))}");
+        ConsoleLog.Info($"a wall torch at {World.Format(place)}: {walls[^1]}");
+    }
+
+    private static int CountStanding()
     {
         var me = LocalPlayer.Transform.position;
-        return UnityEngine.Object.FindObjectsOfType<StructureElement>().Count(e => e.name.StartsWith(name) && Vector3.Distance(e.transform.position, me) < Around);
+        return UnityEngine.Object.FindObjectsOfType<CookingFireNew>().Count(f => Vector3.Distance(f.transform.position, me) < Around && f.GetComponentInParent<StructureElement>() is { } e && e.name.StartsWith("StandingFire"));
     }
+
+    private static List<string> Walls()
+    {
+        var me = LocalPlayer.Transform.position;
+        return UnityEngine.Object.FindObjectsOfType<ScrewStructure>().Where(e => e.name.StartsWith("WallTorchStructure") && !e.name.Contains("Node") && Vector3.Distance(e.transform.position, me) < Around)
+            .Select(e => e.name).ToList();
+    }
+
+    /// <summary>What the game made instead, for the report.</summary>
+    private static IEnumerable<string> Around3(Vector3 place) =>
+        Physics.OverlapSphere(place + Vector3.up, 3f).Select(c => c.transform.root.name).Distinct().Take(8);
 }
