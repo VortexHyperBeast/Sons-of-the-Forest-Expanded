@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using HarmonyLib;
 using Sons.Ai.Vail;
+using Sons.Animation.Mae;
 using UnityEngine;
 
 namespace ExpandedCore;
