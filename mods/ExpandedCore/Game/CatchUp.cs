@@ -180,10 +180,7 @@ internal sealed class CatchUp : IFeature
             Merge(CatchUpRules.Pack(Names.Select(AllFound.Contains).ToList()));
         var shared = CatchUpRules.Unpack(_shared, Names.Count) ?? new bool[Names.Count];
         if (_placesLeft)
-        {
-            _placesLeft = false;
-            WriteDown(shared);
-        }
+            _placesLeft = !WriteDown(shared);
 
         if (!_mine.Where((found, i) => found && !shared[i]).Any())
             return;
@@ -198,11 +195,12 @@ internal sealed class CatchUp : IFeature
     }
 
     /// <summary>What others found, for this player.</summary>
-    private static void WriteDown(IReadOnlyList<bool> shared)
+    /// <returns>False when the game is not ready for it yet.</returns>
+    private static bool WriteDown(IReadOnlyList<bool> shared)
     {
         var state = LocalPlayer.GameObject.GetComponentInChildren<Sons.Player.PlayerState>();
         if (state == null)
-            return;
+            return false;
         var fresh = new List<string>();
         for (var i = 0; i < Names.Count; i++)
         {
@@ -216,11 +214,12 @@ internal sealed class CatchUp : IFeature
         }
 
         if (fresh.Count == 0 || HiddenPlaces.Mine is not { } mine || mine == null)
-            return;
+            return true;
         // As after loading: the map shows them, without the game's sound for each one.
         mine.UpdateAllDiscoveredPointsOfInterest();
         CoreLog.Info($"catch up: {fresh.Count} place(s) that others found are on the map: {string.Join(", ", fresh.Take(40))}");
         SonsTools.ShowMessage(fresh.Count == 1 ? "A friend found a place. It is on your map." : $"{fresh.Count} places your friends found are on your map.", 5f);
+        return true;
     }
 
     /// <summary>On the host: found by one is found by all.</summary>
