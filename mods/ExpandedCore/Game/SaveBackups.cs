@@ -26,6 +26,13 @@ internal sealed class SaveBackups : IFeature
     float IFeature.Rest => 0.1f;
     public string Doing { get; private set; } = "";
 
+    /// <summary>Starting the first thread kept the game waiting for 39 ms at the first copy.</summary>
+    public bool Prepare()
+    {
+        ThreadPool.QueueUserWorkItem(_ => Backups.Look("-"));
+        return true;
+    }
+
     public void Reset()
     {
         // What was saved while leaving the game is still copied: see Update.

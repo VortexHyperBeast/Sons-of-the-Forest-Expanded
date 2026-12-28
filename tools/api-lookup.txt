@@ -1,5 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Ai\.Vail\.State
-Sons\.Ai\.Vail\.VailWorldPaths.*
-Sons\.Animation\.Mae\.MoveToParams
+Construction\.CookingFireNew
+Construction\.ConstructionManager/(NonPredictedTargetsLookup|PlayerInfo)
+Construction\.TargetInfo
+Sons\.Save\.GameStateData

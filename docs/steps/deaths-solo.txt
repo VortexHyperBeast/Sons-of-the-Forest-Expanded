@@ -46,7 +46,7 @@ core deaths die
     until 5 deaths time
     picture deaths-down
     core deaths wake
-      free
+      free scene
       until 20 deaths awake
       core deaths mine 356 1
       core deaths mine 392 0

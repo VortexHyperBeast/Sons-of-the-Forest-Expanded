@@ -13,6 +13,7 @@ Read only the section you need. Bears, old mutants, ziplines: `CREATURES.md`. "R
 | logs | `Logs.cs`, `Logic/LogPile.cs` | TEST-LOGS |
 | flashlight, goggles | `Flashlight.cs`; `Goggles.cs`, `ThermalView.cs` | TEST-FLASHLIGHT, TEST-GOGGLES |
 | torch, placed torches | `Torch.cs`, `TorchOutfit.cs`; `PlacedTorches.cs` | TEST-TORCH |
+| hands (frees a player whose hands got stuck) | `Hands.cs`, `Logic/HandsWatch.cs` | `torch dip`, `torch hang` in TEST-TORCH |
 | diving gear, ice, solar panel sound, items | `DiveGear.cs`, `Ice.cs`, `SolarSound.cs`, `ItemLimits.cs` | TEST-DIVE, -ICE, -SOLAR, -ITEMS |
 | view distance, river logs | `ViewDistance.cs`, `RiverLogs.cs` | TEST-VIEW-RIVER |
 | printers | `Printers.cs`, `Printer*.cs`, `BunkerPrinters.cs`, `HomePrinters.cs`, `Wire.cs` | TEST-PRINTER |
@@ -30,7 +31,7 @@ Read only the section you need. Bears, old mutants, ziplines: `CREATURES.md`. "R
 ## Carrying and items (read)
 - Logs, planks, stones: `HeldOnlyItemController._heldOnlyItems`, the length of `_held` is the limit; only `Lift` and `PutDown`. Loading lifts them one by one, so the room must be there before. Log = item 78. The logs three and four are not drawn until `show_four_logs`.
 - Bag: `PlayerInventory._itemInstanceManager` (without held and worn). What is special about one item: `GetBoltDataToken().Write(packet)`.
-- Knight V = item 630. `_alwaysDropOnUnequip` drops it, `_canNotBeStored` and `SanityCheckItems` remove it after loading and from a dead player's backpack. Only the local player rides (`PlayerKnightVAction`); the limits are in `KnightVControlDefinition`. A stored one is lost when the mod is taken out.
+- Knight V = item 630. `_alwaysDropOnUnequip` drops it, `_canNotBeStored` and `SanityCheckItems` remove it after loading and from a dead player's backpack. Only the local player rides (`PlayerKnightVAction`); the limits are in `KnightVControlDefinition`. A stored one is lost when the mod is taken out. The game has a place for it in the inventory, but nothing was seen there (round of test-run352, one try; why is unknown). `KnightShelf.Watch` now looks at each opening: it wakes that place, else makes our own, else gives the Knight V back into the hands. Storing with the prompt worked in that round; **the fix and taking it out are not run in the game**, next: `knightbag-solo`, then the `knight v:` lines of `core.log` say which way it took.
 - New things in the inventory: `ItemTools.ItemBuilder(prefab, item, true).AddInventoryItem()`, with a collider and the layer `Inventory`.
 - Our ids in worlds, **never change**: printers' items 8390 to 8392, recipe, prefab and print 8390740 to 8390751; cargo cart recipe 78141, prefab 78140.
 - What only goes into the arms (logs) is what `HeldOnlyItemController.GetControlledItem` knows, NOT `ItemData._canNotBeStored`: a log given to the player lay in the arms and 0 were counted in the bag (round of test-run296). Ask `CartItems.InArms`. `Lift` counts at once (read).
@@ -43,6 +44,8 @@ Read only the section you need. Bears, old mutants, ziplines: `CREATURES.md`. "R
 ## Light and view (read)
 - Flashlight: only cone, range and `lightDimmer` change, the game sets the intensity itself.
 - Goggles: slot `Eyes`, battery item 527, `NightVisionGoggles.Activate`. Thermal: `DrawRenderersCustomPass` with a `MaterialPropertyBlock` per body, must run `BeforePostProcess`. N switches; the map uses N too, so the goggles ignore it while the GPS is in the hand.
+- `IsInMidAction` is set by about 117 places in the game. `PlayerInventory.EquipSequence` sets it, waits for the animation and clears it again; the item waits in `_equipmentSlotsNext` meanwhile. Getting into the water stashes both hands, getting out takes them again. A new world whose crash was skipped has no lighter.
+- A standing torch is no blueprint: a `FireStructure` whose first element is `StandingFireProfile`. A wall torch is the blueprint `WallTorchRecipe`, in the world a `ScrewStructure` named `WallTorchStructure`.
 - A wall torch cannot go out; a standing one is a `CookingFireNew`, its fuel falls in `FuelController.UpdateDrain`. The torch in the left hand is the game's lighter, hidden and dressed.
 - Three things hide a far piece of a building: `CullingGrid`, its `LODGroup`, `CullDistanceManager`. The grid skips pieces whose transform has a parent (`Structure.SetupCulling`), so all pieces are taken from `RuntimeStructureDatabase._structureLists` (by kind, with holes) and `ScrewStructureManager._structures`; test-run296 knew 0 of 53 pieces. Trees and rocks: `...PerQuality` of `LodManager.Instance`.
 - Logs in water: `FloatController` and its `WaterLevelSensor`; only the PC that owns the Bolt entity moves a log.
@@ -53,7 +56,7 @@ Read only the section you need. Bears, old mutants, ziplines: `CREATURES.md`. "R
 - Prompts: `UiManager.FindElement("screen.take")`; its icon changes to the gamepad's button by itself. `LinkUiElement.LinkUiElements` with `IsActive` = what the game offers now.
 
 ## Gyrocopter
-Host decides about materials and seats, the pilot's PC flies. Blueprint beside the chainsaw (item 394, Entertainment bunker), found within 25 m; if somebody owns the chainsaw, at the entrance. Guesses to check: height of the seat (`core gyro feet`), shaders, book page, PickUp layer.
+Host decides about materials and seats, the pilot's PC flies. Blueprint beside the chainsaw (item 394, Entertainment bunker), found within 25 m; if somebody owns the chainsaw, at the entrance. Guesses to check: height of the seat (`core gyro feet`), shaders, PickUp layer. The book shows only x 0.06 to 0.64 of a page's square picture (measured), its own texts lie at the top (down to 0.19) and from 0.93 on. With the building book in the hand the view is `GrabBag`, and it is put away with `StashLeftHandItem` + `StashRightHandItem` (read). `LocalPlayer.GameObject`'s layer collides with nothing (measured): ask the capsule's. All of it after the first round is built, **not run in the game yet**.
 
 ## Printers
 Pages are per player and only come by printing, also in creative mode. A broken bunker printer comes back when all players are over 60 m away. Rebuilt ones have a `_printerName` of their own and skip the game's load.

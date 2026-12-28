@@ -4,6 +4,7 @@ using Sons.Gameplay;
 using Sons.Gameplay.Cooking;
 using Sons.Gameplay.GrabBag;
 using Sons.Inventory;
+using TheForest.Items.Inventory;
 using TheForest.Utils;
 using UnityEngine;
 
@@ -13,7 +14,8 @@ namespace ExpandedTestConsole;
 internal static class StoringMore
 {
     private const float Around = 19f;
-    private const int PotId = 517;
+    private const int PotId = 517, FoodBagId = 351;
+    private const int Looks = 24;
 
     private static CookingSurface _fire;
     private static GrabBagController _bag;
@@ -36,14 +38,29 @@ internal static class StoringMore
     {
         var manager = UnityEngine.Object.FindObjectOfType<ConstructionManager>() ?? throw new CommandFailed("the game's free building was not found");
         var before = Built();
-        var spot = LocalPlayer.Transform.position + LocalPlayer.Transform.forward * 2.5f;
-        yield return Step.WaitUpTo(12f, () =>
+        var me = LocalPlayer.Transform;
+        var looks = 0;
+        IConstructionModule module = null;
+        // Not every place will do: a tree, a slope or a stone may be in the way.
+        while (module == null && looks < Looks)
         {
-            World.LookAt(spot);
-            return manager._staged?.Module != null;
-        });
-        var module = manager._staged?.Module ?? throw new CommandFailed("the game offers no place for what is in the hand: build one by hand");
-        ConsoleLog.Info($"places by \"{module.Name}\"");
+            var way = Quaternion.Euler(0f, looks % 8 * 45f, 0f) * me.forward * (2f + looks / 8 * 0.8f);
+            looks++;
+            yield return Step.WaitUpTo(1f, () =>
+            {
+                World.LookAt(me.position + way);
+                return (module = manager._staged?.Module) != null;
+            });
+        }
+
+        if (module == null)
+        {
+            var (player, target) = (manager.Player, manager.CurrentTarget);
+            throw new CommandFailed($"the game offers no place for what is in the hand after {looks} looks: holds {manager.HeldItem?.Name ?? "nothing"}, allowed {player?.AllowConstructions}, busy {player?.IsInMidAction}, " +
+                                    $"moves {player?.IsMoving}, enemies {player?.IsFacingEnemies}, cave {player?.IsInCave}, on terrain {manager.CanPlaceOnTerrain}, aims at {(target == null ? "nothing" : $"{target.Transform?.name} {target.HitDistance:0.0} m, ground {target.IsTerrain}")}");
+        }
+
+        ConsoleLog.Info($"places by \"{module.Name}\" at look {looks}");
         manager.ActivateModule(module);
         yield return Step.Until("the piece to be built in", 12f, () => Built() > before);
         yield return Step.Until("the hands to be free", 10f, () => !LocalPlayer.IsInMidAction);
@@ -87,16 +104,22 @@ internal static class StoringMore
         if (!pot.HasWater)
             pot._liquidVolume.Refill(Recipes().GetCleanWaterRecipe());
         yield return Step.Until("water in the pot", 5f, () => pot.HasWater);
-        foreach (var bag in Resources.FindObjectsOfTypeAll<GrabBagController>())
+        if (World.Amount(FoodBagId) == 0)
+            LocalPlayer.Inventory.AddItem(FoodBagId, 1, true, false, null);
+        World.LookAt(_fire.transform.position);
+        yield return Step.Wait(0.5f);
+        // As the player's button at a fire: the game takes the food bag in the hand, which opens it for this fire.
+        var fire = _fire.GetComponentInParent<CookingFireNew>() ?? throw new CommandFailed("this fire is not one of the game's own");
+        fire.GrabEnter();
+        fire.OnInteractWithFire(default);
+        yield return Step.Until("the food bag to open", 10f, () =>
         {
-            if (bag != null && bag.gameObject.scene.IsValid())
-                _bag = bag;
-        }
-
-        if (_bag == null)
-            throw new CommandFailed("the game's food bag was not found");
-        _fire.OpenInteractionReceiver(_bag);
+            _bag = UnityEngine.Object.FindObjectOfType<GrabBagController>();
+            return _bag != null && LocalPlayer.CurrentView == PlayerInventory.PlayerViews.GrabBag;
+        });
         yield return Step.Wait(1f);
+        if (_bag._cookingSurface == null)
+            throw new CommandFailed("the food bag is open, but not for the fire");
     }
 
     private static CookingRecipeDatabase Recipes() =>
@@ -165,7 +188,9 @@ internal static class StoringMore
     {
         if (_fire == null)
             throw new CommandFailed("first: store pot");
-        _fire.CloseInteractionReceiver();
+        if (_bag != null)
+            _bag.PutAway();
+        yield return Step.WaitUpTo(5f, () => LocalPlayer.CurrentView == PlayerInventory.PlayerViews.World);
         yield return Step.Wait(1f);
     }
 }

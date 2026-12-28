@@ -9,17 +9,17 @@ core dive mark
 core dive expect plain
 # Into the deep water: the gear goes on
 dive water
-wait 5
+wait 8
 core dive expect dressed
 # Back on land: the own clothes come back after a moment
 dive land
-wait 6
+wait 9
 core dive expect plain
 # Switched off: nothing changes
 core dive off
 core dive mark
 dive water
-wait 5
+wait 8
 core dive expect plain
 dive land
 core dive on

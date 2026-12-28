@@ -8,7 +8,7 @@ namespace ExpandedCore;
 /// <summary>Checks for the test console: "core gyro ...".</summary>
 internal sealed partial class Gyros
 {
-    private const string Usage = "gyro on, off, status, solid, chainsaw, spot, find, known, unknown, book, place, give, add N, add all, has PERCENT, built, sit fly, sit ride, riding, getoff, clean, fly POWER NOSE TURN SECONDS, flying, landed, lift N, taken fly, taken ride, taken none, higher N, faster N, condition LEAST MOST, damage N, repair, saved, down, count N, feet X Y Z, sound, garbage";
+    private const string Usage = "gyro on, off, status, solid, chainsaw, spot, find, known, unknown, openbook, book, choose, outline, place, give, add N, add all, has PERCENT, built, sit fly, sit ride, riding, getoff, clean, fly POWER NOSE TURN SECONDS, flying, landed, lift N, taken fly, taken ride, taken none, higher N, faster N, condition LEAST MOST, damage N, repair, saved, down, count N, feet X Y Z, sound, garbage";
 
     public static string Test(string text)
     {
@@ -31,8 +31,11 @@ internal sealed partial class Gyros
             return $"PASS gyrocopter: {what}";
         }
 
-        if (!Settings.GyrocopterOn || !LocalPlayer.IsInWorld)
-            return "FAIL the gyrocopter is off, or no world";
+        if (!Settings.GyrocopterOn)
+            return "FAIL the gyrocopter is off";
+        // Not IsInWorld: with the book in the hand the game's view is another one.
+        if (!IsThere)
+            return $"FAIL no world, view {LocalPlayer.CurrentView}";
         var me = LocalPlayer.Transform;
         var view = _ridden ?? Views.Values.OrderBy(v => (v.Position - me.position).sqrMagnitude).FirstOrDefault();
         switch (what)
@@ -41,7 +44,8 @@ internal sealed partial class Gyros
                 var spot = Spot is { } s ? $"at {s.Position.x:0.0} {s.Position.y:0.0} {s.Position.z:0.0}" : "nowhere yet";
                 return $"INFO blueprint {(Known ? "found" : "not found")}, {spot}; {Views.Count} gyrocopter(s); {(view == null ? "" : Describe(view))}; {GyroRide.Describe()}; text: {GyroHud.Shown.Replace('\n', '/')}";
             case "solid":
-                return $"INFO flies against: {GyroSolid.Layers()}";
+                var through = GyroSolid.Problem();
+                return Check(through == null, $"{through ?? "good"}, flies against: {GyroSolid.Layers()}");
             case "chainsaw":
                 return GyroBlueprint.ChainsawSeen is { } saw ? $"PASS the chainsaw lies at {saw.x:0.0} {saw.y:0.0} {saw.z:0.0}" : "FAIL no chainsaw was seen near";
             case "spot":
@@ -59,8 +63,16 @@ internal sealed partial class Gyros
                 return "PASS the book opens on the page of the gyrocopter the next time";
             case "book":
                 return Check(GyroPage.LastBook.Contains("is the last"), GyroPage.LastBook);
+            case "choose":
+                return GyroPage.Choose();
+            case "outline":
+                return Check(GyroPlacer.Active && LocalPlayer.IsInWorld, $"outline {(GyroPlacer.Active ? "shown" : "not shown")}, view {LocalPlayer.CurrentView}");
             case "place":
+                GyroPlacer.End();
                 var (at, yaw, problem) = GyroPlacer.Place();
+                // A tree or a slope ahead must not end the test of everything that follows.
+                for (var aside = 30f; problem != null && aside < 360f; aside += 30f)
+                    (at, yaw, problem) = GyroPlacer.Place(aside);
                 return problem != null ? $"FAIL {problem}" : Done(Ask(GyroBook.AskPlace(at.ToPlain(), yaw)));
             case "give":
                 foreach (var material in GyroBook.Materials)

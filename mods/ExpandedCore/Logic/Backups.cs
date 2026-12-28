@@ -154,9 +154,10 @@ public sealed class Backups
         return ("", -1);
     }
 
+    /// <summary>The game leaves out what is zero: a world with a name and no day is on its first day.</summary>
     private static (string Name, int Day) Read(string text)
     {
         var (name, day) = (NameOf.Match(text), DayOf.Match(text));
-        return (name.Success ? name.Groups[1].Value : "", day.Success ? int.Parse(day.Groups[1].Value) : -1);
+        return (name.Success ? name.Groups[1].Value : "", day.Success ? int.Parse(day.Groups[1].Value) : name.Success ? 0 : -1);
     }
 }

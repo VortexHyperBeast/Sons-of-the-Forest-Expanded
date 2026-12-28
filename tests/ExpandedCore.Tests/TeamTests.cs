@@ -180,6 +180,11 @@ public class TeamTests : IDisposable
         Backups.BringBack(copy, fresh);
         Assert.Equal(File.ReadAllText(Path.Combine(save, "GameStateSaveData.json")), File.ReadAllText(Path.Combine(fresh, "GameStateSaveData.json")));
         Assert.Equal(("", -1), Backups.Look(Path.Combine(_root, "nothing here")));
+        // The game does not write zeros.
+        var first = Path.Combine(_root, "first day");
+        Directory.CreateDirectory(first);
+        File.WriteAllText(Path.Combine(first, "GameStateSaveData.json"), JsonSerializer.Serialize(new { GameName = "New island" }));
+        Assert.Equal(("New island", 0), Backups.Look(first));
     }
 
     [Fact]

@@ -26,7 +26,7 @@ internal static class Commands
             case "title":
                 return FastJoin.ToTitle();
             case "free":
-                return Freeing.Run();
+                return Freeing.Run(rest.FirstOrDefault() == "scene");
             case "skip":
                 return Intro.Skip();
             case "status":
@@ -122,6 +122,8 @@ internal static class Commands
                 return Goggles.Run(rest);
             case "picture":
                 return rest.Length == 3 && rest[1] == "at" ? Goggles.PictureOf(rest[0], rest[2]) : Goggles.Picture(rest.FirstOrDefault());
+            case "film":
+                return rest.Length == 4 && int.TryParse(rest[1], out var shots) && shots is > 1 and <= 12 && rest[2] == "at" ? Goggles.FilmOf(rest[0], shots, rest[3]) : throw new CommandFailed("film NAME 6 at Moose");
             case "until":
                 return rest.Length > 1 && World.TryNumber(rest[0], out var most) && most is > 0 and <= 1200 ? Until(most, string.Join(' ', rest.Skip(1))) : throw new CommandFailed("until 600 expect ready");
             case "core":

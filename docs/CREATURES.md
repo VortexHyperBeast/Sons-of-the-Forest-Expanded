@@ -26,3 +26,9 @@ Built on branch `claude/project-thread-hudzdh`, contains `z8ua2y` up to its head
 - Mutant armour is item 593, skinning reads `GatherablePickup._amount` on the PC that skins. The game's own amount is 2.
 - `VailActor._cooldowns` holds the end time (`Time.time`) of each group's rest. `PerformAction` itself interrupts the old action, so refusing it lets somebody go on.
 - Only male cannibals have the zipline animations (`Base Layer.CustomInteractions.Ziplines.*`, bool `UseZipLine`), no cannibal's mind uses them.
+
+## Leading somebody (`Creatures.Walk`, core 0.21.1)
+Cannibals who were told to walk stood still (riders, allies, traders; Kelvin once), while the same call moved Virginia and the bears. The cause is **not proven**. Read in the calls: outside a fight a cannibal goes along the paths of the island (`VailWorldPaths.GetUsePath` in `FindPath`), except who only passes through (`_lifetimeEndHours`). So now:
+1. While somebody we lead looks for his way, he counts as passing through (`BeforePath`, `AfterPath`; put back at once).
+2. Told again while he still stands at the same spot, his way may end anywhere, and the third time this mod asks for the way itself and hands it to him (`SearchesHimself`, `TakeWays`).
+3. Whoever leads somebody uses `Creatures.Stands` and says it again every 2 s; `Creatures.WhyNot` tells why he stands. Why the game ended a walk is in `core.log` (`walks:`).

@@ -114,6 +114,7 @@ internal sealed class Bears : IFeature
 
     public void Reset()
     {
+        BearShow.End();
         // The bodies are thrown away with the world.
         BearBody.Reset(false);
         Forget();
@@ -389,6 +390,12 @@ internal sealed class Bears : IFeature
     private static bool May(Bear bear, Group group)
     {
         var name = group._name ?? "";
+        if (BearShow.Has(bear.Id) && !Creatures.IsUrgent(group))
+        {
+            Rest(bear.Actor, group, 2f);
+            return false;
+        }
+
         if (!OnlyMoose.Contains(name))
         {
             if (Creatures.IsUrgent(group) || bear.Mood == BearMood.Calm || name.Contains("Fire") || name.Contains("Burn"))
@@ -420,6 +427,13 @@ internal sealed class Bears : IFeature
         bear.Health = health;
         if (hurt)
             (bear.HurtAt, bear.ContactAt) = (now, now);
+        if (BearShow.Has(bear.Id))
+        {
+            (bear.Mood, bear.MoodAt, bear.Prey, bear.ChargesUntil) = (BearMood.Calm, now, null, 0f);
+            bear.Faces = BearShow.Leads(actor, now, Walks, Runs);
+            return;
+        }
+
         if (bear.Prey != null && (!Wild.HasBody(bear.Prey, bear.PreyId) || bear.Prey.IsDead() || Vector3.Distance(bear.Prey.transform.position, place) > 60f))
             bear.Prey = null;
 
@@ -805,6 +819,23 @@ internal sealed class Bears : IFeature
 
     // ---- tests ----
 
+    /// <summary>A new bear for a home without one.</summary>
+    private static string Comes(BearRecord record, Vector3 found, Vector3 me)
+    {
+        if (record == null)
+            _records.Add(record = new BearRecord());
+        var world = VailWorldSimulation.Instance();
+        if (record.Id != 0 && world.FindWorldActor(record.Id) is { } old)
+            world.RemoveActor(old);
+        var data = Wild.Spawn(VailActorTypeId.Moose, found);
+        if (data == null)
+            return "FAIL the game made nobody";
+        (record.Id, record.X, record.Z, record.Health, record.BackAt) = (data.UniqueId, found.x, found.z, 1f, 0f);
+        Write();
+        _count = new Counts();
+        return FormattableString.Invariant($"PASS bear {record.Id} comes {Vector3.Distance(found, me):0} m from here");
+    }
+
     public static string Test(string text)
     {
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -863,18 +894,22 @@ internal sealed class Bears : IFeature
                     place = Wild.OnRing(me, far * 0.9f, far * 1.1f);
                 if (place is not { } found)
                     return "FAIL no ground for a bear around here";
-                if (record == null)
-                    _records.Add(record = new BearRecord());
-                var world = VailWorldSimulation.Instance();
-                if (record.Id != 0 && world.FindWorldActor(record.Id) is { } old)
-                    world.RemoveActor(old);
-                var data = Wild.Spawn(VailActorTypeId.Moose, found);
-                if (data == null)
-                    return "FAIL the game made nobody";
-                (record.Id, record.X, record.Z, record.Health, record.BackAt) = (data.UniqueId, found.x, found.z, 1f, 0f);
-                Write();
-                _count = new Counts();
-                return FormattableString.Invariant($"PASS bear {record.Id} comes {Vector3.Distance(found, me):0} m from here");
+                return Comes(record, found, me);
+            case "stage":
+                return $"PASS {BearShow.Begin(me)}";
+            case "staged":
+                // Looks again where the player is now: trees far away are not there yet.
+                if (!BearShow.Clear(now, me, out var view))
+                    return $"FAIL {view}";
+                return BearShow.Set ? $"PASS {view}" : BearShow.Enter(int.Parse((Comes(_records.LastOrDefault(r => Here.All(b => b.Record != r)), BearShow.Right, me) is var came && came.StartsWith("PASS") ? came.Split(' ')[2] : "0")), view);
+            case "walks" or "runs" or "stands":
+                return near == null || !BearShow.Has(near.Id) ? $"FAIL no bear on the stage; {state}" : $"PASS {BearShow.Shows(first, near.Actor)}";
+            case "smooth":
+                var (even, how) = BearBody.Smooth();
+                return $"{(even ? "PASS" : "FAIL")} {how}";
+            case "free":
+                BearShow.End();
+                return Check(near != null);
             case "near":
                 return Check(near != null);
             case "calm" or "warns" or "attacks" or "goeshome":
@@ -900,7 +935,7 @@ internal sealed class Bears : IFeature
             case "died":
                 return Check(Here.Any(b => b.Dead) && Here.Where(b => b.Dead).All(b => b.Record.BackAt > 0f && BearBody.IsWorn(b.Actor)));
             default:
-                return "FAIL core bears on, off, status, homes, here 30, near, look, seen, heard, calm, warns, attacks, goeshome, roared, swiped, charged, hitme, hitcannibal, fled, fought, show roars, show flinches, kill, died";
+                return "FAIL core bears on, off, status, homes, here 30, near, look, seen, heard, calm, warns, attacks, goeshome, roared, swiped, charged, hitme, hitcannibal, fled, fought, show roars, show flinches, stage, staged, walks, runs, stands, smooth, free, kill, died";
         }
     }
 }

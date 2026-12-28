@@ -31,6 +31,17 @@ public static class KnightBagRules
     /// <summary>It lies in the inventory but may not, or cannot be seen there: the player gets it into the hands.</summary>
     public static bool GiveBack(bool on, bool shown, int stored) => stored > 0 && (!on || !shown);
 
+    public enum Sight
+    {
+        Wait,
+        Seen,
+        Missing,
+    }
+
+    /// <summary>The game puts the thing there at once, but may load its model only then.</summary>
+    public static Sight Look(bool seen, bool there, float seconds) =>
+        seen ? Sight.Seen : seconds < (there ? 3f : 0.5f) ? Sight.Wait : Sight.Missing;
+
     /// <summary>The place with the most room between the other things, near the middle if there are several.</summary>
     public static (float X, float Z, float Room) FreeSpot(IReadOnlyList<(float X, float Z)> things)
     {

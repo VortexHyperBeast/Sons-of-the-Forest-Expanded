@@ -67,6 +67,7 @@ public static class TestCommands
             "goggles" => Goggles.Test(rest),
             "torch" => Torch.Test(rest),
             "knightbag" => KnightBag.Test(rest),
+            "hands" => Hands.Test(rest),
             "dive" => DiveGear.Test(rest),
             "ice" => Ice.Test(rest),
             "solar" => SolarSound.Test(rest),
@@ -76,6 +77,7 @@ public static class TestCommands
             "gyro" => Gyros.Test(rest),
             "mutants" => Mutants.Test(rest),
             "ziplines" => Ziplines.Test(rest),
+            "walks" => Creatures.Test(rest),
             "bears" => Bears.Test(rest),
             "save" => SaveForAll.Test(rest),
             "storage" => StorageCraft.Test(rest),
@@ -87,7 +89,7 @@ public static class TestCommands
             "catchup" => CatchUp.Test(rest),
             "allow" => SetAllow(rest),
             "items" => Items(rest),
-            _ => "FAIL core status, ready, parts, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, kelvin status, kidnap status, hunters status, scouts status, cannibals status, tribes status, peace status, trade status, repair status, traps status, map status, carts status, knightv status, logs status, flashlight status, goggles status, torch status, knightbag status, ice status, solar report, items status, items limit 3x, items rest off, printers status, gyro status, mutants status, ziplines status, bears status, save status, storage status, team status, pings status, carry status, deaths status, backups status, catchup status, allow on, allow off",
+            _ => "FAIL core status, ready, parts, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, kelvin status, kidnap status, hunters status, scouts status, cannibals status, tribes status, peace status, trade status, repair status, traps status, map status, carts status, knightv status, logs status, flashlight status, goggles status, torch status, hands status, knightbag status, ice status, solar report, items status, items limit 3x, items rest off, printers status, gyro status, mutants status, ziplines status, walks status, bears status, save status, storage status, team status, pings status, carry status, deaths status, backups status, catchup status, allow on, allow off",
         };
     }
 

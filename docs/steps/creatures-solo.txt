@@ -13,19 +13,35 @@ core bears here 45
   until 20 bears near
   until 10 bears look
   core bears status
-# PART 2: somebody close: it warns, attacks, charges, and its paw hits (god mode keeps the player alive)
-core bears here 18
+# PART 2: a stage with a free view, the bear walks and runs past, pictures and numbers for how it moves, then it warns, attacks and hits (god mode keeps the player alive)
+core bears stage
+until 60 bears staged
   until 20 bears near
+  core bears stands
+  wait 2
   picture bear-near at Moose
   core bears seen
+  core bears walks
+    wait 4
+    film bear-walk 6 at Moose
+    wait 8
+    core bears smooth
+  core bears runs
+    wait 3
+    film bear-run 6 at Moose
+    wait 6
+    core bears smooth
+  core bears stands
+  wait 2
   core bears show roars
   core bears heard
   wait 0.6
-  picture bear-roars at Moose
-  until 30 bears roared
-  until 30 bears attacks
-  until 60 bears swiped
-  picture bear-attack at Moose
+  film bear-roars 3 at Moose
+  core bears free
+  until 15 bears roared
+  until 20 bears attacks
+  until 30 bears swiped
+  film bear-attack 4 at Moose
   until 60 bears hitme
   core bears status
 # PART 3: small cannibals run from it, a group and a big one may fight
@@ -51,15 +67,20 @@ core bears here 20
     picture bear-dead at Moose
 core bears status
 core cost
-# PART 5: a zipline, cannibals ride it
+# PART 5: how a cannibal can be led (the answers are lines "walks: probe" in core.log), then a zipline, cannibals ride it
 core bears off
 goto apart
+enemies clear
+spawn MaleCannibal
+  core walks probe
+    until 40 walks probed
 enemies clear
 zipline 36
   until 10 ziplines ropes
   core ziplines watch
   spawn MaleCannibal 3
-    until 60 ziplines rode
+    until 80 ziplines rode
+    core walks status
     picture zipline-rider at MaleCannibal
     until 40 ziplines arrived
     until 60 ziplines riding

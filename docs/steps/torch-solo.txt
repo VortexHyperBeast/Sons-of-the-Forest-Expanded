@@ -7,7 +7,6 @@ core ready
 goto apart
 core costreset
 # PART 1: the torch in the left hand, made once
-give torch 1
 torch
   # The torch in the left hand, right hand empty
   wait 2
@@ -25,9 +24,15 @@ torch with modern axe
   # Axe right, torch left
   wait 2
   picture torch-axe
-torch with pistol
+torch with compact pistol
 torch bag
+# In the water it goes out, and comes back by itself afterwards
 torch swim
+# In and out at once, and hands that hang: the player must not stay stuck
+torch dip
+torch hang
+free
+torch
 core torch owned 1
 # It must still burn after a while
 wait 90

@@ -103,6 +103,39 @@ internal static class Goggles
         ConsoleLog.Info(where);
     }
 
+    /// <summary>Several pictures shortly after each other, so that one can see how somebody moves. The view follows him all the time.</summary>
+    public static IEnumerable<Step> FilmOf(string name, int count, string type)
+    {
+        World.RequireWorld();
+        if (string.IsNullOrEmpty(name) || name.Any(c => !char.IsLetterOrDigit(c) && c != '-'))
+            throw new CommandFailed("film NAME 6 at Moose, the name with letters, digits and - only");
+        var target = Sons.Ai.Vail.VailActorManager.GetActiveActors()
+            .Where(a => a != null && IsCalled(a, type))
+            .MinBy(a => Vector3.Distance(a.transform.position, LocalPlayer.Transform.position)) ?? throw new CommandFailed($"no {type} near");
+        Directory.CreateDirectory(_folder);
+        var files = Enumerable.Range(1, count).Select(i => Path.Combine(_folder, $"{name}-{i}.png")).ToList();
+        files.ForEach(File.Delete);
+        var (taken, next, log) = (0, Time.realtimeSinceStartup + 1f, "");
+        yield return Step.Until("the pictures", 30f, () =>
+        {
+            if (target == null)
+                throw new CommandFailed($"the {type} is gone");
+            var at = target.transform.position;
+            LocalPlayer.SetLookRotation(Quaternion.LookRotation(at + Vector3.up * 0.8f - LocalPlayer.MainCamTr.position), false, false);
+            var now = Time.realtimeSinceStartup;
+            // The one before is written first, otherwise the game stops for all of them at once.
+            if (taken < count && now >= next && (taken == 0 || File.Exists(files[taken - 1])))
+            {
+                next = now + 0.15f;
+                log += FormattableString.Invariant($" {now:0.00} s {at.x:0.0} {at.z:0.0};");
+                ScreenCapture.CaptureScreenshot(files[taken++]);
+            }
+
+            return taken == count && files.All(f => File.Exists(f) && new FileInfo(f).Length > 0);
+        });
+        ConsoleLog.Info($"pictures/{name}-1 to {count}.png:{log}");
+    }
+
     /// <summary>A picture of the whole screen, taken by the game itself.</summary>
     /// <param name="meanwhile">In every frame until it is there.</param>
     public static IEnumerable<Step> Picture(string name, Action meanwhile = null)
