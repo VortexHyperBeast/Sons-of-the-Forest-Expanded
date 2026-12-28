@@ -30,7 +30,7 @@ One PC, a new world: `console host alone`, then `console run kelvin-solo.txt` (8
 | 4 | somebody goes around, or for a wall |
 | 5 | a scout walks around the house, sees a wall, gets home; raiders go for that wall |
 
-`virginia-solo` also checks that she warns of enemies 50 m away, and the "hold fire" order:
+`virginia-solo` also checks that she warns of enemies about 60 m away, and the "hold fire" order:
 - `virginia order prompt`: the line is there when the player looks at her from close by. `order press` goes the way of the key.
 - `virginia holds`: PASS only when an enemy she would have shot at was near for a while and she fired no shot. After the second `order press` she must kill one.
 - Co-op: `virginia-host.txt` and `virginia-guest.txt` together: the guest tells her to hold, the host lets her shoot, both see the same order.
