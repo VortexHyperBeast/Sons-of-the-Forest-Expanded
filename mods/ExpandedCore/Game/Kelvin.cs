@@ -34,7 +34,7 @@ internal sealed class Kelvin : IFeature
 
     public static readonly Type[] GameTypes =
     {
-        typeof(Robby), typeof(RobbyOrderData), typeof(PlayerLocation), typeof(PlayerStimuli), typeof(MonoBehaviourStimuli), typeof(RobbyClearTreeStimuli), typeof(IgnoreStimuli), typeof(Stat),
+        typeof(Robby), typeof(RobbyOrderData), typeof(PlayerLocation), typeof(PlayerStimuli), typeof(MonoBehaviourStimuli), typeof(RobbyClearTreeStimuli), typeof(RestNowStimuli), typeof(ImmediateStimuli), typeof(Stat),
     };
 
     /// <summary>A player in his part of the world.</summary>
@@ -137,7 +137,7 @@ internal sealed class Kelvin : IFeature
         Falls.Warm();
         Homestead.Warm(LocalPlayer.Transform.position);
         _ = Wild.Enemies(LocalPlayer.Transform.position, Sees).Count;
-        KelvinRevive.Prepare(VailActorManager.FindActiveActor(VailActorTypeId.Robby));
+        KelvinRevive.Prepare();
         _ = KelvinBook.Read(new KelvinBook().ToString()).Favourite;
         return true;
     }
@@ -275,7 +275,6 @@ internal sealed class Kelvin : IFeature
         (_fear, _anger) = (Wild.StatOf(actor, "FearStat"), Wild.StatOf(actor, "AngerStat"));
         Falls.Meet(actor, now);
         _wasDown = Falls.Down;
-        KelvinRevive.Prepare(actor);
         Creatures.Hold(actor, May);
         CoreLog.Info(FormattableString.Invariant($"kelvin: near, state {actor.GetState()?._name}, health {actor.GetHealth():0} of {actor.GetMaxHealth():0}, courage {Book.Courage:0}"));
         return true;
@@ -376,7 +375,7 @@ internal sealed class Kelvin : IFeature
 
         var place = Body.transform.position;
         var enemy = EnemyFrom(place);
-        if (enemy > FightNear || Cannibals.Busy(Body))
+        if (enemy > FightNear || Hindered(Body))
             return false;
         var to = People.Where(p => !p.Dying).MinBy(p => KelvinRules.Prefers(Vector3.Distance(p.Position, place), Book.Likes(p.Key)));
         if (to == null || !KelvinRules.RunsToPlayer(Book.Courage, enemy, Vector3.Distance(to.Position, place)))
@@ -390,14 +389,29 @@ internal sealed class Kelvin : IFeature
 
     // ---- what he may begin ----
 
+    /// <summary>He is hit, falls, burns or lies. Not as wide as for cannibals: waiting for a player's orders is as urgent to him, in the game's numbers, as an explosion.</summary>
+    public static bool Hindered(VailActor actor) => Hindrance(actor) != null;
+
+    /// <summary>What it is, null when he can do as he is told.</summary>
+    public static string Hindrance(VailActor actor)
+    {
+        if (LegShots.IsFalling(actor) || actor.IsDying())
+            return "falls or lies";
+        return actor.GetActiveGroup() is { } group && group != null && IsForced(group) ? group._name : null;
+    }
+
+    private static bool IsForced(Group group) => group._priorityValue?._id == "Critical" || (group._name ?? "").Contains("Explosion");
+
     private static readonly string[] Scared = { "Combat", "Cower", "Flee", "Enem", "Hide", "Attack" };
 
     private static bool May(VailActor actor, Group group, Thought thought)
     {
         if (!On || Falls.Down)
             return true;
+        if (KelvinRevive.Busy && KelvinRevive.Sits(thought))
+            return true;
         if (KelvinRevive.Busy || Time.realtimeSinceStartup < _runsUntil)
-            return (Creatures.IsUrgent(group) && !(group._name ?? "").StartsWith("Sit", StringComparison.Ordinal)) || Creatures.Refuse(actor, group, 1.5f);
+            return IsForced(group) || Creatures.Refuse(actor, group, 1.5f);
         // Used to them: he is not afraid of friends.
         if (Book.Used >= KelvinRules.UsedToThem && group._priorityValue?._id != "Critical" && Scared.Any((group._name ?? "").Contains) && Creatures.About?.TryCast<MonoBehaviourStimuli>() is { } about &&
             about != null && about.ParentActor is { } other && other != null && Peace.IsCalm(other))
@@ -687,6 +701,8 @@ internal sealed class Kelvin : IFeature
                 return KelvinRevive.Pretend(words.Contains("away"));
             case "nopatient":
                 return KelvinRevive.PretendOver();
+            case "helpsits":
+                return KelvinRevive.TestSits();
             case "aids" when words.Length == 2 && Enum.TryParse<Aid>(words[1], true, out var step):
                 return $"{(KelvinRevive.Step == step ? "PASS" : "FAIL")} {KelvinRevive.Describe()}";
             case "aided" or "pulled" or "broken" or "ran" or "accepts" or "spared" or "doubles":
@@ -699,7 +715,7 @@ internal sealed class Kelvin : IFeature
             case "trees":
                 return KelvinJobs.TestTrees();
             default:
-                return "FAIL core kelvin status, on, off, watch, last, courage 60, used 50, skill trees 50, saved, knock, down, up, beside, patient, patient away, nopatient, aids helps, aided, pulled, broken, ran, accepts, spared, doubles, calm, trees, list, jobs options, jobs add get 0 3, jobs start, jobs stop, jobs clear, jobs runs, jobs at 1, jobs done, jobs idle, window open, window press X, window close";
+                return "FAIL core kelvin status, on, off, watch, last, courage 60, used 50, skill trees 50, saved, knock, down, up, beside, patient, patient away, nopatient, aids helps, helpsits, aided, pulled, broken, ran, accepts, spared, doubles, calm, trees, list, jobs options, jobs add get 0 3, jobs start, jobs stop, jobs clear, jobs runs, jobs at 1, jobs done, jobs idle, window open, window press X, window close";
         }
     }
 }

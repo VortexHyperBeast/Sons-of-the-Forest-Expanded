@@ -19,6 +19,8 @@ internal sealed class Scouts : IFeature
     private const float ChanceEvery = 15f;
     private const float LongestWay = 14f;
     private const float NoBodyFor = 60f;
+    private const float GoneAfter = 8f; // Somebody who runs home and is no longer near enough for a body.
+    private const float SentEvery = 5f;
     private const float Sight = 60f;
     private const float RaidLasts = 480f;
     private const float RaidReach = 70f;
@@ -36,7 +38,7 @@ internal sealed class Scouts : IFeature
     private static Vector3 _base;
     private static List<(float X, float Z)> _round = new();
     private static (Vector3 Place, float Weakness)? _weakest;
-    private static float _began, _walksSince, _thereSince, _bodySeen, _health, _raidUntil;
+    private static float _began, _walksSince, _thereSince, _bodySeen, _health, _raidUntil, _sentAt;
     private static bool _spotted, _now, _leaves;
     private static string _last = "nobody came yet";
     private static int _walls, _hits;
@@ -164,7 +166,7 @@ internal sealed class Scouts : IFeature
         (_phase, _id, _tribe, _base, _stop) = (Scouting.Looks, id, tribe, middle, -1);
         _round = ScoutRules.Round(middle.x, middle.z, from.x, from.z, UnityEngine.Random.value < 0.5f);
         (_body, _weakest, _spotted, _leaves) = (null, null, false, false);
-        (_began, _bodySeen, _thereSince, _walksSince, _health) = (now, now, -1f, 0f, 0f);
+        (_began, _bodySeen, _thereSince, _walksSince, _health, _sentAt) = (now, now, -1f, 0f, 0f, 0f);
         Say($"{Peace.NameOf(tribe)} sent {id}, he starts {Vector3.Distance(middle, from):0} m away");
     }
 
@@ -203,7 +205,14 @@ internal sealed class Scouts : IFeature
             return true;
         }
 
-        if (now - _bodySeen > NoBodyFor)
+        // Far from every player he is only a number in the game's world, and stands still until he is sent.
+        if (_phase == Scouting.Looks && now - _sentAt > SentEvery)
+        {
+            _sentAt = now;
+            data.SetDestination(_base, false);
+        }
+
+        if (now - _bodySeen > (_phase == Scouting.Leaves ? GoneAfter : NoBodyFor))
         {
             // Everybody went away: there is nobody to watch.
             Say("nobody is near any more");
@@ -462,7 +471,7 @@ internal sealed class Scouts : IFeature
         if (BoltNetwork.isClient)
             return "FAIL only the host knows";
         var hours = Tribes.Book == null ? 0f : Tribes.Hours;
-        var state = FormattableString.Invariant($"{_phase}, stop {_stop + 1} of {_round.Count}, walls seen {_walls}, weakest {_weakest?.Weakness ?? 0f:0.00}, tribe {_book.Tribe} knows a place until {_book.Until - hours:0} h, next in {_book.NextAt - hours:0} h, raiders {Raiders.Count}, sent to walls {_hits}; last: {_last}");
+        var state = FormattableString.Invariant($"{_phase}, {(_phase == Scouting.None ? "" : _body != null ? "near, " : "too far for a body, ")}stop {_stop + 1} of {_round.Count}, walls seen {_walls}, weakest {_weakest?.Weakness ?? 0f:0.00}, tribe {_book.Tribe} knows a place until {_book.Until - hours:0} h, next in {_book.NextAt - hours:0} h, raiders {Raiders.Count}, sent to walls {_hits}; last: {_last}");
         switch (text)
         {
             case "" or "status":

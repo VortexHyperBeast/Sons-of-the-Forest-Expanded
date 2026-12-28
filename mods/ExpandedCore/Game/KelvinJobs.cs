@@ -283,7 +283,7 @@ internal static class KelvinJobs
     /// <summary>Nothing to do for some minutes, and a base around him: the game's own order for that.</summary>
     private static void LookAfterBase(VailActor actor, Robby robby, float now)
     {
-        if (!Settings.KelvinRoutine.Value || HasWork(robby) || robby.Sons_Ai_Vail_IRobbyCallbacks_GetFollowTarget() != null || robby.Sons_Ai_Vail_IRobbyCallbacks_HasStayOrders() || Kelvin.Enemies.Count > 0)
+        if (!Settings.KelvinRoutine.Value || Kelvin.Enemies.Count > 0 || (!_repair && (HasWork(robby) || robby.Sons_Ai_Vail_IRobbyCallbacks_GetFollowTarget() != null || robby.Sons_Ai_Vail_IRobbyCallbacks_HasStayOrders())))
         {
             _idleSince = -1f;
             return;
@@ -375,7 +375,7 @@ internal static class KelvinJobs
                 return "PASS goes on with the next";
             case "idle":
                 _repair = true;
-                return $"PASS nothing to do since long, does {doing}";
+                return $"PASS he is taken for having nothing to do since long, does {doing}";
             case "routine":
                 return $"{(Routines > 0 ? "PASS" : "FAIL")} {Describe()}, does {doing}";
             default:

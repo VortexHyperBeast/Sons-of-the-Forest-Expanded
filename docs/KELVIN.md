@@ -1,11 +1,11 @@
 # Kelvin, kidnapping, cunning cannibals (step 9)
 
-**Nothing here has run in the game.** "Read" = read in the game's calls. Test: `TEST-KELVIN.md`. Names in `off.txt`: `kelvin`, `kidnapping`, `hunters`, `scouts`. `kidnapping` and `scouts` need `tribes`, `kidnapping` needs `kelvin`.
+**Run in the game (test-run296): falling, helping, pulling, the list. The rest has not been tested.** "Read" = read in the game's calls. Test: `TEST-KELVIN.md`. Names in `off.txt`: `kelvin`, `kidnapping`, `hunters`, `scouts`. `kidnapping` and `scouts` need `tribes`, `kidnapping` needs `kelvin`.
 
 ## Kelvin (`Logic/KelvinRules.cs`, `Game/Kelvin*.cs`)
 - Down instead of dead, like Virginia (`CompanionFall.cs`, both use it): 5 s next to him, or alone after 3 minutes. Setting `kelvin_can_die`.
 - Helping players up (`KelvinRevive.cs`): walks there; with enemies within 25 m he first pulls the player to a safer place about 20 m away; then helps for 20 s, 12 s with practice. Being hurt, or an enemy within 8 m while his courage is under 60, breaks it off, with 6 s of rest. He never fights for it.
-- The game has no animation of him helping: he sits down next to the player (`SitInPlace`). The end is the game's own `RevivePlayerInteraction.DoRevive`. A player on the ground belongs to their own PC, so that one moves the player behind him (state `kelvin-pull`).
+- The game has no animation of him helping: he sits down next to the player (`SitInPlace`, as when he takes a break). The end is the game's own `RevivePlayerInteraction.DoRevive`. A player on the ground belongs to their own PC, so that one moves the player behind him (state `kelvin-pull`).
 - Courage 0 to 100, begins at 30: up by fights lived through, being helped up, work; down by falling, hits of players. Under 30 as in the game; from 30 he runs to the player he likes best; from 60 less fear, and he hits back at whoever is close.
 - Skills (trees, carrying, repairs, first aid), 5 levels, by doing: some blows of the axe count twice, work tires him less.
 - Remembers how each player treats him (by a hash, no account). Used to friendly tribes after a while next to them.

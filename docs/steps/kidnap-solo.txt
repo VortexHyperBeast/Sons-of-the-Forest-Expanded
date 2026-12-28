@@ -15,6 +15,8 @@ core trade off
 core scouts off
 core kidnap on
 core kelvin on
+# Virginia may have a gun from an earlier part, and shoots everybody within seconds
+core virginia order quiet
 core kelvin watch
 core peace make hostile
 # PART 1: he is pulled away and nobody follows: he is held in a camp, on the map
@@ -62,6 +64,7 @@ core kidnap status
 core kelvin last
 core cost
 enemies clear
+core virginia order ends
 core trade on
 core scouts on
 core cannibals level off
