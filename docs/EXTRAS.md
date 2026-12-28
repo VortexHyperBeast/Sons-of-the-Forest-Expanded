@@ -13,6 +13,7 @@ Read only the section you need. Bears, old mutants, ziplines: `CREATURES.md`. "R
 | logs | `Logs.cs`, `Logic/LogPile.cs` | TEST-LOGS |
 | flashlight, goggles | `Flashlight.cs`; `Goggles.cs`, `ThermalView.cs` | TEST-FLASHLIGHT, TEST-GOGGLES |
 | torch, placed torches | `Torch.cs`, `TorchOutfit.cs`; `PlacedTorches.cs` | TEST-TORCH |
+| hands (frees a player whose hands got stuck) | `Hands.cs`, `Logic/HandsWatch.cs` | `torch dip`, `torch hang` in TEST-TORCH |
 | diving gear, ice, solar panel sound, items | `DiveGear.cs`, `Ice.cs`, `SolarSound.cs`, `ItemLimits.cs` | TEST-DIVE, -ICE, -SOLAR, -ITEMS |
 | view distance, river logs | `ViewDistance.cs`, `RiverLogs.cs` | TEST-VIEW-RIVER |
 | printers | `Printers.cs`, `Printer*.cs`, `BunkerPrinters.cs`, `HomePrinters.cs`, `Wire.cs` | TEST-PRINTER |
@@ -43,6 +44,8 @@ Read only the section you need. Bears, old mutants, ziplines: `CREATURES.md`. "R
 ## Light and view (read)
 - Flashlight: only cone, range and `lightDimmer` change, the game sets the intensity itself.
 - Goggles: slot `Eyes`, battery item 527, `NightVisionGoggles.Activate`. Thermal: `DrawRenderersCustomPass` with a `MaterialPropertyBlock` per body, must run `BeforePostProcess`. N switches; the map uses N too, so the goggles ignore it while the GPS is in the hand.
+- `IsInMidAction` is set by about 117 places in the game. `PlayerInventory.EquipSequence` sets it, waits for the animation and clears it again; the item waits in `_equipmentSlotsNext` meanwhile. Getting into the water stashes both hands, getting out takes them again. A new world whose crash was skipped has no lighter.
+- A standing torch is no blueprint: a `FireStructure` whose first element is `StandingFireProfile`. A wall torch is the blueprint `WallTorchRecipe`, in the world a `ScrewStructure` named `WallTorchStructure`.
 - A wall torch cannot go out; a standing one is a `CookingFireNew`, its fuel falls in `FuelController.UpdateDrain`. The torch in the left hand is the game's lighter, hidden and dressed.
 - Three things hide a far piece of a building: `CullingGrid`, its `LODGroup`, `CullDistanceManager`. The grid skips pieces whose transform has a parent (`Structure.SetupCulling`), so all pieces are taken from `RuntimeStructureDatabase._structureLists` (by kind, with holes) and `ScrewStructureManager._structures`; test-run296 knew 0 of 53 pieces. Trees and rocks: `...PerQuality` of `LodManager.Instance`.
 - Logs in water: `FloatController` and its `WaterLevelSensor`; only the PC that owns the Bolt entity moves a log.

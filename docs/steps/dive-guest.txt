@@ -5,7 +5,7 @@ core dive on
 dive give
 core dive mark
 dive water
-wait 5
+wait 8
 core dive expect dressed
 # Stays in the water while the host looks
 wait 90
@@ -16,5 +16,5 @@ core dive expect plain
 revived
 god on
 dive land
-wait 6
+wait 9
 core dive expect plain

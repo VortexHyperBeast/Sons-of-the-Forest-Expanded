@@ -21,7 +21,10 @@ internal sealed class DiveGear : IFeature
 
     private static DiveGear _running;
     private readonly DiveTimer _timer = new();
+    /// <summary>Getting into the water the game first puts away what is in the hands. Two changes at once can hang for ever.</summary>
+    private const float LongestWait = 8f;
     private float _next;
+    private float _unsettledSince = -1f;
     private string _doing = "";
 
     private bool _maskOurs;
@@ -64,6 +67,12 @@ internal sealed class DiveGear : IFeature
             _maskOurs = false;
 
         var down = Virginia.IsDying(LocalPlayer.GameObject);
+        if (Hands.Settled)
+            _unsettledSince = -1f;
+        else if (_unsettledSince < 0f)
+            _unsettledSince = now;
+        if (!down && _unsettledSince >= 0f && now - _unsettledSince < LongestWait)
+            return;
         switch (_timer.Step(now, Swimming, down))
         {
             case DiveStep.Dress:
@@ -82,6 +91,7 @@ internal sealed class DiveGear : IFeature
         _before = null;
         _looked = false;
         _next = 0f;
+        _unsettledSince = -1f;
     }
 
     private void Dress(float now)
