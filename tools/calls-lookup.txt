@@ -1,2 +1,16 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
+.*Resin3dPrinter.*::.*
+.*PrintedItem.*::.*
+.*BlueprintBook.*::.*
+.*StructureCraftingSystem::.*
+.*DiscoverableBlueprintsAchievement.*::.*
+.*CheckIfDiscoveredBlueprintOwned::.*
+callers .*StructureRecipe::get_.*
+callers .*BlueprintBookController::.*
+callers PrintedItemBlueprint::.*
+Resin3dPrinterLaptopState_Meta::.*
+Resin3dPrinterState_Meta::.*
+Resin3dPrinterSetRecipeIdEvent(_Meta)?::.*
+Resin3dPrinter/<PreparePrinter>.*::MoveNext
+Sons\.Gameplay\.PickUp::(Collect|MainEffect|ClearOut|DestroyThroughBolt|TryGetBoltEntity|Awake|GrabEnter)

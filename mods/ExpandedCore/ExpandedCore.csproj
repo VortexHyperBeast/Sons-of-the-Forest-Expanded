@@ -68,6 +68,9 @@
     <Reference Include="$(Refs)/Game/UnityEngine.UI.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.InputLegacyModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Electricity.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.VFX.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.Localization.dll" Private="false" />
+    <EmbeddedResource Include="Resources/*.png" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

@@ -47,6 +47,7 @@ public static class Settings
     public static ConfigEntry<int> BuildingDistance;
     public static ConfigEntry<int> WorldDistance;
     public static ConfigEntry<string> RiverLogs;
+    public static ConfigEntry<bool> HomePrinters;
     public static ConfigEntry<bool> CharacterLog;
     public static ConfigEntry<bool> DiveRebreather;
     public static ConfigEntry<bool> DiveSuit;
@@ -94,6 +95,7 @@ public static class Settings
 
     /// <summary>A guest moves the logs that he threw himself, so he has to know the host's choice.</summary>
     internal static RiverSpeed RiverSpeed => Enum.TryParse<RiverSpeed>(BoltNetwork.isClient ? SharedText("riverLogs") : RiverLogs.Value, out var speed) ? speed : RiverSpeed.Off;
+    internal static bool PrintersOn => Shared("printers", HomePrinters);
 
     internal static void Init()
     {
@@ -191,6 +193,8 @@ public static class Settings
         RiverLogs = category.CreateEntry("river_logs", nameof(ExpandedCore.RiverSpeed.Fast), "Faster logs in rivers",
             "Host: rivers carry logs at a walking pace (Fast) or a running pace (Faster), and they no longer jump out of the water. Off: as in the game.");
         RiverLogs.SetOptions(Enum.GetNames<RiverSpeed>());
+        HomePrinters = category.CreateEntry("home_printers", true, "3D printer at your base",
+            "Host: break a 3D printer in a bunker for its parts, take its laptop, print the blueprint on any 3D printer for 100 ml of resin, and build both at your base. They need power. Off: no new blueprints and no new parts, what is built stays.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         DiveRebreather = category.CreateEntry("dive_rebreather", true, "Rebreather when swimming",
@@ -216,7 +220,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value}");
 
     private static readonly string[] Powers = { "AsInTheGame", "Stronger", "MuchStronger" };
 

@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace ExpandedCore;
 
-public sealed class CoreMod : SonsMod, IOnUpdateReceiver
+public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveReceiver, IOnGameActivatedReceiver
 {
     private static readonly TimeSpan FrozenAfter = TimeSpan.FromSeconds(10);
     private bool _ready;
@@ -48,6 +48,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             ViewDistance.Patch(HarmonyInstance);
             RiverLogs.Patch(HarmonyInstance);
             Session.Init(folder, Manifest.Version);
+            Printers.Init();
             Characters = new CharacterLog(Path.Combine(folder, "characters"));
             Features.Add(new Session(), vital: true);
             Features.Add(Characters);
@@ -75,6 +76,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             Features.Add(new ItemLimits());
             Features.Add(new ViewDistance());
             Features.Add(new RiverLogs());
+            Features.Add(new Printers());
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
             Settings.MapKey.Notify(MapMarks.OpenFromKey);
@@ -118,6 +120,18 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
         BlockedLoad.AtTitle();
         Features.Reset();
         Worlds.Reset();
+    }
+
+    public void OnBeforeLoadSave()
+    {
+        if (_ready)
+            Printers.BeforeLoad();
+    }
+
+    public void OnGameActivated()
+    {
+        if (_ready)
+            Printers.GameStarted();
     }
 
     public void OnUpdate()

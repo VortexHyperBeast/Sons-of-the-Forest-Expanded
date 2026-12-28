@@ -63,9 +63,10 @@ public static class TestCommands
             "solar" => SolarSound.Test(rest),
             "view" => ViewDistance.Test(rest),
             "river" => RiverLogs.Test(rest),
+            "printers" => PrinterChecks.Run(rest),
             "allow" => SetAllow(rest),
             "items" => Items(rest),
-            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, cannibals status, tribes status, repair status, traps status, map status, carts status, knightv status, logs status, flashlight status, goggles status, torch status, knightbag status, ice status, solar report, items status, items limit 3x, items rest off, allow on, allow off",
+            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, cannibals status, tribes status, repair status, traps status, map status, carts status, knightv status, logs status, flashlight status, goggles status, torch status, knightbag status, ice status, solar report, items status, items limit 3x, items rest off, printers status, allow on, allow off",
         };
     }
 
