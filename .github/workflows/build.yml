@@ -74,6 +74,7 @@ jobs:
           ./TEST-CARTS.md
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
+          ./TEST-DIVE.md
           ./TEST-FLASHLIGHT.md
           ./TEST-GOGGLES.md
           ./TEST-KNIGHTBAG.md
@@ -96,6 +97,9 @@ jobs:
           ./core-host-1.txt
           ./core-host-2.txt
           ./core-retest.txt
+          ./dive-guest.txt
+          ./dive-host.txt
+          ./dive-solo.txt
           ./flashlight-guest.txt
           ./flashlight-host.txt
           ./flashlight-solo.txt
