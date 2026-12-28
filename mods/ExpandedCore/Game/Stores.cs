@@ -1,8 +1,10 @@
 using HarmonyLib;
 using Sons.Crafting.Structures;
+using Sons.Gameplay.Cooking;
 using Sons.Inventory;
 using SonsSdk;
 using UnityEngine;
+using Freshness = Sons.Items.Core.PerishableItemData.State;
 
 namespace ExpandedCore;
 
@@ -28,16 +30,40 @@ internal static class Stores
             return items.Count - (items.UniqueInstances?.Count ?? 0);
         }
 
-        /// <returns>How many really left it.</returns>
-        public int Take(int item, int count)
+        /// <summary>For the pot: plain ones and food that is raw or a little old. What was dried, cooked or has gone bad stays where it is.</summary>
+        public int Food(int item) => Plain(item) + Raw(item).Count;
+
+        private List<ItemInstance> Raw(int item)
         {
-            count = Math.Min(count, Plain(item));
-            if (count <= 0)
-                return 0;
+            var found = new List<ItemInstance>();
+            if (!Alive || Inside == null || !Inside._itemsMap.TryGetValue(item, out var items) || items?.UniqueInstances == null)
+                return found;
+            foreach (var instance in items.UniqueInstances)
+            {
+                if (instance != null && instance.TryGetModule<PerishableItemInstanceModule>(out var state) && state._currentState is Freshness.None or Freshness.Raw or Freshness.Stale)
+                    found.Add(instance);
+            }
+
+            return found;
+        }
+
+        /// <returns>How many really left it.</returns>
+        public int Take(int item, int count, bool food)
+        {
+            var plain = Math.Min(count, Plain(item));
             var before = All(item);
-            Inside.RemoveItems(item, count, false);
-            Show(item);
-            return before - All(item);
+            if (plain > 0)
+                Inside.RemoveItems(item, plain, false);
+            if (food)
+            {
+                foreach (var instance in Raw(item).Take(count - plain))
+                    Inside.TryRemoveItem(instance);
+            }
+
+            var gone = before - All(item);
+            if (gone > 0)
+                Show(item);
+            return gone;
         }
 
         /// <returns>How many fitted.</returns>
@@ -47,27 +73,39 @@ internal static class Stores
                 return 0;
             var before = All(item);
             var room = count;
+            var groups = 0;
             foreach (var group in Groups(item))
+            {
+                groups++;
                 room = group.MaxAmount > 0 ? Math.Min(count, group.MaxAmount - before) : count;
-            if (room <= 0)
+            }
+
+            // A place on a shelf holds one kind of thing: somebody may have put another one there in the meantime.
+            if (room <= 0 || groups == 0 && !Inside.IsEmpty())
                 return 0;
             Inside.TryAddItems(item, room, false);
             Show(item);
             return All(item) - before;
         }
 
-        private IEnumerable<InWorldLayoutItemGroup> Groups(int item)
+        private List<InWorldLayoutItemGroup> Groups(int item)
         {
+            var found = new List<InWorldLayoutItemGroup>();
             foreach (var group in Structure.GetComponentsInChildren<InWorldLayoutItemGroup>(true))
             {
                 if (group != null && group.ItemId == item && group.Storage != null && group.Storage.Pointer == Storage.Pointer)
-                    yield return group;
+                    found.Add(group);
             }
+
+            return found;
         }
 
-        /// <summary>What lies on the shelf looks as many as there are.</summary>
+        /// <summary>
+        /// What lies there looks as many as there are. The game's own message does it, on a shelf it also makes the place free for something else.
+        /// </summary>
         private void Show(int item)
         {
+            Storage.OnStorageContentsChanged?.Invoke(item);
             foreach (var group in Groups(item))
                 group.RefreshItems(item);
         }
@@ -100,8 +138,8 @@ internal static class Stores
             Component structure = storage.GetComponentInParent<ScrewStructureWithStorage>();
             if (structure == null)
                 structure = storage.GetComponentInParent<ScrewStructureWithStorageMobile>();
-            // Others are not kept the same on all PCs, or belong to no player.
-            if (structure != null)
+            // Others are not kept the same on all PCs, or belong to no player. What lies on a fire is being cooked.
+            if (structure != null && structure.GetComponentInChildren<CookingSurface>(true) == null)
                 found.Add(new Store { Storage = storage, Structure = structure, Distance = distance });
         }
 

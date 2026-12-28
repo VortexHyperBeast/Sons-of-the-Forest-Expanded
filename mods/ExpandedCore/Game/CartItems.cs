@@ -192,6 +192,17 @@ internal static class CartItems
         return gone;
     }
 
+    /// <summary>One out of the bag, a plain one first. What is special about it, such as how fresh it is, is lost.</summary>
+    public static bool TakeOne(int item)
+    {
+        var had = InBag(item);
+        if (had == 0)
+            return false;
+        var special = PlainInBag(item) > 0 ? null : Specials(item).FirstOrDefault();
+        LocalPlayer.Inventory.RemoveItem(item, 1, false, false, had == 1, special, false);
+        return InBag(item) < had;
+    }
+
     /// <summary>Puts things into the bag.</summary>
     /// <returns>How many fitted.</returns>
     public static int Add(string key, int count)

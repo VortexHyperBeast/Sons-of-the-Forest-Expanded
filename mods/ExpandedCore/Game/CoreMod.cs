@@ -113,7 +113,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         {
             Settings.StorageKey.Notify(StoragePrompt.TakeKey);
             Settings.StorageNextKey.Notify(StoragePrompt.NextKey);
-        }, patches: new[] { typeof(Stores), typeof(StorageCraft) });
+        }, patches: new[] { typeof(Stores), typeof(StorageCraft), typeof(StorageBuild), typeof(PotBench) });
         Parts.Add("team", () => new Team(), _ => Team.Init());
         Parts.Add("pings", () => new Pings(), _ => Pings.Init(), () => Settings.PingKey.Notify(Pings.FromKey));
         Parts.Add("carry more", () => new CarryMore(), inGame: CarryMore.BeforeLoad, patches: new[] { typeof(CarryMore) });

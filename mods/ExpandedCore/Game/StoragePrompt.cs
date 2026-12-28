@@ -4,16 +4,20 @@ using UnityEngine.UI;
 
 namespace ExpandedCore;
 
-/// <summary>One line at the bottom of the inventory: what can be crafted with things from storage, and which key fetches them.</summary>
+/// <summary>One line at the bottom: what can be crafted, cooked or built with things from storage, and which key fetches them.</summary>
 internal static class StoragePrompt
 {
     private const float FromBottom = 74f, Wide = 1100f, High = 46f;
+
+    /// <summary>Outside of the inventory a press of the left stick is running, so there it has to be held.</summary>
+    private const float HoldStick = 0.6f;
 
     private static GameObject _root;
     private static RectTransform _panel;
     private static Text _text;
     private static string _shown = "";
-    private static bool _take, _next;
+    private static bool _take, _next, _hold;
+    private static float _heldSince = float.MaxValue;
 
     public static bool Visible => _root != null && _root.activeSelf;
 
@@ -36,12 +40,13 @@ internal static class StoragePrompt
         _text = MapArt.Words(_root.transform, "text", "", 24, ItemWindow.Words, 0f, FromBottom - 540f, Wide, High, TextAnchor.MiddleCenter);
     }
 
-    public static void Show(string what, int which, int of)
+    public static void Show(string what, int which, int of, bool hold = false)
     {
         if (_root == null)
             return;
+        _hold = hold;
         var pad = Sons.Input.InputSystem.IsGamePad;
-        var text = $"[{(pad ? "Left stick" : KeyOf(Settings.StorageKey))}]  {what}";
+        var text = $"[{(pad ? hold ? "Hold left stick" : "Left stick" : KeyOf(Settings.StorageKey))}]  {what}";
         if (of > 1)
             text += $"     [{(pad ? "Right stick" : KeyOf(Settings.StorageNextKey))}]  {which + 1} of {of}";
         if (text != _shown)
@@ -57,6 +62,7 @@ internal static class StoragePrompt
     public static void Hide()
     {
         _take = _next = false;
+        _heldSince = float.MaxValue;
         if (Visible)
             _root.SetActive(false);
     }
@@ -68,7 +74,23 @@ internal static class StoragePrompt
 
     public static void NextKey() => _next = Visible;
 
-    public static bool TakePressed() => Once(ref _take) || Gamepad.current is { } pad && pad.leftStickButton.wasPressedThisFrame;
+    public static bool TakePressed() => Once(ref _take) || StickPressed();
+
+    private static bool StickPressed()
+    {
+        if (Gamepad.current is not { } pad)
+            return false;
+        if (!_hold)
+            return pad.leftStickButton.wasPressedThisFrame;
+        if (!pad.leftStickButton.isPressed)
+            _heldSince = float.MaxValue;
+        else if (pad.leftStickButton.wasPressedThisFrame)
+            _heldSince = Time.realtimeSinceStartup;
+        if (Time.realtimeSinceStartup - _heldSince < HoldStick)
+            return false;
+        _heldSince = float.MaxValue;
+        return true;
+    }
 
     public static bool NextPressed() => Once(ref _next) || Gamepad.current is { } pad && pad.rightStickButton.wasPressedThisFrame;
 

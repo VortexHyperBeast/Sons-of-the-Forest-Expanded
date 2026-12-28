@@ -1,20 +1,16 @@
 using HarmonyLib;
-using Sons.Crafting;
 using Sons.Crafting.Structures;
-using Sons.Inventory;
 using Sons.Multiplayer;
-using TheForest.Items.Inventory;
 using TheForest.Player.Actions;
 using TheForest.Utils;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace ExpandedCore;
 
 /// <summary>
-/// Crafting and blueprints use what lies on shelves and in holders near by. The bag comes first. Things come out of storage only on the host,
+/// Crafting, cooking and building use what lies on shelves and in holders near by. The bag comes first. Things come out of storage only on the host,
 /// one player after the other, so nobody gets the same thing twice. Then they go into the bag, and the game goes on by itself.
-/// The rules: <see cref="StorageRules"/>, the shelves: <see cref="Stores"/>, what the player sees: <see cref="StoragePrompt"/>.
+/// The rules: <see cref="StorageRules"/>, mat and pot: <see cref="IBench"/>, houses of logs: <see cref="StorageBuild"/>, the shelves: <see cref="Stores"/>, what the player sees: <see cref="StoragePrompt"/>.
 /// </summary>
 internal sealed class StorageCraft : IFeature
 {
@@ -28,10 +24,10 @@ internal sealed class StorageCraft : IFeature
     private const float SweepEvery = 1f;
 
     /// <summary>What this player has asked for, until it is in the bag.</summary>
-    private sealed record Waiting(int Number, float Since, StorageRules.Offer Offer, IntPtr Recipe);
+    private sealed record Waiting(int Number, float Since, Action Arrived);
 
     private static readonly Lent<Stores.Store> Out = new();
-    private static readonly List<(StorageRules.Offer Offer, CraftingRecipe Recipe)> Offers = new();
+    private static readonly List<(StorageRules.Offer Offer, BenchRecipe Recipe)> Offers = new();
     private static Waiting _waiting;
     private static int _number;
     private static int _chosen;
@@ -71,6 +67,8 @@ internal sealed class StorageCraft : IFeature
         Out.Clear();
         Offers.Clear();
         Stores.Reset();
+        StorageBuild.Reset();
+        PotBench.Reset();
         StoragePrompt.Hide();
         _near = new List<Stores.Store>();
         _waiting = null;
@@ -104,16 +102,19 @@ internal sealed class StorageCraft : IFeature
             return;
         }
 
-        if (LocalPlayer.IsInInventory)
+        IBench bench = LocalPlayer.IsInInventory ? MatBench.Open : PotBench.Open;
+        if (bench != null)
         {
-            Doing = "crafting mat";
-            AtMat(now);
+            Doing = bench.Food ? "cooking pot" : "crafting mat";
+            AtBench(bench, now);
             return;
         }
 
-        if (StoragePrompt.Visible)
-            StoragePrompt.Hide();
         _mat = "";
+        Offers.Clear();
+        Doing = "building";
+        if (LocalPlayer.IsInInventory || PotBench.IsAtFire || !StorageBuild.Update(now))
+            StoragePrompt.Hide();
         if (now - _heldAt < HeldFor && now >= _nextBuild)
         {
             Doing = "blueprint";
@@ -121,14 +122,11 @@ internal sealed class StorageCraft : IFeature
         }
     }
 
-    // ---- crafting ----
+    // ---- crafting and cooking ----
 
-    private static CraftingSystem Mat => CraftingSystem.Instance is { } system && system != null && system.isActiveAndEnabled ? system : null;
-
-    private static void AtMat(float now)
+    private static void AtBench(IBench bench, float now)
     {
-        var system = Mat;
-        if (system == null || TradeScreen.IsBusy || CartScreen.IsBusy)
+        if (TradeScreen.IsBusy || CartScreen.IsBusy)
         {
             StoragePrompt.Hide();
             return;
@@ -137,7 +135,7 @@ internal sealed class StorageCraft : IFeature
         if (now >= _nextLook && _waiting == null)
         {
             _nextLook = now + LookEvery;
-            LookAtMat(system, now);
+            LookAt(bench, now);
         }
 
         if (Offers.Count == 0 || _waiting != null)
@@ -150,103 +148,57 @@ internal sealed class StorageCraft : IFeature
         StoragePrompt.Show(Describe(Offers[_chosen]), _chosen, Offers.Count);
         if (StoragePrompt.NextPressed())
             _chosen = (_chosen + 1) % Offers.Count;
-        else if (StoragePrompt.TakePressed() && !LocalPlayer.IsInMidAction)
-            FetchForMat(_chosen);
+        else if (StoragePrompt.TakePressed() && (bench.Food || !LocalPlayer.IsInMidAction))
+            FetchFor(bench, _chosen);
     }
 
-    /// <summary>What lies on the mat decides which recipes there are, as in the game. Shelves are looked at when the mat changes and now and then.</summary>
-    private static void LookAtMat(CraftingSystem system, float now)
+    /// <summary>What lies there decides which recipes there are, as in the game. Shelves are looked at when that changes and now and then.</summary>
+    private static void LookAt(IBench bench, float now)
     {
-        var mat = new Dictionary<int, int>();
-        foreach (var lying in system.CurrentIngredients)
-            mat[lying.ItemId] = mat.GetValueOrDefault(lying.ItemId) + lying.Count;
-        var text = string.Join(',', mat.OrderBy(m => m.Key).Select(m => $"{m.Key}:{m.Value}"));
+        var lying = bench.Lying();
+        var text = (bench.Food ? "pot " : "mat ") + string.Join(',', lying.OrderBy(m => m.Key).Select(m => $"{m.Key}:{m.Value}"));
         var changed = text != _mat;
         if (!changed && now < _nextScan)
             return;
-        var before = !changed && _chosen < Offers.Count ? Offers[_chosen].Recipe.Pointer : IntPtr.Zero;
+        var before = !changed && _chosen < Offers.Count ? Offers[_chosen].Recipe.Key : IntPtr.Zero;
         _mat = text;
         Offers.Clear();
-        if (mat.Count == 0)
+        if (lying.Count == 0)
             return;
         _nextScan = now + ScanEvery;
         _near = Stores.Near(LocalPlayer.Transform.position, StorageRules.Reach);
         if (_near.Count == 0)
             return;
-        var recipes = new List<CraftingRecipe>();
-        foreach (var recipe in system._availableRecipes)
-        {
-            if (recipe != null && recipe.RecipeType is CraftingRecipe.Type.CraftNewItem or CraftingRecipe.Type.ApplyWeaponMod)
-                recipes.Add(recipe);
-        }
-
-        var needs = recipes.Select(Needs).ToList();
-        foreach (var offer in StorageRules.Offers(needs, i => mat.GetValueOrDefault(i), CartItems.PlainInBag, i => _near.Sum(s => s.Plain(i)), MayFetch))
+        var recipes = bench.Recipes().Where(r => !bench.Food || StorageRules.UsesAll(r.Needs, lying.Keys)).ToList();
+        foreach (var offer in StorageRules.Offers(recipes.Select(r => r.Needs).ToList(), i => lying.GetValueOrDefault(i), bench.InBag,
+                     i => _near.Sum(s => bench.Food ? s.Food(i) : s.Plain(i)), bench.May))
             Offers.Add((offer, recipes[offer.Recipe]));
-        _chosen = Math.Max(0, Offers.FindIndex(o => o.Recipe.Pointer == before));
+        _chosen = Math.Max(0, Offers.FindIndex(o => o.Recipe.Key == before));
     }
 
-    private static IReadOnlyList<Things> Needs(CraftingRecipe recipe)
-    {
-        var needs = new List<Things>();
-        foreach (var ingredient in recipe.Ingredients)
-            needs.Add(new Things(ingredient.ItemId, ingredient.Count));
-        return needs;
-    }
-
-    /// <summary>Weapons are laid on the mat by the player, who knows which one is meant.</summary>
-    private static bool MayFetch(int item) => CartItems.Find(item) != null && !CartItems.InArms(item) && !CartItems.IsTool(item);
-
-    private static string Describe((StorageRules.Offer Offer, CraftingRecipe Recipe) offer) =>
-        $"{NameOf(offer.Recipe)}: take {Text(offer.Offer.FromStorage)} from storage";
+    private static string Describe((StorageRules.Offer Offer, BenchRecipe Recipe) offer) =>
+        $"{offer.Recipe.Name}: take {Text(offer.Offer.FromStorage)} from storage";
 
     private static string Text(IEnumerable<Things> things) => string.Join(", ", things.Select(t => $"{t.Count} {CartItems.NameOf(t.Item)}"));
 
-    private static string NameOf(CraftingRecipe recipe)
+    private static bool FetchFor(IBench bench, int which)
     {
-        foreach (var result in recipe._resultingItems)
-        {
-            if (result != null && CartItems.Find(result.Id) != null)
-                return CartItems.NameOf(result.Id);
-        }
-
-        return recipe.name;
-    }
-
-    private static bool FetchForMat(int which)
-    {
-        var (offer, recipe) = Offers[which];
+        var offer = Offers[which].Offer;
         if (offer.FromStorage.Any(t => CartItems.Room(t.Item) < t.Count))
         {
             Say("Your backpack is too full for this.");
             return false;
         }
 
-        return Ask(offer.FromStorage, offer, recipe.Pointer);
-    }
-
-    /// <summary>From the bag onto the mat, as when the player clicks on it there.</summary>
-    private static void LayOnMat(StorageRules.Offer offer)
-    {
-        var system = Mat;
-        if (system == null || !LocalPlayer.IsInInventory)
-            return;
-        foreach (var (item, count) in offer.ToMat)
+        return Ask(offer.FromStorage, bench.Food, () =>
         {
-            for (var i = 0; i < count; i++)
-            {
-                var had = CartItems.PlainInBag(item);
-                if (had <= 0 || !system.CanHoldMoreOfIngredient(item))
-                    break;
-                LocalPlayer.Inventory.RemoveItem(item, 1, false, false, false, null, false);
-                // Only what has really left the bag may lie on the mat.
-                if (CartItems.PlainInBag(item) >= had)
-                    break;
-                system.AddIngredient(new ItemInstance(item));
-            }
-        }
-
-        _count.Crafts++;
+            // The player may have closed it in the meantime: then the things stay in the bag.
+            IBench now = bench.Food ? PotBench.Open : MatBench.Open;
+            if (now == null)
+                return;
+            now.Lay(offer);
+            _count.Crafts++;
+        });
     }
 
     // ---- blueprints ----
@@ -270,7 +222,7 @@ internal sealed class StorageCraft : IFeature
             return;
         }
 
-        Ask(new List<Things> { new(item, count) }, null, IntPtr.Zero);
+        Ask(new List<Things> { new(item, count) }, false, null);
     }
 
     /// <summary>The game calls it again and again while the key is held.</summary>
@@ -287,14 +239,15 @@ internal sealed class StorageCraft : IFeature
 
     // ---- between player and host ----
 
-    private static bool Ask(List<Things> wants, StorageRules.Offer offer, IntPtr recipe)
+    /// <param name="arrived">Done when everything is in the bag. Null when nobody waits for it.</param>
+    internal static bool Ask(List<Things> wants, bool food, Action arrived)
     {
         if (_waiting != null)
             return false;
         // Not from 1 again after leaving and coming back: the host may still know the old numbers.
         _number = _number == 0 ? UnityEngine.Random.Range(1, 1_000_000) : _number + 1;
-        _waiting = new Waiting(_number, Time.realtimeSinceStartup, offer, recipe);
-        var text = StorageTalk.Take(_number, wants);
+        _waiting = new Waiting(_number, Time.realtimeSinceStartup, arrived);
+        var text = food ? StorageTalk.Cook(_number, wants) : StorageTalk.Take(_number, wants);
         if (!BoltNetwork.isClient)
             OnHost(Session.Myself, text);
         else if (!Session.Ask(TalkName, text))
@@ -329,24 +282,24 @@ internal sealed class StorageCraft : IFeature
             return;
         }
 
-        if (what == "take")
-            Session.Tell(who, TalkName, StorageTalk.Given(number, TakeOut(who, number, things) ? things : new List<Things>()));
+        if (what is "take" or "cook")
+            Session.Tell(who, TalkName, StorageTalk.Given(number, TakeOut(who, number, things, what == "cook") ? things : new List<Things>()));
     }
 
-    private static bool TakeOut(string who, int number, List<Things> wants)
+    private static bool TakeOut(string who, int number, List<Things> wants, bool food)
     {
         if (!Settings.StorageCraft.Value || Out.Has(who, number) || PlaceOf(who) is not { } place || wants.Any(w => CartItems.Find(w.Item) == null))
             return false;
         // Somebody who has a cupboard open sees what is in it: it stays as it is.
         var stores = Stores.Near(place, StorageRules.ReachOnHost).Where(s => !s.Busy).ToList();
-        var plan = StorageRules.Plan(wants, stores.Select(s => (Func<int, int>)s.Plain).ToList());
+        var plan = StorageRules.Plan(wants, stores.Select(s => food ? (Func<int, int>)s.Food : s.Plain).ToList());
         if (plan == null)
             return false;
         var taken = new List<(Stores.Store, Things)>();
         var complete = true;
         foreach (var (index, part) in plan)
         {
-            var got = stores[index].Take(part.Item, part.Count);
+            var got = stores[index].Take(part.Item, part.Count, food);
             if (got > 0)
                 taken.Add((stores[index], part with { Count = got }));
             if (got == part.Count)
@@ -394,7 +347,7 @@ internal sealed class StorageCraft : IFeature
         {
             _count.Refused++;
             // At a blueprint the next look finds out by itself.
-            if (waiting?.Offer != null)
+            if (waiting?.Arrived != null)
                 Say("That is not in storage any more.");
             else
                 _nextBuild = Time.realtimeSinceStartup + NothingThere;
@@ -416,8 +369,8 @@ internal sealed class StorageCraft : IFeature
             OnHost(Session.Myself, thanks);
         else
             Session.Ask(TalkName, thanks);
-        if (left.Count == 0 && waiting?.Offer != null)
-            LayOnMat(waiting.Offer);
+        if (left.Count == 0 && waiting?.Arrived != null)
+            waiting.Arrived();
     }
 
     private static void Say(string text)
@@ -439,7 +392,7 @@ internal sealed class StorageCraft : IFeature
             case "status":
                 var near = Stores.Near(LocalPlayer.Transform.position, StorageRules.Reach);
                 return $"INFO {(Settings.StorageCraftOn ? "on" : "off")}, {Stores.Count} place(s) known, {near.Count} near; fetched {_count.Fetched}, crafts {_count.Crafts}, refused {_count.Refused}, back {_count.Back}, " +
-                       $"on the way {Out.Count}; offers {Offers.Count}{(Offers.Count == 0 ? "" : $": {string.Join(" / ", Offers.Select(Describe))}")}; prompt {StoragePrompt.Describe()}; last message \"{_said}\"";
+                       $"on the way {Out.Count}; offers {Offers.Count}{(Offers.Count == 0 ? "" : $": {string.Join(" / ", Offers.Select(Describe))}")}; prompt {StoragePrompt.Describe()}; {StorageBuild.Describe()}; last message \"{_said}\"";
             case "count":
                 _count = default;
                 return "PASS counted from now on";
@@ -449,8 +402,23 @@ internal sealed class StorageCraft : IFeature
             case "bag" when words.Length == 3:
                 return Check(CartItems.CountOf(item) == number, $"{CartItems.CountOf(item)} {CartItems.NameOf(item)} in the bag");
             case "mat" when words.Length == 3:
-                var lies = Mat?.GetIngredientCount(item) ?? 0;
+                var lies = MatBench.CountOf(item);
                 return Check(lies == number, $"{lies} {CartItems.NameOf(item)} on the mat");
+            case "pot" when words.Length == 3:
+                var pot = PotBench.Open;
+                var inPot = pot?.Lying().GetValueOrDefault(item) ?? 0;
+                return Check(pot != null && inPot == number, pot == null ? "no pot open" : $"{inPot} {CartItems.NameOf(item)} in the pot");
+            case "food" when words.Length == 3:
+                var food = Stores.Near(LocalPlayer.Transform.position, StorageRules.Reach).Sum(s => s.Food(item));
+                return Check(food == number, $"{food} {CartItems.NameOf(item)} for the pot in storage near");
+            case "used" when item > 0:
+                // As if this had been the last piece of a house.
+                StorageBuild.Used(item, Time.realtimeSinceStartup);
+                return "PASS one built in";
+            case "pieces":
+                return Check(StorageBuild.Pieces >= number, StorageBuild.Describe());
+            case "next":
+                return Check(StorageBuild.Fetch(), $"asked, {StorageBuild.Describe()}");
             case "offers":
                 return Check(Offers.Count >= number, $"{Offers.Count} offer(s){(Offers.Count == 0 ? "" : $", first {Describe(Offers[0])}")}");
             case "nooffer":
@@ -462,8 +430,8 @@ internal sealed class StorageCraft : IFeature
             case "take":
                 // The offer that makes this, otherwise the one that is shown.
                 var wanted = string.Join(' ', words.Skip(1));
-                var which = wanted == "" ? _chosen : Offers.FindIndex(o => NameOf(o.Recipe).Contains(wanted, StringComparison.OrdinalIgnoreCase));
-                return which < 0 || which >= Offers.Count ? "FAIL no such offer" : Check(FetchForMat(which), "asked");
+                var which = wanted == "" ? _chosen : Offers.FindIndex(o => o.Recipe.Name.Contains(wanted, StringComparison.OrdinalIgnoreCase));
+                return which < 0 || which >= Offers.Count ? "FAIL no such offer" : Check((LocalPlayer.IsInInventory ? MatBench.Open : (IBench)PotBench.Open) is { } bench && FetchFor(bench, which), "asked");
             case "fetched":
                 return Check(_count.Fetched >= number, $"{_count.Fetched} fetched");
             case "refused":
@@ -475,14 +443,14 @@ internal sealed class StorageCraft : IFeature
                 var wish = StorageTalk.Read($"take|1|{string.Join(',', words.Skip(1))}");
                 if (wish == null)
                     return "PASS the host would not even read it";
-                return Check(Ask(wish.Value.Things, null, IntPtr.Zero), "asked");
+                return Check(Ask(wish.Value.Things, false, null), "asked");
             case "on" or "off":
                 if (BoltNetwork.isClient)
                     return "FAIL the host's setting counts";
                 Settings.StorageCraft.Value = words[0] == "on";
                 return $"PASS craft from storage: {words[0]}";
             default:
-                return "FAIL core storage status, count, on, off, has ITEM N, bag ITEM N, mat ITEM N, offers N, nooffer, prompt, noprompt, take, take torch, fetched N, refused N, none, ask ITEM:N";
+                return "FAIL core storage status, count, on, off, has ITEM N, bag ITEM N, mat ITEM N, offers N, nooffer, pot ITEM N, food ITEM N, used ITEM, pieces N, next, prompt, noprompt, take, take torch, fetched N, refused N, none, ask ITEM:N";
         }
     }
 }

@@ -56,6 +56,17 @@ public static class StorageRules
         return offers;
     }
 
+    /// <summary>Of things that lie in the bag and not on the shoulder, for free building: enough for a while, without emptying the shelf.</summary>
+    public const int NextPieces = 10;
+
+    /// <summary>How many of the next piece to fetch when the last one was built into a house: as many as the arms hold.</summary>
+    public static int ForFreeBuilding(bool inArms, int inBag, int room, int inStorage) => ForBuilding(inArms ? MostOfOne : NextPieces, inBag, room, inStorage);
+
+    /// <summary>
+    /// The recipes that use everything that is in already. Another one would leave something over, and in a pot that is lost.
+    /// </summary>
+    public static bool UsesAll(IReadOnlyList<Things> recipe, IEnumerable<int> lying) => lying.All(item => recipe.Any(t => t.Item == item && t.Count > 0));
+
     /// <summary>How many to fetch for a blueprint.</summary>
     public static int ForBuilding(int remaining, int inBag, int room, int inStorage) =>
         inBag > 0 ? 0 : Math.Max(0, Math.Min(Math.Min(remaining, room), Math.Min(inStorage, MostOfOne)));
@@ -85,10 +96,14 @@ public static class StorageRules
     }
 }
 
-/// <summary>What players ask the host for, and what it answers, as text: "take|7|392:3,403:1".</summary>
+/// <summary>
+/// What players ask the host for, and what it answers, as text: "take|7|392:3,403:1". "cook" is the same for a pot: there raw food counts too, which
+/// is never quite the same as another piece because it goes bad.
+/// </summary>
 public static class StorageTalk
 {
     public static string Take(int number, IEnumerable<Things> wants) => $"take|{number}|{Pack(wants)}";
+    public static string Cook(int number, IEnumerable<Things> wants) => $"cook|{number}|{Pack(wants)}";
     public static string Given(int number, IEnumerable<Things> things) => $"given|{number}|{Pack(things)}";
 
     /// <summary>The player has them. What did not fit goes back.</summary>
@@ -99,7 +114,7 @@ public static class StorageTalk
     /// <summary>Null when it is no such text. Written by other players: nothing in it is trusted.</summary>
     public static (string What, int Number, List<Things> Things)? Read(string text)
     {
-        if (text?.Split('|') is not [("take" or "given" or "got") and var what, var number, var list] || !Number(number, out var n))
+        if (text?.Split('|') is not [("take" or "cook" or "given" or "got") and var what, var number, var list] || !Number(number, out var n))
             return null;
         var things = new List<Things>();
         foreach (var part in list.Split(',', StringSplitOptions.RemoveEmptyEntries))
@@ -110,7 +125,7 @@ public static class StorageTalk
             things.Add(new Things(i, c));
         }
 
-        return what == "take" && things.Count == 0 ? null : (what, n, things);
+        return what is "take" or "cook" && things.Count == 0 ? null : (what, n, things);
     }
 
     private static bool Number(string text, out int number) => int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out number) && number > 0;
