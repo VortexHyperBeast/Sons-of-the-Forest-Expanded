@@ -9,3 +9,6 @@ Sons\.Save\.GameState
 Sons\.Weapon\.ImpactType
 .*ImpactMeleeType
 .*ImpactProjectileType
+names Sons\.Animation\.Mae\..*
+Sons\.Animation\.Mae\.MaeSequence
+Sons\.Ai\.Vail\.VailActorAnimEvents

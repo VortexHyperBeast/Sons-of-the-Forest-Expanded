@@ -10,3 +10,6 @@ Sons\.Ai\.Vail\.WorldSimActor::(IsDead|SetDead|Kill|OnDeath|SetState)
 callers Sons\.Ai\.Vail\.VailActor::(OnDeath|SetDead|OnEnterDead|DrainHealth)
 callers Sons\.Ai\.Vail\.VailWorldSimulation::(CheckForUniqueActorDeaths|OnActorDied)
 callers Sons\.Save\.GameState::(SetIsVirginiaDead|get_IsVirginiaDead|SetIsRobbyDead)
+Sons\.Animation\.Mae\..*::(Update|Start|Initialize|AllowInterrupt|OnUpdate|OnStart|Tick)
+Sons\.Ai\.Vail\.VailActor::(WeaponShoot|SetAnimatorSpeed|UpdateAnimatorAim|ClearActiveAction|UpdateActiveAction)
+Sons\.Ai\.Vail\.VailActorAnimEvents::.*

@@ -1,3 +1,4 @@
-^(MaleCannibal|Robby)
-World|Combat|Stalking|LeaveCombat|Any|Dying
+^VirginiaVail
+Combat|Any
 NONE
+AimAndFire(Pistol|Shotgun)|Virginia.*(aim|shoot|fire|pistol|shotgun)|(aim|shoot|fire).*(pistol|shotgun)|(pistol|shotgun).*(aim|shoot|fire)

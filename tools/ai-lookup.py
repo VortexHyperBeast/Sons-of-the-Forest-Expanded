@@ -172,3 +172,62 @@ if len(sys.argv) > 4 and sys.argv[4]:
                     print("AI   ", field, short(settings.parse_as_dict())[:400] if settings is not None else actor[field])
         except Exception as e:
             print("AI body error", type(e).__name__, str(e)[:120])
+
+# What an action does, step by step: everything the sequence points to, a few levels deep.
+if len(sys.argv) > 5 and sys.argv[5]:
+    wanted = re.compile(sys.argv[5], re.I)
+    all_ = {(o.assets_file.name.lower(), o.path_id): o for o in env.objects}
+
+    def pointers(value):
+        if isinstance(value, dict):
+            if "m_PathID" in value:
+                yield value
+            else:
+                for v in value.values():
+                    yield from pointers(v)
+        elif isinstance(value, list):
+            for v in value:
+                yield from pointers(v)
+
+    def show(obj, depth, seen):
+        key = (obj.assets_file.name.lower(), obj.path_id)
+        if key in seen or depth > 3:
+            return
+        seen.add(key)
+        try:
+            value = obj.parse_as_dict()
+        except Exception as e:
+            print("AI step", "  " * depth, "unreadable", type(e).__name__)
+            return
+        kind = script_of(obj)[0][1] if obj.type.name == "MonoBehaviour" else obj.type.name
+        print("AI step", "  " * depth, kind, str(value)[:6000])
+        for pointer in pointers(value):
+            if not pointer.get("m_PathID"):
+                continue
+            name = obj.assets_file.name if pointer["m_FileID"] == 0 else os.path.basename(obj.assets_file.externals[pointer["m_FileID"] - 1].path)
+            below = all_.get((name.lower(), pointer["m_PathID"]))
+            if below is not None and below.type.name == "MonoBehaviour":
+                show(below, depth + 1, seen)
+
+    for obj, title in found["MaeSequence"].values():
+        if wanted.search(title):
+            print("AI sequence", title)
+            show(obj, 0, set())
+    # How long the animations of these names are, and how fast they run.
+    for obj in env.objects:
+        if obj.type.name == "AnimationClip" and wanted.search(obj.peek_name() or ""):
+            clip = obj.parse_as_dict()
+            muscle = clip.get("m_MuscleClip", {})
+            print("AI clip", clip["m_Name"], muscle.get("m_StartTime"), muscle.get("m_StopTime"), [(e.get("time"), e.get("functionName"), e.get("data")) for e in clip.get("m_Events", [])])
+    for obj in env.objects:
+        if obj.type.name != "AnimatorController":
+            continue
+        controller = obj.parse_as_dict()
+        text = dict(controller["m_TOS"])
+        for number, machine in enumerate(controller["m_Controller"]["m_StateMachineArray"]):
+            for state in machine["data"]["m_StateConstantArray"]:
+                state = state["data"]
+                title = text.get(state["m_FullPathID"], "?")
+                if wanted.search(title):
+                    ways = [(t["data"]["m_DestinationState"], round(t["data"]["m_TransitionDuration"], 3), round(t["data"]["m_ExitTime"], 3), t["data"].get("m_HasExitTime"), t["data"].get("m_HasFixedDuration"), [(text.get(c["data"]["m_EventID"]), c["data"]["m_ConditionMode"], c["data"]["m_EventThreshold"]) for c in t["data"]["m_ConditionConstantArray"]]) for t in state["m_TransitionConstantArray"]]
+                    print("AI state", controller["m_Name"], number, title, "speed", state["m_Speed"], text.get(state["m_SpeedParamID"]), "loop", state["m_Loop"], "to", ways)
