@@ -1,12 +1,15 @@
 // Prints the method and property signatures of a few named game types, to look up how to call them.
 //   ApiDump <folder with dlls> <file with one regex per line, matched against the full type name>
 // A line "names <regex>" prints only the names of the types.
+// A line "members <regex>" prints every "Type.Member" whose method or property name matches.
 using System.Text.RegularExpressions;
 using Mono.Cecil;
 
 const string NamesOnly = "names ";
 var lines = File.ReadAllLines(args[1]).Select(l => l.Trim()).Where(l => l != "" && !l.StartsWith('#')).ToList();
-var patterns = lines.Where(l => !l.StartsWith(NamesOnly)).Select(ToRegex).ToList();
+const string MembersOnly = "members ";
+var patterns = lines.Where(l => !l.StartsWith(NamesOnly) && !l.StartsWith(MembersOnly)).Select(ToRegex).ToList();
+var memberPatterns = lines.Where(l => l.StartsWith(MembersOnly)).Select(l => ToRegex(l.Substring(MembersOnly.Length))).ToList();
 var namePatterns = lines.Where(l => l.StartsWith(NamesOnly)).Select(l => ToRegex(l.Substring(NamesOnly.Length))).ToList();
 static Regex ToRegex(string line) => new("^(" + line + ")$");
 
@@ -15,6 +18,10 @@ foreach (var file in Directory.GetFiles(args[0], "*.dll").OrderBy(f => f))
     using var module = ModuleDefinition.ReadModule(file);
     foreach (var type in module.GetTypes().Where(t => !t.IsNested && namePatterns.Any(p => p.IsMatch(t.FullName))))
         Console.WriteLine($"API name {type.FullName} : {type.BaseType?.Name}  [{Path.GetFileName(file)}]");
+    foreach (var type in module.GetTypes())
+    foreach (var name in type.Properties.Select(p => p.Name).Concat(type.Methods.Where(m => !m.IsGetter && !m.IsSetter).Select(m => m.Name))
+                 .Where(n => memberPatterns.Any(p => p.IsMatch(n))).Distinct())
+        Console.WriteLine($"API member {type.FullName}.{name}");
     foreach (var type in module.GetTypes().Where(t => patterns.Any(p => p.IsMatch(t.FullName))))
     {
         Console.WriteLine($"API ## {type.FullName} : {type.BaseType?.Name}  [{Path.GetFileName(file)}]");

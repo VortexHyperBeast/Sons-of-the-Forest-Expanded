@@ -70,6 +70,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             Features.Add(new DiveGear());
             Features.Add(new Ice());
             Features.Add(new SolarSound());
+            Features.Add(new ItemLimits());
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
             Settings.MapKey.Notify(MapMarks.OpenFromKey);

@@ -78,6 +78,7 @@ jobs:
           ./TEST-FLASHLIGHT.md
           ./TEST-GOGGLES.md
           ./TEST-ICE.md
+          ./TEST-ITEMS.md
           ./TEST-KNIGHTBAG.md
           ./TEST-KNIGHTV.md
           ./TEST-LOGS.md
@@ -112,6 +113,9 @@ jobs:
           ./ice-guest.txt
           ./ice-host.txt
           ./ice-solo.txt
+          ./items-guest.txt
+          ./items-host.txt
+          ./items-solo.txt
           ./knightbag-guest.txt
           ./knightbag-host.txt
           ./knightbag-reload.txt

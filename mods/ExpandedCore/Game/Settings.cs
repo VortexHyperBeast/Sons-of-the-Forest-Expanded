@@ -50,6 +50,21 @@ public static class Settings
     public static ConfigEntry<bool> MeltCollectors;
     public static ConfigEntry<string> SolarSound;
     public static KeybindConfigEntry ReportKey;
+    public static ConfigEntry<string> ItemsLogs;
+    public static ConfigEntry<string> ItemsSticks;
+    public static ConfigEntry<string> ItemsRocks;
+    public static ConfigEntry<string> ItemsFish;
+    public static ConfigEntry<string> ItemsBones;
+
+    /// <summary>By the game's own number of the kind, as in <see cref="ItemLimitRules.Kinds"/>.</summary>
+    internal static ConfigEntry<string> ItemLimit(int kind) => kind switch
+    {
+        0 => ItemsLogs,
+        1 => ItemsSticks,
+        2 => ItemsRocks,
+        3 => ItemsFish,
+        _ => ItemsBones,
+    };
 
     internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
     internal static bool MapMarksShared => Shared("mapMarks", MapMarks);
@@ -167,6 +182,19 @@ public static class Settings
             "For you alone: the rebreather goes on when you swim and off again on land, if you have one.");
         DiveSuit = category.CreateEntry("dive_suit", true, "Wet suit when swimming",
             "For you alone: the wet suit goes on when you swim, and your own clothes come back on land, if you have one.");
+        ItemsLogs = ItemsEntry("items_logs", "logs");
+        ItemsSticks = ItemsEntry("items_sticks", "sticks");
+        ItemsRocks = ItemsEntry("items_rocks", "rocks");
+        ItemsFish = ItemsEntry("items_fish", "fish");
+        ItemsBones = ItemsEntry("items_bones", "bones");
+        ConfigEntry<string> ItemsEntry(string key, string kind)
+        {
+            var entry = category.CreateEntry(key, ItemLimitRules.Default, $"Loose {kind} kept",
+                $"Host: how many loose {kind} may lie around before the game removes the furthest one, as a multiple of the game's own limit. More can cost frame rate. Game: as in the game.");
+            entry.SetOptions(ItemLimitRules.Choices);
+            return entry;
+        }
+
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
             "Saves a small report to UserData/ExpandedCore/reports. It holds no names, accounts or folders.");
     }

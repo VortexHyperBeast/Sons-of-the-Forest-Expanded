@@ -1,0 +1,13 @@
+# Host, new world, with items-guest.txt on the other PC: console run items-host.txt
+god on
+time day
+core items limit 5x
+items clear
+items scatter Log 500 near
+items scatter Stick 500 near
+wait 60
+items count
+core note items-ready
+frames 30
+until 900 expect items-guest-done
+items count
