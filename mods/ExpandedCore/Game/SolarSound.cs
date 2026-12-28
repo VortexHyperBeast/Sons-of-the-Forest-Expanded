@@ -158,7 +158,8 @@ internal sealed class SolarSound : IFeature
         }
     }
 
-    private static string Place()
+    /// <param name="side">Metres to the right of the place in front of the player.</param>
+    internal static string Place(float side = 0f)
     {
         if (BoltNetwork.isClient || !LocalPlayer.IsInWorld)
             return "FAIL only the host in a world can place a panel";
@@ -176,7 +177,7 @@ internal sealed class SolarSound : IFeature
         if (profile == null || manager == null)
             return $"FAIL building profile {profile != null}, construction manager {manager != null}";
         var player = LocalPlayer.Transform;
-        var at = player.position + player.forward * 3f;
+        var at = player.position + player.forward * 3f + player.right * side;
         // The ground: the first thing under a point above the spot that is not a character.
         if (Physics.Raycast(at + Vector3.up * 10f, Vector3.down, out var hit, 40f, LayerMask.GetMask("Terrain"), QueryTriggerInteraction.Ignore))
             at = hit.point;

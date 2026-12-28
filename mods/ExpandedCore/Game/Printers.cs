@@ -50,6 +50,12 @@ internal sealed class Printers : IFeature
         Worlds.Saving += () => Worlds.Data.Parts[DataName] = HomePrinters.Save().Write();
     }
 
+    public bool Prepare()
+    {
+        HomePrinters.Warm();
+        return true;
+    }
+
     public void Reset()
     {
         BunkerPrinters.Reset();
