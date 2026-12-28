@@ -1,0 +1,58 @@
+# The extras: how they work, what the game does
+
+Read only the section you need. Bears, old mutants, ziplines: `CREATURES.md`. "Read" = read in the game's calls, not seen running. **None of this has run in the game yet** except the first repairs test. No code of the mods that gave the ideas, except where `THIRD-PARTY-NOTICES.md` says so.
+
+## Which file
+| Name in `off.txt` | Files in `mods/ExpandedCore/` | Test |
+|---|---|---|
+| repairs | `Repairs.cs`, `Logic/RepairPlan.cs` | TEST-REPAIR |
+| traps | `Traps.cs`, `Logic/TrapRound.cs` | TEST-TRAPS |
+| map | `MapMarks.cs`, `MapDevice.cs`, `MapScreen.cs`, `MapLayer.cs`, `Logic/Marks.cs`, `Logic/MapView.cs` | TEST-MAP |
+| carts | `Carts.cs`, `Cart*.cs`, `Logic/CartBook.cs` | TEST-CARTS |
+| knight v / knight v in the inventory | `KnightV.cs` / `KnightBag.cs`, `KnightShelf.cs`, `StorePrompt.cs` | TEST-KNIGHTV / TEST-KNIGHTBAG |
+| logs | `Logs.cs`, `Logic/LogPile.cs` | TEST-LOGS |
+| flashlight, goggles | `Flashlight.cs`; `Goggles.cs`, `ThermalView.cs` | TEST-FLASHLIGHT, TEST-GOGGLES |
+| torch, placed torches | `Torch.cs`, `TorchOutfit.cs`; `PlacedTorches.cs` | TEST-TORCH |
+| diving gear, ice, solar panel sound, items | `DiveGear.cs`, `Ice.cs`, `SolarSound.cs`, `ItemLimits.cs` | TEST-DIVE, -ICE, -SOLAR, -ITEMS |
+| view distance, river logs | `ViewDistance.cs`, `RiverLogs.cs` | TEST-VIEW-RIVER |
+| printers | `Printers.cs`, `Printer*.cs`, `BunkerPrinters.cs`, `HomePrinters.cs`, `Wire.cs` | TEST-PRINTER |
+| gyrocopter | `Gyros.cs`, `Gyro*.cs`, `Logic/Gyro*.cs` | TEST-GYRO |
+| (own mod) | `mods/ExpandedMenus/`: `Look/` = changed Modern UI (MIT), `Game/Characters.cs` | TEST-MENUS |
+
+## Buildings, traps, sleep (read)
+- Only the host has `StructureDestructionManager._structureHealth`; the game saves it. `TryRepair` = one hit with the repair tool: refuses while a piece below is damaged, once per piece and frame, tells the guests. Blueprint things have their own `ScrewStructureDestruction`, not saved.
+- First repairs run (test-run109): repairs work, fires are left alone. One beam made `BeamStructure.ApplyRepair` throw; since then our own code mends such a piece and it may stay crooked (line `repairs: the game cannot repair`).
+- `StructureCraftingSystem.PlaceStructureNode(..., instantBuild: true, ...)` puts up a finished blueprint (run). A blueprint becomes the finished thing in `StructureCraftingNode.StructureCompleted`, only on the host. Buildings load by recipe id: register recipes before the two `OnDeserialize` calls patched in `Printers.cs`.
+- Traps: all in `TrapSaveManager._trapStructures`; `ResetTrap()` tells the others (`TrapResetEvent`) and lets a caught animal go. Left alone: caught animals, spear throwers, leaves, tripwires.
+- Sleep: event `Sleep`, `SleepingManager.DoSleepInternal`, the clock jumps, `OnWakeUp`; broken off by enemies it is a shorter jump.
+- Page of the building book that must be found: `CheckIfDiscoveredBlueprintOwned` sets `DiscoverablePageUnlocked_<item>` of the player.
+
+## Carrying and items (read)
+- Logs, planks, stones: `HeldOnlyItemController._heldOnlyItems`, the length of `_held` is the limit; only `Lift` and `PutDown`. Loading lifts them one by one, so the room must be there before. Log = item 78. The logs three and four are not drawn until `show_four_logs`.
+- Bag: `PlayerInventory._itemInstanceManager` (without held and worn). What is special about one item: `GetBoltDataToken().Write(packet)`.
+- Knight V = item 630. `_alwaysDropOnUnequip` drops it, `_canNotBeStored` and `SanityCheckItems` remove it after loading and from a dead player's backpack. Only the local player rides (`PlayerKnightVAction`); the limits are in `KnightVControlDefinition`. A stored one is lost when the mod is taken out.
+- New things in the inventory: `ItemTools.ItemBuilder(prefab, item, true).AddInventoryItem()`, with a collider and the layer `Inventory`.
+- Our ids in worlds, **never change**: printers' items 8390 to 8392, recipe, prefab and print 8390740 to 8390751; cargo cart recipe 78141, prefab 78140.
+- `LogSledController` switches its log storage on again whenever a player lets go (`TryDisconnectCleanup`). A cargo cart without the mod is a normal log sled, its things are gone.
+- Diving gear: rebreather item 444, on while `FpCharacter._isAnimControllerSwimming`; taken off before every save.
+
+## Light and view (read)
+- Flashlight: only cone, range and `lightDimmer` change, the game sets the intensity itself.
+- Goggles: slot `Eyes`, battery item 527, `NightVisionGoggles.Activate`. Thermal: `DrawRenderersCustomPass` with a `MaterialPropertyBlock` per body, must run `BeforePostProcess`. N switches; the map uses N too, so the goggles ignore it while the GPS is in the hand.
+- A wall torch cannot go out; a standing one is a `CookingFireNew`, its fuel falls in `FuelController.UpdateDrain`. The torch in the left hand is the game's lighter, hidden and dressed.
+- Three things hide a far piece of a building: `CullingGrid`, its `LODGroup`, `CullDistanceManager`. Trees and rocks: `...PerQuality` of `LodManager.Instance`.
+- Logs in water: `FloatController` and its `WaterLevelSensor`; only the PC that owns the Bolt entity moves a log.
+
+## GPS, windows, prompts (read)
+- `GPSTrackerSystem` is a UI canvas on the device: `_surfaceMap`, `World2DToMap2D`, `_mapRotator`; the one in the hand has a `GpsTrackerController` above it. `core map dump` writes it to `core.log`.
+- A window that takes the controls: `InputCursorState` and `InputActionMapState` (state `Console`) on its root; keep the root active until Esc and B are let go, or the game's menu opens.
+- Prompts: `UiManager.FindElement("screen.take")`; its icon changes to the gamepad's button by itself. `LinkUiElement.LinkUiElements` with `IsActive` = what the game offers now.
+
+## Gyrocopter
+Host decides about materials and seats, the pilot's PC flies. Blueprint beside the chainsaw (item 394, Entertainment bunker), found within 25 m; if somebody owns the chainsaw, at the entrance. Guesses to check: height of the seat (`core gyro feet`), shaders, book page, PickUp layer.
+
+## Printers
+Pages are per player and only come by printing, also in creative mode. A broken bunker printer comes back when all players are over 60 m away. Rebuilt ones have a `_printerName` of their own and skip the game's load.
+
+## Menus
+A mod of its own, so that a menu broken by a game update cannot stop the core. `THIRD-PARTY.md` stays in every package. The game's buttons must stay active when hidden: the test console presses them. Look: `PlayerRaceSystem`, 8 in `PlayerRace.Race`, drawn in `BoltPlayerSetup.LocalAttached`, a saved world brings its own through `ApplyRace`. Background = the game's cave in red light; the helicopter one was refused, do not bring it back.
