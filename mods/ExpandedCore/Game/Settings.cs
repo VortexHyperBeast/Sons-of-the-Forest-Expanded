@@ -48,6 +48,7 @@ public static class Settings
     public static ConfigEntry<int> WorldDistance;
     public static ConfigEntry<string> RiverLogs;
     public static ConfigEntry<bool> HomePrinters;
+    public static ConfigEntry<bool> Gyrocopter;
     public static ConfigEntry<bool> CharacterLog;
     public static ConfigEntry<bool> DiveRebreather;
     public static ConfigEntry<bool> DiveSuit;
@@ -74,6 +75,7 @@ public static class Settings
     internal static bool MapMarksShared => Shared("mapMarks", MapMarks);
     internal static bool CartsOn => Shared("carts", Carts);
     internal static float GolfCartTorque => PowerOf(BoltNetwork.isClient ? SharedText("golfCart") : GolfCartPower.Value);
+    internal static bool GyrocopterOn => Shared("gyrocopter", Gyrocopter);
     internal static bool GunsOn => Shared("guns", Guns);
     internal static bool FourLogsOn => Shared("fourLogs", FourLogs);
 
@@ -195,6 +197,8 @@ public static class Settings
         RiverLogs.SetOptions(Enum.GetNames<RiverSpeed>());
         HomePrinters = category.CreateEntry("home_printers", true, "3D printer at your base",
             "Host: break a 3D printer in a bunker for its parts, take its laptop, print the blueprint on any 3D printer for 100 ml of resin, and build both at your base. They need power. Off: no new blueprints and no new parts, what is built stays.");
+        Gyrocopter = category.CreateEntry("gyrocopter", true, "Gyrocopter",
+            "Host: a small aircraft for two, late in the game. Its blueprint lies next to the chainsaw in the Entertainment bunker, then it is the last page of the building book. Off: hidden, nothing is lost.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         DiveRebreather = category.CreateEntry("dive_rebreather", true, "Rebreather when swimming",
@@ -220,7 +224,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value};gyrocopter={Gyrocopter.Value}");
 
     private static readonly string[] Powers = { "AsInTheGame", "Stronger", "MuchStronger" };
 

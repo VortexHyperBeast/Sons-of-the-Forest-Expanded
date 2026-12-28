@@ -77,6 +77,8 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             Features.Add(new ViewDistance());
             Features.Add(new RiverLogs());
             Features.Add(new Printers());
+            Gyros.Init(folder);
+            Features.Add(new Gyros());
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
             Settings.MapKey.Notify(MapMarks.OpenFromKey);

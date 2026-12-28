@@ -80,6 +80,7 @@ jobs:
           ./TEST-DIVE.md
           ./TEST-FLASHLIGHT.md
           ./TEST-GOGGLES.md
+          ./TEST-GYRO.md
           ./TEST-ICE.md
           ./TEST-ITEMS.md
           ./TEST-KNIGHTBAG.md
@@ -116,6 +117,9 @@ jobs:
           ./goggles-host.txt
           ./goggles-solo.txt
           ./guns-solo.txt
+          ./gyro-guest.txt
+          ./gyro-host.txt
+          ./gyro-solo.txt
           ./ice-guest.txt
           ./ice-host.txt
           ./ice-solo.txt

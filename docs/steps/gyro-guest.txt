@@ -1,0 +1,39 @@
+# Guest, started together with gyro-host.txt: console run gyro-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core ready
+core costreset
+until 180 expect gyro1
+  core gyro known
+  goto partner
+  core gyro give
+  core gyro add all
+    until 10 gyro built
+# PART 2: this player flies
+  wait 3
+  core gyro sit fly
+    until 10 gyro riding
+    until 90 expect gyro2
+      core gyro lift 70
+      wait 6
+      core gyro flying
+      core gyro riding
+      core gyro fly -1 0 0 3
+      until 120 gyro landed
+    core gyro getoff
+    wait 2
+    core gyro clean
+# PART 3: this player rides along
+until 240 expect gyro3
+  core gyro sit ride
+    until 10 gyro riding
+    until 60 gyro flying
+      wait 4
+      core gyro riding
+    until 150 gyro landed
+    core gyro getoff
+    wait 2
+    core gyro clean
+core gyro garbage
+until 120 expect gyro4
+core cost

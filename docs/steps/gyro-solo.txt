@@ -1,0 +1,93 @@
+# One PC alone, new world (console host alone): console run gyro-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+# PART 1: blueprint
+god on
+time day
+core ready
+core costreset
+core gyro on
+core gyro solid
+core gyro unknown
+goto apart
+core gyro garbage
+core gyro spot
+  wait 3
+  core gyro find
+    until 5 gyro known
+# PART 2: building site
+core gyro place
+  wait 2
+  core gyro has 0
+  wait 8
+  core gyro give
+  core gyro add 20
+    until 5 gyro has 46
+    wait 8
+  core gyro give
+  core gyro add all
+    until 5 gyro built
+    wait 8
+  core gyro saved
+# PART 3: seat
+core gyro sit ride
+  until 5 gyro riding
+  wait 8
+  core gyro getoff
+  until 5 gyro taken none
+  wait 2
+  core gyro clean
+wait 3
+core gyro sit fly
+  until 5 gyro riding
+  wait 10
+# PART 4: flying. Pictures while it waits
+  core gyro fly 1 0 0 2
+  wait 2
+  core gyro sound
+  core gyro lift 90
+    wait 2
+    core gyro fly 0 0 0 6
+    wait 6
+    core gyro flying
+    core gyro faster 12
+    core gyro riding
+    core gyro fly 0 0 1 5
+    wait 5
+    core gyro flying
+    core gyro fly 1 0.3 0 8
+    wait 8
+    core gyro higher 60
+    core gyro saved
+    core cost
+    core gyro fly -1 0 0 3
+    until 120 gyro landed
+    core gyro riding
+    core gyro status
+  core gyro getoff
+  wait 2
+  core gyro clean
+  core gyro taken none
+# PART 5: the pilot jumps out, it comes down alone
+wait 3
+core gyro sit fly
+  until 5 gyro riding
+  core gyro lift 60
+    wait 3
+    core gyro getoff
+    wait 2
+    core gyro clean
+    until 90 gyro landed
+    core gyro status
+# PART 6: repair and taking down
+core gyro damage 40
+  core gyro condition 0 60
+  give duct tape 2
+  core gyro repair
+  until 5 gyro condition 25 100
+core gyro down
+  until 5 gyro count 0
+core gyro off
+wait 2
+core gyro on
+core gyro status
+core cost

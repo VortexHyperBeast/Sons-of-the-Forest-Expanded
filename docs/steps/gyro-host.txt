@@ -1,0 +1,48 @@
+# Host, guest in the game, new world, after gyro-solo.txt went well: console run gyro-host.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core costreset
+goto apart
+core gyro spot
+  core gyro find
+  until 5 gyro known
+core gyro place
+  wait 2
+  core gyro give
+  core gyro add 20
+  core note gyro1
+# PART 1: the guest finishes it
+  until 120 gyro built
+# PART 2: the guest flies, the host rides along
+  until 60 gyro taken fly
+    core gyro sit ride
+      until 10 gyro riding
+      core note gyro2
+      until 60 gyro flying
+        wait 5
+        core gyro riding
+        core gyro faster 8
+      until 150 gyro landed
+      core gyro getoff
+      wait 2
+      core gyro clean
+  until 60 gyro taken none
+# PART 3: the host flies, the guest rides along
+  wait 3
+  core gyro sit fly
+    until 10 gyro riding
+    core note gyro3
+    until 60 gyro taken ride
+      wait 3
+      core gyro lift 70
+      wait 8
+      core gyro flying
+      core gyro fly -1 0 0 3
+      until 120 gyro landed
+    core gyro getoff
+    wait 2
+    core gyro clean
+core note gyro4
+core cost
