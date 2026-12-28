@@ -10,6 +10,9 @@ retest-solo | guns, cannibals, tribes
 peace-solo | peace, tribes, cannibals, map
 trade-solo | trading, peace, tribes, map
 virginia-solo | virginia
+kelvin-solo | kelvin
+kidnap-solo | kidnapping, kelvin, tribes, peace, map
+cunning-solo | hunters, scouts, cannibals, tribes, peace
 solar-solo | solar panel sound
 knightbag-solo | knight v in the inventory
 knightv-solo | knight v

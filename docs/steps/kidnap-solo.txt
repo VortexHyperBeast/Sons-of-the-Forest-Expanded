@@ -1,0 +1,68 @@
+# One PC alone, new world (console host alone): console run kidnap-solo.txt, about 6 minutes
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core bears off
+core cannibals level smart
+enemies clear
+goto apart
+core costreset
+core tribes on
+core tribes force calm
+core peace on
+core trade off
+core scouts off
+core kidnap on
+core kelvin on
+core kelvin watch
+core peace make hostile
+# PART 1: he is pulled away and nobody follows: he is held in a camp, on the map
+follow kelvin
+  spawn MaleCannibal 1
+  core kelvin knock
+    until 4 kelvin down
+    core kidnap stepaway
+    enemies near 1
+    core kidnap now
+      until 40 kidnap pulled
+      picture kidnap-pulls at Robby
+      until 100 kidnap held
+      core kidnap saved
+# PART 2: the camp: he sits there, guards come, somebody helps him up
+core kidnap held
+  core kidnap goto
+    until 40 kidnap guarded
+    until 40 kidnap sits
+    core kidnap beside
+    wait 1
+    picture kidnap-prisoner at Robby
+    enemies clear
+    until 15 kidnap free
+    until 10 kelvin up
+core kelvin last
+# PART 3: the one who pulls him is killed
+enemies clear
+goto apart
+core peace make hostile
+follow kelvin
+  spawn MaleCannibal 1
+  core kelvin knock
+    until 4 kelvin down
+    core kidnap stepaway
+    enemies near 1
+    core kidnap now
+      until 40 kidnap pulled
+      enemies clear
+      until 5 kidnap free
+      core kelvin down
+      core kelvin beside
+      until 12 kelvin up
+core kidnap status
+core kelvin last
+core cost
+enemies clear
+core trade on
+core scouts on
+core cannibals level off
+core bears on

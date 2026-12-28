@@ -16,6 +16,13 @@ follow virginia
 core virginia aims
 core virginia last
 enemies clear
+# She feels enemies who are after somebody before they are here
+follow virginia
+  spawn MaleCannibal 1
+    enemies angry
+    core virginia faraway
+    until 6 virginia uneasy
+enemies clear
 # She goes down and gets up
 follow virginia
   virginia knock

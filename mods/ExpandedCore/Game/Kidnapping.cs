@@ -154,7 +154,7 @@ internal sealed class Kidnapping : IFeature
             return;
         var taker = Tribes.NearPeople.Where(p => p.Tribe >= 0 && !p.Actor.IsDead() && !Peace.IsAtPeace(p.Tribe) && !Peace.IsCalm(p.Actor) && !Tribes.RunsHome(p.Actor) && !Creatures.Holds(p.Actor) && !Cannibals.Busy(p.Actor))
             .Select(p => (p.Actor, p.Id, p.Tribe, Distance: Vector3.Distance(p.Actor.transform.position, place)))
-            .Where(p => p.Distance < KidnapRules.KidnapperWithin).OrderBy(p => p.Distance).FirstOrDefault();
+            .Where(p => p.Distance < KidnapRules.KidnapperWithin * (_forced ? 2.5f : 1f)).OrderBy(p => p.Distance).FirstOrDefault();
         if (taker.Actor == null)
             return;
         var camps = Tribes.Camps.Where(c => c.Tribe == taker.Tribe).Select(c => c.Place).ToList();
@@ -475,7 +475,7 @@ internal sealed class Kidnapping : IFeature
                 if (!Usable || Kelvin.Body == null)
                     return $"FAIL setting {Settings.Kidnapping.Value}, Kelvin {Kelvin.On}, his body {Kelvin.Body != null}, tribes {Tribes.Book != null}";
                 _forced = true;
-                return "PASS the next hostile one within 20 m takes him when he is down";
+                return "PASS the next hostile one within 50 m takes him when he is down";
             case "pulled":
                 return $"{(_captive.State == Captivity.Dragged && _pulls && Kelvin.Body is { } body && _kidnapper != null && Vector3.Distance(body.transform.position, _kidnapper.transform.position) < 2.5f ? "PASS" : "FAIL")} {state}";
             case "gone":
@@ -501,13 +501,15 @@ internal sealed class Kidnapping : IFeature
                     return $"FAIL {state}";
                 LocalPlayer.Transform.position = (Wild.Ground(new Vector3(_captive.X + 1f, 0f, _captive.Z + 1f), 15f) ?? new Vector3(_captive.X, _captive.Y, _captive.Z)) + Vector3.up;
                 return "PASS the player is in the camp";
+            case "stepaway":
+                return Kelvin.Body is { } left && left != null ? Wild.PutPlayer(left.transform.position, 26f) : $"FAIL {state}";
             case "beside":
                 if (Kelvin.Body is not { } there || there == null)
                     return $"FAIL {state}";
                 LocalPlayer.Transform.position = there.transform.position + there.transform.forward * 1.2f + Vector3.up * 0.5f;
                 return "PASS the player stands next to him";
             default:
-                return "FAIL core kidnap status, on, off, now, pulled, gone, held, sits, guarded, free, saved, old, goto, beside";
+                return "FAIL core kidnap status, on, off, now, pulled, gone, held, sits, guarded, free, saved, old, stepaway, goto, beside";
         }
     }
 }

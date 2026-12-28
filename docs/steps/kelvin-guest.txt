@@ -1,0 +1,26 @@
+# Guest, started together with kelvin-host.txt: console run kelvin-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+core ready
+core costreset
+goto partner
+until 400 expect kelvin1
+  down
+  revived
+until 200 expect kelvin2
+  goto partner
+  down
+  revived
+until 200 expect kelvin3
+  goto partner
+  wait 2
+  core kelvin window open
+    wait 1
+    core kelvin window press can1
+    wait 2
+    core kelvin window has 1
+    core kelvin window press start
+    core kelvin window press close
+until 200 expect kelvin4
+  wait 3
+  core kidnap status
+core cost

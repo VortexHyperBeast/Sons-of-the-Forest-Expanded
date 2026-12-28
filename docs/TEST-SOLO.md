@@ -1,6 +1,6 @@
 # Combined solo round: every feature, one PC
 
-Console commands only. The script starts the game, opens private new worlds (never an old save), runs every part, and goes on by itself after a crash. About 2.5 hours, nobody has to watch. `console X` = `powershell -ExecutionPolicy Bypass -File console.ps1 X`, `ally X` the same with `ally.ps1`.
+Console commands only. The script starts the game, opens private new worlds (never an old save), runs every part, and goes on by itself after a crash. About 3 hours, nobody has to watch. `console X` = `powershell -ExecutionPolicy Bypass -File console.ps1 X`, `ally X` the same with `ally.ps1`.
 
 1. Game closed. Unzip `ExpandedTest.zip` into a new folder. `console install`, then `ally check`: all PASS, old saves unchanged. If not, stop and report.
 2. `console round new` in a process of its own that keeps running (a round lasts longer than most time limits). Do not touch the game meanwhile.
@@ -24,6 +24,7 @@ One part by hand: `console host alone`, then `console run carts-solo.txt` (the n
 |---|---|
 | `peace-*` | a dark band with a bright stripe on both upper arms, see `TEST-PEACE.md` |
 | `trade-sack`, `trade-window`, `trade-agreed` | sack on the back; window readable, see `TEST-TRADE.md` |
+| `kelvin-*`, `kidnap-*` | Kelvin sits or lies on the ground, window readable, see `TEST-KELVIN.md` |
 | `bear-*` | a bear with fur, on the ground, legs moving, not a stretched or white shape |
 | `zipline-rider` | the cannibal hangs at the rope |
 | `gyro-page` | the page lies in the book like the others |

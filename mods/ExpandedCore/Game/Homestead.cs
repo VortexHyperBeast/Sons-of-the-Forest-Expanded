@@ -25,7 +25,7 @@ internal static class Homestead
     /// <summary>Pieces of a base around a place, each one once. Costs about as much as there are things there: not every frame.</summary>
     public static List<Structure> Pieces(Vector3 place, float within, bool one = false)
     {
-        _found ??= new Il2CppReferenceArray<Collider>(160);
+        _found ??= new Il2CppReferenceArray<Collider>(256);
         var pieces = new List<Structure>();
         var seen = new HashSet<IntPtr>();
         var count = Physics.OverlapSphereNonAlloc(place, within, _found, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);

@@ -457,6 +457,8 @@ internal sealed class Hunters : IFeature
             case "block":
                 _blocked = true;
                 return "PASS the next one who comes closer is taken for stuck";
+            case "away":
+                return Wild.PutPlayer(LocalPlayer.Transform.position, 70f);
             case "searches":
                 return AtLeast(Count.Searches);
             case "points":
@@ -472,7 +474,7 @@ internal sealed class Hunters : IFeature
             case "dodges":
                 return AtLeast(Count.Dodges);
             default:
-                return "FAIL core hunters status, watch, last, learn fromafar 4, forget, expects fromafar, block, searches, points 2, found, around, walls, hides, dodges";
+                return "FAIL core hunters status, watch, last, learn fromafar 4, forget, expects fromafar, block, away, searches, points 2, found, around, walls, hides, dodges";
         }
     }
 }

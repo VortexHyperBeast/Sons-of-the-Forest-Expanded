@@ -126,5 +126,19 @@ internal static class Wild
         return found;
     }
 
+    /// <summary>For tests: the player is suddenly somewhere on a ring around a place.</summary>
+    public static string PutPlayer(Vector3 middle, float distance)
+    {
+        for (var i = 0; i < 12; i++)
+        {
+            if (OnRing(middle, distance * 0.9f, distance * 1.1f) is not { } place)
+                continue;
+            TheForest.Utils.LocalPlayer.Transform.position = place + Vector3.up * 0.7f;
+            return FormattableString.Invariant($"PASS the player is {Vector3.Distance(place, middle):0} m away now");
+        }
+
+        return "FAIL no dry ground at this distance";
+    }
+
     public static bool HasBody(VailActor actor, int id) => actor != null && actor.isActiveAndEnabled && actor.UniqueId == id;
 }

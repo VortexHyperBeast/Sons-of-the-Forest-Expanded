@@ -1,0 +1,42 @@
+# Kelvin, kidnapping, cunning cannibals (step 9)
+
+One PC, a new world: `console host alone`, then `console run kelvin-solo.txt` (8 minutes), `kidnap-solo.txt` (6), `cunning-solo.txt` (12); all three are part of `console round`. In co-op only when that works: `kelvin-host.txt` and `kelvin-guest.txt` together. Nothing of it has run in the game yet.
+
+## `kelvin-solo`
+| Part | Right when |
+|---|---|
+| 1 | he walks to a pretended player and helps for about 20 s |
+| 2 | brave and enemies near: he pulls first, then helps |
+| 3 | not brave: he breaks it off when they come close |
+| 4 | knocked down he lies, is not dead, and stands up after 5 s of help |
+| 5 | the list runs, goes on, ends; the same with the buttons of the window |
+| 6 | `trees`: at least one spared when trees stand at the house; he looks after the base |
+
+`jobs add storage` or `rest` FAIL: the names are others, see the lines `kelvin can:` in `core.log`.
+
+## `kidnap-solo`
+| Part | Right when |
+|---|---|
+| 1 | one of them pulls him away, he is held, the mark is on the map |
+| 2 | he sits in the camp, guards came, 5 s next to him free him, he stands up |
+| 3 | the one who pulls dies: Kelvin is dropped and can be helped up |
+
+## `cunning-solo`
+| Part | Right when |
+|---|---|
+| 1 | after the player is suddenly gone somebody looks at two places at least |
+| 2 | somebody hides behind a tree (FAIL without trees within 14 m) |
+| 3 | they get energy back for dodging |
+| 4 | somebody goes around, or for a wall |
+| 5 | a scout walks around the house, sees a wall, gets home; raiders go for that wall |
+
+`virginia-solo` also checks that she warns of enemies 50 m away.
+
+## Pictures
+`kelvin-helps`: he sits next to the place, not in the ground. `kelvin-pulls`, `kidnap-pulls`: Kelvin (the second time lying) behind the one who walks, not floating. `kelvin-window`: names readable, not cut off, eight rows on each side at most. `kidnap-prisoner`: sits on the ground in a camp. `hunters-hide`, `scout`, `raid-wall`: only to look at.
+
+## Only by hand
+- A real revive in co-op, seen from both sides; the pulled player's camera.
+- The window with a mouse and a gamepad (both sticks); Esc must not open the game's menu.
+- Is Kelvin too brave too soon? Are searchers and scouts fair?
+- Save and load with a prisoner, a list and courage: `core kidnap status`, `core kelvin status` say the same as before.

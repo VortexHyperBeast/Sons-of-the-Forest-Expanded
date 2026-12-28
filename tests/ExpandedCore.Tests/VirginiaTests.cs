@@ -102,6 +102,13 @@ public class VirginiaTests
         Assert.Equal(FallStep.UpAlone, fall.Next(180f, false));
     }
 
+    [Theory]
+    [InlineData(true, 60f)]
+    [InlineData(false, 60f, 12f)] // One is here already.
+    [InlineData(false, 90f)]
+    [InlineData(false)]
+    public void FeelsEnemiesOnlyBeforeTheyAreHere(bool uneasy, params float[] distances) => Assert.Equal(uneasy, VirginiaRules.IsUneasy(distances));
+
     [Fact]
     public void EveryFallCostsHealthUntilTheNextDay()
     {

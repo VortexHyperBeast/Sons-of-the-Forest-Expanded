@@ -1,0 +1,56 @@
+# Host, started together with kelvin-guest.txt: console run kelvin-host.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core bears off
+core scouts off
+core kidnap off
+core cannibals level smart
+enemies clear
+core costreset
+core kelvin on
+core kelvin watch
+core kelvin courage 80
+follow kelvin
+# PART 1: the guest goes down, Kelvin helps them up
+core note kelvin1
+  until 60 kelvin aids walks
+  until 40 kelvin aids helps
+  until 60 kelvin aided 1
+core kelvin last
+wait 15
+# PART 2: with enemies near he pulls the guest away first
+follow kelvin
+  spawn MaleCannibal 2
+  enemies near
+  core note kelvin2
+  until 60 kelvin pulled 1
+  until 60 kelvin aided 2
+core kelvin last
+enemies clear
+wait 10
+# PART 3: the guest gives him a list
+follow kelvin
+  core note kelvin3
+  until 60 kelvin jobs runs
+  wait 5
+  core kelvin jobs clear
+# PART 4: a prisoner is on the guest's map too
+core kidnap on
+core peace make hostile
+follow kelvin
+  spawn MaleCannibal 1
+  core kelvin knock
+    until 4 kelvin down
+    core kidnap stepaway
+    enemies near 1
+    core kidnap now
+      until 40 kidnap pulled
+      core kidnap gone
+      core note kelvin4
+      wait 30
+core cost
+enemies clear
+core cannibals level off
+core bears on

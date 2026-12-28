@@ -1,0 +1,96 @@
+# One PC alone, new world (console host alone): console run kelvin-solo.txt, about 8 minutes
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core bears off
+core cannibals level smart
+enemies clear
+goto apart
+core costreset
+core kidnap off
+core scouts off
+core kelvin on
+core kelvin watch
+core kelvin courage 30
+# PART 1: the slow first aid. Alone nobody can be on the ground, so somebody is pretended 12 m in front of him
+follow kelvin
+  core kelvin status
+  core kelvin patient
+    until 20 kelvin aids helps
+    wait 3
+    picture kelvin-helps at Robby
+    until 30 kelvin aided 1
+  core kelvin last
+# PART 2: enemies are near and he is brave: he pulls them away first
+follow kelvin
+  core kelvin courage 80
+  spawn MaleCannibal 2
+  enemies near
+  core kelvin patient away
+    until 15 kelvin aids drags
+    picture kelvin-pulls at Robby
+    until 30 kelvin pulled 1
+    until 60 kelvin aided 2
+  core kelvin calm
+  core kelvin last
+# PART 3: he is not brave: enemies next to the one on the ground stop him
+follow kelvin
+  core kelvin courage 40
+  enemies angry
+  core kelvin patient away
+    until 40 kelvin broken 1
+  core kelvin nopatient
+  core kelvin last
+enemies clear
+# PART 4: he goes down instead of dying, and is helped up
+follow kelvin
+  core kelvin knock
+    until 4 kelvin down
+    core kelvin beside
+    until 12 kelvin up
+  core kelvin last
+# PART 5: the list
+follow kelvin
+  core kelvin jobs clear
+  core kelvin jobs options
+    core kelvin jobs add storage
+    core kelvin jobs add rest
+    core kelvin window has 2
+    core kelvin jobs start
+      until 10 kelvin jobs runs
+      wait 5
+      core kelvin jobs skip
+      until 5 kelvin jobs at 2
+      core kelvin jobs skip
+      until 5 kelvin jobs over
+  core kelvin beside
+  core kelvin window open
+    wait 1
+    core kelvin window press can1
+    core kelvin window press can2
+    core kelvin window has 4
+    picture kelvin-window
+    core kelvin window press will1
+    core kelvin window has 3
+    core kelvin window press repeat
+    core kelvin window press start
+    until 10 kelvin jobs runs
+    core kelvin window press clear
+    core kelvin window has 0
+    core kelvin window press close
+# PART 6: a base: he spares the trees at its walls, and looks after it when he has nothing to do
+build base
+  core kelvin trees
+  core kelvin jobs idle
+  until 60 kelvin jobs routine
+# PART 7: what he learned is kept
+core kelvin skill trees 40
+core kelvin saved
+core kelvin status
+core cost
+enemies clear
+core kidnap on
+core scouts on
+core cannibals level off
+core bears on

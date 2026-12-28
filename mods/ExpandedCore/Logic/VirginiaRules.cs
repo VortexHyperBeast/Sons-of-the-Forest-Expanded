@@ -22,6 +22,16 @@ public static class VirginiaRules
     private const float ShotgunNear = 10f;
     private const float GuardRadius = 20f;
 
+    public const float FeelsUntil = 70f;
+    public const float FeelsAgain = 240f; // Seconds until she says it again.
+
+    /// <summary>She feels enemies before anybody sees them. Is one close already, everybody knows, and she says nothing.</summary>
+    public static bool IsUneasy(IEnumerable<float> distances)
+    {
+        var nearest = distances.DefaultIfEmpty(float.MaxValue).Min();
+        return nearest is >= SeesAt * 0.75f and <= FeelsUntil;
+    }
+
     private static readonly string[] ShootWords = { "shoot", "shot", "fire", "pistol", "gun" };
     private static readonly string[] OtherWords = { "firepit", "campfire", "onfire", "burn", "react", "death", "die", "reload", "emote", "give", "gift", "equip", "pickup", "drop", "scared", "flee", "sit", "warm" };
 

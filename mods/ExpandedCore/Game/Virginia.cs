@@ -43,6 +43,13 @@ internal sealed class Virginia : IFeature
     private const string HelpingText = "Helping Virginia up...";
     private const float HelpingSeen = 10f;
 
+    private const string UneasyText = "Virginia is uneasy. Something is coming.";
+    private const float UneasySeen = 60f;
+    private const float FeelsEvery = 2f;
+
+    private static int _warnings;
+    private static float _warnedAt = -VirginiaRules.FeelsAgain;
+    private float _nextFeeling;
     private float _nextThought;
     private float _nextPlayers;
     private WorldData _readFrom;
@@ -121,6 +128,7 @@ internal sealed class Virginia : IFeature
         _readFrom = null;
         _shown = null;
         Watching = false;
+        (_warnings, _warnedAt, _nextFeeling) = (0, -VirginiaRules.FeelsAgain, 0f);
     }
 
     public void Update(float now)
@@ -177,10 +185,30 @@ internal sealed class Virginia : IFeature
             return;
         }
 
+        if (now >= _nextFeeling)
+        {
+            _nextFeeling = now + FeelsEvery;
+            Doing = "feels enemies";
+            Feel(now);
+        }
+
         Doing = "guard";
         var walking = _guard.Update(Body, _fight, now);
         Doing = "fight";
         _fight.Update(Body, walking ? null : _guard.Downed, walking, now);
+    }
+
+    /// <summary>Hostile ones who are after somebody, but not here yet.</summary>
+    private static void Feel(float now)
+    {
+        if (now - _warnedAt < VirginiaRules.FeelsAgain)
+            return;
+        var place = Body.transform.position;
+        if (!VirginiaRules.IsUneasy(Wild.Enemies(place, VirginiaRules.FeelsUntil).Select(e => Vector3.Distance(e.Place, place))))
+            return;
+        _warnedAt = now;
+        _warnings++;
+        Tell(UneasyText);
     }
 
     private bool Find(float now)
@@ -265,16 +293,16 @@ internal sealed class Virginia : IFeature
         var first = _shown == null && BoltNetwork.isClient;
         _shown = news;
         var text = news?.Split('|', 2).ElementAtOrDefault(1);
-        if (first || string.IsNullOrEmpty(text) || (text == HelpingText && !NearHer()))
+        if (first || string.IsNullOrEmpty(text) || (text == HelpingText && !NearHer(HelpingSeen)) || (text == UneasyText && !NearHer(UneasySeen)))
             return;
         SonsTools.ShowMessage(text, 6f);
     }
 
     /// <summary>The game makes a new box for every message, so whoever is far away need not see every step.</summary>
-    private static bool NearHer()
+    private static bool NearHer(float within)
     {
         var her = VailActorManager.FindActiveActor(VailActorTypeId.Virginia);
-        return her != null && Vector3.Distance(her.transform.position, LocalPlayer.Transform.position) < HelpingSeen;
+        return her != null && Vector3.Distance(her.transform.position, LocalPlayer.Transform.position) < within;
     }
 
     /// <summary>The first box costs twice as much as the next ones: make one while loading and throw it away.</summary>
@@ -391,6 +419,23 @@ internal sealed class Virginia : IFeature
                 return On ? "PASS every shot is in the log now" : $"FAIL off: patched {_patched}, setting {Settings.Virginia.Value}, too many errors {Safe.Off}, connection {Session.Ready}";
             case "last":
                 return $"INFO {string.Join(" | ", Lines.TakeLast(5))}";
+            case "faraway":
+                // Everybody who fights near her is 50 m away from her now, still in the fight.
+                (_warnedAt, _warnings) = (-VirginiaRules.FeelsAgain, 0);
+                if (Body == null)
+                    return "FAIL she is not near a player";
+                var moved = 0;
+                foreach (var (actor, _) in Wild.Enemies(Body.transform.position, VirginiaRules.FeelsUntil))
+                {
+                    if (Wild.OnRing(Body.transform.position, 48f, 56f) is not { } place)
+                        continue;
+                    actor.SetPositionAndRotation(place, actor.transform.rotation, true);
+                    moved++;
+                }
+
+                return $"{(moved > 0 ? "PASS" : "FAIL")} {moved} moved to about 50 m from her";
+            case "uneasy":
+                return $"{(_warnings > 0 ? "PASS" : "FAIL")} warnings before enemies were here: {_warnings}";
             case "guarded":
                 return $"{(VirginiaGuard.Served > 0 ? "PASS" : "FAIL")} players she stood guard for until they were no longer on the ground: {VirginiaGuard.Served}";
         }

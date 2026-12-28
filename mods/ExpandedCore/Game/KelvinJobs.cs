@@ -25,7 +25,7 @@ internal static class KelvinJobs
     private static readonly Dictionary<IntPtr, (bool Spared, float Until)> Trees = new();
     private static JobList _list = new();
     private static string _owner; // Key of the player who started it.
-    private static bool _ours, _repair;
+    private static bool _ours, _repair, _skips;
     private static float _nextLook, _givenAt = -1f, _idleSince = -1f;
 
     public static void Init()
@@ -42,7 +42,7 @@ internal static class KelvinJobs
     {
         _list = new JobList();
         Trees.Clear();
-        (_owner, _ours, _repair) = (null, false, false);
+        (_owner, _ours, _repair, _skips) = (null, false, false, false);
         (_nextLook, _givenAt, _idleSince) = (0f, -1f, -1f);
     }
 
@@ -167,7 +167,7 @@ internal static class KelvinJobs
             case "start":
                 if (!_list.Start())
                     return "The list is empty.";
-                (_owner, _givenAt, _nextLook) = (who, -1f, 0f);
+                (_owner, _givenAt, _nextLook, _skips) = (who, -1f, 0f, false);
                 break;
             case "stop":
                 _list.Stop();
@@ -232,8 +232,9 @@ internal static class KelvinJobs
         if (_givenAt >= 0f)
         {
             var time = now - _givenAt;
-            if (time < FirstLook || (rests ? time < LongestRest : HasWork(robby) && time < LongestJob))
+            if (!_skips && (time < FirstLook || (rests ? time < LongestRest : HasWork(robby) && time < LongestJob)))
                 return;
+            _skips = false;
             Kelvin.Note(FormattableString.Invariant($"done with {step} after {time:0} s"));
             if (_list.Next() is not { } next)
             {
@@ -370,7 +371,7 @@ internal static class KelvinJobs
             case "over":
                 return $"{(!_list.Runs ? "PASS" : "FAIL")} {Describe()}, does {doing}";
             case "skip":
-                _givenAt = -LongestJob * 2f;
+                _skips = true;
                 return "PASS goes on with the next";
             case "idle":
                 _repair = true;

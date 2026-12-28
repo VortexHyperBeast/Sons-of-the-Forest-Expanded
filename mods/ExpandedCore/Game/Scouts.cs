@@ -114,9 +114,9 @@ internal sealed class Scouts : IFeature
     // ---- coming ----
 
     /// <summary>The middle of what is built around a place, null when that is no base.</summary>
-    private static Vector3? BaseNear(Vector3 place)
+    private static Vector3? BaseNear(Vector3 place, float within = 15f)
     {
-        var pieces = Homestead.Pieces(place, 15f);
+        var pieces = Homestead.Pieces(place, within);
         if (pieces.Count < LeastPieces)
             return null;
         return pieces.Aggregate(Vector3.zero, (sum, p) => sum + p.transform.position) / pieces.Count;
@@ -129,7 +129,7 @@ internal sealed class Scouts : IFeature
             return;
         foreach (var player in Wild.PlayersOutside())
         {
-            if (BaseNear(player) is not { } middle)
+            if (BaseNear(player, _now ? 30f : 15f) is not { } middle)
                 continue;
             if (_book.NextAt <= 0f && !_now)
             {
@@ -473,8 +473,8 @@ internal sealed class Scouts : IFeature
             case "now":
                 if (!Usable)
                     return $"FAIL setting {Settings.Scouts.Value}, cannibals {Cannibals.Level}, tribes {Tribes.Book != null}";
-                if (BaseNear(LocalPlayer.Transform.position) == null)
-                    return $"FAIL no base here: {Homestead.Pieces(LocalPlayer.Transform.position, 15f).Count} pieces within 15 m";
+                if (BaseNear(LocalPlayer.Transform.position, 30f) == null)
+                    return $"FAIL no base here: {Homestead.Pieces(LocalPlayer.Transform.position, 30f).Count} pieces within 30 m";
                 _now = true;
                 return "PASS somebody comes";
             case "looks":
@@ -494,10 +494,23 @@ internal sealed class Scouts : IFeature
                 return $"{(_book.Tribe >= 0 && _book.Knows(_book.Tribe, hours) ? "PASS" : "FAIL")} {state}";
             case "raids":
                 return $"{(Raiders.Count > 0 ? "PASS" : "FAIL")} {state}";
+            case "closer":
+                // From their village they would walk for many minutes.
+                var moved = 0;
+                foreach (var id in Raiders.Keys.ToList())
+                {
+                    if (VailWorldSimulation.Instance().FindWorldActor(id) is not { } raider || Wild.OnRing(new Vector3(_book.X, _book.Y, _book.Z), 40f, 55f) is not { } start)
+                        continue;
+                    raider.Teleport(start, raider.NavGraphMask, raider.AreaMask, null);
+                    raider.SetDestination(new Vector3(_book.X, _book.Y, _book.Z), false);
+                    moved++;
+                }
+
+                return $"{(moved > 0 ? "PASS" : "FAIL")} {moved} raiders are 40 to 55 m from the weak place now";
             case "hits":
                 return $"{(_hits > 0 ? "PASS" : "FAIL")} {state}";
             default:
-                return "FAIL core scouts status, on, off, now, looks, walls, leave, home, knows, raids, hits";
+                return "FAIL core scouts status, on, off, now, looks, walls, leave, home, knows, raids, closer, hits";
         }
     }
 }

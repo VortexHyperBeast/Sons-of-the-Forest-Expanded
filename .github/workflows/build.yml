@@ -96,6 +96,7 @@ jobs:
           ./TEST-GYRO.md
           ./TEST-ICE.md
           ./TEST-ITEMS.md
+          ./TEST-KELVIN.md
           ./TEST-KNIGHTBAG.md
           ./TEST-KNIGHTV.md
           ./TEST-LOGS.md
@@ -126,6 +127,7 @@ jobs:
           ./core-host-2.txt
           ./core-retest.txt
           ./creatures-solo.txt
+          ./cunning-solo.txt
           ./dive-guest.txt
           ./dive-host.txt
           ./dive-solo.txt
@@ -145,6 +147,10 @@ jobs:
           ./items-guest.txt
           ./items-host.txt
           ./items-solo.txt
+          ./kelvin-guest.txt
+          ./kelvin-host.txt
+          ./kelvin-solo.txt
+          ./kidnap-solo.txt
           ./knightbag-guest.txt
           ./knightbag-host.txt
           ./knightbag-reload.txt

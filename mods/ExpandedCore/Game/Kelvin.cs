@@ -680,6 +680,9 @@ internal sealed class Kelvin : IFeature
                 return $"{(Falls.Down && !Body.IsDead() && state == "Dying" ? "PASS" : "FAIL")} state {state}, {Falls.Describe()}";
             case "up":
                 return $"{(!Falls.Down && !Body.IsDead() && state != "Dying" && Orders._injuredState == Robby.InjuredState.None ? "PASS" : "FAIL")} state {state}, {Falls.Describe()}";
+            case "beside":
+                LocalPlayer.Transform.position = Body.transform.position + Body.transform.forward * 1.2f + Vector3.up * 0.5f;
+                return "PASS the player stands next to him";
             case "patient":
                 return KelvinRevive.Pretend(words.Contains("away"));
             case "nopatient":
@@ -696,7 +699,7 @@ internal sealed class Kelvin : IFeature
             case "trees":
                 return KelvinJobs.TestTrees();
             default:
-                return "FAIL core kelvin status, on, off, watch, last, courage 60, used 50, skill trees 50, saved, knock, down, up, patient, patient away, nopatient, aids helps, aided, pulled, broken, ran, accepts, spared, doubles, calm, trees, list, jobs options, jobs add get 0 3, jobs start, jobs stop, jobs clear, jobs runs, jobs at 1, jobs done, jobs idle, window open, window press X, window close";
+                return "FAIL core kelvin status, on, off, watch, last, courage 60, used 50, skill trees 50, saved, knock, down, up, beside, patient, patient away, nopatient, aids helps, aided, pulled, broken, ran, accepts, spared, doubles, calm, trees, list, jobs options, jobs add get 0 3, jobs start, jobs stop, jobs clear, jobs runs, jobs at 1, jobs done, jobs idle, window open, window press X, window close";
         }
     }
 }
