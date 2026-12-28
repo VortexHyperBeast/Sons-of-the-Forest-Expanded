@@ -41,6 +41,8 @@ foreach (var file in Directory.GetFiles(args[0], "*.dll").OrderBy(f => f))
             Console.WriteLine("API    " + string.Join(", ", type.Fields.Where(f => f.HasConstant).Select(f => $"{f.Name}={f.Constant}")));
             continue;
         }
+        if (type.Fields.Any(f => f.HasConstant))
+            Console.WriteLine("API    " + string.Join(", ", type.Fields.Where(f => f.HasConstant).Select(f => $"{f.Name}={f.Constant}")));
         foreach (var f in type.Fields.Where(f => type.IsValueType && !f.Name.StartsWith("Native")))
             Console.WriteLine($"API    field {f.FieldType.Name} {f.Name}");
         foreach (var p in type.Properties)
