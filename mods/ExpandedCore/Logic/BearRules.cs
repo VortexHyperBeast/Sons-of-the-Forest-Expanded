@@ -56,8 +56,9 @@ public static class BearRules
 
     public static BearMood Next(BearMood mood, float temper, BearSees sees)
     {
-        if (sees.WasHurt && mood != BearMood.Attacks && sees.Nearest < LosesAt)
-            return BearMood.Attacks;
+        // Shot at from far away it runs home.
+        if (sees.WasHurt && mood != BearMood.Attacks)
+            return sees.Nearest < LosesAt ? BearMood.Attacks : BearMood.GoesHome;
         switch (mood)
         {
             case BearMood.Calm:

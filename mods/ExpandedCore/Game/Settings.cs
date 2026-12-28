@@ -19,6 +19,7 @@ public static class Settings
     public static ConfigEntry<bool> TribeNews;
     public static ConfigEntry<bool> Mutants;
     public static ConfigEntry<bool> Ziplines;
+    public static ConfigEntry<bool> Bears;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
@@ -51,6 +52,8 @@ public static class Settings
             "Host: after day 20 an Armsy or a Creepy Virginia comes about every 5 days. Skinning one gives 3 mutant armours.");
         Ziplines = category.CreateEntry("cannibal_ziplines", true, "Cannibals use ziplines",
             "Host: cannibals ride your ziplines when that brings them to you sooner. A hit makes them fall off.");
+        Bears = category.CreateEntry("bears", true, "Brown bears",
+            "Host: a few brown bears live on the island. They warn you, then they attack. Small cannibals run from them, others fight them. Off: they are moose.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",

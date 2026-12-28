@@ -95,6 +95,16 @@ internal static class Creatures
         actor.SetupMoveToWorld(new MoveToParams { Speeds = SpeedRangeSet.Convert(speed), StopMinDistance = stopAt, StopMaxDistance = stopAt, MaxPathEndDistance = 5f }, to);
     }
 
+    /// <summary>Runs after somebody. The path changes when he moves.</summary>
+    public static void Follow(VailActor actor, Transform who, float speed, float stopAt, string feature)
+    {
+        if (actor._waitingForPath)
+            actor.CancelFindPath();
+        Orders.Told(actor, feature, "follow");
+        actor.InterruptCurrentAction(InterruptReason.Unknown);
+        actor.SetupMoveToTarget(new MoveToParams { Speeds = SpeedRangeSet.Convert(speed), StopMinDistance = stopAt, StopMaxDistance = stopAt, MaxPathEndDistance = 5f }, who, false);
+    }
+
     private static bool BeforeAction(VailActor __instance, Group group, Thought thought)
     {
         if (_ours || Gates.Count == 0 || group == null || !Gates.TryGetValue(__instance.Pointer, out var gate))

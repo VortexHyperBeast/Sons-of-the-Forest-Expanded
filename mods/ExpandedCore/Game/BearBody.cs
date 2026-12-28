@@ -49,7 +49,7 @@ internal static class BearBody
         public readonly Bone[] Rear = new Bone[2], Upper = new Bone[2], Lower = new Bone[2]; // Left, right.
         public Bone[] All;
         public Sons.Utils.RandomRange Hides;
-        public (float Least, float Most) Before;
+        public (int Least, int Most) Before;
         public bool Near = true;
         public bool Skinned;
         public BearAct Act;
