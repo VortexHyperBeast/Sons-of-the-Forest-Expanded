@@ -211,6 +211,8 @@ jobs:
           ./traps-host.txt
           ./traps-solo.txt
           ./view-solo.txt
+          ./virginia-guest.txt
+          ./virginia-host.txt
           ./virginia-solo.txt
           F
           (cd player && zip -qr ../ExpandedCore.zip .)
