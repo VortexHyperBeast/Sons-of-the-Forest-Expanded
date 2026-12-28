@@ -13,22 +13,29 @@ namespace ExpandedTestConsole;
 /// </summary>
 internal static class Freeing
 {
-    private const float Longest = 150f, Again = 2f;
+    private const float Longest = 150f, Again = 2f, SceneWithin = 25f;
+    private const int StashAfter = 8, ForceAfter = 12;
 
     /// <summary>The button of the rope counts as pressed.</summary>
     private static bool _cuts;
+
+    /// <summary>The scene with the rope asks for its button right now. Pressed at any other time it would be every button of the game, quick loading included.</summary>
+    private static int _asking;
 
     private static PlayerInventory Bag => LocalPlayer.Inventory;
 
     private static bool IsFree => LocalPlayer.CurrentView == PlayerInventory.PlayerViews.World && !LocalPlayer.IsInMidAction && Intro.Playing() == null
                                   && !Virginia.IsDown(LocalPlayer.Entity);
 
-    public static IEnumerable<Step> Run()
+    /// <param name="scene">After a death: the scene begins a few seconds later, until then the player looks free.</param>
+    public static IEnumerable<Step> Run(bool scene)
     {
         if (LocalPlayer._instance == null)
             throw new CommandFailed("there is no world");
         CoreCommands.Ask("windows close");
         var end = Time.realtimeSinceStartup + Longest;
+        if (scene)
+            yield return Step.WaitUpTo(SceneWithin, () => !IsFree);
         var said = "";
         var tries = 0;
         try
@@ -88,16 +95,23 @@ internal static class Freeing
                 Bag.Close(true);
                 return "closes the inventory";
             case PlayerInventory.PlayerViews.GrabBag:
-                foreach (var bag in Resources.FindObjectsOfTypeAll<GrabBagController>())
+                if (UnityEngine.Object.FindObjectOfType<GrabBagController>() is { } food && food != null)
                 {
-                    if (bag != null && bag.gameObject.scene.IsValid() && bag.isActiveAndEnabled)
-                        bag.Close();
+                    food.PutAway();
+                    return "closes the food bag";
                 }
 
-                return "closes the food bag";
+                return "waits for the food bag to close";
             case PlayerInventory.PlayerViews.Hidden when Bag.LeftHandItem != null || Bag.RightHandItem != null:
                 Bag.CloseBook(default);
                 return "closes the book";
+            case PlayerInventory.PlayerViews.World when tries is >= StashAfter and < ForceAfter:
+                Bag.StashHeldItems(false, false);
+                return "busy for long: puts away what is in the hands";
+            case PlayerInventory.PlayerViews.World when tries >= ForceAfter && LocalPlayer.IsInMidAction:
+                // So that the rest of the round can go on. What kept the player busy is still to be found: see "hands" in core.log.
+                LocalPlayer.FpCharacter.SetIsInMidAction(false);
+                return "STILL BUSY WITHOUT A REASON: set free by force";
             default:
                 return $"waits, view {LocalPlayer.CurrentView}, busy {LocalPlayer.IsInMidAction}";
         }
@@ -126,12 +140,26 @@ internal static class Freeing
         }
     }
 
+    /// <summary>The two places that ask for the button of the rope: what hangs at the rope, and the scene itself.</summary>
+    [HarmonyPatch]
+    internal static class AskPatch
+    {
+        private static IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        {
+            yield return AccessTools.Method(typeof(CutsceneTrigger), nameof(CutsceneTrigger.LateUpdate));
+            yield return AccessTools.Method(typeof(PlayerDeathCutsceneBase._DoLocalPlayerOutroPhase_d__84), nameof(PlayerDeathCutsceneBase._DoLocalPlayerOutroPhase_d__84.MoveNext));
+        }
+
+        private static void Prefix() => _asking++;
+        private static void Finalizer() => _asking--;
+    }
+
     [HarmonyPatch]
     internal static class PressPatch
     {
         private static IEnumerable<System.Reflection.MethodBase> TargetMethods() =>
             AccessTools.GetDeclaredMethods(typeof(Sons.Input.InputSystem)).Where(m => m.Name == "GetNewInputAction" && m.ReturnType == typeof(bool));
 
-        private static void Postfix(ref bool __result) => __result |= _cuts;
+        private static void Postfix(ref bool __result) => __result |= _cuts && _asking > 0;
     }
 }
