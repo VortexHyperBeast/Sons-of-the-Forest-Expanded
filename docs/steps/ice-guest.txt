@@ -1,0 +1,5 @@
+# Guest: stand next to the host's collector. console run ice-guest.txt
+core ready
+until 180 ice thawed
+core ice status
+until 300 ice frozen

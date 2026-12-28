@@ -47,6 +47,7 @@ public static class Settings
     public static ConfigEntry<bool> CharacterLog;
     public static ConfigEntry<bool> DiveRebreather;
     public static ConfigEntry<bool> DiveSuit;
+    public static ConfigEntry<bool> MeltCollectors;
     public static KeybindConfigEntry ReportKey;
 
     internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
@@ -154,6 +155,8 @@ public static class Settings
             "Host: standing torches never burn down and the rain does not put them out. Campfires stay as they are.");
         KnightBag = category.CreateEntry("knight_v_in_inventory", true, "Carry the Knight V in the inventory",
             "Host: with the Knight V in your hands, E (A on a gamepad) puts it into your inventory. Click it there to take it out. When you switch it off, whoever has one stored gets it back into their hands.");
+        MeltCollectors = category.CreateEntry("melt_collectors", true, "Fire melts water collectors",
+            "Host: in winter a burning fire next to a water collector melts its ice, and it collects snow. Without the fire it freezes again. Off: as in the game.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         DiveRebreather = category.CreateEntry("dive_rebreather", true, "Rebreather when swimming",
