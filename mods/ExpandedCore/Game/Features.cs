@@ -198,7 +198,7 @@ internal sealed class Features
         var text = new StringBuilder();
         foreach (var e in _entries)
         {
-            text.Append(FormattableString.Invariant($"{e.Feature.Name}: {e.Cost.Average:0.000} ms per frame, longest {e.Cost.Worst:0.00} ms{(e.Worst == "" ? "" : $" ({e.Worst})")}, longest of its own {e.Cost.WorstOwn:0.00} ms, {e.Cost.Frames} frames, {e.Errors} errors"));
+            text.Append(FormattableString.Invariant($"{e.Feature.Name}: {e.Cost.Average:0.000} ms per frame, own {e.Cost.AverageOwn:0.000}, longest {e.Cost.Worst:0.00} ms{(e.Worst == "" ? "" : $" ({e.Worst})")}, longest of its own {e.Cost.WorstOwn:0.00} ms, {e.Cost.Frames} frames, {e.Errors} errors"));
             if (e.GameTimes > 0)
                 text.Append(FormattableString.Invariant($", besides that {e.GameTimes} x the game's own work, longest {e.GameWorst:0} ms"));
             text.AppendLine(e.Safe.Off && !e.Vital ? ", SWITCHED OFF" : "");
@@ -210,6 +210,7 @@ internal sealed class Features
 
     private IEnumerable<Entry> Counted => _entries.Where(e => !e.Feature.ForTests);
     public double AverageMs => Counted.Sum(e => e.Cost.Average);
+    public double AverageOwnMs => Counted.Sum(e => e.Cost.AverageOwn);
     public double WorstMs => Counted.Max(e => e.Cost.Worst);
     public double WorstOwnMs => Counted.Max(e => e.Cost.WorstOwn);
 

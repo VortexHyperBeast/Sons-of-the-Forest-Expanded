@@ -32,7 +32,7 @@ internal static class CartPrompt
             Close.Clear();
             var me = LocalPlayer.Transform.position;
             if (Settings.CartsOn && !CartScreen.IsBusy && !MapScreen.IsBusy)
-                Close.AddRange(Carts.Here.Where(o => o.Id != 0 && o.Alive && o.Layout != null && Vector3.Distance(o.PromptAt, me) < Around));
+                Close.AddRange(Carts.Near.Where(o => o.Id != 0 && o.Alive && o.Layout != null && Vector3.Distance(o.PromptAt, me) < Around));
         }
 
         At = Close.Count == 0 || CartScreen.IsBusy || !Sons.Input.InputSystem.InputMapping.@default.enabled ? null : Best();

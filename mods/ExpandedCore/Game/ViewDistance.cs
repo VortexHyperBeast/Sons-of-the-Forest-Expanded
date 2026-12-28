@@ -27,6 +27,7 @@ internal sealed class ViewDistance : IFeature
     private const int StepsAtRest = 4;
     private const int StepsAfterChange = 60; // About 0.1 ms per frame, a base of 3000 pieces takes a second.
     private const int StructuresAfterChange = 5;
+    private const int StructuresAtRest = 2; // At each turn, about 10 times a second.
     private const float MarkAround = 40f;
 
     public static readonly Type[] GameTypes =
@@ -101,9 +102,11 @@ internal sealed class ViewDistance : IFeature
     private static float _frames;
     private static float _framesTime;
     private static float _longest;
+    private static float _countUntil; // Frames are only counted for a while after a test asked for something.
     private static string _lastFrames = "not measured yet";
 
     public string Name => "view distance";
+    public float Rest => _left > 0 || _toLookThrough > 0 || Time.realtimeSinceStartup < _countUntil ? 0f : 0.1f;
 
     public string Doing { get; private set; } = "";
 
@@ -289,7 +292,8 @@ internal sealed class ViewDistance : IFeature
     {
         if (!LocalPlayer.IsInWorld)
             return;
-        CountFrame();
+        if (now < _countUntil)
+            CountFrame();
         if (now >= _nextLook)
         {
             _nextLook = now + LookEvery;
@@ -311,7 +315,7 @@ internal sealed class ViewDistance : IFeature
         Doing = "looking for pieces";
         try
         {
-            LookThrough(_toLookThrough > 0 ? StructuresAfterChange : 1);
+            LookThrough(_toLookThrough > 0 ? StructuresAfterChange : StructuresAtRest);
         }
         catch (Exception e)
         {
@@ -537,6 +541,7 @@ internal sealed class ViewDistance : IFeature
     /// <summary>"buildings 4", "world 2", "mark", "seen", "further", "limits", "fps".</summary>
     public static string Test(string text)
     {
+        _countUntil = Time.realtimeSinceStartup + 60f;
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var times = words.Length > 1 && int.TryParse(words[1], out var number) && number is >= 1 and <= Most ? number : 0;
         switch (words.FirstOrDefault())

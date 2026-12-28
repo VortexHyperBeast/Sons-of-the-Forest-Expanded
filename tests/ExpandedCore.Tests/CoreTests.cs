@@ -67,6 +67,23 @@ public sealed class CoreTests : IDisposable
     }
 
     [Fact]
+    public void Cost_meter_tells_stalls_from_own_work()
+    {
+        var meter = new CostMeter();
+        Assert.Equal(0, meter.AverageOwn);
+        var ms = System.Diagnostics.Stopwatch.Frequency / 1000;
+        meter.Add(ms);
+        meter.Own(1);
+        meter.Add(41 * ms); // Stood still for 40 ms.
+        meter.Own(1);
+        Assert.Equal(21, meter.Average, 3);
+        Assert.Equal(1, meter.AverageOwn, 3);
+        Assert.Equal(1, meter.WorstOwn, 3);
+        meter.Reset();
+        Assert.Equal(0, meter.AverageOwn);
+    }
+
+    [Fact]
     public void What_our_code_refers_to_is_loaded_ahead()
     {
         LoadedCode.Watch();

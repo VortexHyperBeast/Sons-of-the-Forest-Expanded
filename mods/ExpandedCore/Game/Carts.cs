@@ -47,6 +47,11 @@ internal sealed class Carts : IFeature
     private static bool _changed;
     private static bool _patched;
     private static float _nextLook;
+    private const float LookEveryFar = 2f, NearWithin = 80f, JumpedOver = 20f, NewFor = 6f;
+
+    /// <summary>Carts close enough to be used or seen well before the next look.</summary>
+    public static List<CartObject> Near { get; } = new();
+    private static Vector3 _lookedFrom;
     private static string _doing = "";
 
     public string Name => "carts";
@@ -133,16 +138,25 @@ internal sealed class Carts : IFeature
         harmony.Patch(AccessTools.Method(type, method) ?? throw new MissingMethodException(type.Name, method), Mine(before), Mine(after));
     }
 
+    private static void AddNew(CartObject thing)
+    {
+        Objects.Add(thing);
+        LookSoon();
+    }
+
+    /// <summary>Ends the longer wait of the time when no cart was near.</summary>
+    private static void LookSoon() => _nextLook = Math.Min(_nextLook, Time.realtimeSinceStartup + LookEvery);
+
     private static void AfterGolfCart(GolfCartController __instance)
     {
         if (!Knows(__instance.Pointer))
-            Objects.Add(CartObject.Of(__instance, Time.realtimeSinceStartup));
+            AddNew(CartObject.Of(__instance, Time.realtimeSinceStartup));
     }
 
     private static void AfterSled(LogSledController __instance)
     {
         if (!Knows(__instance.Pointer))
-            Objects.Add(CartObject.Of(__instance, Time.realtimeSinceStartup));
+            AddNew(CartObject.Of(__instance, Time.realtimeSinceStartup));
     }
 
     private static bool Knows(IntPtr pointer) => Objects.Any(o => o.Pointer == pointer && o.Alive);
@@ -176,7 +190,10 @@ internal sealed class Carts : IFeature
             return;
         var ours = recipe._id == CartBlueprint.Recipe._id;
         if (ours || (wasRelocated && recipe._id == CartBlueprint.Sled._id && _vanished.Id != 0))
+        {
             Built.Add((__instance.transform.position, Time.realtimeSinceStartup, !ours));
+            LookSoon();
+        }
     }
 
     // ---- every frame ----
@@ -201,16 +218,21 @@ internal sealed class Carts : IFeature
         _doing = "";
         if (!_patched || !Session.Ready || !LocalPlayer.IsInWorld)
             return;
-        if (now >= _nextLook)
+        var me = LocalPlayer.Transform.position;
+        if (now >= _nextLook || (me - _lookedFrom).sqrMagnitude > JumpedOver * JumpedOver)
         {
-            _nextLook = now + LookEvery;
+            _lookedFrom = me;
             Objects.RemoveAll(o => !o.Alive);
             if (!BoltNetwork.isClient && !BlockedLoad.Active)
                 Keep(now);
             else if (BoltNetwork.isClient)
                 FindByNet();
-            ShowAll(now);
+            var whole = ShowAll(now);
             CartTow.Look();
+            FindNear(me);
+            // Far away nobody sees a cart change; reading the places of all of them is what takes the time.
+            var calm = Near.Count == 0 && Built.Count == 0 && !CartTow.IsBusy && Objects.All(o => now - o.Since > NewFor);
+            _nextLook = whole ? now + (calm ? LookEveryFar : LookEvery) : now;
         }
 
         CartTow.KeepDriving();
@@ -229,6 +251,8 @@ internal sealed class Carts : IFeature
         CartPrompt.Reset();
         CartTow.Reset();
         Objects.Clear();
+        Near.Clear();
+        _nextLook = 0f;
         _readFrom = null;
         Book.RemoveAll();
         Shown.Clear();
@@ -240,7 +264,18 @@ internal sealed class Carts : IFeature
         _changed = false;
     }
 
-    private static void ShowAll(float now)
+    private static void FindNear(Vector3 me)
+    {
+        Near.Clear();
+        foreach (var thing in Objects)
+        {
+            if (thing.Alive && (thing.Root.position - me).sqrMagnitude < NearWithin * NearWithin)
+                Near.Add(thing);
+        }
+    }
+
+    /// <returns>False when more has to be made: the crates of a new cart take some ms, so there is one in each frame.</returns>
+    private static bool ShowAll(float now)
     {
         _doing = "shows the crates";
         var on = Settings.CartsOn;
@@ -261,9 +296,15 @@ internal sealed class Carts : IFeature
 
             if (cart == null)
                 continue;
+            var isNew = on && thing.Layout == null;
             thing.Draw(on ? cart : null);
             thing.UseCrates(on);
+            // Only when it worked, otherwise the others would never have their turn.
+            if (isNew && thing.Layout != null)
+                return false;
         }
+
+        return true;
     }
 
     // ---- the host's book ----
@@ -687,6 +728,7 @@ internal sealed class Carts : IFeature
         if (BoltNetwork.isClient || CartBlueprint.Recipe == null)
             return "FAIL only the host, and only with a blueprint";
         Built.Add((at, Time.realtimeSinceStartup, false));
+        LookSoon();
         var prefab = CartBlueprint.Recipe.CompletedStructurePrefab;
         if (BoltNetwork.isRunning)
             BoltNetwork.Instantiate(prefab, at, turn);
