@@ -197,8 +197,13 @@ if len(sys.argv) > 5 and sys.argv[5]:
         try:
             value = obj.parse_as_dict()
         except Exception as e:
-            print("AI step", "  " * depth, "unreadable", type(e).__name__)
-            return
+            print("AI step", "  " * depth, "read in part", type(e).__name__, str(e)[:300])
+            try:
+                value = obj.parse_as_dict(check_read=False)
+            except Exception as e2:
+                raw = obj.get_raw_data()
+                print("AI step raw", len(raw), type(e2).__name__, str(e2)[:200], [t.decode() for t in re.findall(rb"[ -~]{4,}", raw)], raw.hex()[:4000])
+                return
         kind = script_of(obj)[0][1] if obj.type.name == "MonoBehaviour" else obj.type.name
         print("AI step", "  " * depth, kind, str(value)[:6000])
         for pointer in pointers(value):
@@ -223,11 +228,31 @@ if len(sys.argv) > 5 and sys.argv[5]:
         if obj.type.name != "AnimatorController":
             continue
         controller = obj.parse_as_dict()
+        if not re.search(sys.argv[1].split("Vail")[0].strip("^") + "Controller", controller["m_Name"]):
+            continue
         text = dict(controller["m_TOS"])
+        print("AI animator", controller["m_Name"], [(text.get(v["m_ID"]), v["m_Type"]) for v in controller["m_Controller"]["m_Values"]["data"]["m_ValueArray"]])
+        clips = []
+        for pointer in controller["m_AnimationClips"]:
+            name = obj.assets_file.name if pointer["m_FileID"] == 0 else os.path.basename(obj.assets_file.externals[pointer["m_FileID"] - 1].path)
+            clips.append(all_.get((name.lower(), pointer["m_PathID"])))
+        for number, layer in enumerate(controller["m_Controller"]["m_LayerArray"]):
+            layer = layer["data"]
+            print("AI layer", controller["m_Name"], number, text.get(layer["m_Binding"]), "machine", layer["m_StateMachineIndex"], "weight", layer["m_DefaultWeight"])
         for number, machine in enumerate(controller["m_Controller"]["m_StateMachineArray"]):
-            for state in machine["data"]["m_StateConstantArray"]:
+            if number == 0:
+                continue
+            for index, state in enumerate(machine["data"]["m_StateConstantArray"]):
                 state = state["data"]
                 title = text.get(state["m_FullPathID"], "?")
-                if wanted.search(title):
-                    ways = [(t["data"]["m_DestinationState"], round(t["data"]["m_TransitionDuration"], 3), round(t["data"]["m_ExitTime"], 3), t["data"].get("m_HasExitTime"), t["data"].get("m_HasFixedDuration"), [(text.get(c["data"]["m_EventID"]), c["data"]["m_ConditionMode"], c["data"]["m_EventThreshold"]) for c in t["data"]["m_ConditionConstantArray"]]) for t in state["m_TransitionConstantArray"]]
-                    print("AI state", controller["m_Name"], number, title, "speed", state["m_Speed"], text.get(state["m_SpeedParamID"]), "loop", state["m_Loop"], "to", ways)
+                if not wanted.search(title):
+                    continue
+                ways = [(t["data"]["m_DestinationState"], round(t["data"]["m_TransitionDuration"], 3), round(t["data"]["m_ExitTime"], 3), t["data"].get("m_HasExitTime"), t["data"].get("m_HasFixedDuration"), t["data"].get("m_InterruptionSource"), [(text.get(c["data"]["m_EventID"]), c["data"]["m_ConditionMode"], round(c["data"]["m_EventThreshold"], 2)) for c in t["data"]["m_ConditionConstantArray"]]) for t in state["m_TransitionConstantArray"]]
+                used = []
+                for blend in state["m_BlendTreeConstantArray"]:
+                    for node in blend["data"]["m_NodeArray"]:
+                        clip = clips[node["data"]["m_ClipID"]] if node["data"]["m_ClipID"] < len(clips) else None
+                        if clip is not None:
+                            c = clip.parse_as_dict()
+                            used.append((c["m_Name"], round(c["m_MuscleClip"]["m_StopTime"] - c["m_MuscleClip"]["m_StartTime"], 3), [(round(e["time"], 3), e["functionName"], e["data"]) for e in c["m_Events"]]))
+                print("AI state", controller["m_Name"], number, index, title, "speed", state["m_Speed"], "loop", state["m_Loop"], "plays", used, "to", ways)
