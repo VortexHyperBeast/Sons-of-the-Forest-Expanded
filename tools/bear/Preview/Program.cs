@@ -47,7 +47,7 @@ for (var i = 0; i < seconds * Rate; i++)
     var feet = motion.Feet.ToList();
     for (var f = 0; f < 4; f++)
     {
-        var slid = feet[f].Down && before[f].Down ? Vector3.Distance(feet[f].Toes, before[f].Toes) : 0f;
+        var slid = i > 0 && feet[f].Down && before[f].Down ? Vector3.Distance(feet[f].Toes, before[f].Toes) : 0f;
         if (slid > 0.01f)
             Console.WriteLine(FormattableString.Invariant($"foot {f} slid {slid:0.00} at {t:0.00} s"));
         worst = Math.Max(worst, slid);

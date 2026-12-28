@@ -433,6 +433,8 @@ public sealed class BearMotion
         if (falls > 0f)
         {
             var limp = Places[Chest] + Vector3.Transform(foot.Home - _rest[Chest] + new Vector3(0f, 0.16f, way * _deadSide > 0f ? 0.18f : 0.3f), Turns[Chest]);
+            // The legs are heavy: the lower one lies on the ground, the upper one sinks onto it.
+            limp.Y += ((way * _deadSide > 0f ? 0.27f : 0.08f) - limp.Y) * 0.85f;
             toes = Vector3.Lerp(toes, limp, Math.Min(1f, falls * 1.3f));
             pitch = 0.45f * Math.Min(1f, falls);
         }
@@ -460,6 +462,8 @@ public sealed class BearMotion
         if (falls > 0f)
         {
             var limp = Places[Hips] + Vector3.Transform(foot.Home - _rest[Hips] + new Vector3(0f, 0.2f, way * _deadSide > 0f ? -0.1f : 0.1f), Turns[Hips]);
+            // The legs are heavy: the lower one lies on the ground, the upper one sinks onto it.
+            limp.Y += ((way * _deadSide > 0f ? 0.27f : 0.08f) - limp.Y) * 0.85f;
             toes = Vector3.Lerp(toes, limp, Math.Min(1f, falls * 1.3f));
             pitch = 0.6f * Math.Min(1f, falls);
         }

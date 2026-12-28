@@ -13,6 +13,7 @@
 5. Close the game, `ally check`, `console report`.
 
 ## What it means
+- `bears status` now also writes the height of the head, the posture, the speed and how many feet are in the air. Watch one walk: no foot may slide, no jerk when it starts, turns or stops.
 - `bears look`: every part of the moose is hidden, ours is drawn with fur, 4 to 6 hides. "looks like a moose" = the shape is missing, `core.log` says why ("no material", "no bone").
 - `bears hitme`: the paw came down in front of the player and the game was told. Without god mode a blow costs about 26 health before armour; try once at the end with `god off`.
 - `bears fled`: a small cannibal was told to run and does. `bears fought`: a big one or a group goes for it, or it hunts one. Both have chance in them: repeat once before reporting.
