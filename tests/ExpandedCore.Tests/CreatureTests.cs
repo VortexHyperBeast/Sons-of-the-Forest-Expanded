@@ -59,7 +59,7 @@ public sealed class CreatureTests
 
     // ---- ziplines ----
 
-    private static Ride Rope(Spot a, Spot b, Func<Spot, float?> ground)
+    private static Ride Rope(RopeSpot a, RopeSpot b, Func<RopeSpot, float?> ground)
     {
         var points = ZipRules.Points(a, b);
         return ZipRules.Find(points, points.Select(ground).ToList());
@@ -68,8 +68,8 @@ public sealed class CreatureTests
     [Fact]
     public void A_rope_down_a_hill_can_be_ridden_from_top_to_bottom_only()
     {
-        Spot top = new(0f, 33f, 0f), low = new(90f, 3f, 0f);
-        float? Hill(Spot p) => p.X < 6f ? 30f : p.X > 84f ? 0f : -10f;
+        RopeSpot top = new(0f, 33f, 0f), low = new(90f, 3f, 0f);
+        float? Hill(RopeSpot p) => p.X < 6f ? 30f : p.X > 84f ? 0f : -10f;
         foreach (var ride in new[] { Rope(top, low, Hill), Rope(low, top, Hill) })
         {
             Assert.NotNull(ride);
@@ -83,7 +83,7 @@ public sealed class CreatureTests
     [Fact]
     public void Nobody_rides_a_rope_without_ground_at_its_ends()
     {
-        Spot top = new(0f, 30f, 0f), low = new(90f, 10f, 0f);
+        RopeSpot top = new(0f, 30f, 0f), low = new(90f, 10f, 0f);
         Assert.Null(Rope(top, low, p => p.X > 80f ? 7f : 0f)); // The start is high up on a tree.
         Assert.Null(Rope(top, low, p => p.X < 6f ? 27f : p.X > 80f ? null : 0f)); // It ends over water.
         Assert.Null(Rope(top, low, p => p.X < 6f ? 27f : 0f)); // It ends 10 m up.

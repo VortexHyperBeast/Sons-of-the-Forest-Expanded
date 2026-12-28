@@ -68,6 +68,7 @@ internal sealed class Carts : IFeature
 
     public static void Init()
     {
+        Worlds.Saving += BeforeSaving;
         Book.Changed += (id, cart) =>
         {
             _changed = true;

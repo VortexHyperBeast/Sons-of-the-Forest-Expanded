@@ -248,7 +248,4 @@ public static class Settings
             return own.Value;
         return SharedText(name) == $"{true}";
     }
-
-    private static string SharedText(string name) =>
-        Session.State.Get(SharedName)?.Split(';').FirstOrDefault(part => part.StartsWith(name + "="))?[(name.Length + 1)..];
 }

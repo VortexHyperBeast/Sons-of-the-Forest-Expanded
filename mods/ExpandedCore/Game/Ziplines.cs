@@ -104,7 +104,7 @@ internal sealed class Ziplines : IFeature
             return true;
         FindRopes(0f);
         _ = Ground(LocalPlayer.Transform.position + Vector3.up * 3f);
-        var points = ZipRules.Points(new Spot(0f, 33f, 0f), new Spot(90f, 3f, 0f));
+        var points = ZipRules.Points(new RopeSpot(0f, 33f, 0f), new RopeSpot(90f, 3f, 0f));
         _ = ZipRules.Find(points, points.Select(p => (float?)(p.Y - 3f)).ToList()) is { } ride ? ZipRules.Seconds(ride) : 0f;
         _ = ZipRules.Free(new[] { 1f }, 1f, false);
         return true;
@@ -189,8 +189,8 @@ internal sealed class Ziplines : IFeature
             Ropes.Remove(gone);
     }
 
-    private static Spot Of(Vector3 v) => new(v.x, v.y, v.z);
-    private static Vector3 Of(Spot s) => new(s.X, s.Y, s.Z);
+    private static RopeSpot Of(Vector3 v) => new(v.x, v.y, v.z);
+    private static Vector3 Of(RopeSpot s) => new(s.X, s.Y, s.Z);
 
     private static void Read(Rope rope, float now)
     {

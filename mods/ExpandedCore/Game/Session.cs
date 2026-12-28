@@ -133,7 +133,13 @@ internal sealed class Session : IFeature
             hear(text);
     }
 
-    private static string NameOf(Guest guest) => $"guest {guest.Connection.ConnectionId}";
+    /// <summary>On the host: the guests that have the mod, by the name that requests come with.</summary>
+    public static IEnumerable<(string Who, BoltConnection Connection)> Welcome =>
+        Guests.Values.Where(g => g.Accepted && !g.Kicked).Select(g => (WhoIs(g.Connection), g.Connection));
+
+    public static string WhoIs(BoltConnection connection) => $"guest {connection.ConnectionId}";
+
+    private static string NameOf(Guest guest) => WhoIs(guest.Connection);
 
     public void Reset()
     {

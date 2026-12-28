@@ -18,6 +18,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
 
     internal static Features Features { get; } = new();
     internal static CharacterLog Characters { get; private set; }
+    internal static Parts Parts { get; private set; }
     internal static FreezeWatch Freeze { get; } = new(FrozenAfter, CoreLog.Info);
     internal static bool AtTitle { get; private set; }
 
@@ -32,64 +33,16 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         {
             Report.Init(folder, Path.GetDirectoryName(LoaderEnvironment.UserDataDirectory));
             Worlds.Init(folder);
-            HarmonyInstance.PatchAll(typeof(CoreMod).Assembly);
-            Guns.Patch(HarmonyInstance);
-            Virginia.Patch(HarmonyInstance);
-            Cannibals.Patch(HarmonyInstance);
-            Tribes.Patch(HarmonyInstance);
-            Traps.Patch(HarmonyInstance);
-            Carts.Patch(HarmonyInstance);
-            Flashlight.Patch(HarmonyInstance);
-            Torch.Patch(HarmonyInstance);
-            PlacedTorches.Patch(HarmonyInstance);
-            Torch.ListenToGuests();
-            Ice.Patch(HarmonyInstance);
-            SolarSound.Patch(HarmonyInstance);
-            ViewDistance.Patch(HarmonyInstance);
-            RiverLogs.Patch(HarmonyInstance);
-            Creatures.Patch(HarmonyInstance);
             Session.Init(folder, Manifest.Version);
-            Printers.Init();
             Characters = new CharacterLog(Path.Combine(folder, "characters"));
+            Parts = new Parts(Path.Combine(folder, "off.txt"), HarmonyInstance, Features);
             Features.Add(new Session(), vital: true);
-            Features.Add(Characters);
-            Features.Add(new Rescue());
-            Features.Add(new Guns());
-            Features.Add(new Virginia());
-            Features.Add(new Cannibals());
-            Features.Add(new Tribes());
-            Features.Add(new Repairs());
-            Features.Add(new Traps());
-            MapMarks.Init();
-            Features.Add(new MapMarks());
-            Carts.Init();
-            Features.Add(new Carts());
-            Features.Add(new KnightV());
-            Features.Add(new Logs());
-            Features.Add(new Flashlight());
-            Features.Add(new Goggles());
-            Features.Add(new Torch());
-            Features.Add(new PlacedTorches());
-            Features.Add(new KnightBag());
-            Features.Add(new DiveGear());
-            Features.Add(new Ice());
-            Features.Add(new SolarSound());
-            Features.Add(new ItemLimits());
-            Features.Add(new ViewDistance());
-            Features.Add(new RiverLogs());
-            Features.Add(new Printers());
-            Gyros.Init(folder);
-            Features.Add(new Gyros());
-            Features.Add(new Mutants());
-            Features.Add(new Ziplines());
-            Features.Add(new Bears());
+            AddParts(folder);
+            Parts.PatchTheRest();
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
-            Settings.MapKey.Notify(MapMarks.OpenFromKey);
-            Settings.GoggleKey.Notify(Goggles.SwitchKey);
-            Settings.TorchKey.Notify(Torch.Switch);
+            Parts.AfterSettings();
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();
-            BearBody.Read();
             CompileAhead();
             LongFrameProbe.Calibrate();
             LoadedCode.Watch();
@@ -104,6 +57,58 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         }
     }
 
+    /// <summary>One line per feature. One that cannot start is left out, the others go on without it.</summary>
+    private void AddParts(string folder)
+    {
+        Parts.Add("character log", () => Characters, patches: new[] { typeof(KillWatch) });
+        Parts.Add("rescue", () => new Rescue(), patches: new[] { typeof(Rescue) });
+        Parts.Add("guns", () => new Guns(), Guns.Patch);
+        Parts.Add("virginia", () => new Virginia(), Virginia.Patch);
+        Parts.Add("cannibals", () => new Cannibals(), Cannibals.Patch);
+        Parts.Add("tribes", () => new Tribes(), Tribes.Patch);
+        Parts.Add("repairs", () => new Repairs());
+        Parts.Add("traps", () => new Traps(), Traps.Patch);
+        Parts.Add("map", () => new MapMarks(), _ => MapMarks.Init(), () => Settings.MapKey.Notify(MapMarks.OpenFromKey), patches: new[] { typeof(MapDevice) });
+        Parts.Add("carts", () => new Carts(), harmony =>
+        {
+            Carts.Patch(harmony);
+            Carts.Init();
+        }, inGame: CartBlueprint.AddToGame);
+        Parts.Add("knight v", () => new KnightV());
+        Parts.Add("logs", () => new Logs(), patches: new[] { typeof(Logs) });
+        Parts.Add("flashlight", () => new Flashlight(), Flashlight.Patch);
+        Parts.Add("goggles", () => new Goggles(), afterSettings: () => Settings.GoggleKey.Notify(Goggles.SwitchKey));
+        Parts.Add("torch", () => new Torch(), harmony =>
+        {
+            Torch.Patch(harmony);
+            Torch.ListenToGuests();
+        }, () => Settings.TorchKey.Notify(Torch.Switch));
+        Parts.Add("placed torches", () => new PlacedTorches(), PlacedTorches.Patch);
+        Parts.Add("knight v in the inventory", () => new KnightBag(), patches: new[] { typeof(KnightBag) });
+        Parts.Add("diving gear", () => new DiveGear(), patches: new[] { typeof(DiveGear) });
+        Parts.Add("ice", () => new Ice(), Ice.Patch);
+        Parts.Add("solar panel sound", () => new SolarSound(), SolarSound.Patch);
+        Parts.Add("items", () => new ItemLimits());
+        Parts.Add("view distance", () => new ViewDistance(), ViewDistance.Patch);
+        Parts.Add("river logs", () => new RiverLogs(), RiverLogs.Patch);
+        Parts.Add("printers", () => new Printers(), _ => Printers.Init(), patches: new[] { typeof(Printers), typeof(HomePrinters), typeof(PrinterPlans) });
+        Parts.Add("gyrocopter", () => new Gyros(), _ => Gyros.Init(folder), patches: new[] { typeof(GyroPage) });
+        Parts.Add("old mutants", () => new Mutants(), CreaturePatches);
+        Parts.Add("ziplines", () => new Ziplines(), CreaturePatches);
+        Parts.Add("bears", () => new Bears(), harmony =>
+        {
+            CreaturePatches(harmony);
+            BearBody.Read();
+        }, inGame: BearBody.LoadAhead);
+    }
+
+    /// <summary>Three features share them.</summary>
+    private static void CreaturePatches(HarmonyLib.Harmony harmony)
+    {
+        if (!Creatures.Patched)
+            Creatures.Patch(harmony);
+    }
+
     protected override void OnSonsSceneInitialized(ESonsScene sonsScene)
     {
         AtTitle = sonsScene == ESonsScene.Title;
@@ -116,10 +121,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         else if (sonsScene == ESonsScene.Game)
         {
             CharacterLog.Warm();
-            CartBlueprint.AddToGame();
-        }
-
-            BearBody.LoadAhead();
+            Parts.InGame();
         }
 
         CoreLog.Info($"scene {sonsScene}, the mod took {clock.ElapsedMilliseconds} ms");
@@ -136,13 +138,13 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
     public void OnBeforeLoadSave()
     {
         if (_ready)
-            Printers.BeforeLoad();
+            Parts.Do("printers", Printers.BeforeLoad);
     }
 
     public void OnGameActivated()
     {
         if (_ready)
-            Printers.GameStarted();
+            Parts.Do("printers", Printers.GameStarted);
     }
 
     public void OnUpdate()

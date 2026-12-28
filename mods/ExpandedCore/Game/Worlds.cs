@@ -40,11 +40,9 @@ internal sealed class Worlds : ICustomSaveable<WorldData>
         Tell(Saving);
         if (Data.WorldId == "")
             Data.WorldId = Guid.NewGuid().ToString("N");
-        Carts.BeforeSaving();
         Data.SotfExpandedFormat = SaveFormat.Current;
         Data.ModVersion = Session.Version;
         Data.Saves++;
-        Gyros.WriteDown();
         CoreLog.Info($"save: number {Data.Saves}, {Data.Parts.Count} part(s)");
         return Data;
     }

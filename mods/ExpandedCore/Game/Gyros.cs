@@ -97,6 +97,7 @@ internal sealed partial class Gyros : IFeature
 
     public static void Init(string folder)
     {
+        Worlds.Saving += WriteDown;
         Packets.Register(Wire);
         GyroSound.MakeFiles(Path.Combine(folder, "sounds"));
         Session.OnRequest(RequestName, FromGuest);

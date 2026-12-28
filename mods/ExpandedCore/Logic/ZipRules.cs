@@ -1,19 +1,19 @@
 namespace ExpandedCore;
 
-public readonly record struct Spot(float X, float Y, float Z)
+public readonly record struct RopeSpot(float X, float Y, float Z)
 {
-    public static Spot operator +(Spot a, Spot b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
-    public static Spot operator -(Spot a, Spot b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
-    public static Spot operator *(Spot a, float b) => new(a.X * b, a.Y * b, a.Z * b);
+    public static RopeSpot operator +(RopeSpot a, RopeSpot b) => new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+    public static RopeSpot operator -(RopeSpot a, RopeSpot b) => new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+    public static RopeSpot operator *(RopeSpot a, float b) => new(a.X * b, a.Y * b, a.Z * b);
     public float Length => MathF.Sqrt(X * X + Y * Y + Z * Z);
-    public float To(Spot other) => (other - this).Length;
+    public float To(RopeSpot other) => (other - this).Length;
 }
 
 /// <summary>The part of a rope somebody can ride: he jumps up at the start and lets go at the end.</summary>
-public sealed record Ride(Spot Start, Spot End, Spot StartGround, Spot EndGround)
+public sealed record Ride(RopeSpot Start, RopeSpot End, RopeSpot StartGround, RopeSpot EndGround)
 {
     public float Length => Start.To(End);
-    public Spot At(float metres) => Start + (End - Start) * (Length < 0.01f ? 1f : Math.Clamp(metres / Length, 0f, 1f));
+    public RopeSpot At(float metres) => Start + (End - Start) * (Length < 0.01f ? 1f : Math.Clamp(metres / Length, 0f, 1f));
     /// <summary>Metres down for each metre along.</summary>
     public float Slope => Length < 0.01f ? 0f : (Start.Y - End.Y) / Length;
 }
@@ -42,7 +42,7 @@ public static class ZipRules
 
     /// <param name="ground">Height of the ground under each point of <see cref="Points"/>, null where nobody can stand (water, a cliff).</param>
     /// <returns>Null when nobody can ride it.</returns>
-    public static Ride Find(IReadOnlyList<Spot> rope, IReadOnlyList<float?> ground)
+    public static Ride Find(IReadOnlyList<RopeSpot> rope, IReadOnlyList<float?> ground)
     {
         // Longest part on which the feet never touch the ground, from a place where one can reach the rope to one where one can let go.
         Ride best = null;
@@ -67,10 +67,10 @@ public static class ZipRules
         return best != null && best.Slope >= -0.02f ? best : null;
     }
 
-    private static float Over(IReadOnlyList<Spot> rope, int i, float ground) => rope[i].Y - ground;
+    private static float Over(IReadOnlyList<RopeSpot> rope, int i, float ground) => rope[i].Y - ground;
 
     /// <summary>From the higher end to the lower one, a point every few metres.</summary>
-    public static List<Spot> Points(Spot a, Spot b)
+    public static List<RopeSpot> Points(RopeSpot a, RopeSpot b)
     {
         var (top, low) = a.Y >= b.Y ? (a, b) : (b, a);
         var count = Math.Clamp((int)MathF.Ceiling(top.To(low) / Step), 1, 60);
@@ -94,7 +94,7 @@ public static class ZipRules
     }
 
     /// <summary>Seconds he gains by the rope on his way to somebody. Below 0: he is faster on foot.</summary>
-    public static float Gain(Spot from, Spot goal, Ride ride, float seconds)
+    public static float Gain(RopeSpot from, RopeSpot goal, Ride ride, float seconds)
     {
         var toStart = from.To(ride.StartGround);
         if (toStart > MostToStart)
