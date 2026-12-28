@@ -111,7 +111,7 @@ internal static class StoringMore
         // As the player's button at a fire: the game takes the food bag in the hand, which opens it for this fire.
         var fire = _fire.GetComponentInParent<CookingFireNew>() ?? throw new CommandFailed("this fire is not one of the game's own");
         fire.GrabEnter();
-        fire.OnInteractWithFire(default);
+        fire.OnInteractWithFire(new UnityEngine.InputSystem.InputAction.CallbackContext());
         yield return Step.Until("the food bag to open", 10f, () =>
         {
             _bag = UnityEngine.Object.FindObjectOfType<GrabBagController>();

@@ -263,7 +263,7 @@ internal static class Traders
         : $"{d.Id} of {d.Tribe}"));
 
     private static string WalkOf(State state) => state.Body is not { } body || body == null || state.Goal is not { } goal ? ""
-        : FormattableString.Invariant($", {(body._hasPath ? "walks" : body._waitingForPath ? "looks for a way" : "has no way")} to {goal.x:0} {goal.y:0} {goal.z:0} from {state.Place.x:0} {state.Place.y:0} {state.Place.z:0}, does {body._activeGroup?._name ?? "nothing"}");
+        : FormattableString.Invariant($", {Creatures.WhyNot(body)} to {goal.x:0} {goal.y:0} {goal.z:0} from {state.Place.x:0} {state.Place.y:0} {state.Place.z:0}, does {body._activeGroup?._name ?? "nothing"}");
 
     /// <summary>For tests: how far the nearest one is who is ready.</summary>
     public static float Nearest() => States.Values.Where(s => s.Open).Select(s => Tribes.PlayerPlaces.Min(p => Vector3.Distance(p, s.Place))).DefaultIfEmpty(float.MaxValue).Min();

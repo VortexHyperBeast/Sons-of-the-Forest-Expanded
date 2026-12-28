@@ -4,55 +4,60 @@ menus cave
 menus title
 menus errors
 picture menus-title
-# Each character stands next to the list as soon as the choice is on the name, nothing is pressed
+# Each character stands next to the list as soon as the choice is on the name, nothing is pressed.
+# Each is a block of its own, so that one that fails does not skip the others
 menus press CHARACTER
   wait 1
   menus title
-  menus point ASIAN
+menus point ASIAN
   wait 10
-  menus face Asian
   picture menus-asian
-  menus point BLACK 1
+  menus face Asian
+menus point BLACK 1
   wait 4
   menus face Black 1
-  menus point BLACK 2
+menus point BLACK 2
   wait 4
   menus face Black 2
-  menus point BLACK 3
+menus point BLACK 3
   wait 4
-  menus face Black 3
   picture menus-black3
-  menus point LATIN 1
+  menus face Black 3
+menus point LATIN 1
   wait 4
   menus face Latin 1
-  menus point LATIN 2
+menus point LATIN 2
   wait 4
+  picture menus-latin2
   menus face Latin 2
-  menus point WHITE 1
+menus point WHITE 1
   wait 4
   menus face White 1
-  menus point WHITE 2
+menus point WHITE 2
   wait 4
-  menus face White 2
   picture menus-white2
-  menus light 2
+  menus face White 2
+# Darker and brighter than planned, to choose the right number
+menus point ASIAN
+  wait 4
+  menus light 0.6
   wait 1
-  picture menus-light-2
-  menus light 0.5
+  picture menus-light-darker
+  menus light 1.6
   wait 1
-  picture menus-light-half
-  menus light 1
-  menus point AS IN THE GAME
+  picture menus-light-brighter
+menus light 1
+menus point AS IN THE GAME
   wait 2
   menus face nobody
 # Quickly through the list: only the last one may be there
-  menus point ASIAN
-  menus point BLACK 1
-  menus point LATIN 2
-  menus point WHITE 1
+menus point ASIAN
+menus point BLACK 1
+menus point LATIN 2
+menus point WHITE 1
   wait 6
   menus face White 1
-  menus press BACK
+menus press BACK
   wait 2
   menus face nobody
 # The choice

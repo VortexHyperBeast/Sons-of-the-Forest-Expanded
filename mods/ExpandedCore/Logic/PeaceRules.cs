@@ -78,6 +78,8 @@ public static class PeaceRules
     /// <summary>Seconds a wary one only shows off while a player stands close.</summary>
     public const float WarnsFor = 6f;
     public const float TooClose = 7f;
+    /// <summary>Seconds without a look at the player before a warning counts as over.</summary>
+    public const float Hesitates = 4f;
     private const float KeepsDistance = 25f;
 
     public static Bond Of(float respect) => respect >= FriendlyFrom ? Bond.Friendly : respect >= ToleratedFrom ? Bond.Tolerated : respect >= WaryFrom ? Bond.Wary : Bond.Hostile;

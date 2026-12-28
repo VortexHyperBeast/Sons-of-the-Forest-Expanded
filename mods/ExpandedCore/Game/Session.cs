@@ -18,7 +18,7 @@ internal sealed class Session : IFeature
 {
     private const float SweepEvery = 0.5f;
     private const float ListEvery = 5f; // Asking the disk for the time of a file takes about half a millisecond.
-    private const float SettingsEvery = 0.25f;
+    private const float SettingsEvery = 1f;
     private const float WarnWithoutMod = 120f;
     private const float KickWithoutMod = 150f;
     private const float KickAfterRefusal = 8f;

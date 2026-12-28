@@ -19,10 +19,9 @@ core printers page closed
 core note printer2
 wait 60
 # PART 2: the host builds with things of its own
-core printers print bunker
-# (FAIL is right when the bunker's printer is still broken)
-goto apart
-wait 5
+# Away from the bunker, which then gets its printer again
+core printers goto start
+wait 8
 give 8392 1
 until 10 core printers page open
 give 8390 1

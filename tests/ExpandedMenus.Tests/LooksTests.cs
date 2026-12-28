@@ -37,6 +37,8 @@ public class BodiesTests
         Assert.Equal(8, Bodies.Count);
         Assert.Equal(8, heads.Distinct().Count());
         Assert.All(heads, h => Assert.Matches("^[0-9a-f]{32}$", h));
+        Assert.Equal(1.8f, Bodies.Light(Looks.Number("Black 3").Value));
+        Assert.Equal(1, Bodies.Light(Looks.Number("Asian").Value));
         Assert.Null(Bodies.Head(8));
         Assert.Null(Bodies.Head(-1));
     }

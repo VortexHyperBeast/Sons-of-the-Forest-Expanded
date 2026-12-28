@@ -18,7 +18,7 @@ namespace ExpandedCore;
 internal sealed class CharacterLog : IFeature
 {
     private const float PassEvery = 2f;
-    private const float PassEveryAtRest = 4f; // Looking at everybody near is the dearest thing it does.
+    private const float PassEveryAtRest = 8f; // Looking at everybody near is the dearest thing it does.
     private const float WorldEvery = 30f;
     private const float Range = 100f;
     private const string FearName = "FearStat";

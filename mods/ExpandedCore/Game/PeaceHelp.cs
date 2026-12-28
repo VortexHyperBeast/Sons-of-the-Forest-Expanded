@@ -17,6 +17,7 @@ internal static class PeaceHelp
     private const float Blow = 14f;
     private const float Calms = 6f;
     private const float Rests = 60f;
+    private const float Remains = 8f; // Between two actions an enemy has nobody in mind, he is one all the same.
 
     /// <summary>Two who are at each other. It is not known whether their weapons hurt their own kind, so a blow without damage is made one.</summary>
     private sealed class Duel
@@ -29,13 +30,17 @@ internal static class PeaceHelp
 
     private static readonly Dictionary<IntPtr, Duel> Duels = new();
     private static readonly Dictionary<IntPtr, float> Turned = new();
+    /// <summary>Who went for one of ours, and when last.</summary>
+    private static readonly Dictionary<int, float> Attackers = new();
     private static float _lastThreat;
+    private static float _closest = float.MaxValue;
 
     public static void Reset()
     {
         Duels.Clear();
         Turned.Clear();
-        _lastThreat = 0f;
+        Attackers.Clear();
+        (_lastThreat, _closest) = (0f, float.MaxValue);
     }
 
     public static void Prepare() => _ = Threats(Tribes.PlayerPlaces).Count;
@@ -47,9 +52,12 @@ internal static class PeaceHelp
         {
             if (actor == null || actor.ClassId is not (VailActorClassId.Cannibal or VailActorClassId.Creepy) || actor.IsDead() || !actor.IsInCombatAwareState() || Peace.IsCalm(actor) || Tribes.RunsHome(actor))
                 continue;
-            if (Peace.ClothOf(actor) != null || actor._activeStimuli?.MonoStimuli is not { } goal || goal == null)
+            if (Peace.ClothOf(actor) != null)
                 continue;
-            if (!Tribes.IsPlayer(goal.Pointer) && (goal.ParentActor is not { } victim || victim == null || (victim.TypeId is not (VailActorTypeId.Robby or VailActorTypeId.Virginia) && Peace.ClothOf(victim) == null)))
+            var (id, now) = (actor.UniqueId, Time.realtimeSinceStartup);
+            if (IsAfterUs(actor))
+                Attackers[id] = now;
+            else if (!Attackers.TryGetValue(id, out var last) || now - last > Remains)
                 continue;
             var place = actor.transform.position;
             if (players.Any(p => Vector3.Distance(p, place) < Fight))
@@ -59,13 +67,19 @@ internal static class PeaceHelp
         return found;
     }
 
+    private static bool IsAfterUs(VailActor actor) =>
+        actor._activeStimuli?.MonoStimuli is { } goal && goal != null
+        && (Tribes.IsPlayer(goal.Pointer) || (goal.ParentActor is { } victim && victim != null && (victim.TypeId is VailActorTypeId.Robby or VailActorTypeId.Virginia || Peace.ClothOf(victim) != null)));
+
     /// <summary>For tests: how the helpers get on.</summary>
-    public static string Describe() => string.Join(", ", Peace.Allies.Where(a => a.Helps && a.Target != null).Select(a => FormattableString.Invariant(
-        $"{a.Name} against {a.Target.TypeId} {a.Target.UniqueId}, {Vector3.Distance(a.Position, a.Target.transform.position):0.0} m, {(a.Actor._hasPath ? "walks" : a.Actor._waitingForPath ? "looks for a way" : "has no way")}, does {a.Actor._activeGroup?._name ?? "nothing"}, he is in {a.Target.GetState()?._name}")));
+    public static string Describe() => (_closest < float.MaxValue ? FormattableString.Invariant($"closest in this fight {_closest:0.0} m, ") : "") + string.Join(", ", Peace.Allies.Where(a => a.Helps && a.Target != null).Select(a => FormattableString.Invariant(
+        $"{a.Name} against {a.Target.TypeId} {a.Target.UniqueId}, {Vector3.Distance(a.Position, a.Target.transform.position):0.0} m, {Creatures.WhyNot(a.Actor)}, does {a.Actor._activeGroup?._name ?? "nothing"}, he is in {a.Target.GetState()?._name}")));
 
     public static void Update(float now)
     {
         var threats = Threats(Tribes.PlayerPlaces);
+        if (threats.Count > 0 && now - _lastThreat > Calms)
+            _closest = float.MaxValue;
         if (threats.Count == 0)
         {
             if (now - _lastThreat > Calms)
@@ -112,6 +126,7 @@ internal static class PeaceHelp
         if (!ally.Helps)
             Peace.Note($"{ally.Name} helps against {enemy.TypeId} {enemy.UniqueId}, {distance:0} m");
         (ally.Helps, ally.Target) = (true, enemy);
+        _closest = Math.Min(_closest, distance);
         // Without anger they do not attack.
         if (ally.Anger is { } anger && anger._currentValue < 75f)
             anger._currentValue = 75f;
@@ -208,6 +223,7 @@ internal static class PeaceHelp
     {
         Duels.Clear();
         Turned.Clear();
+        Attackers.Clear();
         foreach (var ally in Peace.Allies.Where(a => a.Helps).ToList())
         {
             Stop(ally);

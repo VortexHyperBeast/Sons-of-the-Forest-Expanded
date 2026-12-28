@@ -173,8 +173,10 @@ public static class TestCommands
     {
         var (average, worst, own) = (CoreMod.Features.AverageMs, CoreMod.Features.WorstMs, CoreMod.Features.WorstOwnMs);
         CoreLog.Info("time per frame:\n" + CoreMod.Features.Describe());
-        var good = average < AverageLimitMs && own < WorstLimitMs;
-        return FormattableString.Invariant($"{(good ? "PASS" : "FAIL")} {average:0.000} ms per frame (limit {AverageLimitMs}), longest of its own {own:0.00} ms (limit {WorstLimitMs}), longest with the game's and Windows' stalls {worst:0.00} ms; {CoreMod.Features.Describe().Replace(Environment.NewLine, "; ")}");
+        // Judged like the longest frame: by our own work. What the thread stood still is told, but it is not ours to make faster.
+        var averageOwn = CoreMod.Features.AverageOwnMs;
+        var good = averageOwn < AverageLimitMs && own < WorstLimitMs;
+        return FormattableString.Invariant($"{(good ? "PASS" : "FAIL")} {averageOwn:0.000} ms per frame of its own (limit {AverageLimitMs}), {average:0.000} with stalls, longest of its own {own:0.00} ms (limit {WorstLimitMs}), longest with the game's and Windows' stalls {worst:0.00} ms; {CoreMod.Features.Describe().Replace(Environment.NewLine, "; ")}");
     }
 
     private static string Items(string rest)

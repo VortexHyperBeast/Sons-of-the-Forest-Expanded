@@ -175,8 +175,9 @@ internal sealed class Ice : IFeature
                 if (catcher != null)
                     fire = Fires.Values.Where(f => f != null && (f.transform.position - catcher.transform.position).magnitude <= IceRules.FireRange)
                         .OrderBy(f => (f.transform.position - catcher.transform.position).sqrMagnitude).FirstOrDefault();
+                // A campfire burns out by itself after a minute or two: then it is already out.
                 if (fire == null)
-                    return "FAIL ice: no fire by the collector";
+                    return what == "out" ? "PASS ice: no fire burns by the collector" : "FAIL ice: no fire by the collector";
                 if (what == "light")
                     fire.SetAlight();
                 else

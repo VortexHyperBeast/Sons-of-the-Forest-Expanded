@@ -64,6 +64,7 @@ internal sealed class Peace : IFeature
         public Vector3 Position;
         public float WarnedUntil = -1f;
         public float CloseSince = -1f;
+        public float HuntedAt = float.MinValue;
         public float CalmedAt;
         public int CalmedOften;
         public int Round;
@@ -518,7 +519,10 @@ internal sealed class Peace : IFeature
         Cannibals.LetGo(kept.Actor);
         if (kept.Bond == Bond.Wary)
         {
-            if (distance > PeaceRules.TooClose + 3f || !hunts)
+            if (hunts)
+                kept.HuntedAt = now;
+            // Between two actions he has nobody in mind for a moment: that does not start the warning anew.
+            if (distance > PeaceRules.TooClose + 3f || now - kept.HuntedAt > PeaceRules.Hesitates)
             {
                 kept.CloseSince = -1f;
             }
@@ -909,7 +913,7 @@ internal sealed class Peace : IFeature
             return;
         }
 
-        var (hours, tribes) = (Tribes.Hours, Tribes.Book);
+        var hours = Tribes.Hours;
         var allies = Allies.Where(a => Wild.HasBody(a.Actor, a.Id)).ToList();
         var crowd = allies.Select(a => (a.Position.x, a.Position.z, a.Hurt)).ToList();
         if (Virginia.On && Virginia.Falls.Down && Virginia.Body is { } her && her != null)
@@ -922,7 +926,7 @@ internal sealed class Peace : IFeature
                 guards.Add((data.Position().x, data.Position().z, false));
         }
 
-        Session.State.Set(CampsName, PeaceNews.PackCamps(_book.Camps.Select(c => (c.X, c.Z, _book.BondOf(tribes.TribeAt(c.X, c.Z), hours)))));
+        Session.State.Set(CampsName, PeaceNews.PackCamps(_book.Camps.Select(c => (c.X, c.Z, _book.BondOf(Tribes.TribeHere(c.X, c.Z), hours)))));
         Session.State.Set(CrowdsName, PeaceNews.PackCrowds(PeaceNews.Group(crowd)));
         Session.State.Set(GuardsName, PeaceNews.PackCrowds(PeaceNews.Group(guards)));
         Session.State.Set(PleaName, _book.Plea is { } plea ? PeaceNews.PackPlace(plea.X, plea.Z) : "");
