@@ -315,13 +315,13 @@ internal static class PeaceCall
                 return $"{id} dead";
             var body = VailActorManager.FindActiveActor(data);
             var place = body != null ? body.transform.position : data.Position();
-            return FormattableString.Invariant($"{id} {players.Min(p => Vector3.Distance(p, place)):0} m, {(body == null ? "no body" : body._hasPath ? "walks" : body._waitingForPath ? "looks for a way" : "stands")}");
+            return FormattableString.Invariant($"{id} {players.Min(p => Vector3.Distance(p, place)):0} m, {(body == null ? "no body" : Creatures.WhyNot(body))}");
         }));
     }
 
     // ---- a camp asks for help ----
 
-    private static List<Vector3> CampsOf(PeaceBook book) => book.Camps.Where(c => Tribes.Book.TribeAt(c.X, c.Z) == book.Ally).Select(c => Wild.Ground(new Vector3(c.X, 0f, c.Z), 25f)).Where(p => p != null).Select(p => p.Value).ToList();
+    private static List<Vector3> CampsOf(PeaceBook book) => book.Camps.Where(c => Tribes.TribeHere(c.X, c.Z) == book.Ally).Select(c => Wild.Ground(new Vector3(c.X, 0f, c.Z), 25f)).Where(p => p != null).Select(p => p.Value).ToList();
 
     private static void MayAsk(PeaceBook book)
     {

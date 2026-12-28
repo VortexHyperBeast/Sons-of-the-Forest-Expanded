@@ -467,5 +467,5 @@ internal sealed class Trading : IFeature
         }
     }
 
-    private static int ItemOf(string text) => text == "hint" ? TradeGoods.Hint : int.TryParse(text, out var id) ? id : ItemDatabaseManager.ItemIdByName(text);
+    internal static int ItemOf(string text) => text == "hint" ? TradeGoods.Hint : int.TryParse(text, out var id) ? id : ItemDatabaseManager.ItemIdByName(text);
 }
