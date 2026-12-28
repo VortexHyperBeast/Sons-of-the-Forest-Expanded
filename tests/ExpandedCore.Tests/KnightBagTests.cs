@@ -28,6 +28,15 @@ public sealed class KnightBagTests
     public void It_comes_back_when_it_cannot_stay(bool on, bool shown, int stored, bool back) =>
         Assert.Equal(back, KnightBagRules.GiveBack(on, shown, stored));
 
+    [Theory]
+    [InlineData(true, true, 0f, KnightBagRules.Sight.Seen)]
+    [InlineData(false, true, 1f, KnightBagRules.Sight.Wait)]
+    [InlineData(false, true, 3f, KnightBagRules.Sight.Missing)]
+    [InlineData(false, false, 0.2f, KnightBagRules.Sight.Wait)]
+    [InlineData(false, false, 0.6f, KnightBagRules.Sight.Missing)]
+    public void An_empty_place_is_noticed(bool seen, bool there, float seconds, KnightBagRules.Sight sight) =>
+        Assert.Equal(sight, KnightBagRules.Look(seen, there, seconds));
+
     [Fact]
     public void It_finds_the_hole_in_the_layout()
     {

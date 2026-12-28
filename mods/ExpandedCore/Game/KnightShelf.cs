@@ -21,6 +21,13 @@ internal static class KnightShelf
     private static Vector3 _spot; // As seen from the layout.
     private static float _room;
     private static string _look = "";
+    private static float _opened;
+    private static float _tried;
+    private static bool _seen;
+    private static bool _woken;
+
+    /// <summary>RedLoader leaves these empty, and the game's memory cleaning then takes them away while they are used (see PrinterItems).</summary>
+    private static readonly List<UnityEngine.Events.UnityEventBase> Kept = new();
 
     /// <summary>Without it nothing may be stored.</summary>
     public static bool Ready => _group != null;
@@ -30,6 +37,7 @@ internal static class KnightShelf
         _group = null;
         _ours = false;
         _look = "";
+        (_opened, _tried, _seen, _woken) = (0f, 0f, false, false);
     }
 
     public static void Build(ItemData data)
@@ -38,12 +46,18 @@ internal static class KnightShelf
         var there = ItemTools.GetInventoryLayoutItemGroup(KnightBag.ItemId);
         if (there != null)
         {
-            // The game or another mod has a place for it.
-            (_group, _look) = (there, "a place that was there already");
-            CoreLog.Info("knight v: the inventory has a place for it already");
+            // The game has a place for it, but it stayed empty in the first test: Watch wakes it, or replaces it when that does not help.
+            (_group, _ours, _look) = (there, there.name == ModelName, "a place that was there already");
+            CoreLog.Info($"knight v: the inventory has a place for it already: {State()}");
             return;
         }
 
+        BuildOwn(data);
+    }
+
+    private static void BuildOwn(ItemData data)
+    {
+        Forget();
         var pattern = ItemTools.GetInventoryLayoutItemGroup(Pattern);
         if (pattern == null)
         {
@@ -58,6 +72,14 @@ internal static class KnightShelf
         {
             CoreLog.Fail("knight v: no model for the inventory was found, so it cannot be stored");
             return;
+        }
+
+        foreach (var part in group.GetComponentsInChildren<Endnight.Rendering.AssetReferenceRenderable>(true))
+        {
+            if (part.__onRenderableLoaded_k__BackingField == null)
+                Kept.Add(part.__onRenderableLoaded_k__BackingField = new UnityEngine.Events.UnityEvent<Transform>());
+            if (part.__onRenderableUnloaded_k__BackingField == null)
+                Kept.Add(part.__onRenderableUnloaded_k__BackingField = new UnityEngine.Events.UnityEvent());
         }
 
         (_group, _ours) = (group, true);
@@ -214,12 +236,104 @@ internal static class KnightShelf
         CoreLog.Info($"knight v: {things.Count} other things lie in the inventory");
     }
 
+    /// <summary>The next opening is a new chance to look.</summary>
+    public static void Closed() => _opened = 0f;
+
+    /// <summary>
+    /// While the inventory is open and one is stored: it has to be seen there. If not, first the game's own place is woken, then ours replaces it,
+    /// and if that is empty too there is no place any more: then the player gets it back into the hands.
+    /// </summary>
+    public static void Watch(float now)
+    {
+        if (!Ready)
+            return;
+        if (_opened == 0f)
+            (_opened, _tried, _seen) = (now, now, false);
+        Settle();
+        if (_seen)
+            return;
+        switch (KnightBagRules.Look(CanBeSeen(), Shown() != null, now - _tried))
+        {
+            case KnightBagRules.Sight.Wait:
+                return;
+            case KnightBagRules.Sight.Seen:
+                _seen = true;
+                CoreLog.Info($"knight v: is to be seen in the inventory: {_look}");
+                return;
+        }
+
+        CoreLog.Info($"knight v: is not to be seen in the inventory: {State()}");
+        if (!_woken)
+        {
+            Wake();
+            (_woken, _tried) = (true, now);
+        }
+        else if (!_ours)
+        {
+            // Two places with the same number: the game's own one must not be found again.
+            _group._itemId = 0;
+            _group.gameObject.SetActive(false);
+            BuildOwn(ItemDatabaseManager.ItemById(KnightBag.ItemId));
+            if (Ready)
+                _group.RefreshItems();
+            (_opened, _tried, _woken) = (now, now, true);
+        }
+        else
+        {
+            CoreLog.Fail("knight v: cannot be shown in the inventory, so it is not stored any more");
+            _group.gameObject.SetActive(false);
+            _group._itemId = 0;
+            Forget();
+            _look = "it could not be shown";
+        }
+    }
+
+    private static void Wake()
+    {
+        _group._startDisabled = false;
+        _group.gameObject.SetActive(true);
+        _group.RefreshItems();
+        CoreLog.Info($"knight v: woke its place: {State()}");
+    }
+
+    /// <summary>A model in front of the inventory's camera or a bit beside it, where moving the mouse leads, that can be pointed at.</summary>
+    private static bool CanBeSeen()
+    {
+        if (Shown() is not { } item || item.GetComponentInChildren<Collider>() == null)
+            return false;
+        var renderer = item.GetComponentInChildren<Renderer>();
+        var camera = LocalPlayer.Inventory.CameraController?.Camera;
+        if (renderer == null || camera == null)
+            return false;
+        var at = camera.WorldToViewportPoint(renderer.bounds.center);
+        return renderer.enabled && at.z > 0f && at.x is > -1f and < 2f && at.y is > -1f and < 2f && (camera.cullingMask & (1 << renderer.gameObject.layer)) != 0;
+    }
+
+    private static string State()
+    {
+        var path = _group.name;
+        for (var at = _group.transform.parent; at != null && at != LocalPlayer.Inventory.transform; at = at.parent)
+            path = $"{at.name}{(at.gameObject.activeSelf ? "" : " (off)")}/{path}";
+        var items = new List<string>();
+        foreach (var item in _group._layoutItems)
+        {
+            items.Add(item == null
+                ? "none"
+                : $"{(item.gameObject.activeSelf ? "on" : "off")}, {item.GetComponentsInChildren<Renderer>(true).Length} model(s), {item.GetComponentsInChildren<Collider>(true).Length} collider(s)");
+        }
+
+        return $"{path}, {(_group.gameObject.activeSelf ? "on" : "off")}, starts {(_group._startDisabled ? "off" : "on")}, one to one {_group._isOneToOneCollection}, {items.Count} thing(s): {string.Join("; ", items)}";
+    }
+
+    /// <summary>For tests.</summary>
+    public static string SeenNow() => Ready && CanBeSeen() ? $"PASS it is to be seen: {_look}" : $"FAIL it is not to be seen: {(Ready ? State() : _look)}";
+
     /// <summary>
     /// While the inventory is open: stands it onto its place. The group has an animation that moves its things, so this looks at where it is seen.
     /// </summary>
-    public static void Settle()
+    private static void Settle()
     {
-        if (!Ready || !_ours || Shown() is not { } item)
+        if (!_ours || Shown() is not { } item)
             return;
         var renderers = item.GetComponentsInChildren<Renderer>();
         if (renderers.Length == 0)
@@ -275,5 +389,5 @@ internal static class KnightShelf
         return FormattableString.Invariant($"{(seen && pointed ? "PASS" : "FAIL")} clicked, on the screen at {at.x:0.00} {at.y:0.00} (0 to 1, a bit more is reached by moving the mouse), seen by the camera {seen}, reacts to the mouse {pointed}");
     }
 
-    public static string Describe() => Ready ? $"place in the inventory: {_look}" : "NO place in the inventory";
+    public static string Describe() => Ready ? $"place in the inventory: {_look}" : $"NO place in the inventory {_look}";
 }
