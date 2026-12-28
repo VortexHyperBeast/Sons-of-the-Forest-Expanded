@@ -1,4 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-.*\.GPSLocator::.*
-.*PlayerInventory::(DropItem|DropRightHandItem|RemoveItem).*
+.*PointOfInterest.*::.*
+callers .*PointOfInterest.*::.*
+.*GPSLocator::OnPointOfInterestDiscovered
+.*GPSLocator::(Start|Initialize)
+.*CaveEntranceManager::.*
