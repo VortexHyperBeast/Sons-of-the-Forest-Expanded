@@ -113,6 +113,9 @@ internal static class MapScreen
     /// <summary>Also just after closing, until the buttons are let go.</summary>
     public static bool IsBusy => _open || _letGo;
 
+    /// <summary>Where the cursor is on the map, for pings. Null while something is being written.</summary>
+    public static (int X, int Z)? Pointed => _open && !_typing && OnMap(_at) ? PlaceAt(_at) : null;
+
     // ---- building it, once ----
 
     public static void Build()
@@ -282,6 +285,8 @@ internal static class MapScreen
         _message = null;
         _at = new Vector2(MapX, MapY);
         _pad = Sons.Input.InputSystem.IsGamePad;
+        if (Pings.OnMapHint(_pad) is { } hint)
+            Say(hint);
         Pretended.Clear();
         ClearStroke();
         _root.SetActive(true);

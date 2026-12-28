@@ -1,0 +1,31 @@
+# One PC alone, new world (console host alone): console run catchup-solo.txt, about 2 minutes
+# This player is treated as a newcomer. Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core tribes off
+enemies clear
+goto apart
+core costreset
+# PART 1: a place that a friend found is on this player's map
+core catchup garbage
+until 30 catchup found
+  until 10 catchup onmap
+  core catchup status
+# PART 2: a newcomer: too early, then on day 12, and only once
+! core catchup pretend 1
+strength 1
+core team pretend Up 80
+until 5 team others 1
+core catchup pretend 12
+  core catchup welcomed
+  core catchup again
+  until 10 catchup offer yes
+    picture catchup-offer
+    core catchup go
+      wait 6
+      core catchup moved
+      core catchup offer no
+core team pretend off
+core catchup status
+core cost

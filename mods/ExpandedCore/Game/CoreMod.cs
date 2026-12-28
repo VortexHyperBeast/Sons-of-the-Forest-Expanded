@@ -114,6 +114,12 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             Settings.StorageKey.Notify(StoragePrompt.TakeKey);
             Settings.StorageNextKey.Notify(StoragePrompt.NextKey);
         }, patches: new[] { typeof(Stores), typeof(StorageCraft) });
+        Parts.Add("team", () => new Team(), _ => Team.Init());
+        Parts.Add("pings", () => new Pings(), _ => Pings.Init(), () => Settings.PingKey.Notify(Pings.FromKey));
+        Parts.Add("carry more", () => new CarryMore(), inGame: CarryMore.BeforeLoad, patches: new[] { typeof(CarryMore) });
+        Parts.Add("kinder deaths", () => new KinderDeaths(), _ => KinderDeaths.Init(), patches: new[] { typeof(KinderDeaths) });
+        Parts.Add("save backups", () => new SaveBackups(), patches: new[] { typeof(SaveBackups) });
+        Parts.Add("catch up", () => new CatchUp(), _ => CatchUp.Init());
         Parts.Add("old mutants", () => new Mutants(), CreaturePatches);
         Parts.Add("ziplines", () => new Ziplines(), CreaturePatches);
         Parts.Add("bears", () => new Bears(), harmony =>
@@ -180,6 +186,9 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
 
     [ModPanelAction("Allow players in game")]
     private void AllowPlayers(SBgButtonOptions button) => Box.Show("Allowed players", Session.AllowEverybodyHere());
+
+    [ModPanelAction("Bring back a world")]
+    private void BringBackWorld(SBgButtonOptions button) => SaveBackups.Choose();
 
     [ModPanelAction("Save a bug report")]
     private void SaveReport(SBgButtonOptions button) => Box.Show("Bug report", $"Saved as UserData/ExpandedCore/reports/{Report.Make()}");

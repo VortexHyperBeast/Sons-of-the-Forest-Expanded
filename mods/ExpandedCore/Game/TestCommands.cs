@@ -77,9 +77,15 @@ public static class TestCommands
             "bears" => Bears.Test(rest),
             "save" => SaveForAll.Test(rest),
             "storage" => StorageCraft.Test(rest),
+            "team" => Team.Test(rest),
+            "pings" => Pings.Test(rest),
+            "carry" => CarryMore.Test(rest),
+            "deaths" => KinderDeaths.Test(rest),
+            "backups" => SaveBackups.Test(rest),
+            "catchup" => CatchUp.Test(rest),
             "allow" => SetAllow(rest),
             "items" => Items(rest),
-            _ => "FAIL core status, ready, parts, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, kelvin status, kidnap status, hunters status, scouts status, cannibals status, tribes status, peace status, trade status, repair status, traps status, map status, carts status, knightv status, logs status, flashlight status, goggles status, torch status, knightbag status, ice status, solar report, items status, items limit 3x, items rest off, printers status, gyro status, mutants status, ziplines status, bears status, save status, storage status, allow on, allow off",
+            _ => "FAIL core status, ready, parts, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, kelvin status, kidnap status, hunters status, scouts status, cannibals status, tribes status, peace status, trade status, repair status, traps status, map status, carts status, knightv status, logs status, flashlight status, goggles status, torch status, knightbag status, ice status, solar report, items status, items limit 3x, items rest off, printers status, gyro status, mutants status, ziplines status, bears status, save status, storage status, team status, pings status, carry status, deaths status, backups status, catchup status, allow on, allow off",
         };
     }
 

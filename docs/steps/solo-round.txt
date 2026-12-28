@@ -15,6 +15,9 @@ kidnap-solo | kidnapping, kelvin, tribes, peace, map
 cunning-solo | hunters, scouts, cannibals, tribes, peace
 storage-solo | craft from storage
 save-solo | save for everyone
+team-solo | team, pings, map
+carry-solo | carry more, save backups, save for everyone
+catchup-solo | catch up, team
 solar-solo | solar panel sound
 knightbag-solo | knight v in the inventory
 knightv-solo | knight v
@@ -38,3 +41,5 @@ ice-solo | ice
 new world
 view-solo | view distance
 items-solo | items
+new world
+deaths-solo | kinder deaths, map, carry more

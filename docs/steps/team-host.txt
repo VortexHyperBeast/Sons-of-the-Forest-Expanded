@@ -1,0 +1,47 @@
+# Host, started together with team-guest.txt: console run team-host.txt, about 8 minutes
+# Things by their numbers: 392 stick, 356 modern axe
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core tribes off
+core cannibals level off
+enemies clear
+core costreset
+core carry times 2
+core deaths loss KeepTools
+# PART 1: both see each other in the panel, near and far
+until 60 team others 1
+until 15 team panel 1
+picture team-host
+core note team1
+wait 10
+# PART 2: pings, one from each
+core pings press
+  wait 2
+core note team2
+# their own and this one
+until 40 pings count 2
+wait 5
+# PART 3: a place found here is on the guest's map too
+until 30 catchup found
+core note team3
+wait 15
+# PART 4: the guest goes down: message, red row, help
+until 60 team is down
+  picture team-guest-down
+  revive
+  until 20 team is up
+# PART 5: the guest leaves a backpack, it is on this map
+core note team5
+wait 20
+hold GPS Tracker
+until 15 map device 0
+core map open
+  wait 1
+  picture backpack-host
+  core map close
+core note team6
+wait 15
+core team status
+core cost

@@ -100,7 +100,7 @@ public sealed class CoreTests : IDisposable
     public void Backups_copy_a_changed_world_and_keep_three()
     {
         var save = Path.Combine(_root, "Saves", "Multiplayer", "42");
-        var backups = new Backups(Path.Combine(_root, "backups"));
+        var backups = new Backups(Path.Combine(_root, "backups")) { Keep = 3 };
         var time = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
         Assert.Null(backups.Make(save, time));
         Directory.CreateDirectory(Path.Combine(save, "sub"));

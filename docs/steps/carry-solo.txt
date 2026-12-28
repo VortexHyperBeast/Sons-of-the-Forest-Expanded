@@ -1,0 +1,30 @@
+# One PC alone, new world (console host alone): console run carry-solo.txt, about 2 minutes
+# Things by their numbers: 392 stick, 403 rope, 362 pistol ammunition
+# Every save goes into a new slot of this new test world. No other save is opened or written
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+enemies clear
+core costreset
+# PART 1: more sticks and rope, not more ammunition
+core carry times 2
+core carry grown 392 yes
+core carry grown 403 yes
+core carry grown 362 no
+store empty 392
+store fill 392
+core carry times 1
+core carry grown 392 yes
+core carry times 2
+core carry status
+# PART 2: a copy after saving, and the copy comes back as a new save
+core backups forget
+core save forget
+core save wish
+  until 60 save said saved
+  until 30 backups made
+    core backups look
+    core backups back
+core backups status
+core cost

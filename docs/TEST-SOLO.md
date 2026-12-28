@@ -26,6 +26,7 @@ One part by hand: `console host alone`, then `console run carts-solo.txt` (the n
 | `trade-sack`, `trade-window`, `trade-agreed` | sack on the back; window readable, see `TEST-TRADE.md` |
 | `kelvin-*`, `kidnap-*` | Kelvin sits or lies on the ground, window readable, see `TEST-KELVIN.md` |
 | `storage-prompt`, `save-done` | one readable line at the bottom of the inventory; the message "2/2 saved", see `TEST-SAVE-STORAGE.md` |
+| `team-*`, `ping-map`, `catchup-offer`, `deaths-*` | small row at the top left, pin and bag on the map, one line at the bottom, see `TEST-TEAM.md` |
 | `bear-*` | a bear with fur, on the ground, legs moving, not a stretched or white shape |
 | `zipline-rider` | the cannibal hangs at the rope |
 | `gyro-page` | the page lies in the book like the others |

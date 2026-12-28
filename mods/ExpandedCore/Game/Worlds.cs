@@ -10,7 +10,7 @@ namespace ExpandedCore;
 /// <summary>Keeps the mod's data in the world, makes a copy of a world before it is loaded, and refuses worlds of a newer mod.</summary>
 internal sealed class Worlds : ICustomSaveable<WorldData>
 {
-    private static Backups _backups;
+    internal static Backups Backups { get; private set; }
 
     public string Name => "SotfExpanded";
     public bool IncludeInPlayerSave => true;
@@ -26,7 +26,7 @@ internal sealed class Worlds : ICustomSaveable<WorldData>
 
     public static void Init(string folder)
     {
-        _backups = new Backups(Path.Combine(folder, "backups"));
+        Backups = new Backups(Path.Combine(folder, "backups"));
         SonsSaveTools.Register(new Worlds());
     }
 
@@ -97,7 +97,7 @@ internal sealed class Worlds : ICustomSaveable<WorldData>
             return;
         try
         {
-            var copy = _backups.Make(dir, DateTime.UtcNow);
+            var copy = Backups.Make(dir, DateTime.UtcNow);
             if (copy != null)
                 CoreLog.Pass($"backup: {Path.GetFileName(Path.GetDirectoryName(copy))}/{Path.GetFileName(copy)} made before {before}");
         }

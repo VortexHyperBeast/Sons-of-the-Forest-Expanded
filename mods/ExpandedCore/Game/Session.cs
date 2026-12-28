@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using SotfExpanded.Shared;
 using Bolt;
 using Sons.Gui;
@@ -136,6 +138,12 @@ internal sealed class Session : IFeature
     /// <summary>On the host: the guests that have the mod, by the name that requests come with.</summary>
     public static IEnumerable<(string Who, BoltConnection Connection)> Welcome =>
         Guests.Values.Where(g => g.Accepted && !g.Kicked).Select(g => (WhoIs(g.Connection), g.Connection));
+
+    /// <summary>The same player has the same key next time. It is a hash, so that no account is written into a world.</summary>
+    public static string KeyOf(ulong steamId) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("expanded" + steamId))).Substring(0, 12);
+
+    /// <summary>On the host, for the name from <see cref="OnRequest"/>. Null if this player is not here any more.</summary>
+    public static string KeyOf(string who) => Guests.Values.FirstOrDefault(g => NameOf(g) == who) is { SteamId: not 0 } guest ? KeyOf(guest.SteamId) : null;
 
     public static string WhoIs(BoltConnection connection) => $"guest {connection.ConnectionId}";
 

@@ -1,11 +1,4 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Gameplay\.DroppedInventoryItemsPickup
-Sons\.Gameplay\.DroppedInventoryType
-TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction
-PlayerStats/.*DyingState
-PlayerStats/.*Respawn.*
-TheForest\.Items\.Inventory\.PlayerInventory
-Sons\.Items\.Core\.ItemInstanceManager|Sons\.Inventory\.ItemInstanceManager
-Sons\.Gameplay\.PickUp
-names .*(InteractionHoldTime|HoldInteraction|LinkUiElement|UiElementTimer|InteractionElement).*
+Sons\.Gameplay\.PlayerPointsOfInterest
+Vitals

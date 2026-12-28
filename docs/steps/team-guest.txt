@@ -1,0 +1,37 @@
+# Guest, started together with team-host.txt: console run team-guest.txt
+# Things by their numbers: 392 stick, 356 modern axe
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core ready
+goto partner
+# PART 1
+until 60 team others 1
+until 15 team panel 1
+picture team-guest
+until 200 expect team1
+core carry grown 392 yes
+core deaths keeps 356
+# PART 2
+until 200 expect team2
+core pings press
+  wait 2
+core pings garbage
+# PART 3
+until 200 expect team3
+wait 3
+core catchup places 1
+# PART 4
+down
+  revived
+# PART 5
+until 200 expect team5
+give 356 1
+give 392 5
+core deaths drop
+  until 10 deaths bag yes
+  core deaths mine 356 1
+until 200 expect team6
+core deaths fetch
+  until 10 deaths bag no
+core team status
+core cost

@@ -32,7 +32,7 @@ internal static class HiddenPlaces
         return nearest;
     }
 
-    private static PlayerPointsOfInterest Mine
+    internal static PlayerPointsOfInterest Mine
     {
         get
         {

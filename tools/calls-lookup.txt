@@ -1,16 +1,3 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-PlayerStats[./+]<MultiplayerRespawnWorker>.*::MoveNext
-PlayerStats[./+]<ResetPlayerFromHeal>.*::MoveNext
-PlayerStats[./+]<DyingMpAudio>.*::MoveNext
-PlayerStats::(GameOver|DoBasicDeath|QuickKillPlayer|EndDeathRoutine|CheckFirstDeathOption|Hit|OnNetworkHit)
-fields PlayerStats[./+]<MultiplayerRespawnWorker>.*::MoveNext
-fields TheForest.Items.Inventory.PlayerInventory::RemoveAllItemsOnDeath
-Sons.Gameplay.DroppedInventoryItemsPickup::.*
-TheForest.Player.Actions.PlayerRetrieveDroppedInventoryAction::.*
-callers TheForest.Items.Inventory.PlayerInventory::RemoveAllItemsOnDeath
-callers PlayerStats::(MultiplayerRespawn|MultiplayerRespawnWorker|HealedMp|SetDyingState)
-callers Sons.Multiplayer.RevivePlayerInteraction::DoRevive
-callers Sons.Gameplay.DroppedInventoryItemsPickup::.*
-TheForest.Items.Inventory.PlayerInventory::(AddItem|CanAddItem|HasRoomFor|.*Max.*|.*Full.*)
-.*(ItemInstanceManager)::(.*Max.*|TryAddItem.*|AddItem.*|CanAdd.*|.*Room.*)
+.*PlayerTeleportUtil::GotoPosition

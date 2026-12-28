@@ -1,0 +1,55 @@
+# One PC alone, new world (console host alone): console run team-solo.txt, about 3 minutes
+# The other player is pretended. Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core tribes off
+core cannibals level off
+enemies clear
+goto apart
+core costreset
+# PART 1: the panel. Alone there is none, with a friend one row
+core team show Always
+until 15 team told
+core team panel 0
+core team pretend Up 80
+  until 5 team others 1
+  until 5 team panel 1
+  picture team-panel
+  core team pretend Down 0
+  until 5 team is down
+  picture team-down
+  core team pretend Up 40 low
+  wait 1
+  picture team-hungry
+# only when needed: somebody well who is near is not shown
+  core team show WhenNeeded
+  core team pretend Up 90
+  until 5 team panel 0
+  core team pretend Down 0
+  until 5 team panel 1
+  core team show Off
+  until 5 team panel 0
+  core team show Always
+core team pretend off
+until 5 team others 0
+# PART 2: pings on the map
+core pings none
+core pings press
+  until 5 pings count 1
+  core pings said :
+core pings garbage
+wait 2
+core pings at 100 200
+  until 5 pings shown Look
+  core pings said look there
+  hold GPS Tracker
+  until 15 map device 0
+  core map open
+    wait 1
+    picture ping-map
+    core map close
+# it goes away by itself
+until 75 pings none
+core team status
+core cost

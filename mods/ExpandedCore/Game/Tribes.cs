@@ -424,7 +424,7 @@ internal sealed class Tribes : IFeature
         var connection = entity.source;
         if (connection == null)
             return null;
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("expanded" + Session.SteamIdOf(connection)))).Substring(0, 12);
+        return Session.KeyOf(Session.SteamIdOf(connection));
     }
 
     // ---- armour ----

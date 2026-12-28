@@ -10,6 +10,7 @@ public static class Settings
 
     public static ConfigEntry<bool> OnlyAllowed;
     public static ConfigEntry<bool> Backups;
+    public static ConfigEntry<int> BackupsKept;
     public static ConfigEntry<bool> Rescue;
     public static ConfigEntry<bool> Guns;
     public static ConfigEntry<bool> Virginia;
@@ -70,6 +71,15 @@ public static class Settings
     public static ConfigEntry<bool> StorageCraft;
     public static KeybindConfigEntry StorageKey;
     public static KeybindConfigEntry StorageNextKey;
+    public static ConfigEntry<string> TeamPanel;
+    public static ConfigEntry<bool> Pings;
+    public static KeybindConfigEntry PingKey;
+    public static ConfigEntry<int> CarryMore;
+    public static ConfigEntry<string> Deaths;
+    public static ConfigEntry<int> DownTime;
+    public static ConfigEntry<bool> BackpackMark;
+    public static ConfigEntry<bool> SharePlaces;
+    public static ConfigEntry<bool> CatchUp;
     public static ConfigEntry<bool> CharacterLog;
     public static ConfigEntry<bool> DiveRebreather;
     public static ConfigEntry<bool> DiveSuit;
@@ -100,6 +110,13 @@ public static class Settings
     internal static bool StorageCraftOn => Shared("storageCraft", StorageCraft);
     internal static bool KelvinOn => Shared("kelvin", Kelvin);
     internal static bool GunsOn => Shared("guns", Guns);
+    internal static bool PingsOn => Shared("pings", Pings);
+    internal static int CarryTimes => Shared("carryMore", CarryMore, 1, CarryRules.Most);
+    internal static int DownTimes => Shared("downTime", DownTime, 1, DeathRules.MostTime);
+    internal static bool BackpackOnMap => Shared("backpack", BackpackMark);
+    internal static bool SharePlacesOn => Shared("sharePlaces", SharePlaces);
+    internal static ExpandedCore.DeathLoss DeathLoss =>
+        Enum.TryParse<ExpandedCore.DeathLoss>(BoltNetwork.isClient ? SharedText("deaths") : Deaths.Value, out var loss) ? loss : ExpandedCore.DeathLoss.AsInTheGame;
     internal static bool FourLogsOn => Shared("fourLogs", FourLogs);
 
     private static int OwnKnightV => KnightV.Value ? KnightVStrength.Value : 0;
@@ -128,7 +145,10 @@ public static class Settings
         OnlyAllowed = category.CreateEntry("only_allowed_players", false, "Only allowed players",
             "Host: only players on your list may join. When you switch it on in a running game, everybody who is playing is added to the list. More: \"Allow players in game\" in this mod's menu.");
         Backups = category.CreateEntry("backups", true, "Back up worlds",
-            $"Copies a world before it is loaded with this mod, to UserData/ExpandedCore/backups. The last {ExpandedCore.Backups.Keep} copies of each world are kept.");
+            $"Copies a world before it is loaded and after every save, to UserData/ExpandedCore/backups. The newest ones stay, and one for each of the last {ExpandedCore.Backups.Days} days. \"Bring back a world\" in this mod's menu makes a new save out of a copy; it never writes over one.");
+        BackupsKept = category.CreateEntry("backups_kept", ExpandedCore.Backups.UsualKeep, "Copies kept of each world",
+            "The newest copies that stay, besides the one for each day. A long game can take some 10 MB for each copy.");
+        BackupsKept.SetRange(ExpandedCore.Backups.LeastKeep, ExpandedCore.Backups.MostKeep);
         Rescue = category.CreateEntry("rescue", true, "Free stuck Kelvin and Virginia",
             "Host: when Kelvin or Virginia cannot get on, they are helped by themselves: first a new path, then a small hop, then to where they wanted to go. Orders are kept.");
         Guns = category.CreateEntry("guns", true, "Stronger guns",
@@ -264,6 +284,28 @@ public static class Settings
             "In the inventory, with something on the crafting mat: fetches what is missing and lays it on the mat. Gamepad: press the left stick.");
         StorageNextKey = category.CreateKeybindEntry("storage_next_key", EInputKey.x, "Next recipe from storage",
             "Shows the next thing that could be crafted with things from storage. Gamepad: press the right stick.");
+        TeamPanel = category.CreateEntry("team_panel", nameof(PanelShown.Always), "Team panel",
+            "For you alone: your friends at the top left with health, distance and direction, and who is hungry, thirsty or down. WhenNeeded: only those who are hurt, down or far away.");
+        TeamPanel.SetOptions(Enum.GetNames<PanelShown>());
+        Pings = category.CreateEntry("pings", true, "Show places to friends",
+            "Host: one key puts the place a player looks at on everybody's map for a minute. Looking at your feet or the sky means \"come here\", on the ground it means \"help\".");
+        PingKey = category.CreateKeybindEntry("ping_key", EInputKey.p, "Show a place",
+            "Also in the big map, at the cursor. On a gamepad press the right stick in the big map.");
+        CarryMore = category.CreateEntry("carry_more", CarryRules.Usual, "Carry more",
+            "Host: how many times as many materials, food and other small things fit into the bag. Never ammunition, arrows or bombs. 1: as in the game. When you lower it, what is too much is lost the next time the world is loaded.");
+        CarryMore.SetRange(1, CarryRules.Most);
+        Deaths = category.CreateEntry("deaths", nameof(ExpandedCore.DeathLoss.KeepTools), "What stays with you when you die",
+            "Host: KeepTools: weapons, tools and clothes stay with you, food, materials and ammunition lie in your backpack where you died. Dying again before you fetch it does not empty it. KeepEverything: nothing is left behind.");
+        Deaths.SetOptions(Enum.GetNames<ExpandedCore.DeathLoss>());
+        DownTime = category.CreateEntry("down_time", DeathRules.UsualTime, "Time to help a friend up",
+            "Host: how many times as long a player lies on the ground before waking up somewhere else. 1: as in the game.");
+        DownTime.SetRange(1, DeathRules.MostTime);
+        BackpackMark = category.CreateEntry("backpack_on_map", true, "Backpacks on the map",
+            "Host: a backpack that was left behind is on everybody's map until its owner picks it up.");
+        SharePlaces = category.CreateEntry("share_places", true, "Found places for everybody",
+            "Host: a cave, bunker or camp that one player finds is on the map of all, also of those who join later.");
+        CatchUp = category.CreateEntry("catch_up", true, "Help for newcomers",
+            $"Host: who joins your world for the first time from day {CatchUpRules.FromDay} on gets a small kit, half of your strength, and can go to a friend with one key.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         DiveRebreather = category.CreateEntry("dive_rebreather", true, "Rebreather when swimming",
@@ -289,7 +331,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};kelvin={Kelvin.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value};gyrocopter={Gyrocopter.Value};storageCraft={StorageCraft.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};kelvin={Kelvin.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value};gyrocopter={Gyrocopter.Value};storageCraft={StorageCraft.Value};pings={Pings.Value};carryMore={CarryMore.Value};deaths={Deaths.Value};downTime={DownTime.Value};backpack={BackpackMark.Value};sharePlaces={SharePlaces.Value}");
 
     private static readonly string[] Powers = { "AsInTheGame", "Stronger", "MuchStronger" };
 
@@ -297,6 +339,10 @@ public static class Settings
 
     private static string SharedText(string name) =>
         Session.State.Get(SharedName)?.Split(';').FirstOrDefault(p => p.StartsWith($"{name}="))?[(name.Length + 1)..];
+
+    /// <summary>Without the host's word: the least, as in the game.</summary>
+    private static int Shared(string name, ConfigEntry<int> own, int least, int most) =>
+        !BoltNetwork.isClient ? Math.Clamp(own.Value, least, most) : int.TryParse(SharedText(name), out var number) ? Math.Clamp(number, least, most) : least;
 
     private static bool Shared(string name, ConfigEntry<bool> own)
     {
