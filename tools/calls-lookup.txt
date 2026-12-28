@@ -1,7 +1,5 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-# "callers <regex>" prints which methods call them
-Sons\.Ai\.Vail\.VailActor::(SetupMove.*|InterruptCurrentAction|.*Path.*|CheckForMovementProgress|Tick|UpdateMovement.*|MoveTo.*|OnMove.*|StopMov.*|ClearMove.*|EndMove.*)
-Sons\.Ai\.Vail\.VailActor/MoveState::.*
-Sons\.Ai\.Vail\.VailWorldSimulation::(.*Activ.*|.*Destination.*)
-Sons\.Ai\.Vail\.WorldSimActor::(SetDestination|.*Path.*|.*Move.*)
-callers Sons\.Ai\.Vail\.VailActor::(SetupMove.*|FindPath.*|StartFindPath.*|CancelFindPath|ClearMove.*)
+# "callers <regex>" prints which methods call them, "fields <regex>" also which fields they touch
+fields Sons\.Ai\.Vail\.VailActor::(SetupMoveToTarget|UpdatePathState|UpdatePathMove|FindPath|GotPathResult|OnNavMeshPathFound|StartPathMove|ClearPath|EndPath|InterruptCurrentAction|UpdateActiveAction|CheckForMovementProgress|UseWorldPaths|ClearActiveAction|PerformAction)
+Sons\.Ai\.Vail\.VailController(Base)?::.*
+callers Sons\.Ai\.Vail\.VailActor::(InterruptCurrentAction|ClearPath|EndPath|ClearActiveAction|UpdateActiveAction|SetShouldChangeState)
