@@ -126,7 +126,7 @@ internal static class PeaceHelp
             ally.OrderedAt = now;
             // On a tree or a rock the enemy himself cannot be reached. Who is on his way there goes on.
             var goal = Wild.WayTo(ally.Position, enemy.transform.position);
-            if (ally.Goal is not { } old || Vector3.Distance(old, goal) > 3f || !(ally.Actor._hasPath || ally.Actor._waitingForPath))
+            if (ally.Goal is not { } old || Vector3.Distance(old, goal) > 3f || Creatures.Stands(ally.Actor))
                 Creatures.Walk(ally.Actor, goal, 6f, 3f, "peace");
             ally.Goal = goal;
             return;

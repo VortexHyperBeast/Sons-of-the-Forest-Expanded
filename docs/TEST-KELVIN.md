@@ -1,6 +1,6 @@
 # Kelvin, kidnapping, cunning cannibals (step 9)
 
-One PC, a new world: `console host alone`, then `console run kelvin-solo.txt` (8 minutes), `kidnap-solo.txt` (6), `cunning-solo.txt` (12); all three are part of `console round`. In co-op only when that works: `kelvin-host.txt` and `kelvin-guest.txt` together. Nothing of it has run in the game yet.
+One PC, a new world: `console host alone`, then `console run kelvin-solo.txt` (8 minutes), `kidnap-solo.txt` (6), `cunning-solo.txt` (12); all three are part of `console round`. In co-op only when that works: `kelvin-host.txt` and `kelvin-guest.txt` together. After the round of test-run352 all three were changed; send the lines `walks:`, `kelvin:`, `hunters:`, `scouts:` of `core.log`.
 
 ## `kelvin-solo`
 | Part | Right when |
@@ -26,7 +26,7 @@ One PC, a new world: `console host alone`, then `console run kelvin-solo.txt` (8
 |---|---|
 | 1 | after the player is suddenly gone somebody looks at two places at least |
 | 2 | somebody hides behind a tree (FAIL without trees within 14 m) |
-| 3 | they get energy back for dodging |
+| 3 | they get energy back for dodging (`tired` takes it away first; FAIL there names their stats) |
 | 4 | somebody goes around, or for a wall |
 | 5 | a scout walks around the house, sees a wall, gets home; raiders go for that wall |
 

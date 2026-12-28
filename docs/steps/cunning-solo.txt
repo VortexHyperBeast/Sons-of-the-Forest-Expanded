@@ -26,6 +26,7 @@ spawn MaleCannibal 3
     until 40 hunters searches 1
     until 40 hunters points 2
 core hunters last
+core hunters status
 # PART 2: a player who always shoots: whoever waits for a turn hides behind trees. Needs trees near
 enemies clear
 core hunters learn fromafar 4
@@ -35,6 +36,7 @@ spawn MaleCannibal 6
   until 60 hunters hides 1
   picture hunters-hide at MaleCannibal
 core hunters last
+core hunters status
 # PART 3: a player who always comes close: they keep the energy to dodge and block
 enemies clear
 core hunters forget
@@ -42,6 +44,8 @@ core hunters learn upclose 4
 core hunters expects upclose
 spawn MaleCannibal 3
   enemies angry
+  wait 4
+  core hunters tired
   until 40 hunters dodges 1
 # PART 4: somebody does not get on: he tries another way
 enemies clear

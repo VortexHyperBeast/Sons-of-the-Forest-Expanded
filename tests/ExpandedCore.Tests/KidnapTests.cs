@@ -6,9 +6,18 @@ public sealed class KidnapTests
     [Fact]
     public void The_kidnapper_lets_go_when_hurt_or_caught()
     {
-        Assert.True(KidnapRules.LetsGo(0.4f, 30f));
-        Assert.True(KidnapRules.LetsGo(0f, 2f));
-        Assert.False(KidnapRules.LetsGo(0.1f, 10f));
+        Assert.True(KidnapRules.LetsGo(true, 0.4f, 30f, 30f));
+        Assert.True(KidnapRules.LetsGo(true, 0f, 2f, 3f));
+        Assert.False(KidnapRules.LetsGo(true, 0.1f, 10f, 9f));
+    }
+
+    [Fact]
+    public void On_his_way_out_of_a_fight_a_player_next_to_him_does_not_stop_him()
+    {
+        Assert.False(KidnapRules.LetsGo(false, 0f, 1f, 26f));
+        Assert.True(KidnapRules.LetsGo(false, 0f, 20f, 2f));
+        Assert.True(KidnapRules.LetsGo(false, 0.4f, 20f, 20f));
+        Assert.True(KidnapRules.Prefers(18f, 20f) < KidnapRules.Prefers(6f, 2f));
     }
 
     [Fact]

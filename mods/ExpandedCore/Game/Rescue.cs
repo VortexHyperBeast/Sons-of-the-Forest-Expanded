@@ -215,11 +215,7 @@ internal sealed class Rescue : IFeature
         return actor.isActiveAndEnabled;
     }
 
-    private static Transform FollowTarget(Companion who)
-    {
-        var target = who.Robby == null ? null : who.Robby.Sons_Ai_Vail_IRobbyCallbacks_GetFollowTarget();
-        return target == null ? null : target;
-    }
+    private static Transform FollowTarget(Companion who) => KelvinOrders.Follows(who.Robby);
 
     private static Vector3? Goal(Companion who, Vector3 position)
     {
@@ -399,6 +395,7 @@ internal sealed class Rescue : IFeature
                 return;
             try
             {
+                Creatures.WalkEnded(__instance, reason);
                 foreach (var who in Companions)
                 {
                     if (who.Actor == null || who.Actor.Pointer != __instance.Pointer)

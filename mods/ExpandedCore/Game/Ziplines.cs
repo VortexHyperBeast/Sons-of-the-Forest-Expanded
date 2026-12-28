@@ -22,7 +22,7 @@ internal sealed class Ziplines : IFeature
     private const float Seen = 90f;
     private const float NearRope = 25f;
     private const float ForFun = 0.02f; // Chance at each look.
-    private const float LongestWay = 14f;
+    private const float LongestWay = 20f;
     private const float WaitsAtRope = 6f;
     private const float RestAfter = 25f;
     private const float WalkAgain = 2f;
@@ -110,6 +110,10 @@ internal sealed class Ziplines : IFeature
         var points = ZipRules.Points(new RopeSpot(0f, 33f, 0f), new RopeSpot(90f, 3f, 0f));
         _ = ZipRules.Find(points, points.Select(p => (float?)(p.Y - 3f)).ToList()) is { } ride ? ZipRules.Seconds(ride) : 0f;
         _ = ZipRules.Free(new[] { 1f }, 1f, false);
+        // Compiled now, with nobody and nothing to choose from: this took 15 ms when the first cannibal looked at a rope.
+        _ = Worth(Vector3.zero, Vector3.forward * 30f, true, out _);
+        _ = Nearest(new List<Vector3> { Vector3.zero, Vector3.one }, Vector3.up);
+        _ = VailActorManager.GetActiveActors().ToArray().Any(a => a != null && Knows(a));
         return true;
     }
 
@@ -256,7 +260,7 @@ internal sealed class Ziplines : IFeature
             if (actor == null || actor.ClassId != VailActorClassId.Cannibal || actor.IsDead() || (int)actor.AreaMask != 0)
                 continue;
             var place = actor.transform.position;
-            var player = players.MinBy(p => Vector3.Distance(p, place));
+            var player = Nearest(players, place);
             if (Vector3.Distance(player, place) > Seen || Rested.ContainsKey(actor.UniqueId) || Creatures.Holds(actor) || !Knows(actor) || Tribes.RunsHome(actor) || Cannibals.FetchesHelp(actor) || LegShots.IsFalling(actor))
                 continue;
             var fights = actor.IsInCombatAwareState();
@@ -264,22 +268,40 @@ internal sealed class Ziplines : IFeature
                 continue;
             // In a test everybody who is near takes it, worth it or not.
             fights &= !_certain;
-            Rope best = null;
-            var gain = float.MinValue;
-            foreach (var rope in Ropes.Values)
-            {
-                if (rope.Ride == null)
-                    continue;
-                var better = fights ? ZipRules.Gain(Of(place), Of(player), rope.Ride, rope.Seconds) : NearRope - Vector3.Distance(place, Of(rope.Ride.StartGround));
-                if (better > gain)
-                    (best, gain) = (rope, better);
-            }
-
+            var gain = Worth(place, player, fights, out var best);
             if (best == null || !(fights ? ZipRules.Takes(gain) : gain > 0f && (_certain || UnityEngine.Random.value < ForFun)) || !IsFree(best, now) || (!fights && Wounded(actor)))
                 continue;
             Send(actor, best, now);
             return; // One at each look.
         }
+    }
+
+    private static Vector3 Nearest(List<Vector3> players, Vector3 place)
+    {
+        var nearest = players[0];
+        foreach (var player in players)
+        {
+            if (Vector3.Distance(player, place) < Vector3.Distance(nearest, place))
+                nearest = player;
+        }
+
+        return nearest;
+    }
+
+    private static float Worth(Vector3 place, Vector3 player, bool fights, out Rope best)
+    {
+        best = null;
+        var gain = float.MinValue;
+        foreach (var rope in Ropes.Values)
+        {
+            if (rope.Ride == null)
+                continue;
+            var better = fights ? ZipRules.Gain(Of(place), Of(player), rope.Ride, rope.Seconds) : NearRope - Vector3.Distance(place, Of(rope.Ride.StartGround));
+            if (better > gain)
+                (best, gain) = (rope, better);
+        }
+
+        return gain;
     }
 
     private static bool Wounded(VailActor actor) => actor.GetHealth() < actor.GetMaxHealth() * 0.5f;
@@ -415,12 +437,12 @@ internal sealed class Ziplines : IFeature
         }
         else if (time > LongestWay)
         {
-            GivesUp(rider, FormattableString.Invariant($"did not reach the rope, {away:0} m left"));
+            GivesUp(rider, FormattableString.Invariant($"did not reach the rope, {away:0} m left, {Creatures.WhyNot(actor)}"));
         }
         else if (now - rider.ToldAt > WalkAgain)
         {
             rider.ToldAt = now;
-            if (!actor._hasMoveToTarget || actor._moveToTarget == null || Vector3.Distance(actor._moveToTarget.position, start) > 3f)
+            if (Creatures.Stands(actor) || Vector3.Distance(actor._moveToTarget.position, start) > 3f)
                 Creatures.Walk(actor, start, 5f, 1f, "ziplines");
         }
     }

@@ -130,6 +130,19 @@ internal static class Wild
         return null;
     }
 
+    /// <summary>For tests.</summary>
+    public static string StatNames(VailActor actor)
+    {
+        var names = new List<string>();
+        if (actor.GetStatsManager()?.GetStatsManager()?.Stats is { } stats)
+        {
+            foreach (var stat in stats)
+                names.Add(stat == null ? "-" : string.IsNullOrEmpty(stat._statName) ? stat.GetName() : stat._statName);
+        }
+
+        return string.Join(" ", names);
+    }
+
     /// <summary>Somebody who fights near this place, or is about to. Friends and those who run home are none.</summary>
     public static List<(VailActor Actor, Vector3 Place)> Enemies(Vector3 near, float reach)
     {
