@@ -1,0 +1,13 @@
+# After saving the test world of torch-solo.txt and loading THAT SAME test world again: console run torch-reload.txt
+god on
+core ready
+wait 5
+core torch owned 1
+core torch placed lit
+core torch placed forever
+core torch placed remember
+wait 60
+core torch placed kept
+core torch placed walls
+torch
+core torch owned 1

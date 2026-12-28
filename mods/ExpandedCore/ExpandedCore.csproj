@@ -38,6 +38,11 @@
     <Reference Include="$(Refs)/Game/Sons.Construction.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Construction.Utils.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Atmosphere.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.FMOD.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/FMOD.Unity.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Interfaces.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.RenderPipelines.HighDefinition.Runtime.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.StatSystem.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gui.dll" Private="false" />
@@ -58,8 +63,6 @@
     <Reference Include="$(Refs)/Game/UnityEngine.UIModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.TextRenderingModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.InputLegacyModule.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Unity.RenderPipelines.HighDefinition.Runtime.dll" Private="false" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

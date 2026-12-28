@@ -1,0 +1,26 @@
+# Co-op, host, new world, the guest in the game: console run torch-host.txt (the guest runs torch-guest.txt at the same time)
+god on
+enemies clear
+time night
+core ready
+goto apart
+core costreset
+torch
+core note torch1
+# The guest has a torch too now
+until 180 torch others
+  # The guest with the torch in the left hand: take a picture now (20 s)
+  wait 20
+wait 20
+core note torch2
+until 60 torch nobody
+core torch placed on
+torch build standing
+  core torch placed light
+  wait 3
+  core torch placed forever
+core note torch3
+wait 90
+core torch placed lit
+core cost
+core torch status

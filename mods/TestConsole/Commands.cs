@@ -91,6 +91,8 @@ internal static class Commands
                 return Shooting.Armour(rest.FirstOrDefault() ?? "", rest.Length > 1 && int.TryParse(rest[1], out var tier) ? tier : 2);
             case "flashlight":
                 return World.Flashlight();
+            case "torch":
+                return Torches.Run(rest);
             case "wear":
                 return Wear.Best();
             case "build":

@@ -40,6 +40,9 @@ public static class Settings
     public static ConfigEntry<int> GoggleHeat;
     public static ConfigEntry<bool> GoggleLamp;
     public static KeybindConfigEntry GoggleKey;
+    public static ConfigEntry<bool> LeftTorch;
+    public static KeybindConfigEntry TorchKey;
+    public static ConfigEntry<bool> PlacedTorches;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
@@ -63,6 +66,7 @@ public static class Settings
             return part != null && int.TryParse(part["knightV=".Length..], out var percent) ? percent : 0;
         }
     }
+    internal static bool PlacedTorchesOn => Shared("placedTorches", PlacedTorches);
 
     internal static void Init()
     {
@@ -138,6 +142,12 @@ public static class Settings
         GoggleHeat.SetRange(GoggleRules.LeastHeat, 100);
         GoggleEdge = category.CreateEntry("goggle_edge", GoggleRules.UsualEdge, "Goggles: dark edge", "For you alone: how much of the dark rounded edge you see while you wear the goggles. 0 is none.");
         GoggleEdge.SetRange(0, GoggleRules.MostEdge);
+        LeftTorch = category.CreateEntry("left_torch", true, "Torch in the left hand",
+            "For you alone: a torch is held in the left hand like the lighter, so the right hand stays free. Make one torch and keep it: it never burns down, and it is lit again by itself after you stored it away or dived. Off: as in the game.");
+        TorchKey = category.CreateKeybindEntry("torch_key", EInputKey.j, "Take out or put away the torch",
+            "You can also choose the torch in the inventory. The lighter's key puts it away too.");
+        PlacedTorches = category.CreateEntry("placed_torches", true, "Placed torches burn forever",
+            "Host: standing torches never burn down and the rain does not put them out. Campfires stay as they are.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
@@ -146,7 +156,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value}");
 
     private static readonly string[] Powers = { "AsInTheGame", "Stronger", "MuchStronger" };
 
