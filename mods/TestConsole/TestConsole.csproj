@@ -36,6 +36,7 @@
     <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Settings.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Weapon.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Gameplay.StatusEffects.dll" Private="false" />
     <Reference Include="$(Refs)/Game/BulletBallistics.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Item.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gui.dll" Private="false" />
