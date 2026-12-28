@@ -1,6 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Gameplay\.GrabBag\.GrabBagController::(Open|Close|Toggle.*)
-TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction::.*
-Sons\.Inventory\.ItemInstanceManager::(TryAddItem|TryAddItems|GetAllItemsOfType|GetItemCount|AddItems)
-callers Sons\.Input\.InputSystem::GetNewInputAction
+Sons\.Ai\.Vail\.VailActor::(SetupMove.*|InterruptCurrentAction|.*Path.*|CheckForMovementProgress|Tick|UpdateMovement.*|MoveTo.*|OnMove.*|StopMov.*|ClearMove.*|EndMove.*)
+Sons\.Ai\.Vail\.VailActor/MoveState::.*
+Sons\.Ai\.Vail\.VailWorldSimulation::(.*Activ.*|.*Destination.*)
+Sons\.Ai\.Vail\.WorldSimActor::(SetDestination|.*Path.*|.*Move.*)
+callers Sons\.Ai\.Vail\.VailActor::(SetupMove.*|FindPath.*|StartFindPath.*|CancelFindPath|ClearMove.*)
