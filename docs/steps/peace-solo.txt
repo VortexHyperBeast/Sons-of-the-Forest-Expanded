@@ -1,0 +1,132 @@
+# One PC alone, new world (console host alone): console run peace-solo.txt, about 15 minutes
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core bears off
+core cannibals level smart
+enemies clear
+goto apart
+core costreset
+core tribes on
+core tribes watch
+core tribes force calm
+core peace on
+core peace watch
+core peace nocloth
+core peace noicons
+# PART 1: enemies, one is beaten and may live
+core peace make hostile
+spawn MaleCannibal 2
+enemies angry
+  wait 8
+  core peace is hostile
+  enemies hurt 40
+  core peace hit
+  until 60 peace spared
+  until 5 peace respect 10
+core peace last
+# PART 2: wary: they warn first, then they attack
+enemies clear
+core peace make wary
+core peace count
+spawn MaleCannibal 2
+  until 10 peace kept 1
+  enemies angry
+  enemies ahead 4 5
+    until 40 peace warned
+core peace status
+core peace last
+# PART 3: they leave the player alone, and one hit is forgiven, the second is not
+enemies clear
+core peace make tolerated
+core peace count
+spawn MaleCannibal 3
+  until 10 peace kept 2
+  enemies angry
+  wait 10
+  core peace quiet
+  core peace hit
+  core peace forgiven
+  wait 3
+  core peace quiet
+  core peace hit
+    core peace provoked
+    core peace is wary
+core peace status
+core peace last
+# PART 4: friends: a gift in their camp, a blue camp on the map
+enemies clear
+core peace make friendly
+core peace count
+core peace camphere
+  until 20 peace gift
+  until 20 peace icons camp
+# PART 5: they offer an alliance, everybody (alone: this player) stands in their camp
+enemies clear
+core peace offer
+  until 40 peace is allied
+core peace last
+# PART 6: allies wear the cloth, are on the map and leave the player alone
+enemies clear
+core peace make allied
+spawn MaleCannibal 3
+  until 10 peace kept 3
+  until 10 peace cloth 3
+  until 10 peace icons ally
+  enemies ahead 6 9 12
+  wait 1
+  picture peace-cloth at MaleCannibal
+  core peace quiet
+# PART 7: one of them becomes an enemy and attacks: the others help
+core peace count
+core peace enemy
+  enemies near 3
+  until 25 peace helped
+  until 40 peace hits
+  picture peace-fight at MaleCannibal
+core peace status
+core peace last
+core cost
+# PART 8: guards of the ally come by themselves, a body used again wears no cloth
+enemies clear
+until 10 peace nocloth
+core peace make allied
+core peace count
+core peace send
+  until 10 peace guards 3
+  until 15 peace icons guards
+  until 120 peace kept 1
+# PART 9: big ones
+enemies clear
+spawn heavy
+  until 10 peace cloth 1
+  enemies ahead 6
+  wait 1
+  picture peace-cloth-big at Male
+# PART 10: killing a friend ends it
+core peace count
+core peace hit
+  kill 1
+  until 10 peace is hostile
+core peace last
+core peace saved
+# PART 11: raids: a tribe that tolerates the players stays at home, the rivals of friends come
+enemies clear
+core tribes count
+core peace make tolerated
+core tribes raid
+core tribes refused
+core peace make friendly
+core tribes raid
+core tribes allowed
+core tribes last
+core cost
+enemies clear
+core peace unwatch
+core tribes unwatch
+core tribes force calm
+core peace make hostile
+core tribes off
+core cannibals level off
+core bears on

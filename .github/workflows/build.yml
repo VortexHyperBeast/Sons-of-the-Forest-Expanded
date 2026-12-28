@@ -101,6 +101,7 @@ jobs:
           ./TEST-LOGS.md
           ./TEST-MAP.md
           ./TEST-MENUS.md
+          ./TEST-PEACE.md
           ./TEST-PRINTER.md
           ./TEST-PROOF.md
           ./TEST-REPAIR.md
@@ -158,6 +159,9 @@ jobs:
           ./map-solo.txt
           ./menus-solo.txt
           ./menus-title.txt
+          ./peace-guest.txt
+          ./peace-host.txt
+          ./peace-solo.txt
           ./printer-guest.txt
           ./printer-host.txt
           ./printer-solo.txt

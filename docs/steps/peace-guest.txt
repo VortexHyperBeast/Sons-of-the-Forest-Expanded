@@ -1,0 +1,18 @@
+# Guest, started together with peace-host.txt: console run peace-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core ready
+core costreset
+goto partner
+until 400 expect peace1
+  until 15 peace cloth 3
+  picture peace-cloth-guest at MaleCannibal
+  until 10 peace icons ally
+  core peace icons camp
+until 300 expect peace2
+  until 10 peace nocloth
+until 120 expect peace3
+  goto 0 200 0
+until 120 expect peace4
+  goto partner
+core cost

@@ -311,7 +311,7 @@ internal sealed class Tribes : IFeature
 
     /// <summary>Null while the tribes are off or not read yet.</summary>
     internal static TribeBook Book => Usable && _readFrom == Worlds.Data ? _book : null;
-    internal static IEnumerable<(VailActor Actor, int Id, int Tribe)> Near => Members.Values.Where(HasBody).Select(m => (m.Actor, m.Id, m.Tribe));
+    internal static IEnumerable<(VailActor Actor, int Id, int Tribe)> NearPeople => Members.Values.Where(HasBody).Select(m => (m.Actor, m.Id, m.Tribe));
     internal static IEnumerable<(Vector3 Place, int Tribe)> Camps => Villages.Select(v => (v.Place, _book.TribeAt(v.Place.x, v.Place.z)));
     internal static IReadOnlyList<Vector3> PlayerPlaces => Players.Where(p => p.Location != null).Select(p => p.Location.transform.position).ToList();
     internal static bool ByChance(float chance) => Roll(chance);

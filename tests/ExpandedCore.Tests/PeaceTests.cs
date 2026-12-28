@@ -270,4 +270,24 @@ public sealed class PeaceTests
         Assert.True(text.Length < 900);
         Assert.True(PeaceNews.PackCamps(Enumerable.Range(0, 99).Select(i => (-1999f + i, -1999f, Bond.Allied))).Length < 900);
     }
+
+    [Fact]
+    public void The_cloth_is_a_whole_shape()
+    {
+        var shape = ClothShape.Make();
+        var points = shape.Points.Length / 3;
+        Assert.InRange(points, 100, 600);
+        Assert.All(shape.Dark.Concat(shape.Bright), i => Assert.InRange(i, 0, points - 1));
+        Assert.All(shape.Points, p => Assert.InRange(p, -2f, 2f));
+        Assert.True(shape.Bright.Length > 60 && shape.Dark.Length > shape.Bright.Length);
+        // The band faces outwards: Unity shows the side whose corners go clockwise.
+        for (var t = 0; t < 32 * 3; t += 3)
+        {
+            float P(int corner, int axis) => shape.Points[shape.Dark[32 * 3 + t + corner] * 3 + axis];
+            var (ax, ay, az) = (P(1, 0) - P(0, 0), P(1, 1) - P(0, 1), P(1, 2) - P(0, 2));
+            var (bx, by, bz) = (P(2, 0) - P(0, 0), P(2, 1) - P(0, 1), P(2, 2) - P(0, 2));
+            var (nx, nz) = (ay * bz - az * by, ax * by - ay * bx);
+            Assert.True(nx * P(0, 0) + nz * P(0, 2) > 0f);
+        }
+    }
 }

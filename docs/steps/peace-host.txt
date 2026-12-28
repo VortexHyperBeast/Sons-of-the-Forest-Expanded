@@ -1,0 +1,49 @@
+# Host, started together with peace-guest.txt: console run peace-host.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core bears off
+core cannibals level smart
+enemies clear
+core costreset
+core tribes on
+core tribes watch
+core tribes force calm
+core peace on
+core peace watch
+# PART 1: the guest sees the cloth and the same pictures on the map
+core peace make allied
+core peace camphere
+spawn MaleCannibal 3
+  until 15 peace kept 3
+  until 15 peace cloth 3
+  until 20 peace icons ally
+core note peace1
+wait 40
+# PART 2: they fight for both
+core peace count
+core peace enemy
+  enemies near 3
+  until 25 peace helped
+  until 40 peace hits
+core peace last
+# PART 3: nobody is left, and the cloth is gone there too
+enemies clear
+until 10 peace nocloth
+core note peace2
+wait 30
+# PART 4: both players have to stand in the camp to agree. The guest goes away first
+core note peace3
+wait 30
+core peace offer
+wait 25
+core peace is friendly
+core note peace4
+  until 60 peace is allied
+core peace saved
+core cost
+core peace unwatch
+core tribes unwatch
+core tribes off
+core bears on

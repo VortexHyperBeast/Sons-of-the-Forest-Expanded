@@ -7,6 +7,7 @@ new world
 basics-solo |
 menus-solo | menus
 retest-solo | guns, cannibals, tribes
+peace-solo | peace, tribes, cannibals, map
 virginia-solo | virginia
 solar-solo | solar panel sound
 knightbag-solo | knight v in the inventory

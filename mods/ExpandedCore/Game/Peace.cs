@@ -123,6 +123,7 @@ internal sealed class Peace : IFeature
     private static WorldData _readFrom;
     private static bool _patched;
     private static bool _changed;
+    private static bool _published;
     private static int _sendGuards = -1;
     private static long _hooked;
     private static Vector3? _testCamp;
@@ -236,7 +237,7 @@ internal sealed class Peace : IFeature
         _scannedAt.Clear();
         _book = null;
         _readFrom = null;
-        _changed = Watching = false;
+        _changed = _published = Watching = false;
         _sendGuards = -1;
         _testCamp = null;
         _nextLook = _nextHelp = _nextTask = _nextSave = _nextNews = 0f;
@@ -258,7 +259,7 @@ internal sealed class Peace : IFeature
             return;
         if (!Usable || Tribes.Book == null)
         {
-            if (People.Count > 0)
+            if (_published)
             {
                 People.Clear();
                 Publish();
@@ -375,7 +376,7 @@ internal sealed class Peace : IFeature
         var players = Tribes.PlayerPlaces;
         _round++;
         TribeById.Clear();
-        foreach (var (actor, id, tribe) in Tribes.Near)
+        foreach (var (actor, id, tribe) in Tribes.NearPeople)
         {
             if (tribe < 0 || actor.IsDead())
                 continue;
@@ -401,7 +402,7 @@ internal sealed class Peace : IFeature
                 Calm(known, distance, hunts, now);
             }
 
-            if (hunts && (known == null || IsWarned(known, now)))
+            if (hunts && (known == null || known.Bond == Bond.Wary))
                 Threatened(tribe, now);
             if (Hurts.TryGetValue(id, out var beaten))
             {
@@ -811,14 +812,15 @@ internal sealed class Peace : IFeature
 
     private static void Publish()
     {
-        if (_book == null || Tribes.Book is not { } tribes)
+        _published = Usable && _book != null && Tribes.Book != null;
+        if (!_published)
         {
             foreach (var name in new[] { CampsName, CrowdsName, GuardsName, ClothsName })
                 Session.State.Set(name, "");
             return;
         }
 
-        var hours = Tribes.Hours;
+        var (hours, tribes) = (Tribes.Hours, Tribes.Book);
         var allies = Allies.Where(a => Wild.HasBody(a.Actor, a.Id)).ToList();
         var crowd = allies.Select(a => (a.Position.x, a.Position.z, a.Hurt)).ToList();
         if (Virginia.On && Virginia.Falls.Down && Virginia.Body is { } her && her != null)
@@ -1021,7 +1023,7 @@ internal sealed class Peace : IFeature
     }
 
     private static HashSet<int> TribesNear(Vector3 place, float within) =>
-        Tribes.Near.Where(n => n.Tribe >= 0 && !n.Actor.IsDead() && Vector3.Distance(n.Actor.transform.position, place) < within).Select(n => n.Tribe).ToHashSet();
+        Tribes.NearPeople.Where(n => n.Tribe >= 0 && !n.Actor.IsDead() && Vector3.Distance(n.Actor.transform.position, place) < within).Select(n => n.Tribe).ToHashSet();
 
     private static void Once(int tribe, Deed deed, float hours, Func<Encounter, float> last, Action<Encounter> set)
     {
@@ -1129,7 +1131,7 @@ internal sealed class Peace : IFeature
             case "kept":
                 return Check(People.Values.Count >= number, $"{People.Values.Count} people at peace near the players");
             case "quiet":
-                var hunters = Tribes.Near.Where(p => !p.Actor.IsDead() && Vector3.Distance(p.Actor.transform.position, me) < 60f).ToList();
+                var hunters = Tribes.NearPeople.Where(p => !p.Actor.IsDead() && Vector3.Distance(p.Actor.transform.position, me) < 60f).ToList();
                 return Check(hunters.Count > 0 && hunters.All(p => !HuntsPlayer(p.Actor)), $"{hunters.Count(p => HuntsPlayer(p.Actor))} of {hunters.Count} near go for a player; {Count}");
             case "spared":
                 return Check(Count.Spared >= number);
@@ -1154,13 +1156,14 @@ internal sealed class Peace : IFeature
             case "send":
                 return Check(Send(-1, hours) > 0, state);
             case "hit":
-                // As a player's hit on the nearest one at peace.
-                var near = People.Values.Where(k => Wild.HasBody(k.Actor, k.Id)).MinBy(k => Vector3.Distance(k.Position, me));
+                // As a player's hit on the nearest one.
+                var near = Tribes.NearPeople.Where(p => !p.Actor.IsDead()).Select(p => p.Actor).MinBy(p => Vector3.Distance(p.transform.position, me));
                 if (near == null)
-                    return "FAIL nobody at peace is near";
-                With(near.Tribe).BlowAt = float.MinValue;
-                Hurt(near.Actor, "host");
-                return $"PASS {near.Name} was hit";
+                    return "FAIL nobody is near";
+                if (TribeById.TryGetValue(near.UniqueId, out var struck))
+                    With(struck).BlowAt = float.MinValue;
+                Hurt(near, "host");
+                return $"PASS {near.TypeId} {near.UniqueId} was hit";
             case "enemy":
                 return Enemy(me, here, hours);
             case "saved":
