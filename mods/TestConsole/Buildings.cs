@@ -203,6 +203,19 @@ internal static class Buildings
         return found;
     }
 
+    /// <summary>What the game's own repair of a floor does to planks that were pushed far.</summary>
+    private static int Doubled()
+    {
+        var doubled = 0;
+        foreach (var structure in Near().Where(s => Kind(s) == "FloorStructure"))
+        {
+            var planks = ShapeOf(structure).Elements;
+            doubled += planks.Where((p, i) => planks.Take(i).Any(q => Vector3.Distance(p.Place, q.Place) < Straight)).Count();
+        }
+
+        return doubled;
+    }
+
     private static IEnumerable<Step> Compare(bool bent, int least)
     {
         if (Remembered.Count == 0)
@@ -216,7 +229,7 @@ internal static class Buildings
         yield return Step.WaitUpTo(30f, Good);
         var differences = Differences();
         var text = $"{differences.Count} of {Remembered.Count} piece(s) still there, {differences.Count(d => d.Off > Bent)} crooked, " +
-                   $"worst: {string.Join(", ", differences.OrderByDescending(d => d.Off).Take(4).Select(d => FormattableString.Invariant($"{d.Name} {d.Off:0.000}")))}";
+                   $"worst: {string.Join(", ", differences.OrderByDescending(d => d.Off).Take(4).Select(d => FormattableString.Invariant($"{d.Name} {d.Off:0.000}")))}; planks on the place of another one: {Doubled()}";
         if (!Good())
             throw new CommandFailed(text);
         ConsoleLog.Info(text);

@@ -90,7 +90,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         Parts.Add("kidnapping", () => new Kidnapping(), CreaturePatches);
         Parts.Add("hunters", () => new Hunters(), CreaturePatches);
         Parts.Add("scouts", () => new Scouts(), CreaturePatches);
-        Parts.Add("repairs", () => new Repairs());
+        Parts.Add("repairs", () => new Repairs(), Repairs.Patch);
         Parts.Add("traps", () => new Traps(), Traps.Patch);
         Parts.Add("map", () => new MapMarks(), _ => MapMarks.Init(), () => Settings.MapKey.Notify(MapMarks.OpenFromKey), patches: new[] { typeof(MapDevice) });
         Parts.Add("carts", () => new Carts(), harmony =>
