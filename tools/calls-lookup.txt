@@ -1,5 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also which fields they touch
-fields Sons\.Ai\.Vail\.VailActor::(SetupMoveToTarget|UpdatePathState|UpdatePathMove|FindPath|GotPathResult|OnNavMeshPathFound|StartPathMove|ClearPath|EndPath|InterruptCurrentAction|UpdateActiveAction|CheckForMovementProgress|UseWorldPaths|ClearActiveAction|PerformAction)
-Sons\.Ai\.Vail\.VailController(Base)?::.*
-callers Sons\.Ai\.Vail\.VailActor::(InterruptCurrentAction|ClearPath|EndPath|ClearActiveAction|UpdateActiveAction|SetShouldChangeState)
+fields Sons\.Ai\.Vail\.VailActor::(Tick|ChooseNextAction|EndCurrentAction|OnNavMeshPathFoundAdd|PerformAction|SetActiveAction)
+fields Sons\.Ai\.Vail\.VailWorldPaths::(GetUsePath|AddPathPoints|FindPath|IsUsable.*)
+fields Sons\.Ai\.Vail\.StateSet::(Run|RunGroup.*)
+fields Sons\.Ai\.Vail\.WorldSimActor::get_IsTemporaryActor
+callers Sons\.Ai\.Vail\.VailWorldPaths::GetUsePath
