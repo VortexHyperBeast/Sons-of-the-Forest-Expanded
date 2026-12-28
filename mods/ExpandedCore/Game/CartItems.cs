@@ -104,6 +104,9 @@ internal static class CartItems
     /// <summary>Only what is in the bag itself: what the player holds or wears stays there.</summary>
     private static int InBag(int item) => LocalPlayer.Inventory._itemInstanceManager.GetItemCount(item);
 
+    /// <summary>In the bag, without those that are special, such as a gun with a flashlight on it.</summary>
+    public static int PlainInBag(int item) => InBag(item) - Specials(item).Count;
+
     public static int CountOf(int item) => InArms(item) ? Carried() is var (held, count) && held == item ? count : 0 : InBag(item);
 
     /// <summary>Everything that could go into a cart, sorted.</summary>

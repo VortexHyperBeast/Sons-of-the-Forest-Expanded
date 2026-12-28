@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>ExpandedCore</AssemblyName>
     <RootNamespace>ExpandedCore</RootNamespace>
-    <Version>0.12.0</Version>
+    <Version>0.14.0</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -72,6 +72,7 @@
     <Reference Include="$(Refs)/Game/Sons.Electricity.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.VFX.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.Localization.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/com.rlabrecque.steamworks.net.dll" Private="false" />
     <EmbeddedResource Include="Resources/*.png" />
     <EmbeddedResource Include="gyro-page.png" LogicalName="ExpandedCore.gyro-page.png" />
     <EmbeddedResource Include="Bear/*" LogicalName="Bear.%(Filename)%(Extension)" />

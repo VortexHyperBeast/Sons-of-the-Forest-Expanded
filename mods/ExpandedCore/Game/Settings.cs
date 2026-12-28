@@ -65,6 +65,11 @@ public static class Settings
     public static ConfigEntry<bool> Mutants;
     public static ConfigEntry<bool> Ziplines;
     public static ConfigEntry<bool> Bears;
+    public static ConfigEntry<bool> SaveForEveryone;
+    public static ConfigEntry<bool> GuestSaves;
+    public static ConfigEntry<bool> StorageCraft;
+    public static KeybindConfigEntry StorageKey;
+    public static KeybindConfigEntry StorageNextKey;
     public static ConfigEntry<bool> CharacterLog;
     public static ConfigEntry<bool> DiveRebreather;
     public static ConfigEntry<bool> DiveSuit;
@@ -92,6 +97,7 @@ public static class Settings
     internal static bool CartsOn => Shared("carts", Carts);
     internal static float GolfCartTorque => PowerOf(BoltNetwork.isClient ? SharedText("golfCart") : GolfCartPower.Value);
     internal static bool GyrocopterOn => Shared("gyrocopter", Gyrocopter);
+    internal static bool StorageCraftOn => Shared("storageCraft", StorageCraft);
     internal static bool KelvinOn => Shared("kelvin", Kelvin);
     internal static bool GunsOn => Shared("guns", Guns);
     internal static bool FourLogsOn => Shared("fourLogs", FourLogs);
@@ -248,6 +254,16 @@ public static class Settings
             "Host: cannibals ride your ziplines when that brings them to you sooner. A hit makes them fall off.");
         Bears = category.CreateEntry("bears", true, "Brown bears",
             "Host: a few brown bears live on the island. They warn you, then they attack. Small cannibals run from them, others fight them. Off: they are moose.");
+        SaveForEveryone = category.CreateEntry("save_for_everyone", true, "Save for everyone",
+            "Host: when you save the world, every player is saved too, and everybody sees \"3/3 saved\" or who is missing.");
+        GuestSaves = category.CreateEntry("guests_save_world", true, "Guests save the world too",
+            "Host: when a guest saves, the world is saved as well, in a save slot of its own with \"(shared)\" in its name. Your own saves are never written over by this.");
+        StorageCraft = category.CreateEntry("craft_from_storage", true, "Craft from storage near by",
+            $"Host: crafting and blueprints also use what lies on shelves and in holders within {StorageRules.Reach:0} m. The backpack comes first. On the crafting mat a line offers what can be fetched; at a blueprint, just hold the build key.");
+        StorageKey = category.CreateKeybindEntry("storage_key", EInputKey.r, "Take from storage",
+            "In the inventory, with something on the crafting mat: fetches what is missing and lays it on the mat. Gamepad: press the left stick.");
+        StorageNextKey = category.CreateKeybindEntry("storage_next_key", EInputKey.x, "Next recipe from storage",
+            "Shows the next thing that could be crafted with things from storage. Gamepad: press the right stick.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         DiveRebreather = category.CreateEntry("dive_rebreather", true, "Rebreather when swimming",
@@ -273,7 +289,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};kelvin={Kelvin.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value};gyrocopter={Gyrocopter.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};kelvin={Kelvin.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value};gyrocopter={Gyrocopter.Value};storageCraft={StorageCraft.Value}");
 
     private static readonly string[] Powers = { "AsInTheGame", "Stronger", "MuchStronger" };
 

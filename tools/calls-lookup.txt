@@ -1,13 +1,2 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-callers Sons\.Gameplay\.CoopPlayerAutosave::QueueAutosave
-fields Sons\.Crafting\.Structures\.StructureCraftingNode::(GetNextRequiredIngredientId|GetNeededIngredientIds|TryGetRemainingAmountOfItem)
-fields TheForest\.Player\.Actions\.PlayerStructureCraftingAction::OnAddIngredientToStructureAction
-fields Sons\.Inventory\.ItemInstanceManager::(RemoveItems|TryAddItems|GetItemCount)
-fields Sons\.Crafting\.CraftingRecipeDatabase::FindRecipesWithIngredients
-fields Sons\.Crafting\.CraftingSystem::(CanHoldMoreOfIngredient|AddIngredient|UpdateNewRecipes)
-Sons\.Inventory\.IngredientLayoutItemGroup::.*
-Sons\.Save\.GameState::.*
-HudGui::ShowValidCraftingRecipes
-Sons\.Crafting\.Structures\.ScrewStructureWithStorageBase.*::(HostUpdateStorageState|.*AttachedBaseStructureWithStorage.*)
-callers Sons\.Gameplay\.GameSetup\.GameSetupManager::SetSaveId

@@ -108,6 +108,8 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         Parts.Add("river logs", () => new RiverLogs(), RiverLogs.Patch);
         Parts.Add("printers", () => new Printers(), _ => Printers.Init(), patches: new[] { typeof(Printers), typeof(HomePrinters), typeof(PrinterPlans) });
         Parts.Add("gyrocopter", () => new Gyros(), _ => Gyros.Init(folder), patches: new[] { typeof(GyroPage) });
+        Parts.Add("save for everyone", () => new SaveForAll(), _ => SaveForAll.Init(folder), patches: new[] { typeof(SaveForAll) });
+        Parts.Add("craft from storage", () => new StorageCraft(), _ => StorageCraft.Init(), patches: new[] { typeof(Stores), typeof(StorageCraft) });
         Parts.Add("old mutants", () => new Mutants(), CreaturePatches);
         Parts.Add("ziplines", () => new Ziplines(), CreaturePatches);
         Parts.Add("bears", () => new Bears(), harmony =>
