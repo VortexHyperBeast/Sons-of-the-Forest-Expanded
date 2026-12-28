@@ -22,7 +22,7 @@ internal sealed class Ziplines : IFeature
     private const float Seen = 90f;
     private const float NearRope = 25f;
     private const float ForFun = 0.02f; // Chance at each look.
-    private const float LongestWay = 14f;
+    private const float LongestWay = 20f;
     private const float WaitsAtRope = 6f;
     private const float RestAfter = 25f;
     private const float WalkAgain = 2f;
@@ -437,7 +437,7 @@ internal sealed class Ziplines : IFeature
         }
         else if (time > LongestWay)
         {
-            GivesUp(rider, FormattableString.Invariant($"did not reach the rope, {away:0} m left, {Creatures.WalkOf(actor)}"));
+            GivesUp(rider, FormattableString.Invariant($"did not reach the rope, {away:0} m left, {Creatures.WhyNot(actor)}"));
         }
         else if (now - rider.ToldAt > WalkAgain)
         {
