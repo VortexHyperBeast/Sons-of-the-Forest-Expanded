@@ -33,8 +33,6 @@ internal sealed class Session : IFeature
         public const byte Request = 5;
         public const byte Dropped = 6;
         public const byte Answer = 7;
-        public const byte Request = 5;
-        public const byte Dropped = 6;
     }
 
     private sealed class Guest
@@ -71,9 +69,6 @@ internal sealed class Session : IFeature
 
     /// <summary>The name of the host, or of somebody alone, in <see cref="Tell(string,string,string)"/>.</summary>
     public const string Myself = "host";
-
-    /// <summary>What guests may ask the host for, by name. It gets a name for the guest, good for this visit, and the text.</summary>
-    private static readonly Dictionary<string, Action<string, string>> Requests = new();
 
     public string Name => "connection";
 
@@ -139,18 +134,6 @@ internal sealed class Session : IFeature
     }
 
     private static string NameOf(Guest guest) => $"guest {guest.Connection.ConnectionId}";
-
-    /// <summary>Called on the host for every request of a guest. Do not trust the text.</summary>
-    public static void OnRequest(string name, Action<string, string> answer) => Requests[name] = answer;
-
-    /// <summary>On a guest: asks the host for something. False if there is no host that would listen.</summary>
-    public static bool Ask(string name, string text)
-    {
-        if (!BoltNetwork.isClient || !_welcome || _toHost == null)
-            return false;
-        _toHost.Send(Topic.Request, SharedState.Pack(name, text));
-        return true;
-    }
 
     public void Reset()
     {
@@ -392,9 +375,6 @@ internal sealed class Session : IFeature
                 var answer = SharedState.Unpack(data, 2);
                 Hear(answer[0], answer[1]);
                 break;
-            case Topic.Dropped:
-                State.Drop(SharedState.Unpack(data, 1)[0]);
-                break;
         }
     }
 
@@ -462,11 +442,6 @@ internal sealed class Session : IFeature
         var parts = SharedState.Unpack(data, 2);
         if (Requests.TryGetValue(parts[0], out var answer))
             answer(NameOf(guest), parts[1]);
-        if (topic != Topic.Request || !guest.Accepted || guest.KickAt > 0 || data.Length > LongestRequest)
-            return;
-        var parts = SharedState.Unpack(data, 2);
-        if (Requests.TryGetValue(parts[0], out var answer))
-            answer($"guest {guest.Connection.ConnectionId}", parts[1]);
     }
 
     private static string Short(string text) => text.Length <= 20 ? text : text[..20];

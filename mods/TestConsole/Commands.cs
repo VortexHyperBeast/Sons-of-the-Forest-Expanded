@@ -113,8 +113,6 @@ internal static class Commands
                 return Goggles.Run(rest);
             case "picture":
                 return Goggles.Picture(rest.FirstOrDefault());
-            case "frames":
-                return Goggles.Frames(rest);
             case "until":
                 return rest.Length > 1 && World.TryNumber(rest[0], out var most) && most is > 0 and <= 1200 ? Until(most, string.Join(' ', rest.Skip(1))) : throw new CommandFailed("until 600 expect ready");
             case "core":
@@ -133,6 +131,8 @@ internal static class Commands
                 return Wait(World.TryNumber(rest.FirstOrDefault(), out var seconds) && seconds is > 0 and <= 1200 ? seconds : throw new CommandFailed("wait 60, up to 1200 seconds"));
             case "items":
                 return LooseItems.Run(rest);
+            case "frames" when rest.Length > 1:
+                return Goggles.Frames(rest);
             case "frames":
                 return Frames.Measure(World.TryNumber(rest.FirstOrDefault(), out var span) && span is >= 1 and <= 600 ? span : throw new CommandFailed("frames 30, up to 600 seconds"));
             case "list":
