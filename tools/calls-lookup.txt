@@ -1,7 +1,9 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-PlayerStats::.*(Respawn|Death|Defeat|Dying|Kill|WakeUp|Capture|Village|Camp|Cutscene).*
-PlayerStats\.<.*(Respawn|Death|Defeat|Dying|Kill|WakeUp|Capture|Village|Camp|Cutscene).*MoveNext
-PlayerStats\..*Death.*::.*
-.*(DefeatCutscene|DeathCutscene|DeathMarker|CannibalDeath|WakeUpInVillage|PlayerWakeUp).*::.*
-callers PlayerStats::.*(Death|WakeUp|Respawn).*
+(.*\.)?CutsceneTrigger::.*
+callers (.*\.)?CutsceneTrigger::.*
+callers TheForest\.Utils\.LocalPlayer::SetCurrentView
+TheForest\.Utils\.LocalPlayer::SetCurrentView
+callers TheForest\.Items\.Inventory\.PlayerInventory::CloseBook
+callers Sons\.Cutscenes\.PlayerDeathCutsceneBase::(ClearTiedUpState|SetTiedUpState|CompletedWakeup)
+Sons\.Input\.InputSystem::GetNewInputAction
