@@ -7,7 +7,7 @@ wait 15
 core ice status
 until 30 ice frozen
 core ice fire
-core ice light
+until 30 ice light
 core ice status
 # Not at once
 wait 15
