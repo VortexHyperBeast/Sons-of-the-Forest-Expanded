@@ -1,8 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Weapon\.BlueprintBookController::.*
 Sons\.Gameplay\.GrabBag\.GrabBagController::(Open|Close|Toggle.*)
-TheForest\.Items\.Inventory\.PlayerInventory::(CloseBook|set_CurrentView|StashHeldItems|StashRightHand|StashLeftHand|UnequipItemAtSlot|Close)
-TheForest\.Player\.Actions\.PlayerStructurePlaceAction::(EnterPlacementMode|ExitPlacementMode|Update|StartAction|EndAction)
-callers TheForest\.Items\.Inventory\.PlayerInventory::set_CurrentView
-callers TheForest\.Player\.Actions\.PlayerStructurePlaceAction::EnterPlacementMode
+TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction::.*
+Sons\.Inventory\.ItemInstanceManager::(TryAddItem|TryAddItems|GetAllItemsOfType|GetItemCount|AddItems)
+callers Sons\.Input\.InputSystem::GetNewInputAction
