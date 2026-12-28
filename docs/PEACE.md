@@ -17,7 +17,7 @@
 - Never made to fight by others: `Peace.IsCalm` is asked by `Cannibals`, `VirginiaFight`.
 - Allies use `Cannibals.GoFor` and `Creatures.Follow`. Whether weapons of cannibals hurt cannibals is not known: `PeaceHelp.Strikes` makes a blow without damage one, for both sides.
 - Shared state: `peace-camps`, `peace-allies`, `peace-guards`, `peace-cloths` (by network id). In the world: part `peace`.
-- Map: `PeaceMap` uses `MapLayer`, keys `tribe:...`, only while a map is seen. Step 8 adds the bag for traders the same way.
+- Map: `PeaceMap` uses `MapLayer`, keys `tribe:...`, only while a map is seen. Traders have a bag of their own there (`TRADE.md`).
 - Raiders and guards belong to a tribe by their `UniqueId` (`PeaceBook.Sent`), because they begin at a camp near the players. `RunningEvent._actors` = the people of a raid (read).
 
 ## Not built

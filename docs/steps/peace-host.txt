@@ -12,6 +12,8 @@ core tribes watch
 core tribes force calm
 core peace on
 core peace watch
+# Traders would come into the camps of friends
+core trade off
 # PART 1: the guest sees the cloth and the same pictures on the map
 core peace make allied
 core peace camphere
@@ -47,3 +49,4 @@ core peace unwatch
 core tribes unwatch
 core tribes off
 core bears on
+core trade on
