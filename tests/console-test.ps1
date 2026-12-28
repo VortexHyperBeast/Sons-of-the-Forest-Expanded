@@ -83,6 +83,10 @@ try {
     if (-not (Test-Path "$game/UserData/ExpandedTestConsole/round.zip")) { $script:failed++; Write-Output 'BAD  no round.zip' }
     # Started again it repeats nothing.
     Test-Step '^(?!.*=== )(?s).*ROUND done: 2 parts OK' 'round', '-NoStart', '-Seconds', '20'
+    # The short round has its own list, and "round" alone goes on with it.
+    Set-Content "$package/batch-round.txt" 'new world', 'five | bears'
+    Test-Step '^(?!.*=== two)(?s).*OK five.*ROUND done: 1 parts OK, 0 with failures' 'round', 'batch', '-NoStart', '-Seconds', '20'
+    Test-Step '^(?!.*=== )(?s).*ROUND done: 1 parts OK' 'round', '-NoStart', '-Seconds', '20'
     # No world with all features: every part runs with its own ones only.
     Set-Content "$game/UserData/ExpandedTestConsole/poison" ''
     Test-Step '(?s)NO WORLD at two.*BAD two.*CRASH.*three.*OK four.*OK five' 'round', 'new', '-NoStart', '-Seconds', '20'

@@ -1,4 +1,4 @@
-# One PC alone, new world (console host alone): console run peace-solo.txt, about 15 minutes
+# One PC alone, new world (console host alone): console run peace-solo.txt, about 22 minutes
 # Indented lines belong to the line above them and are skipped when it failed
 god on
 time day
@@ -123,6 +123,62 @@ core peace make friendly
 core tribes raid
 core tribes allowed
 core tribes last
+core cost
+# PART 12: the horn calls four allies who stay close, once every three days
+enemies clear
+core peace make allied
+core peace count
+core peace horn
+core peace call
+  until 10 peace called 4
+  until 15 peace icons guards
+  until 120 peace kept 2
+  until 60 peace escorted 1
+  core peace count
+  core peace call
+  wait 2
+  ! core peace called 1
+core peace last
+# PART 13: the player wears the cloth too, and rivals attack it on sight
+enemies clear
+until 10 peace worn 1
+picture peace-player-arms
+core peace wear off
+  until 10 peace worn 0
+core peace wear on
+until 10 peace worn 1
+core peace count
+spawn MaleCannibal 1
+  until 10 peace kept 1
+  core peace enemy calm
+  enemies near 1
+  until 15 peace onsight
+core peace last
+# PART 14: a camp of the allies is attacked: come, beat them, they are grateful
+enemies clear
+core peace make allied
+core peace count
+core peace plea
+  core peace asked
+  until 10 peace icons plea
+  picture peace-plea
+  core peace attack
+    until 90 peace hits
+    picture peace-camp-fight at MaleCannibal
+    core peace status
+    core peace beat
+    until 40 peace helpedcamp
+    until 20 peace gift
+    until 10 peace respect 95
+core peace last
+# PART 15: nobody comes: they trust the players less
+enemies clear
+core peace count
+core peace plea
+  core peace late
+  until 20 peace ignored
+core peace is allied
+core peace saved
 core cost
 enemies clear
 core peace unwatch

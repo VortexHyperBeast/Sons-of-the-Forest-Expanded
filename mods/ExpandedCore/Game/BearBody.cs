@@ -12,21 +12,19 @@ namespace ExpandedCore;
 
 /// <summary>
 /// How a bear looks, moves and sounds, on every PC. The game's moose is still there, but nobody sees it: it finds the way and is what
-/// weapons hit. In its place stands our own bear (made by tools/bear), and <see cref="BearMotion"/> moves it in every frame.
+/// weapons hit. In its place stands a bear of our own (its model comes in with tools/bear), and <see cref="BearMotion"/> moves it in every frame.
 /// All of it is taken off again when the game uses the body for a moose.
 /// </summary>
 internal static class BearBody
 {
     private const float LookEvery = 0.5f;
-    private const float TuftsWithin = 45f;
     private const float HeardWithin = 140f;
-    private const float ActLasts = 2.8f;
+    private const float ActLasts = BearRules.RoarSeconds;
     private const float PostureEvery = 0.2f;
     private const float AngrySeconds = 12f;
     private const float SeesWithin = 30f;
     private const float Unseen = 0.3f; // Seconds after which it starts anew.
     private const float Climbs = 0.6f;
-    private const int MaterialStep = 6; // Needs a material of the world.
 
     // What the moose does for the weapons that should hit a bear that stands up. Degrees at the highest point.
     private const float Up = 57f;
@@ -65,6 +63,8 @@ internal static class BearBody
         public GameObject Ours;
         public SkinnedMeshRenderer Fur;
         public List<Renderer> Hidden;
+        public BearLook Look;
+        public Model Model;
         public Transform[] Parts;
         public BearMotion Motion;
         public Transform Root; // Of the moose: where it is and which way it looks.
@@ -79,7 +79,6 @@ internal static class BearBody
         public Bone[] All;
         public Sons.Utils.RandomRange Hides;
         public (int Least, int Most) Before;
-        public bool Near = true;
         public bool Skinned;
         public BearAct Act;
         public float ActAt;
@@ -87,14 +86,24 @@ internal static class BearBody
         public bool Posed;
     }
 
+    /// <summary>One of the shapes, for all bears that have it.</summary>
+    private sealed class Model
+    {
+        public string Name;
+        public BearShape Shape;
+        public Mesh Mesh;
+        public Texture2D Colour, Bumps;
+        public Vector3 Stretch;
+    }
+
     private static readonly Dictionary<IntPtr, Worn> All = new();
     private static readonly List<Worn> Gone = new();
-    private static Task<BearShape> _reads;
-    private static BearShape _shape;
-    private static Mesh _mesh;
-    private static System.Numerics.Vector3[] _rest, _toes;
-    private static Texture2D _colour, _bumps, _mask;
-    private static Material _fur, _bare;
+    private static readonly Dictionary<string, Model> Models = BearLook.All.Select(l => l.File).Distinct().ToDictionary(f => f, f => new Model { Name = f });
+    private static readonly Dictionary<(BearLook Look, bool Skinned), Material> Furs = new();
+    private static Task _reads;
+    private static BearMoves _moves;
+    private static Texture2D _mask;
+    private static readonly List<Action> Steps = new();
     private static int _step;
     private static float _nextLook;
 
@@ -113,7 +122,7 @@ internal static class BearBody
         try
         {
             _reads?.Wait();
-            while (_step is > 0 and < MaterialStep)
+            while (_step > 0 && _step <= Steps.Count)
                 Load();
         }
         catch (Exception e)
@@ -125,33 +134,36 @@ internal static class BearBody
     /// <summary>A little in each frame. True when a bear can be shown.</summary>
     public static bool Load()
     {
-        switch (_step)
+        if (_step == 0)
         {
-            case 0:
-                _reads = Task.Run(() =>
+            _reads = Task.Run(() =>
+            {
+                using var moves = Open("bear-moves.bin");
+                _moves = BearMoves.Read(moves);
+                foreach (var model in Models.Values)
                 {
-                    using var file = Open("bear.bin");
-                    return BearShape.Read(file);
+                    using var file = Open(model.Name + ".bin");
+                    model.Shape = BearShape.Read(file);
+                    if (!model.Shape.Bones.SequenceEqual(_moves.Bones))
+                        throw new InvalidDataException($"{model.Name} has other bones");
+                }
+            });
+            Steps.Clear();
+            foreach (var model in Models.Values)
+            {
+                Steps.Add(() =>
+                {
+                    model.Mesh = Make(model.Shape);
+                    model.Stretch = new Vector3(model.Shape.Stretch[0], model.Shape.Stretch[1], model.Shape.Stretch[2]);
+                    CoreLog.Info($"bears: {model.Name} with {model.Shape.Count} points, {model.Shape.Triangles.Length / 3} triangles is made");
+                    model.Shape = null;
                 });
-                break;
-            case 1:
-                if (!_reads.IsCompleted)
-                    return false;
-                _shape = _reads.Result; // Throws what went wrong.
-                break;
-            case 2:
-                _mesh = Make(_shape);
-                CoreLog.Info($"bears: shape with {_shape.Count} points, {_shape.Body.Length / 3} + {_shape.Tufts.Length / 3} triangles is made");
-                (_rest, _toes) = (Joints(_shape.Joints), Joints(_shape.Toes));
-                _shape.Points = _shape.Normals = _shape.Uv = null;
-                break;
-            case 3:
-                _colour = Picture("bear-colour.jpg", false);
-                break;
-            case 4:
-                _bumps = Picture("bear-bumps.jpg", true);
-                break;
-            case 5:
+                Steps.Add(() => model.Colour = Picture(model.Name + "-colour.jpg", false));
+                Steps.Add(() => model.Bumps = Picture(model.Name + "-bumps.jpg", true));
+            }
+
+            Steps.Add(() =>
+            {
                 // Red: metal, green: light in corners, alpha: how smooth. Fur is dull.
                 _mask = Keep(new Texture2D(4, 4, TextureFormat.RGBA32, false, true));
                 for (var i = 0; i < 16; i++)
@@ -159,19 +171,28 @@ internal static class BearBody
                 _mask.Apply();
                 foreach (var name in Sounds)
                     SoundTools.RegisterSound(name, Bytes(name + ".wav"), true);
-                break;
-            case MaterialStep:
-                (_fur, _bare) = (Fur(Color.white), Fur(new Color(0.62f, 0.2f, 0.16f)));
-                break;
-            default:
-                // Materials can be gone with the last world.
-                if (_fur != null && _mesh != null)
-                    return true;
-                _step = MaterialStep;
-                return false;
+            });
+            _step = 1;
+            return false;
         }
 
-        _step++;
+        if (!_reads.IsCompleted)
+            return false;
+        if (_reads.IsFaulted)
+            _reads.GetAwaiter().GetResult(); // Throws what went wrong.
+        if (_step <= Steps.Count)
+        {
+            Steps[_step - 1]();
+            _step++;
+            return false;
+        }
+
+        // Needs a material of the world, and can be gone with the last one.
+        var first = BearLook.All.FirstOrDefault(l => !Furs.TryGetValue((l, false), out var fur) || fur == null);
+        if (first.File == null)
+            return true;
+        Furs[(first, false)] = Fur(Models[first.File], new Color(first.Red, first.Green, first.Blue));
+        Furs[(first, true)] = Fur(Models[first.File], new Color(0.62f, 0.2f, 0.16f));
         return false;
     }
 
@@ -202,8 +223,6 @@ internal static class BearBody
         return picture;
     }
 
-    private static System.Numerics.Vector3[] Joints(float[] all) => Enumerable.Range(0, all.Length / 3).Select(i => new System.Numerics.Vector3(all[i * 3], all[i * 3 + 1], all[i * 3 + 2])).ToArray();
-
     private static Mesh Make(BearShape shape)
     {
         var mesh = Keep(new Mesh { name = "Expanded bear", indexFormat = IndexFormat.UInt32 });
@@ -225,22 +244,24 @@ internal static class BearBody
 
         var poses = new Matrix4x4[shape.Bones.Length];
         for (var i = 0; i < poses.Length; i++)
-            poses[i] = Matrix4x4.Translate(-new Vector3(shape.Joints[i * 3], shape.Joints[i * 3 + 1], shape.Joints[i * 3 + 2]));
+        {
+            poses[i] = Matrix4x4.identity;
+            for (var k = 0; k < 12; k++)
+                poses[i][k / 4, k % 4] = shape.Binds[i * 12 + k];
+        }
 
         mesh.SetVertices(new Il2CppStructArray<Vector3>(points));
         mesh.SetNormals(new Il2CppStructArray<Vector3>(normals));
         mesh.SetUVs(0, new Il2CppStructArray<Vector2>(uv));
         mesh.boneWeights = new Il2CppStructArray<BoneWeight>(weights);
         mesh.bindposes = new Il2CppStructArray<Matrix4x4>(poses);
-        mesh.subMeshCount = 2;
-        mesh.SetTriangles(new Il2CppStructArray<int>(shape.Body), 0);
-        mesh.SetTriangles(new Il2CppStructArray<int>(shape.Tufts), 1);
+        mesh.SetTriangles(new Il2CppStructArray<int>(shape.Triangles), 0);
         mesh.RecalculateTangents();
         mesh.RecalculateBounds();
         return mesh;
     }
 
-    private static Material Fur(Color colour)
+    private static Material Fur(Model model, Color colour)
     {
         var loaded = Resources.FindObjectsOfTypeAll(Il2CppType.Of<Material>());
         Material from = null;
@@ -255,11 +276,12 @@ internal static class BearBody
         if (from == null)
             throw new InvalidOperationException("no material of the game to begin with");
         var fur = Keep(new Material(from) { name = "Expanded bear" });
-        fur.SetTexture("_BaseColorMap", _colour);
-        fur.SetTexture("_NormalMap", _bumps);
+        fur.SetTexture("_BaseColorMap", model.Colour);
+        fur.SetTexture("_NormalMap", model.Bumps);
         fur.SetTexture("_MaskMap", _mask);
         fur.SetTextureScale("_BaseColorMap", Vector2.one);
         fur.SetTextureOffset("_BaseColorMap", Vector2.zero);
+        fur.SetTextureScale("_NormalMap", Vector2.one);
         fur.SetColor("_BaseColor", colour);
         fur.SetFloat("_NormalScale", 1f);
         return fur;
@@ -270,7 +292,7 @@ internal static class BearBody
     public static bool IsWorn(VailActor actor) => All.TryGetValue(actor.Pointer, out var worn) && worn.Id == actor.UniqueId;
 
     /// <returns>False when this body cannot be a bear.</returns>
-    public static bool PutOn(VailActor actor)
+    public static bool PutOn(VailActor actor, int look)
     {
         if (All.TryGetValue(actor.Pointer, out var old))
         {
@@ -306,32 +328,34 @@ internal static class BearBody
             bones.TryAdd(Short(part.name), part);
         Bone Find(string name) => bones.TryGetValue(name, out var bone) ? new Bone { Is = bone } : null;
 
-        var worn = new Worn { Actor = actor, Id = actor.UniqueId, Hidden = new List<Renderer>(), Ours = new GameObject("Expanded bear") };
+        var worn = new Worn { Actor = actor, Id = actor.UniqueId, Hidden = new List<Renderer>(), Ours = new GameObject("Expanded bear"), Look = BearLook.Of(look) };
+        worn.Model = Models[worn.Look.File];
         All[actor.Pointer] = worn;
         worn.Ours.layer = layer;
-        worn.Ours.transform.localScale = Vector3.one * BearRules.Scale;
+        var size = BearLook.Scale * worn.Look.Size;
+        worn.Ours.transform.localScale = worn.Model.Stretch * size;
         worn.Root = actor._animator.transform;
-        var mine = new Il2CppReferenceArray<Transform>(BearMotion.Count);
-        worn.Parts = new Transform[BearMotion.Count];
+        var mine = new Il2CppReferenceArray<Transform>(_moves.Bones.Length);
+        worn.Parts = new Transform[_moves.Bones.Length];
         for (var i = 0; i < worn.Parts.Length; i++)
         {
-            var part = new GameObject(BearMotion.Names[i]).transform;
+            var part = new GameObject(_moves.Bones[i]).transform;
             part.SetParent(worn.Ours.transform, false);
             mine[i] = worn.Parts[i] = part;
         }
 
-        worn.Motion = new BearMotion(_rest, _toes, (x, z) => Ground(worn, x, z));
+        worn.Motion = new BearMotion(_moves, (x, z) => Ground(worn, x, z), size);
         // Nobody sees the moose any more, but its bones have to go on moving: weapons hit them.
         worn.Culled = actor._animator.cullingMode;
         actor._animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         var fur = worn.Fur = worn.Ours.AddComponent<SkinnedMeshRenderer>();
-        fur.sharedMesh = _mesh;
+        fur.sharedMesh = worn.Model.Mesh;
         fur.bones = mine;
-        fur.rootBone = worn.Parts[BearMotion.Hips];
+        fur.rootBone = worn.Parts[worn.Motion.Hips];
         // Around the hips, wide enough for a bear that stands.
-        fur.localBounds = new Bounds(Vector3.zero, Vector3.one * 5f);
+        fur.localBounds = new Bounds(Vector3.zero, Vector3.one * 4.5f);
         fur.shadowCastingMode = ShadowCastingMode.On;
-        Wear(worn, true, false);
+        Wear(worn, false);
         foreach (var one in actor.GetComponentsInChildren<Renderer>(true))
         {
             // Not the game's particles, such as blood.
@@ -363,11 +387,10 @@ internal static class BearBody
     /// <summary>"moose_RIG_ref:C_spine0_SC" without what stands in front.</summary>
     private static string Short(string name) => name[(name.LastIndexOf(':') + 1)..];
 
-    private static void Wear(Worn worn, bool near, bool skinned)
+    private static void Wear(Worn worn, bool skinned)
     {
-        (worn.Near, worn.Skinned) = (near, skinned);
-        // With one material only the first part of the shape is drawn: from far away nobody sees the tufts.
-        worn.Fur.sharedMaterials = skinned ? new Il2CppReferenceArray<Material>(new[] { _bare }) : new Il2CppReferenceArray<Material>(near ? new[] { _fur, _fur } : new[] { _fur });
+        worn.Skinned = skinned;
+        worn.Fur.sharedMaterial = Furs[(worn.Look, skinned)];
     }
 
     public static void TakeOff(VailActor actor)
@@ -431,7 +454,6 @@ internal static class BearBody
         var looks = now >= _nextLook;
         if (looks)
             _nextLook = now + LookEvery;
-        var eyes = looks ? Camera.main : null;
         foreach (var worn in All.Values)
         {
             if (!Wild.HasBody(worn.Actor, worn.Id) || worn.Ours == null)
@@ -441,7 +463,7 @@ internal static class BearBody
             }
 
             if (looks)
-                Look(worn, eyes);
+                Look(worn);
             Show(worn, now);
             if (worn.Act != BearAct.None || worn.Posed)
                 Pose(worn, now - worn.ActAt);
@@ -454,12 +476,10 @@ internal static class BearBody
         Gone.Clear();
     }
 
-    private static void Look(Worn worn, Camera eyes)
+    private static void Look(Worn worn)
     {
-        var near = eyes == null || Vector3.Distance(eyes.transform.position, worn.Actor.transform.position) < TuftsWithin;
-        var skinned = worn.Skinned || (worn.Actor.IsDead() && worn.Hidden.Any(h => h != null && h.enabled && h.gameObject.activeInHierarchy && h.sharedMaterial != null && h.sharedMaterial.name.Contains("Skinned")));
-        if (near != worn.Near || skinned != worn.Skinned)
-            Wear(worn, near, skinned);
+        if (!worn.Skinned && worn.Actor.IsDead() && worn.Hidden.Any(h => h != null && h.enabled && h.gameObject.activeInHierarchy && h.sharedMaterial != null && h.sharedMaterial.name.Contains("Skinned")))
+            Wear(worn, true);
     }
 
     /// <summary>Our bear, in this frame.</summary>
@@ -483,28 +503,29 @@ internal static class BearBody
         var frame = new BearFrame
         {
             Place = Of(place), Yaw = turn * Mathf.Deg2Rad, Act = worn.Act, ActSeconds = now - worn.ActAt, Posture = worn.Posture,
-            Side = (worn.Posture == BearPosture.Dead ? worn.Id % 2 : worn.Side) == 0 ? -1 : 1,
+            Side = worn.Side == 0 ? -1 : 1,
             LooksAt = worn.Angry == null ? null : Of(worn.Angry.position + Vector3.up),
         };
         worn.Terrain = TerrainUtilities.GetTerrainHeight(place);
         worn.Height = place.y;
         worn.Motion.Step(frame, gap > Unseen ? 0.016f : gap);
         worn.ShownAt = now;
-        worn.Ours.transform.position = place;
+        var stands = worn.Motion.Stands;
+        worn.Ours.transform.SetPositionAndRotation(place, new Quaternion(stands.X, stands.Y, stands.Z, stands.W));
         for (var i = 0; i < worn.Parts.Length; i++)
         {
             var (at, way) = (worn.Motion.Places[i], worn.Motion.Turns[i]);
-            worn.Parts[i].SetPositionAndRotation(new Vector3(at.X, at.Y, at.Z) * BearRules.Scale, new Quaternion(way.X, way.Y, way.Z, way.W));
+            worn.Parts[i].SetLocalPositionAndRotation(new Vector3(at.X, at.Y, at.Z), new Quaternion(way.X, way.Y, way.Z, way.W));
         }
     }
 
-    private static System.Numerics.Vector3 Of(Vector3 v) => new(v.x / BearRules.Scale, v.y / BearRules.Scale, v.z / BearRules.Scale);
+    private static System.Numerics.Vector3 Of(Vector3 v) => new(v.x, v.y, v.z);
 
-    /// <summary>The ground under a foot. On a floor or a rock the slope of the land below still is a good guess, but not more than a step.</summary>
+    /// <summary>The ground near a bear. On a floor or a rock the slope of the land below still is a good guess, but not more than a step.</summary>
     private static float Ground(Worn worn, float x, float z)
     {
-        var land = TerrainUtilities.GetTerrainHeight(new Vector3(x * BearRules.Scale, worn.Height, z * BearRules.Scale));
-        return (worn.Height + Mathf.Clamp(land - worn.Terrain, -Climbs, Climbs)) / BearRules.Scale;
+        var land = TerrainUtilities.GetTerrainHeight(new Vector3(x, worn.Height, z));
+        return worn.Height + Mathf.Clamp(land - worn.Terrain, -Climbs, Climbs);
     }
 
     private static Transform Nearest(Vector3 place)
@@ -583,9 +604,9 @@ internal static class BearBody
             return (false, "looks like a moose");
         var size = worn.Fur.bounds.size;
         var moose = worn.Hidden.Count(h => h != null && !h.forceRenderingOff);
-        var head = worn.Parts[BearMotion.Head].position.y - actor.transform.position.y;
-        var alive = head is > 0.1f and < 4f && Vector3.Distance(worn.Parts[BearMotion.Hips].position, actor.transform.position) < 2.5f;
+        var head = worn.Parts[worn.Motion.Head].position.y - actor.transform.position.y;
+        var alive = head is > 0.1f and < 4f && Vector3.Distance(worn.Parts[worn.Motion.Hips].position, actor.transform.position) < 2.5f;
         return (alive && moose == 0 && worn.Hidden.Count > 0 && worn.Fur.enabled && worn.Fur.sharedMesh != null && worn.Hides != null && worn.Hides._min == BearRules.HidesLeast,
-            FormattableString.Invariant($"bear on {worn.Hidden.Count} hidden parts, {moose} of the moose seen, {worn.Fur.sharedMaterials.Length} materials of {_fur.shader.name}, head {head:0.00} m high, {worn.Posture}, {worn.Motion.Speed * BearRules.Scale:0.0} m/s, {worn.Motion.InTheAir} feet in the air, box {size.x:0.0} {size.y:0.0} {size.z:0.0}, seen now {worn.Fur.isVisible}, hides {worn.Hides?._min} to {worn.Hides?._max}"));
+            FormattableString.Invariant($"bear on {worn.Hidden.Count} hidden parts, {moose} of the moose seen, {worn.Look.Name} of {worn.Fur.sharedMaterial?.shader.name}, head {head:0.00} m high, {worn.Posture}, {worn.Motion.Speed:0.0} m/s, {worn.Motion.Doing}, box {size.x:0.0} {size.y:0.0} {size.z:0.0}, seen now {worn.Fur.isVisible}, hides {worn.Hides?._min} to {worn.Hides?._max}"));
     }
 }

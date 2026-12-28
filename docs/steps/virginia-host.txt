@@ -1,0 +1,31 @@
+# Host, started together with virginia-guest.txt: console run virginia-host.txt, about 4 minutes
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core cannibals level off
+enemies clear
+core costreset
+# PART 1: the guest tells her to hold her fire
+follow virginia
+  virginia gun pistol
+    core virginia watch
+    core note virginia1
+until 60 virginia order hold
+  spawn MaleCannibal 2
+    enemies angry
+    wait 15
+    core virginia holds
+enemies clear
+# PART 2: the host tells her that she may shoot, the guest sees the same
+follow virginia
+  core virginia order press
+    until 5 virginia order free
+core note virginia2
+core virginia watch
+follow virginia
+  spawn MaleCannibal 1
+    enemies angry
+    until 60 virginia kills 1
+core virginia status
+core cost

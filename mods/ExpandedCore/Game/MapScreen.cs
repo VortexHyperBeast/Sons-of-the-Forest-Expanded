@@ -285,8 +285,9 @@ internal static class MapScreen
         _message = null;
         _at = new Vector2(MapX, MapY);
         _pad = Sons.Input.InputSystem.IsGamePad;
-        if (Pings.OnMapHint(_pad) is { } hint)
-            Say(hint);
+        var hints = new[] { Pings.OnMapHint(_pad), PeaceCall.OnMapHint(_pad) }.Where(h => h != null).ToList();
+        if (hints.Count > 0)
+            Say(string.Join(". ", hints));
         Pretended.Clear();
         ClearStroke();
         _root.SetActive(true);

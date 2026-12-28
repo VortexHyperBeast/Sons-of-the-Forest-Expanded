@@ -76,6 +76,14 @@ public static class PeaceNews
         return crowds;
     }
 
+    // ---- a camp in need ----
+
+    public static string PackPlace(float x, float z) => $"{Text((int)MathF.Round(x))},{Text((int)MathF.Round(z))}";
+
+    /// <summary>Null when there is none, or when it is damaged.</summary>
+    public static (int X, int Z)? Place(string text) =>
+        Rows(text).FirstOrDefault() is { Length: 2 } row && Read(row[0], out var x) && Read(row[1], out var z) && OnMap(x, z) ? (x, z) : null;
+
     // ---- cloth ----
 
     /// <param name="cloths">The network number of a body, and the tribe for the colour.</param>
@@ -96,8 +104,9 @@ public static class PeaceNews
     // ---- the map ----
 
     /// <summary>Everything on the map that belongs to the tribes.</summary>
+    /// <param name="plea">The place of a camp that asks for help, "" for none.</param>
     /// <param name="bright">Goes on and off: whoever is hurt pulses.</param>
-    public static Dictionary<string, Mark> Pictures(string camps, string crowds, string guards, bool showCamps, bool showAllies, bool showHelp, bool bright)
+    public static Dictionary<string, Mark> Pictures(string camps, string crowds, string guards, string plea, bool showCamps, bool showAllies, bool showHelp, bool bright)
     {
         var pictures = new Dictionary<string, Mark>();
         if (showCamps)
@@ -116,6 +125,8 @@ public static class PeaceNews
 
         foreach (var crowd in Crowds(guards).Take(showAllies ? 1 : 0))
             pictures["tribe:guards"] = Mark.Symbol(crowd.X, crowd.Z, Shape("horn"), Green);
+        if (showHelp && Place(plea) is { } camp)
+            pictures["tribe:plea"] = Mark.Symbol(camp.X, camp.Z, Shape("help"), bright ? Red : White, "Camp attacked");
         return pictures;
     }
 

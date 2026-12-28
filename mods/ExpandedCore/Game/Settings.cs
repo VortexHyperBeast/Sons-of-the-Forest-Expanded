@@ -23,9 +23,13 @@ public static class Settings
     public static ConfigEntry<bool> KelvinRoutine;
     public static ConfigEntry<bool> KelvinCanDie;
     public static KeybindConfigEntry KelvinKey;
+    public static KeybindConfigEntry HoldFireKey;
     public static ConfigEntry<bool> Kidnapping;
     public static ConfigEntry<bool> Scouts;
     public static ConfigEntry<bool> Peace;
+    public static ConfigEntry<bool> AllyPleas;
+    public static ConfigEntry<bool> AllyCloth;
+    public static KeybindConfigEntry CallKey;
     public static ConfigEntry<bool> Trading;
     public static ConfigEntry<bool> MapCamps;
     public static ConfigEntry<bool> MapAllies;
@@ -157,6 +161,8 @@ public static class Settings
             "Host: Virginia shoots at enemies with the guns you gave her, has more health than a player, and guards a player on the ground while a friend helps them up.");
         VirginiaCanDie = category.CreateEntry("virginia_can_die", false, "Virginia can die",
             "Host: off means that Virginia only goes down. Stay next to her for 5 seconds to help her up, or she gets up alone after 3 minutes.");
+        HoldFireKey = category.CreateKeybindEntry("hold_fire_key", EInputKey.h, "Virginia: hold your fire",
+            $"Tells Virginia not to shoot, or that she may shoot again. She hears you within {VirginiaRules.HearsAt:0} m. On a gamepad look at her and press both sticks at the same time.");
         Kelvin = category.CreateEntry("kelvin", true, "Kelvin learns and gets braver",
             "Host: Kelvin goes down instead of dying, gets better at work he does often and braver when you treat him well. He runs to you when he is afraid, spares trees at your walls and near a tree symbol on the map, and works through a list. Off: as in the game.");
         KelvinRevives = category.CreateEntry("kelvin_revives", true, "Kelvin helps players up",
@@ -180,6 +186,12 @@ public static class Settings
             "For you alone: a short message when somebody runs home to warn his tribe, and what became of it.");
         Peace = category.CreateEntry("peace", true, "Peace with tribes",
             "Host: earn the respect of a tribe: beat them and let them live, back off, drop food near their camps, kill mutants close to them. First they warn you, then they leave you alone, become friends and at last allies who wear a dark cloth and fight beside you. Killing them ends it. Needs \"Tribes talk about you\".");
+        AllyPleas = category.CreateEntry("ally_pleas", true, "Allies ask for help",
+            "Host: every few days rivals attack a camp of your allies. Come within 15 minutes and beat them for respect and a gift. If nobody comes, your allies trust you less.");
+        CallKey = category.CreateKeybindEntry("call_key", EInputKey.u, "Call your allies",
+            "Press it twice: a horn calls four allies who stay with you for half a day, once every three days. On a gamepad open the big map and hold the left stick down for a second.");
+        AllyCloth = category.CreateEntry("ally_cloth", true, "Wear the cloth of your allies",
+            "For you alone: while you have allies you wear their dark cloth on both arms. They see it and come to help from further away, but their rivals attack you on sight.");
         Trading = category.CreateEntry("trading", true, "Trade with friendly tribes",
             "Host: friends and allies trade with you, in their camps and through a trader who visits you every few days. Press E in front of the one with the bag. They want food, medicine, weapons and parts of mutants, and give materials, tape, wires and rare things. Needs \"Peace with tribes\".");
         MapCamps = category.CreateEntry("map_camps", true, "Friendly camps on the map",
@@ -187,7 +199,7 @@ public static class Settings
         MapAllies = category.CreateEntry("map_allies", true, "Allies on the map",
             "For you alone: a green hand for allies near a player, a horn for allies who are on their way to help.");
         MapHelp = category.CreateEntry("map_help", true, "Hurt friends on the map",
-            "For you alone: a red cross where an ally or Virginia is badly hurt or down.");
+            "For you alone: a red cross where an ally or Virginia is badly hurt or down, or where a camp of your allies is attacked.");
         MapTraders = category.CreateEntry("map_traders", true, "Traders on the map",
             "For you alone: a bag where somebody of a friendly tribe wants to trade with you.");
         Repairs = category.CreateEntry("repairs", true, "Bases repair themselves",

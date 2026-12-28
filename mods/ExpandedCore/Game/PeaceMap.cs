@@ -12,19 +12,19 @@ internal static class PeaceMap
 
     public static int Count => Shown.Count;
 
-    public static void Update(float now, string camps, string crowds, string guards)
+    public static void Update(float now, string camps, string crowds, string guards, string plea)
     {
         if (now < _next || !(MapDevice.SomeOn || MapScreen.IsOpen))
             return;
         _next = now + Every;
-        Show(camps, crowds, guards);
+        Show(camps, crowds, guards, plea);
     }
 
     /// <summary>Only what changed is drawn anew.</summary>
-    public static void Show(string camps, string crowds, string guards)
+    public static void Show(string camps, string crowds, string guards, string plea)
     {
         _bright = !_bright;
-        var pictures = PeaceNews.Pictures(camps, crowds, guards, Settings.MapCamps.Value, Settings.MapAllies.Value, Settings.MapHelp.Value, _bright);
+        var pictures = PeaceNews.Pictures(camps, crowds, guards, plea, Settings.MapCamps.Value, Settings.MapAllies.Value, Settings.MapHelp.Value, _bright);
         foreach (var gone in Shown.Keys.Where(k => !pictures.ContainsKey(k)).ToList())
         {
             Shown.Remove(gone);

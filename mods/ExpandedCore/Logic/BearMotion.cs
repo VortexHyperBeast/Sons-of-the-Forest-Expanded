@@ -1,8 +1,8 @@
+using System.IO.Compression;
 using System.Numerics;
 
 namespace ExpandedCore;
 
-/// <summary>What a bear does with its whole body, besides walking.</summary>
 public enum BearPosture
 {
     Up,
@@ -11,557 +11,456 @@ public enum BearPosture
     Dead,
 }
 
-/// <summary>What the game knows of a bear in one frame. All lengths in units of the model, places in the world.</summary>
+/// <summary>What the game knows of a bear in one frame. Everything a bear does follows from it, so nothing more goes over the network.</summary>
 public struct BearFrame
 {
-    public Vector3 Place;
-    public float Yaw; // Radians, 0 = +z.
+    public Vector3 Place; // On the ground, in metres.
+    public float Yaw; // Which way it looks, in radians.
     public BearAct Act;
     public float ActSeconds;
-    public int Side; // -1 or 1: which paw, and to which side it falls.
+    public int Side; // -1 or 1: which kind of blow, which way it looks round.
     public BearPosture Posture;
     public Vector3? LooksAt;
 }
 
+/// <summary>One movement of the bear.</summary>
+public sealed class BearClip
+{
+    public string Name;
+    public int Count; // Pictures.
+    public float Seconds, Speed, Turns; // Metres and radians a second that belong to it.
+    public bool Loops;
+    public Vector3[] Hips;
+    public Quaternion[] Joints; // Picture after picture.
+}
+
+/// <summary>The skeleton and the movements, as tools/bear/import_bear.py writes them. All bears of this skeleton share them.</summary>
+public sealed class BearMoves
+{
+    public string[] Bones;
+    public int[] Parents;
+    public Vector3[] Rest;
+    public Dictionary<string, BearClip> Clips = new();
+
+    public BearClip this[string name] => Clips[name];
+
+    public static BearMoves Read(Stream packed)
+    {
+        using var reader = BearShape.Unpack(packed, "BMOV", 1);
+        var moves = new BearMoves();
+        int bones = reader.ReadUInt16(), clips = reader.ReadUInt16();
+        (moves.Bones, moves.Parents, moves.Rest) = (new string[bones], new int[bones], new Vector3[bones]);
+        for (var i = 0; i < bones; i++)
+        {
+            moves.Bones[i] = new string(reader.ReadChars(reader.ReadByte()));
+            moves.Parents[i] = reader.ReadInt16();
+            moves.Rest[i] = Place(reader);
+            if (moves.Parents[i] >= i || (i > 0 && moves.Parents[i] < 0))
+                throw new InvalidDataException("a bone comes before the one it hangs on");
+        }
+
+        for (var c = 0; c < clips; c++)
+        {
+            var clip = new BearClip { Name = new string(reader.ReadChars(reader.ReadByte())), Count = reader.ReadUInt16(), Seconds = reader.ReadSingle(), Speed = reader.ReadSingle(), Turns = reader.ReadSingle(), Loops = reader.ReadByte() == 1 };
+            clip.Hips = new Vector3[clip.Count];
+            for (var i = 0; i < clip.Count; i++)
+                clip.Hips[i] = Place(reader);
+            clip.Joints = new Quaternion[clip.Count * bones];
+            for (var i = 0; i < clip.Joints.Length; i++)
+                clip.Joints[i] = Quaternion.Normalize(new Quaternion(reader.ReadInt16(), reader.ReadInt16(), reader.ReadInt16(), reader.ReadInt16()));
+            moves.Clips[clip.Name] = clip;
+        }
+
+        return moves;
+    }
+
+    private static Vector3 Place(BinaryReader reader) => new(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+}
+
 /// <summary>
-/// How a bear moves, worked out in every frame instead of played from a film: every foot is put down and stays where it is until it is
-/// lifted, so nothing slides, whatever the speed, the turn or the slope. The times and the order of the feet are those measured on
-/// grizzlies (Shine et al. 2015: a walk up to 2 m/s, a running walk up to 3, then a canter; they do not trot). Only numbers, no game types.
+/// Chooses and blends the movements of one bear in every frame, from where it is, how fast it goes and what it does. Steps are played as fast
+/// as the bear really moves, so the feet do not slide. No game types: tools/bear/Preview shows the same thing without the game.
 /// </summary>
 public sealed class BearMotion
 {
-    public const int Hips = 0, Loin = 1, Back = 2, Chest = 3, Neck = 4, Nape = 5, Head = 6, Jaw = 7;
-    public const int Fore = 8; // Then for each side: shoulder blade, upper arm, lower arm, paw.
-    public const int Hind = 16; // Then for each side: thigh, shin, foot.
-    public const int Count = 22;
-
-    public static readonly string[] Names =
-    {
-        "hips", "loin", "back", "chest", "neck", "nape", "head", "jaw",
-        "L_blade", "L_arm", "L_forearm", "L_paw", "R_blade", "R_arm", "R_forearm", "R_paw",
-        "L_thigh", "L_shin", "L_foot", "R_thigh", "R_shin", "R_foot",
-    };
-
     private const float Tau = MathF.PI * 2f;
-    private const float Grown = 0.72f; // Units of the model to metres.
-    private const float MostStep = 1.12f;
+    private const float Fade = 0.28f;
+    private const float Half = 0.62f; // From the middle to where the feet are, for hills.
+    private const float Steepest = 0.7f;
 
-    private sealed class Foot
+    /// <summary>One movement that is going on, or fades out.</summary>
+    private sealed class Track
     {
-        public bool IsFore;
-        public int Side; // 0 left, 1 right.
-        public int Bone; // The first of the leg below the body.
-        public Vector3 Home; // Of the toes, seen from the middle of the body.
-        public Vector3 At; // Of the toes, in the world.
-        public Vector3 From;
-        public float Swing = -1f; // 0 to 1 while in the air.
-        public float Lasts;
-        public float Pitch;
-        public float High;
-        public bool Waits; // Has had its turn in this stride.
+        public BearClip Clip, Left, Right;
+        public string Name;
+        public float Time, Rate = 1f, Until, Weight, FadeSeconds;
+        public bool Over => !Clip.Loops && Time >= Until;
     }
 
-    private readonly Vector3[] _rest;
-    private readonly Foot[] _feet = new Foot[4]; // Left hind, left fore, right hind, right fore.
+    private static readonly (string Name, float From)[] Gaits = { ("Slow", 0f), ("Walk", 0.7f), ("Trot", 2.5f), ("Run", 6.3f), ("Sprint", 11f) };
+
+    private readonly BearMoves _moves;
     private readonly Func<float, float, float> _ground;
+    private readonly float _scale;
+    private readonly int _hips, _neck, _nape, _head, _jaw;
+    private readonly List<Track> _tracks = new();
+    private readonly Vector3[] _places;
+    private readonly Quaternion[] _joints, _turns;
+    private readonly Quaternion _open;
+
     private bool _begun;
-    private Vector3 _place, _velocity, _smoothVelocity;
-    private float _yaw, _turn, _speed, _phase, _gallop, _time, _moves, _still;
-    private float _rear, _eat, _lie, _dead, _roar, _growl, _swipe, _flinch;
-    private float _deadFor;
-    private float _hindGround, _foreGround;
-    private Vector2 _look;
-    private float _deadSide = 1f;
+    private Vector3 _place;
+    private float _yaw, _turning, _lean, _pitch, _roll, _lookYaw, _lookPitch, _mouth, _time, _actSeconds, _restless;
+    private int _gait, _idles;
+    private BearAct _act;
 
-    /// <summary>In the world, units of the model. A bone at rest is not turned at all.</summary>
-    public readonly Vector3[] Places = new Vector3[Count];
-    public readonly Quaternion[] Turns = new Quaternion[Count];
-
-    public float Speed => _speed;
-    public int InTheAir => _feet.Count(f => f.Swing >= 0f);
-    public IEnumerable<(Vector3 Toes, bool Down)> Feet => _feet.Select(f => (f.At, f.Swing < 0f));
-
-    /// <param name="rest">Where the joints of the standing bear are: y up, z ahead, 0 on the ground.</param>
-    /// <param name="toes">Left fore, right fore, left hind, right hind: the ball of the foot on the ground.</param>
-    /// <param name="ground">Height of the ground at x, z.</param>
-    public BearMotion(Vector3[] rest, Vector3[] toes, Func<float, float, float> ground)
+    /// <param name="ground">How high the ground is at x and z, in metres.</param>
+    /// <param name="scale">Metres of the game for one metre of the model.</param>
+    public BearMotion(BearMoves moves, Func<float, float, float> ground, float scale)
     {
-        if (rest.Length != Count || toes.Length != 4)
-            throw new ArgumentException("not this kind of bear");
-        (_rest, _ground) = (rest, ground);
-        for (var side = 0; side < 2; side++)
-        {
-            _feet[side * 2] = new Foot { Side = side, Bone = Hind + side * 3, Home = toes[2 + side] };
-            _feet[side * 2 + 1] = new Foot { IsFore = true, Side = side, Bone = Fore + side * 4 + 1, Home = toes[side] };
-        }
+        (_moves, _ground, _scale) = (moves, ground, scale);
+        int Bone(string name) => Array.IndexOf(moves.Bones, name) is var i and >= 0 ? i : throw new InvalidDataException($"no bone {name}");
+        (_hips, _neck, _nape, _head, _jaw) = (Bone("Pelvis"), Bone("Neck1"), Bone("Neck2"), Bone("Head"), Bone("Jaw"));
+        (_places, _joints, _turns) = (new Vector3[moves.Bones.Length], new Quaternion[moves.Bones.Length], new Quaternion[moves.Bones.Length]);
+        // The mouth is widest open in the middle of this blow.
+        var slam = moves["Slam"];
+        _open = slam.Joints[(int)(1.67f / slam.Seconds * (slam.Count - 1)) * moves.Bones.Length + _jaw];
     }
 
-    // ---- gaits, metres and seconds ----
-
-    /// <summary>Part of a stride in which a foot stands.</summary>
-    public static float Stands(float speed) => speed < 2f ? Math.Clamp(0.76f - 0.12f * speed, 0.52f, 0.72f) : Math.Max(0.26f, 0.63f - 0.07f * speed - 0.02f * Math.Max(0f, speed - 3f));
-
-    public static float StrideSeconds(float speed)
-    {
-        // The measured bears were 170 kg, ours is heavier and a little slower.
-        var measured = speed < 2f ? 1.7f - 0.45f * speed : speed < 3f ? 1.1f - 0.15f * speed : 1f - 0.13f * speed;
-        var seconds = 1.08f * Math.Clamp(measured, 0.42f, 1.5f);
-        return Math.Min(seconds, MostStep * Grown / Math.Max(0.01f, speed * Stands(speed)));
-    }
-
-    /// <summary>When each foot comes down, in parts of a stride: left hind, left fore, right hind, right fore.</summary>
-    private float Lands(int foot)
-    {
-        var walk = foot switch { 0 => 0f, 1 => 0.2f, 2 => 0.5f, _ => 0.7f };
-        var gallop = foot switch { 0 => 0f, 1 => 0.44f, 2 => 0.13f, _ => 0.6f };
-        return walk + (gallop - walk) * _gallop;
-    }
-
-    // ---- every frame ----
+    /// <summary>Of the bones, as seen from the bear, before the model is made larger or smaller.</summary>
+    public Vector3[] Places => _places;
+    public Quaternion[] Turns => _turns;
+    /// <summary>Which way the whole bear stands, hills included.</summary>
+    public Quaternion Stands { get; private set; } = Quaternion.Identity;
+    /// <summary>Metres a second in the game.</summary>
+    public float Speed { get; private set; }
+    public string Doing => _tracks.Count == 0 ? "" : _tracks[^1].Name;
+    public int Head => _head;
+    public int Hips => _hips;
 
     /// <summary>Nobody saw it for a while: it simply stands where it is now.</summary>
     public void Restart() => _begun = false;
 
     public void Step(in BearFrame frame, float passed)
     {
-        passed = Math.Clamp(passed, 0.0001f, 0.1f);
+        passed = Math.Clamp(passed, 0.001f, 0.1f);
         _time += passed;
         if (!_begun || Vector3.Distance(frame.Place, _place) > 6f)
             Begin(frame);
-        Follow(frame, passed);
-        Mind(frame, passed);
-        if (_dead < 0.5f)
-            Walk(passed);
-        Body(frame);
+        var way = frame.Place - _place;
+        way.Y = 0f;
+        // Backwards or aside counts, too: the feet have to do something.
+        var ahead = way.X * MathF.Sin(frame.Yaw) + way.Z * MathF.Cos(frame.Yaw);
+        Speed = Near(Speed, Math.Max(ahead, way.Length() * 0.7f) / passed, 0.1f, passed);
+        _turning = Near(_turning, Angle(frame.Yaw - _yaw) / passed, 0.14f, passed);
+        (_place, _yaw) = (frame.Place, frame.Yaw);
+
+        Choose(frame);
+        Play(passed);
+        Blend();
+        Mouth(frame, passed);
+        Look(frame, passed);
+        Pose();
+        Hill(frame, passed);
+        (_act, _actSeconds) = (frame.Act, frame.ActSeconds);
     }
 
     private void Begin(in BearFrame frame)
     {
         _begun = true;
-        (_place, _yaw) = (frame.Place, frame.Yaw);
-        _velocity = _smoothVelocity = Vector3.Zero;
-        _turn = _speed = _moves = _gallop = 0f;
-        _hindGround = _foreGround = _place.Y;
-        foreach (var foot in _feet)
-        {
-            foot.At = Ground(_place + Rotate(foot.Home));
-            (foot.Swing, foot.Pitch, foot.High) = (-1f, 0f, 0f);
-        }
-
+        (_place, _yaw, Speed, _turning, _lean, _gait) = (frame.Place, frame.Yaw, 0f, 0f, 0f, 0);
+        (_lookYaw, _lookPitch, _mouth) = (0f, 0f, 0f);
+        (_act, _actSeconds) = (BearAct.None, 0f);
+        _pitch = _roll = float.NaN;
+        _restless = _time + 6f;
+        _tracks.Clear();
+        // What is over is not shown again: a dead bear lies.
         if (frame.Posture == BearPosture.Dead)
-            (_dead, _deadFor) = (1f, 10f);
-        _lie = frame.Posture == BearPosture.Lies ? 1f : 0f;
-    }
-
-    /// <summary>The place comes in small jumps, above all over the network: go along with it like a heavy body.</summary>
-    private void Follow(in BearFrame frame, float passed)
-    {
-        var before = _place;
-        Spring(ref _place.X, ref _velocity.X, frame.Place.X, 0.09f, passed);
-        Spring(ref _place.Y, ref _velocity.Y, frame.Place.Y, 0.14f, passed);
-        Spring(ref _place.Z, ref _velocity.Z, frame.Place.Z, 0.09f, passed);
-        var way = Angle(frame.Yaw - _yaw);
-        var yaw = 0f;
-        Spring(ref yaw, ref _turn, way, 0.13f, passed);
-        _yaw = Angle(_yaw + yaw);
-        var velocity = (_place - before) / passed;
-        velocity.Y = 0f;
-        _smoothVelocity += (velocity - _smoothVelocity) * Part(0.12f, passed);
-        _speed = _smoothVelocity.Length();
-        var metres = _speed * Grown;
-        _moves = Near(_moves, metres > 0.12f || Math.Abs(_turn) > 0.35f ? 1f : 0f, 0.18f, passed);
-        _still = metres > 0.12f ? 0f : _still + passed;
-        _gallop = Near(_gallop, Smooth((metres - 3f) / 1.4f), 0.3f, passed);
-    }
-
-    private void Mind(in BearFrame frame, float passed)
-    {
-        var up = BearRules.Rises(frame.Act, frame.ActSeconds);
-        var alive = frame.Posture != BearPosture.Dead;
-        _rear = Near(_rear, alive && frame.Act == BearAct.Roars ? up : 0f, 0.13f, passed);
-        _roar = Near(_roar, alive && frame.Act == BearAct.Roars ? Smooth((frame.ActSeconds - 0.35f) / 0.3f) * Smooth((BearRules.RoarSeconds - 0.4f - frame.ActSeconds) / 0.4f) : 0f, 0.07f, passed);
-        _swipe = alive && frame.Act == BearAct.Swipes ? Smooth(frame.ActSeconds / 0.12f) * Smooth((BearRules.SwipeSeconds - frame.ActSeconds) / 0.22f) : Near(_swipe, 0f, 0.08f, passed);
-        _growl = Near(_growl, alive && frame.Act == BearAct.Growls && frame.ActSeconds < 1.8f ? 1f : 0f, 0.18f, passed);
-        _flinch = alive && frame.Act == BearAct.Flinches ? Smooth(frame.ActSeconds / 0.09f) * Smooth((0.55f - frame.ActSeconds) / 0.4f) : Near(_flinch, 0f, 0.1f, passed);
-        _eat = Near(_eat, frame.Posture == BearPosture.Eats && _speed * Grown < 0.6f ? 1f : 0f, 0.45f, passed);
-        _lie = Near(_lie, frame.Posture == BearPosture.Lies ? 1f : 0f, 0.55f, passed);
-        if (alive)
-            (_dead, _deadFor) = (0f, 0f);
+            Start("Die", 0f, from: _moves["Die"].Seconds);
+        else if (frame.Posture == BearPosture.Lies)
+            Start("Lie", 0f);
         else
-        {
-            if (_deadFor <= 0f)
-                _deadSide = frame.Side < 0 ? -1f : 1f;
-            _deadFor += passed;
-            _dead = 1f;
-        }
-
-        // Where it looks: at somebody, otherwise around when it stands.
-        var goal = new Vector2(Wander(0.21f) * 0.45f, Wander(0.17f, 5f) * 0.12f) * (1f - 0.7f * _moves);
-        if (alive && frame.LooksAt is { } at)
-        {
-            var toIt = Vector3.Transform(at - _place - new Vector3(0f, _rest[Head].Y, 0f), Quaternion.CreateFromAxisAngle(Vector3.UnitY, -_yaw));
-            goal = new Vector2(Math.Clamp(MathF.Atan2(toIt.X, toIt.Z), -1.1f, 1.1f), Math.Clamp(-MathF.Atan2(toIt.Y, new Vector2(toIt.X, toIt.Z).Length()), -0.5f, 0.5f));
-        }
-
-        _look += (goal - _look) * Part(0.22f, passed);
+            Start(frame.Posture == BearPosture.Eats ? "Eat" : "Stand", 0f);
     }
 
-    // ---- feet ----
+    // ---- what it does ----
 
-    private void Walk(float passed)
+    private void Choose(in BearFrame frame)
     {
-        var metres = _speed * Grown;
-        // Turning on the spot takes steps too.
-        var pace = Math.Max(metres, Math.Min(1.2f, Math.Abs(_turn) * 0.45f));
-        var (stands, seconds) = (Stands(pace), StrideSeconds(pace));
-        var busy = _rear > 0.15f || _lie > 0.3f;
-        if (_moves > 0.3f && !busy)
-            _phase = (_phase + passed / seconds) % 1f;
-        for (var i = 0; i < 4; i++)
+        var now = _tracks[^1];
+        if (frame.Posture == BearPosture.Dead)
         {
-            var foot = _feet[i];
-            var at = (_phase - Lands(i) + 2f) % 1f;
-            if (foot.Swing < 0f)
-            {
-                if (at < stands)
-                    foot.Waits = false;
-                var home = Ground(_place + Rotate(foot.Home));
-                var away = new Vector2(foot.At.X - home.X, foot.At.Z - home.Z).Length();
-                var starts = _moves > 0.3f && !busy && at >= stands && !foot.Waits && at < 0.97f;
-                // Standing: one foot after the other goes where it is comfortable.
-                var settles = _moves <= 0.3f && _swipe < 0.1f && away > (busy ? 0.3f : 0.13f) && _still > 0.12f && InTheAir == 0;
-                if (starts || settles || away > MostStep * 0.75f)
-                {
-                    (foot.Swing, foot.From, foot.Waits) = (0f, foot.At, true);
-                    foot.Lasts = settles ? 0.42f : Math.Clamp((1f - stands) * seconds * (starts ? Math.Clamp((1f - at) / (1f - stands), 0.45f, 1f) : 1f), 0.16f, 0.6f);
-                }
-            }
-
-            if (foot.Swing >= 0f)
-                Swing(foot, stands * seconds, passed);
-            else
-            {
-                // The heel goes up while the body passes over the toes.
-                var late = _moves * Smooth((at / stands - 0.62f) / 0.38f) * (at < stands ? 1f : 0f);
-                foot.Pitch = Near(foot.Pitch, late * (foot.IsFore ? 0.5f : 0.75f), 0.05f, passed);
-                foot.High = 0f;
-            }
-        }
-
-        // The ground under the front and under the back, for slopes.
-        _hindGround = Near(_hindGround, (Under(_feet[0]) + Under(_feet[2])) / 2f, 0.16f, passed);
-        _foreGround = Near(_foreGround, (Under(_feet[1]) + Under(_feet[3])) / 2f, 0.16f, passed);
-    }
-
-    private static float Under(Foot foot) => foot.At.Y - foot.High;
-
-    private void Swing(Foot foot, float standSeconds, float passed)
-    {
-        foot.Swing += passed / foot.Lasts;
-        var t = Math.Min(1f, foot.Swing);
-        var left = (1f - t) * foot.Lasts;
-        // Where the body will be when the foot comes down, and half a step ahead of it.
-        var ahead = _smoothVelocity * (left + standSeconds * 0.5f * _moves);
-        var yaw = _yaw + _turn * (left + standSeconds * 0.4f * _moves);
-        var home = foot.Home;
-        // The faster, the closer to the middle line.
-        home.X *= 1f - 0.28f * Smooth(_speed * Grown / 5f);
-        var goal = Ground(_place + Vector3.Transform(home, Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw)) + Limit(ahead, MostStep * 0.62f + _speed * left));
-        var along = Ease(t);
-        var ground = foot.From.Y + (goal.Y - foot.From.Y) * along;
-        var high = Math.Clamp(0.1f + 0.035f * _speed * Grown, 0.1f, foot.IsFore ? 0.34f : 0.27f);
-        foot.High = high * MathF.Pow(MathF.Sin(MathF.PI * MathF.Pow(t, 0.82f)), 1.25f);
-        foot.At = Vector3.Lerp(foot.From, goal, along) with { Y = ground + foot.High };
-        // A front paw swings a little to the inside and hangs, then reaches out. The hind foot follows flatter.
-        if (foot.IsFore)
-            foot.At += Rotate(new Vector3((foot.Side == 0 ? 1f : -1f) * 0.05f * MathF.Sin(MathF.PI * t), 0f, 0f));
-        foot.Pitch = (foot.IsFore ? 1.15f : 0.8f) * MathF.Pow(1f - t, 0.8f) * Smooth((t + 0.25f) / 0.45f) - 0.28f * Smooth((t - 0.55f) / 0.3f) * Smooth((1f - t) / 0.12f);
-        if (t < 1f)
+            if (now.Name != "Die")
+                Start("Die", 0.15f);
             return;
-        (foot.Swing, foot.High, foot.At) = (-1f, 0f, goal);
-    }
-
-    private Vector3 Ground(Vector3 at) => at with { Y = _ground(at.X, at.Z) };
-
-    // ---- the body ----
-
-    private void Body(in BearFrame frame)
-    {
-        var metres = _speed * Grown;
-        var walk = _moves * (1f - _gallop) * Math.Min(1f, 0.35f + metres * 0.45f);
-        var run = _moves * _gallop;
-        var breath = MathF.Sin(_time * Tau / (metres > 3f ? 0.9f : 3.4f)) * (1f - 0.6f * _moves);
-        var stride = _phase * Tau;
-        var middle = Stands(metres) * 0.5f * Tau;
-        // Hips and shoulders lean over the foot that stands, and sink between two steps.
-        float Lean(int foot) => MathF.Cos(stride - Lands(foot) * Tau - middle);
-        var (hipSway, chestSway) = (Lean(0), Lean(1));
-        var hipBob = MathF.Cos(2f * (stride - Lands(0) * Tau - middle));
-        var chestBob = MathF.Cos(2f * (stride - Lands(1) * Tau - middle));
-        var shift = Wander(0.09f, 9f) * (1f - _moves) * (1f - _lie);
-
-        // Gallop: the back bends when the hind feet come forward, and stretches when they push.
-        var bound = MathF.Cos(stride - 0.02f * Tau);
-        var pitchRun = 0.1f * MathF.Sin(stride - 0.12f * Tau) * run;
-        var bend = 0.24f * bound * run;
-
-        var between = _rest[Chest].Z - _rest[Hips].Z;
-        var slope = MathF.Atan2(_foreGround - _hindGround, 1.35f) * (1f - _rear);
-        var (roarSway, roarUp) = (_rear * 0.05f * MathF.Sin(_time * 2.3f), _rear);
-        var strike = frame.ActSeconds;
-        var paw = frame.Act == BearAct.Swipes ? BearRules.Paw(strike) : 0f;
-        var side = frame.Side < 0 ? -1f : 1f;
-        var lifts = _swipe * 0.42f;
-
-        // Dying: the legs give way, it falls on its side and comes to rest.
-        var (sinks, falls) = (0f, 0f);
-        if (_dead > 0f)
-        {
-            sinks = Smooth(_deadFor / 0.45f);
-            var t = Math.Clamp((_deadFor - 0.22f) / 0.75f, 0f, 1f);
-            falls = t * t * (1f + 0.55f * (1f - t));
-            if (t >= 1f)
-                falls += 0.05f * MathF.Exp(-(_deadFor - 0.97f) * 6f) * MathF.Sin((_deadFor - 0.97f) * 17f);
         }
 
-        var hipYaw = -0.07f * hipSway * walk;
-        var chestYaw = 0.055f * chestSway * walk - side * 0.5f * paw * _swipe;
-        var curve = Math.Clamp(_turn * 0.22f, -0.38f, 0.38f) * (1f - _lie);
-        var hips = Euler(-slope - 0.92f * roarUp - 0.16f * lifts + pitchRun + bend * 0.45f - 0.03f * _flinch + 0.03f * breath * 0.3f,
-            hipYaw - curve * 0.45f + roarSway, 0.055f * hipSway * walk + 0.02f * shift - Math.Clamp(_turn * metres * 0.03f, -0.12f, 0.12f));
-        var roll = falls * 1.5f * _deadSide;
-        var fallen = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -roll);
-        hips = fallen * hips;
-
-        var low = _lie * 0.72f + sinks * 0.52f + _flinch * 0.05f + _growl * 0.03f;
-        var hipAt = new Vector3(
-            (-0.035f * hipSway * walk) + 0.03f * shift + roarSway * 0.5f,
-            _rest[Hips].Y - low + (0.016f * hipBob * walk) + 0.075f * MathF.Sin(stride - 0.3f * Tau) * run + 0.006f * breath - 0.02f * walk - 0.03f * run,
-            _rest[Hips].Z - 0.06f * _flinch + 0.02f * roarUp - 0.05f * _swipe * (paw > 0f ? paw : 0f) + 0.14f * _swipe * Math.Max(0f, -paw));
-        hipAt.X -= side * 0.04f * _swipe;
-        if (falls > 0f)
+        if (now.Name == "Die")
+            Start("Stand", 0f);
+        var pace = Speed / _scale;
+        if (frame.Act != BearAct.None && (frame.Act != _act || frame.ActSeconds < _actSeconds) && frame.ActSeconds < 0.5f && Acts(frame, pace))
+            return;
+        now = _tracks[^1];
+        switch (now.Name)
         {
-            // On its side the body lies on its ribs.
-            var lying = new Vector3(_deadSide * 0.55f, 0.36f, _rest[Hips].Z);
-            hipAt = Vector3.Lerp(hipAt, lying, Math.Min(1f, falls));
+            case "Rise" when now.Over && pace < 1.5f:
+                Start("Tall", 0.3f);
+                return;
+            case "Tall" when now.Time < 1.1f && pace < 1.5f:
+            case "Rise" or "Down" or "Hit" or "Swipe" or "Slam" when !now.Over && pace < 1.5f:
+            case "Swipe" or "Slam" when !now.Over && now.Time < now.Until * 0.7f:
+            case "Leap" when !now.Over:
+                return;
+            case "Tall" when pace < 1.5f:
+                Start("Down", 0.3f, 0.35f, 2f, 3f);
+                return;
         }
 
-        Set(Hips, World(hipAt, _hindGround), hips);
-        var part = Euler(0.13f * _eat - 0.2f * roarUp - 0.1f * lifts - bend * 0.55f - _flinch * 0.05f, (chestYaw - hipYaw) / 3f + curve * 0.3f, (0.05f * chestSway - 0.055f * hipSway) * walk / 3f);
-        Hang(Loin, Hips, part);
-        Hang(Back, Loin, part);
-        Hang(Chest, Back, part * Euler(-0.012f * breath + 0.012f * chestBob * walk, 0f, 0f));
-
-        Heads(frame, walk, run, chestBob, falls, side, paw);
-        for (var i = 0; i < 4; i++)
+        if (frame.Posture == BearPosture.Lies && pace < 0.6f)
         {
-            if (_feet[i].IsFore)
-                ForeLeg(_feet[i], falls, side, paw);
-            else
-                HindLeg(_feet[i], falls);
+            if (now.Name is not ("LieDown" or "Lie" or "LieIdle"))
+                Start("LieDown", 0.35f);
+            else if (now.Name == "LieDown" && now.Over)
+                Start("Lie", 0.4f);
+            else if (now.Name != "LieDown" && now.Time > (now.Name == "Lie" ? 12.5f : 8.3f))
+                Start(now.Name == "Lie" ? "LieIdle" : "Lie", 0.8f);
+            return;
         }
 
-        for (var i = 0; i < Count; i++)
+        if (now.Name is "LieDown" or "Lie" or "LieIdle" && pace < 0.6f)
         {
-            Places[i] = _place + Rotate(Places[i]);
-            Turns[i] = Quaternion.CreateFromAxisAngle(Vector3.UnitY, _yaw) * Turns[i];
+            Start("GetUp", 0.4f, 0f, frame.LooksAt == null ? 1f : 1.7f);
+            return;
+        }
+
+        if (now.Name == "GetUp" && !now.Over && pace < 0.6f)
+            return;
+        if (pace > (_gait > 0 ? 0.16f : 0.28f))
+        {
+            Goes(now, pace);
+            return;
+        }
+
+        _gait = 0;
+        var turns = MathF.Abs(_turning);
+        if (turns > (now.Name is "TurnL" or "TurnR" ? 0.15f : 0.35f))
+        {
+            var name = _turning < 0f ? "TurnL" : "TurnR";
+            if (now.Name != name)
+                Start(name, 0.3f);
+            _tracks[^1].Rate = Math.Clamp(turns / MathF.Abs(_tracks[^1].Clip.Turns), 0.6f, 3.2f);
+            return;
+        }
+
+        if (frame.Posture == BearPosture.Eats)
+        {
+            if (now.Name != "Eat")
+                Start("Eat", 0.5f);
+            return;
+        }
+
+        var angry = frame.LooksAt != null;
+        if (now.Name is "Idle1" or "Idle2" or "AngryIdle" && !now.Over && now.Name == "AngryIdle" == angry)
+            return;
+        var stands = angry ? "Angry" : "Stand";
+        if (now.Name != stands)
+        {
+            Start(stands, 0.5f);
+            _restless = _time + (angry ? 4f : 7f) + 5f * (_idles * 7 % 4) / 3f;
+        }
+        else if (_time > _restless)
+        {
+            _idles++;
+            Start(angry ? "AngryIdle" : _idles % 2 == 0 ? "Idle2" : "Idle1", 0.6f);
         }
     }
 
-    /// <summary>From here on everything is seen from the bear: 0 = where it stands.</summary>
-    private Vector3 World(Vector3 at, float ground) => at with { Y = at.Y + (ground - _place.Y) };
-
-    private void Set(int bone, Vector3 at, Quaternion turn) => (Places[bone], Turns[bone]) = (at, turn);
-
-    private void Hang(int bone, int on, Quaternion turn)
+    /// <returns>False when it cannot be seen in what the whole body does.</returns>
+    private bool Acts(in BearFrame frame, float pace)
     {
-        Places[bone] = Places[on] + Vector3.Transform(_rest[bone] - _rest[on], Turns[on]);
-        Turns[bone] = Turns[on] * turn;
-    }
-
-    private void Heads(in BearFrame frame, float walk, float run, float chestBob, float falls, float side, float paw)
-    {
-        var alive = 1f - Math.Min(1f, falls * 1.2f);
-        // The head stays nearly level whatever the body does.
-        var ahead = Vector3.Transform(Vector3.UnitZ, Turns[Chest]);
-        var tilt = MathF.Asin(Math.Clamp(ahead.Y, -1f, 1f)) * alive;
-        var down = 0.17f * walk + 0.1f * run + 0.42f * _growl + 1.15f * _eat + 0.5f * _lie + 0.05f * chestBob * walk + 0.12f * MathF.Sin(_phase * Tau + 0.6f) * run;
-        var roars = _roar * (-0.22f + 0.035f * MathF.Sin(_time * 47f) + 0.05f * MathF.Sin(_time * 9f));
-        var yaw = _look.X * alive * (1f - 0.8f * _eat) * (1f - 0.5f * _lie) - 0.07f * _roar * MathF.Sin(_time * 5.1f);
-        var pitch = _look.Y * alive * (1f - _eat) * (1f - _lie) + tilt * 0.88f;
-        var shake = 0.35f * _flinch * MathF.Sin(frame.ActSeconds * 24f) * side;
-        var limp = falls * 0.18f;
-        yaw += side * 0.3f * paw * _swipe + shake;
-        var nibble = _eat * 0.05f * MathF.Sin(_time * 5.5f);
-        Hang(Neck, Chest, Euler(pitch * 0.4f + down * 0.62f + roars * 0.4f + limp, yaw * 0.34f, 0f));
-        Hang(Nape, Neck, Euler(pitch * 0.32f + down * 0.36f + roars * 0.4f, yaw * 0.33f, 0f));
-        Hang(Head, Nape, Euler(pitch * 0.28f - down * 0.42f + roars + nibble + 0.1f * _swipe, yaw * 0.33f, 0.12f * _look.X * alive + 0.05f * _roar * MathF.Sin(_time * 13f)));
-        var opens = 0.62f * _roar * (0.9f + 0.1f * MathF.Sin(_time * 31f)) + 0.14f * _growl + 0.3f * _swipe + 0.25f * _flinch + _eat * 0.1f * (1f + MathF.Sin(_time * 8f)) + 0.07f * run * (1f + MathF.Sin(_time * 7f)) + 0.12f * falls;
-        Hang(Jaw, Head, Euler(opens, 0f, 0f));
-    }
-
-    private void ForeLeg(Foot foot, float falls, float side, float paw)
-    {
-        var (blade, arm, lower, hand) = (foot.Bone - 1, foot.Bone, foot.Bone + 1, foot.Bone + 2);
-        var way = foot.Side == 0 ? -1f : 1f;
-        var toes = Seen(foot.At);
-        var pitch = foot.Pitch;
-        var yaw = 0f;
-        var shoulder = Places[Chest] + Vector3.Transform(_rest[arm] - _rest[Chest], Turns[Chest]);
-
-        // Standing on its hind legs the paws hang before the chest.
-        var hangs = shoulder + new Vector3(way * -0.02f, -0.5f + 0.03f * MathF.Sin(_time * 2.6f + way), 0.4f);
-        Mix(ref toes, ref pitch, hangs, 0.75f, Smooth((_rear - 0.08f) / 0.5f));
-        if (_swipe > 0f && way * side > 0f)
+        switch (frame.Act)
         {
-            // Out and back, then across and down.
-            var hits = Smooth((1f - paw) / 2f);
-            var swings = Vector3.Lerp(shoulder + new Vector3(way * 0.42f, 0.02f, 0.38f), shoulder + new Vector3(way * -0.3f, -0.42f, 0.74f), hits);
-            swings.Z += 0.24f * MathF.Sin(MathF.PI * hits);
-            Mix(ref toes, ref pitch, swings, 0.55f - 0.75f * hits, _swipe);
-            yaw = way * (0.5f - 1.1f * hits) * _swipe;
+            case BearAct.Roars when pace < 1.5f:
+                Start("Rise", 0.2f, 0.45f, 1.9f, 2.1f);
+                return true;
+            case BearAct.Swipes when pace > 3f:
+                Start("Leap", 0.12f, 0.25f, 1.05f, 1.05f); // All of them come down after BearRules.SwipeHits.
+                return true;
+            case BearAct.Swipes when frame.Side < 0:
+                Start("Swipe", 0.14f, 0.38f, 1.3f, 1.95f);
+                return true;
+            case BearAct.Swipes:
+                Start("Slam", 0.2f, 0.74f, 1.25f, 2.35f);
+                return true;
+            case BearAct.Flinches when pace < 1.2f && _tracks[^1].Name is not ("Swipe" or "Slam" or "Rise"):
+                Start("Hit", 0.1f, 0f, 1.25f, 1.7f);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private void Goes(Track now, float pace)
+    {
+        if (_gait == 0)
+            _gait = 1;
+        while (_gait < Gaits.Length && pace > Gaits[_gait].From * 1.08f)
+            _gait++;
+        while (_gait > 1 && pace < Gaits[_gait - 1].From * 0.88f)
+            _gait--;
+        var name = Gaits[_gait - 1].Name;
+        if (now.Name != name)
+        {
+            // The new way of walking takes over at the same place of the step.
+            var part = now.Left != null && now.Name[..^1] != "Turn" ? now.Time / now.Clip.Seconds : 0.1f;
+            Start(name, now.Left != null ? 0.22f : Fade, part * _moves[name].Seconds);
+            now = _tracks[^1];
+            (now.Left, now.Right) = (_moves[name + "L"], _moves[name + "R"]);
         }
 
-        if (_lie > 0f)
+        now.Rate = Math.Clamp(pace / now.Clip.Speed, 0.35f, 2.6f);
+    }
+
+    private void Start(string name, float fade, float from = 0f, float rate = 1f, float until = float.MaxValue)
+    {
+        var clip = _moves[name];
+        if (fade <= 0f)
+            _tracks.Clear();
+        _tracks.Add(new Track { Clip = clip, Name = name, Time = from, Rate = rate, Until = Math.Min(until, clip.Seconds), FadeSeconds = fade, Weight = _tracks.Count == 0 ? 1f : 0f });
+        if (_tracks.Count > 5)
+            _tracks.RemoveAt(0);
+    }
+
+    private void Play(float passed)
+    {
+        foreach (var track in _tracks)
         {
-            var folded = Seen(_place + Rotate(new Vector3(foot.Home.X * 1.05f, 0f, foot.Home.Z + 0.34f)));
-            folded.Y = _foreGround - _place.Y + 0.02f;
-            toes = Vector3.Lerp(toes, folded, _lie);
-            pitch *= 1f - _lie;
+            track.Time += passed * track.Rate;
+            if (!track.Clip.Loops)
+                track.Time = Math.Min(track.Time, track.Clip.Seconds);
         }
 
-        if (falls > 0f)
+        // Each one covers those before it more and more.
+        for (var i = _tracks.Count - 1; i >= 0; i--)
         {
-            var limp = Places[Chest] + Vector3.Transform(foot.Home - _rest[Chest] + new Vector3(0f, 0.16f, way * _deadSide > 0f ? 0.18f : 0.3f), Turns[Chest]);
-            // The legs are heavy: the lower one lies on the ground, the upper one sinks onto it.
-            limp.Y += ((way * _deadSide > 0f ? 0.27f : 0.08f) - limp.Y) * 0.85f;
-            toes = Vector3.Lerp(toes, limp, Math.Min(1f, falls * 1.3f));
-            pitch = 0.45f * Math.Min(1f, falls);
+            var track = _tracks[i];
+            track.Weight = track.FadeSeconds <= 0f ? 1f : Math.Min(1f, track.Weight + passed / track.FadeSeconds);
+            if (track.Weight >= 1f)
+            {
+                _tracks.RemoveRange(0, i);
+                break;
+            }
         }
 
-        // The shoulder blade glides with the leg: half of a bear's long step comes from it.
-        Hang(blade, Chest, Quaternion.Identity);
-        var goesAhead = Vector3.Transform(toes - Places[Chest], Quaternion.Inverse(Turns[Chest])).Z - (foot.Home.Z - _rest[Chest].Z);
-        Turns[blade] = Turns[Chest] * Euler(-Math.Clamp(goesAhead * 0.42f, -0.36f, 0.42f), 0f, 0f);
-        Leg(foot, arm, lower, hand, blade, toes, pitch, yaw, new Vector3(way * 0.18f, 0f, -1f));
+        _tracks[0].Weight = 1f;
+        var gait = _tracks[^1];
+        _lean = Near(_lean, gait.Left == null ? 0f : Math.Clamp(_turning / gait.Right.Turns / Math.Max(gait.Rate, 0.5f), -1.2f, 1.2f), 0.18f, passed);
     }
 
-    private void HindLeg(Foot foot, float falls)
+    // ---- the pose ----
+
+    private void Blend()
     {
-        var way = foot.Side == 0 ? -1f : 1f;
-        var toes = Seen(foot.At);
-        var pitch = foot.Pitch;
-        if (_lie > 0f)
+        for (var i = 0; i < _tracks.Count; i++)
         {
-            var folded = Seen(_place + Rotate(new Vector3(foot.Home.X * 1.5f, 0f, foot.Home.Z + 0.22f)));
-            folded.Y = _hindGround - _place.Y + 0.02f;
-            toes = Vector3.Lerp(toes, folded, _lie);
-            pitch *= 1f - _lie;
+            var track = _tracks[i];
+            var part = i == 0 ? 1f : Ease(track.Weight);
+            Mix(track.Clip, track.Time, part);
+            if (track.Left != null && MathF.Abs(_lean) > 0.02f)
+                Mix(_lean < 0f ? track.Left : track.Right, track.Time / track.Clip.Seconds * (_lean < 0f ? track.Left : track.Right).Seconds, part * Math.Min(1f, MathF.Abs(_lean)));
+        }
+    }
+
+    /// <summary>Brings the pose so far this much nearer to a moment of a movement.</summary>
+    private void Mix(BearClip clip, float time, float much)
+    {
+        var at = clip.Loops ? time / clip.Seconds % 1f * (clip.Count - 1) : Math.Clamp(time / clip.Seconds, 0f, 1f) * (clip.Count - 1);
+        var first = Math.Min((int)at, clip.Count - 2);
+        var part = at - first;
+        var bones = _joints.Length;
+        var hips = Vector3.Lerp(clip.Hips[first], clip.Hips[first + 1], part);
+        _places[_hips] = much >= 1f ? hips : Vector3.Lerp(_places[_hips], hips, much);
+        for (var i = 0; i < bones; i++)
+        {
+            var turn = Quaternion.Lerp(clip.Joints[first * bones + i], clip.Joints[(first + 1) * bones + i], part);
+            _joints[i] = much >= 1f ? turn : Quaternion.Slerp(_joints[i], turn, much);
+        }
+    }
+
+    private void Mouth(in BearFrame frame, float passed)
+    {
+        var t = frame.ActSeconds;
+        var open = frame.Posture == BearPosture.Dead ? 0.12f : frame.Act switch
+        {
+            BearAct.Roars when t is > 0.45f and < BearRules.RoarSeconds - 0.6f => 0.9f + 0.1f * MathF.Sin(_time * 33f),
+            BearAct.Growls when t < 1.3f => 0.4f + 0.08f * MathF.Sin(_time * 27f),
+            BearAct.Flinches when t < 0.7f => 0.6f,
+            BearAct.Swipes when t < 0.7f => 0.7f,
+            _ => 0f,
+        };
+        _mouth = Near(_mouth, open, open > _mouth ? 0.07f : 0.16f, passed);
+        if (_mouth > 0.01f && Angle(_joints[_jaw]) < Angle(_open) * _mouth)
+            _joints[_jaw] = Quaternion.Slerp(_joints[_jaw], _open, _mouth);
+    }
+
+    private static float Angle(Quaternion turn) => 2f * MathF.Acos(Math.Min(1f, MathF.Abs(turn.W)));
+
+    private void Look(in BearFrame frame, float passed)
+    {
+        var (yaw, pitch) = (0f, 0f);
+        if (frame.LooksAt is { } there && frame.Posture == BearPosture.Up && _tracks[^1].Name is not ("Swipe" or "Slam" or "Leap" or "Hit"))
+        {
+            var way = there - (frame.Place + new Vector3(0f, 1.2f * _scale, 0f));
+            yaw = Angle(MathF.Atan2(way.X, way.Z) - frame.Yaw);
+            // Nobody looks behind himself for long.
+            yaw = MathF.Abs(yaw) > 2.4f ? 0f : Math.Clamp(yaw, -1.05f, 1.05f);
+            pitch = Math.Clamp(-MathF.Atan2(way.Y, new Vector2(way.X, way.Z).Length()), -0.45f, 0.4f);
         }
 
-        if (falls > 0f)
+        if (frame.Act == BearAct.Roars && frame.ActSeconds is > 0.4f and < BearRules.RoarSeconds - 0.6f)
+            pitch -= 0.3f;
+        _lookYaw = Near(_lookYaw, yaw, 0.22f, passed);
+        _lookPitch = Near(_lookPitch, pitch, 0.22f, passed);
+    }
+
+    /// <summary>From joint to joint, the hips first.</summary>
+    private void Pose()
+    {
+        var look = Quaternion.CreateFromAxisAngle(Vector3.UnitY, _lookYaw / 3f) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, _lookPitch / 3f);
+        for (var i = 0; i < _joints.Length; i++)
         {
-            var limp = Places[Hips] + Vector3.Transform(foot.Home - _rest[Hips] + new Vector3(0f, 0.2f, way * _deadSide > 0f ? -0.1f : 0.1f), Turns[Hips]);
-            // The legs are heavy: the lower one lies on the ground, the upper one sinks onto it.
-            limp.Y += ((way * _deadSide > 0f ? 0.27f : 0.08f) - limp.Y) * 0.85f;
-            toes = Vector3.Lerp(toes, limp, Math.Min(1f, falls * 1.3f));
-            pitch = 0.6f * Math.Min(1f, falls);
+            var on = _moves.Parents[i];
+            if (on < 0)
+            {
+                _turns[i] = Quaternion.Normalize(_joints[i]);
+                continue;
+            }
+
+            _places[i] = _places[on] + Vector3.Transform(_moves.Rest[i], _turns[on]);
+            var turn = _turns[on] * _joints[i];
+            _turns[i] = Quaternion.Normalize(i == _neck || i == _nape || i == _head ? look * turn : turn);
         }
-
-        Leg(foot, foot.Bone, foot.Bone + 1, foot.Bone + 2, Hips, toes, pitch, 0f, new Vector3(way * 0.22f, 0f, 1f));
     }
 
-    private Vector3 Seen(Vector3 world) => Vector3.Transform(world - _place, Quaternion.CreateFromAxisAngle(Vector3.UnitY, -_yaw));
-
-    private static void Mix(ref Vector3 toes, ref float pitch, Vector3 other, float otherPitch, float much)
+    private void Hill(in BearFrame frame, float passed)
     {
-        toes = Vector3.Lerp(toes, other, much);
-        pitch += (otherPitch - pitch) * much;
+        var (sin, cos, far) = (MathF.Sin(frame.Yaw), MathF.Cos(frame.Yaw), Half * _scale);
+        var place = frame.Place;
+        float At(float right, float ahead) => _ground(place.X + right * cos + ahead * sin, place.Z - right * sin + ahead * cos);
+        var pitch = -MathF.Atan2(At(0f, far) - At(0f, -far), 2f * far);
+        var roll = MathF.Atan2(At(far * 0.5f, 0f) - At(-far * 0.5f, 0f), far);
+        // On its feet it bends its legs instead of leaning over; standing on two legs it is upright.
+        roll *= frame.Posture is BearPosture.Dead or BearPosture.Lies ? 1f : 0.45f;
+        pitch *= _tracks[^1].Name is "Rise" or "Tall" ? 0.25f : 1f;
+        (pitch, roll) = (Math.Clamp(pitch, -Steepest, Steepest), Math.Clamp(roll, -Steepest, Steepest));
+        _pitch = float.IsNaN(_pitch) ? pitch : Near(_pitch, pitch, 0.16f, passed);
+        _roll = float.IsNaN(_roll) ? roll : Near(_roll, roll, 0.16f, passed);
+        Stands = Quaternion.CreateFromAxisAngle(Vector3.UnitY, frame.Yaw) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, _pitch) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, _roll);
     }
 
-    /// <summary>Puts the toes where they belong and bends elbow or knee to the right side.</summary>
-    private void Leg(Foot foot, int upper, int lower, int end, int on, Vector3 toes, float pitch, float yaw, Vector3 bends)
-    {
-        Places[upper] = Places[on] + Vector3.Transform(_rest[upper] - _rest[on], Turns[on]);
-        var body = Turns[foot.IsFore ? Chest : Hips];
-        // The foot keeps to the ground, and to the body when that lies or stands up.
-        var loose = foot.IsFore ? Math.Max(Smooth(_rear * 1.6f) * 0.55f, _swipe * 0.4f) : 0f;
-        if (_dead > 0f)
-            loose = Math.Clamp((_deadFor - 0.2f) / 0.5f, 0f, 1f);
-        var flat = Quaternion.Slerp(Quaternion.Identity, body, loose);
-        var slope = foot.High > 0f || loose > 0f ? 0f : MathF.Atan2(_foreGround - _hindGround, 1.35f);
-        var turn = flat * Euler(pitch - slope, yaw, 0f);
-        var joint = toes + Vector3.Transform(_rest[end] - foot.Home, turn);
-        var (one, two) = (Vector3.Distance(_rest[upper], _rest[lower]), Vector3.Distance(_rest[lower], _rest[end]));
-        var way = joint - Places[upper];
-        var far = Math.Max(0.001f, way.Length());
-        var most = (one + two) * 0.992f;
-        // Near its full length a leg gives way softly instead of snapping straight.
-        var soft = most * 0.93f;
-        var used = far <= soft ? far : soft + (most - soft) * (1f - MathF.Exp(-(far - soft) / (most - soft)));
-        used = Math.Max(used, Math.Abs(one - two) * 1.05f + 0.02f);
-        way /= far;
-        joint = Places[upper] + way * used;
-        var cos = Math.Clamp((one * one + used * used - two * two) / (2f * one * used), -1f, 1f);
-        var aside = Vector3.Transform(bends, body);
-        aside -= way * Vector3.Dot(aside, way);
-        aside = aside.LengthSquared() < 1e-6f ? Vector3.UnitX : Vector3.Normalize(aside);
-        var knee = Places[upper] + (way * cos + aside * MathF.Sqrt(1f - cos * cos)) * one;
-        Places[lower] = knee;
-        Places[end] = joint;
-        Turns[upper] = Between(_rest[lower] - _rest[upper], bends, knee - Places[upper], aside);
-        Turns[lower] = Between(_rest[end] - _rest[lower], bends, joint - knee, aside);
-        Turns[end] = turn;
-    }
-
-    /// <summary>The turn that brings one direction and the side it bends to onto another.</summary>
-    private static Quaternion Between(Vector3 from, Vector3 fromSide, Vector3 to, Vector3 toSide) => Frame(to, toSide) * Quaternion.Inverse(Frame(from, fromSide));
-
-    private static Quaternion Frame(Vector3 along, Vector3 side)
-    {
-        var y = Vector3.Normalize(along);
-        var x = Vector3.Normalize(Vector3.Cross(y, side));
-        var z = Vector3.Cross(x, y);
-        // Rows, as System.Numerics has them.
-        return Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(new Matrix4x4(x.X, x.Y, x.Z, 0f, y.X, y.Y, y.Z, 0f, z.X, z.Y, z.Z, 0f, 0f, 0f, 0f, 1f)));
-    }
-
-    // ---- small things ----
-
-    /// <summary>Around x: nose down. Around y: to the right. Around z: the right side up.</summary>
-    private static Quaternion Euler(float pitch, float yaw, float roll) =>
-        Quaternion.CreateFromAxisAngle(Vector3.UnitY, yaw) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, pitch) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, roll);
-
-    private Vector3 Rotate(Vector3 v) => Vector3.Transform(v, Quaternion.CreateFromAxisAngle(Vector3.UnitY, _yaw));
-
-    private static Vector3 Limit(Vector3 v, float most) => v.Length() is var l && l > most ? v * (most / l) : v;
-
-    private static float Part(float seconds, float passed) => 1f - MathF.Exp(-passed / seconds);
-
-    private static float Near(float value, float goal, float seconds, float passed) => value + (goal - value) * Part(seconds, passed);
-
-    /// <summary>Follows a goal without jumps in place or speed.</summary>
-    private static void Spring(ref float value, ref float speed, float goal, float seconds, float passed)
-    {
-        var w = 2f / seconds;
-        var x = w * passed;
-        var fade = 1f / (1f + x + 0.48f * x * x + 0.235f * x * x * x);
-        var change = value - goal;
-        var temp = (speed + w * change) * passed;
-        speed = (speed - w * temp) * fade;
-        value = goal + (change + temp) * fade;
-    }
+    private static float Near(float value, float goal, float seconds, float passed) => value + (goal - value) * (1f - MathF.Exp(-passed / seconds));
 
     private static float Angle(float a) => a - Tau * MathF.Round(a / Tau);
 
     private static float Ease(float t) => t * t * (3f - 2f * t);
-
-    private static float Smooth(float t)
-    {
-        t = Math.Clamp(t, 0f, 1f);
-        return t * t * (3f - 2f * t);
-    }
-
-    /// <summary>Slow movement without a rhythm one could see, about -1 to 1.</summary>
-    private float Wander(float rate, float from = 0f) => (MathF.Sin(_time * rate * Tau + from) + MathF.Sin(_time * rate * 1.73f * Tau + from * 2f + 1f)) * 0.5f;
 }

@@ -1,0 +1,20 @@
+# Guest, started together with virginia-host.txt: console run virginia-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core ready
+goto partner
+# PART 1
+until 200 expect virginia1
+goto virginia
+  core virginia order look
+  until 4 virginia order prompt
+picture virginia-order-guest
+goto virginia
+  core virginia order garbage
+  core virginia order free
+  core virginia order press
+    until 5 virginia order hold
+# PART 2: the host changed it
+until 200 expect virginia2
+until 5 virginia order free
+core cost

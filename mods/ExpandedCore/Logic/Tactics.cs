@@ -38,6 +38,8 @@ public readonly record struct Order(int Target, Role Role);
 public static class Tactics
 {
     public const float Reach = 45f;
+    private const float Joining = 27f; // From further away than this somebody called is still on his way.
+    private const float LongestWay = 40f;
     public const float Aside = 20f; // Further from every friend than this = alone.
     private const float AngryEnough = 40f; // Below it the game does not let them attack.
     private const float NearDown = 10f;
@@ -122,6 +124,13 @@ public static class Tactics
                 continue;
             }
 
+            // He was told where the player is. Seen from there he is far too far away to be counted among the fighters.
+            if (IsOnTheWay(fighter, foes))
+            {
+                orders[fighter.Id] = new Order(fighter.Target, Role.Return);
+                continue;
+            }
+
             var best = 0;
             var most = float.NegativeInfinity;
             foreach (var foe in foes)
@@ -143,11 +152,25 @@ public static class Tactics
 
         foreach (var foe in foes)
         {
-            var mine = fighters.Where(f => !f.Afraid && f.Role != Role.Retreat && level != Cunning.Off && orders[f.Id].Target == foe.Id).ToList();
+            var mine = fighters.Where(f => !f.Afraid && f.Role != Role.Retreat && level != Cunning.Off && orders[f.Id].Target == foe.Id && !IsOnTheWay(f, foes)).ToList();
             GiveTurns(mine, foe, AttackersPerPlayer(level, foes.Count(f => !f.Down)), orders);
         }
 
         return orders;
+    }
+
+    /// <summary>Somebody who was called to help, or comes back, and is not there yet.</summary>
+    public static bool IsOnTheWay(Fighter fighter, IReadOnlyList<Foe> foes)
+    {
+        if (fighter.Role != Role.Return || fighter.Since > LongestWay)
+            return false;
+        foreach (var foe in foes)
+        {
+            if (foe.Id == fighter.Target)
+                return !foe.Down && Distance(fighter.X, fighter.Z, foe.X, foe.Z) > Joining;
+        }
+
+        return false;
     }
 
     private static void GiveTurns(List<Fighter> mine, Foe foe, int most, Dictionary<int, Order> orders)

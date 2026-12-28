@@ -99,29 +99,8 @@ internal static class Cloth
 
     private static void PutOn(VailActor actor, int tribe)
     {
-        var animator = actor._animator;
         var worn = new Worn { Actor = actor, Id = actor.UniqueId, Tribe = tribe };
-        foreach (var left in new[] { true, false })
-        {
-            var upper = Bone(animator, left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm, left ? "LeftArm" : "RightArm");
-            var lower = Bone(animator, left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm, left ? "LeftForeArm" : "RightForeArm");
-            if (upper == null || lower == null)
-                continue;
-            var band = new GameObject("ExpandedCloth") { layer = upper.gameObject.layer };
-            band.AddComponent<MeshFilter>().sharedMesh = MeshOf();
-            band.AddComponent<MeshRenderer>().sharedMaterials = new Il2CppReferenceArray<Material>(new[] { DarkOf(), StripeOf(tribe) });
-            var along = lower.position - upper.position;
-            // The knot is on the outside, and the loose ends hang towards the elbow.
-            var outside = upper.position - actor.transform.position;
-            outside.y = 0f;
-            var place = band.transform;
-            place.position = upper.position + along * AlongArm;
-            place.rotation = Quaternion.LookRotation(Vector3.Cross(outside, -along), -along);
-            place.localScale = Vector3.one * (GunRules.IsBig(actor.TypeId.ToString()) ? Thick : Thin);
-            place.SetParent(upper, true);
-            worn.Bands.Add(band);
-        }
-
+        worn.Bands.AddRange(Bands(actor._animator, actor.transform, tribe, GunRules.IsBig(actor.TypeId.ToString()) ? Thick : Thin));
         if (worn.Bands.Count == 0)
         {
             WithoutArms.Add(actor.Pointer);
@@ -130,6 +109,35 @@ internal static class Cloth
         }
 
         All[actor.Pointer] = worn;
+    }
+
+    /// <summary>One on each upper arm, none when the body has no such bones.</summary>
+    /// <param name="layer">Null: the one of the arm.</param>
+    internal static IEnumerable<GameObject> Bands(Animator animator, Transform body, int tribe, float size, int? layer = null)
+    {
+        var bands = new List<GameObject>();
+        foreach (var left in new[] { true, false })
+        {
+            var upper = Bone(animator, left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm, left ? "LeftArm" : "RightArm");
+            var lower = Bone(animator, left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm, left ? "LeftForeArm" : "RightForeArm");
+            if (upper == null || lower == null)
+                continue;
+            var band = new GameObject("ExpandedCloth") { layer = layer ?? upper.gameObject.layer };
+            band.AddComponent<MeshFilter>().sharedMesh = MeshOf();
+            band.AddComponent<MeshRenderer>().sharedMaterials = new Il2CppReferenceArray<Material>(new[] { DarkOf(), StripeOf(tribe) });
+            var along = lower.position - upper.position;
+            // The knot is on the outside, and the loose ends hang towards the elbow.
+            var outside = upper.position - body.position;
+            outside.y = 0f;
+            var place = band.transform;
+            place.position = upper.position + along * AlongArm;
+            place.rotation = Quaternion.LookRotation(Vector3.Cross(outside, -along), -along);
+            place.localScale = Vector3.one * size;
+            place.SetParent(upper, true);
+            bands.Add(band);
+        }
+
+        return bands;
     }
 
     private static void TakeOff(Worn worn)

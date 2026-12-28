@@ -38,8 +38,8 @@ public static class BearRules
     public const float SwipeReach = 3.4f;
     public const float SwipeHits = 0.35f; // Seconds into the swipe.
     public const float SwipeEvery = 1.7f;
-    public const float SwipeSeconds = 0.9f;
-    public const float RoarSeconds = 2.6f;
+    public const float SwipeSeconds = 1.1f;
+    public const float RoarSeconds = 3.2f;
     public const float SwipePlayer = 26f;
     public const float SwipeOther = 45f;
     public const float ChargeFrom = 6f;
@@ -133,9 +133,9 @@ public sealed class BearRecord
 }
 
 /// <summary>What the host tells everybody of a bear near them. The network number is the same on every PC.</summary>
-public readonly record struct BearNews(string Net, BearAct Act, int Number)
+public readonly record struct BearNews(string Net, BearAct Act, int Number, int Look)
 {
-    public static string Pack(IEnumerable<BearNews> bears) => string.Join(';', bears.Select(b => $"{b.Net},{(int)b.Act},{b.Number}"));
+    public static string Pack(IEnumerable<BearNews> bears) => string.Join(';', bears.Select(b => $"{b.Net},{(int)b.Act},{b.Number},{b.Look}"));
 
     public static List<BearNews> Unpack(string text)
     {
@@ -143,44 +143,69 @@ public readonly record struct BearNews(string Net, BearAct Act, int Number)
         foreach (var part in (text ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             var n = part.Split(',');
-            if (n.Length == 3 && n[0] != "" && int.TryParse(n[1], out var act) && Enum.IsDefined((BearAct)act) && int.TryParse(n[2], out var number))
-                news.Add(new BearNews(n[0], (BearAct)act, number));
+            if (n.Length == 4 && n[0] != "" && int.TryParse(n[1], out var act) && Enum.IsDefined((BearAct)act) && int.TryParse(n[2], out var number) && int.TryParse(n[3], out var look))
+                news.Add(new BearNews(n[0], (BearAct)act, number, look));
         }
 
         return news;
     }
 }
 
-/// <summary>The bear's shape as tools/bear/make_bear.py writes it.</summary>
+/// <summary>How one bear looks. The number of the look goes to everybody, so all players see the same bear.</summary>
+/// <param name="File">The model: File.bin, File-colour.jpg and File-bumps.jpg, made by tools/bear/import_bear.py.</param>
+/// <param name="Red">What the colours of the picture are multiplied with, as Green and Blue.</param>
+/// <param name="Size">Beside the others.</param>
+public readonly record struct BearLook(string Name, string File, float Red, float Green, float Blue, float Size)
+{
+    /// <summary>Metres of the game for one metre of a model: a big brown bear, 1.4 m high at the shoulders.</summary>
+    public const float Scale = 0.85f;
+
+    /// <summary>To add a bear, put its three files into the folder Bear and a line here.</summary>
+    public static readonly BearLook[] All =
+    {
+        new("grizzly", "grizzly", 1f, 1f, 1f, 1f),
+        new("dark brown bear", "grizzly", 0.62f, 0.5f, 0.42f, 1.08f),
+        new("cinnamon bear", "grizzly", 0.85f, 0.65f, 0.5f, 0.9f),
+        new("black bear", "grizzly", 0.3f, 0.29f, 0.3f, 0.84f),
+    };
+
+    /// <summary>A number from another version is no reason to show a moose.</summary>
+    public static BearLook Of(int number) => All[(number % All.Length + All.Length) % All.Length];
+}
+
+/// <summary>The shape of a bear as tools/bear/import_bear.py writes it.</summary>
 public sealed class BearShape
 {
     public string[] Bones;
-    public float[] Joints; // Where each bone of the standing bear is, 3 numbers.
-    public float[] Toes; // Left fore, right fore, left hind, right hind.
+    public float[] Binds; // 3 rows of 4 numbers for each bone: from the standing bear to the bone.
+    public float[] Stretch; // Across, up, along.
     public float[] Points, Normals, Uv;
     public byte[] BoneOf, Weights; // 4 for each point.
-    public int[] Body, Tufts;
+    public int[] Triangles;
     public int Count => Points.Length / 3;
+
+    public static BinaryReader Unpack(Stream packed, string kind, int version)
+    {
+        using var zip = new System.IO.Compression.GZipStream(packed, System.IO.Compression.CompressionMode.Decompress);
+        var memory = new MemoryStream();
+        zip.CopyTo(memory);
+        memory.Position = 0;
+        var reader = new BinaryReader(memory);
+        return new string(reader.ReadChars(4)) == kind && reader.ReadUInt16() == version ? reader : throw new InvalidDataException("not a bear");
+    }
 
     public static BearShape Read(Stream packed)
     {
-        using var zip = new System.IO.Compression.GZipStream(packed, System.IO.Compression.CompressionMode.Decompress);
-        using var memory = new MemoryStream();
-        zip.CopyTo(memory);
-        memory.Position = 0;
-        using var reader = new BinaryReader(memory);
-        if (new string(reader.ReadChars(4)) != "BEAR" || reader.ReadUInt16() != 2)
-            throw new InvalidDataException("not a bear");
+        using var reader = Unpack(packed, "BEAR", 3);
         var bones = reader.ReadUInt16();
-        var (points, body, tufts) = (reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
-        var shape = new BearShape { Bones = new string[bones], Joints = new float[bones * 3] };
+        var (points, triangles) = (reader.ReadInt32(), reader.ReadInt32());
+        var shape = new BearShape { Bones = new string[bones], Binds = new float[bones * 12], Stretch = Floats(reader, 3) };
         for (var i = 0; i < bones; i++)
         {
             shape.Bones[i] = new string(reader.ReadChars(reader.ReadByte()));
-            Floats(reader, 3).CopyTo(shape.Joints, i * 3);
+            Floats(reader, 12).CopyTo(shape.Binds, i * 12);
         }
 
-        shape.Toes = Floats(reader, 12);
         shape.Points = Floats(reader, points * 3);
         shape.Normals = reader.ReadBytes(points * 3).Select(b => (sbyte)b / 127f).ToArray();
         shape.Uv = new float[points * 2];
@@ -188,8 +213,9 @@ public sealed class BearShape
             shape.Uv[i] = reader.ReadUInt16() / 65535f;
         shape.BoneOf = reader.ReadBytes(points * 4);
         shape.Weights = reader.ReadBytes(points * 4);
-        shape.Body = Ints(reader, body);
-        shape.Tufts = Ints(reader, tufts);
+        shape.Triangles = new int[triangles];
+        for (var i = 0; i < triangles; i++)
+            shape.Triangles[i] = reader.ReadInt32();
         return shape;
     }
 
@@ -198,14 +224,6 @@ public sealed class BearShape
         var all = new float[count];
         for (var i = 0; i < count; i++)
             all[i] = reader.ReadSingle();
-        return all;
-    }
-
-    private static int[] Ints(BinaryReader reader, int count)
-    {
-        var all = new int[count];
-        for (var i = 0; i < count; i++)
-            all[i] = reader.ReadInt32();
         return all;
     }
 }

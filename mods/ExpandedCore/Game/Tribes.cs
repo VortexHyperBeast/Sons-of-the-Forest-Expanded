@@ -26,7 +26,7 @@ internal sealed class Tribes : IFeature
 {
     private const string DataName = "tribes";
     private const string SharedName = "tribes";
-    private const string HostKey = "host";
+    internal const string HostKey = "host";
     private const float LookEvery = 1f;
     private const float PlayersEvery = 3f;
     private const float SaveEvery = 5f;
@@ -316,6 +316,8 @@ internal sealed class Tribes : IFeature
     internal static IReadOnlyList<Vector3> PlayerPlaces => Players.Where(p => p.Location != null).Select(p => p.Location.transform.position).ToList();
     /// <summary>What the tribe thinks of all players together, 0 to 100.</summary>
     internal static float HatredOf(int tribe) => GroupOpinion(tribe).Hatred;
+    /// <summary>Everybody who plays, by the key that stays the same.</summary>
+    internal static IEnumerable<(string Key, PlayerLocation Location, PlayerStimuli Stimuli)> Everybody => Players.Where(p => p.Location != null && p.Stimuli != null).Select(p => (p.Key, p.Location, p.Stimuli));
     internal static bool ByChance(float chance) => Roll(chance);
 
     /// <summary>The player who hit him last, null when nobody did.</summary>

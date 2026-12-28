@@ -11,20 +11,28 @@
 - Alliance = the vote: more than half of the players stand in one of their camps (25 m) for 10 s. No menu, no key. Taking another ally leaves the old one at 50.
 - Raids: friends stay at home, but in 40 % of these cases their rivals come. With an ally 3 guards come along with a raid of others, every 3 days at most, and leave after a day.
 
+- Calling: the key (U twice, or on a gamepad the left stick held for a second in the big map; H and both sticks are Virginia's "hold fire") blows a horn; 4 allies come from 70 to 110 m and stay 12 h, once every 72 h. Not in caves.
+- Asking for help: 48 h after the alliance and then every 96 h rivals attack a found camp of the ally, 120 to 1200 m away. The players have 15 minutes of play to come (sleeping does not count). The fight begins when one is within 95 m: 2 attackers and one more per player (3 to 6), 2 defenders. Won: 15 respect and a gift. Nobody came: 10 less. Came and lost: nothing. Three ignored calls can end an alliance.
+- The cloth for players: on both arms while there is an ally, each player can leave it off. Allies help from 65 m instead of 45, rivals of the ally attack it on sight within 30 m.
+
 ## How it works
+- `PeaceCall` = horn, camps in need, and leading allies who came for the players (guards too: they walk after a player from 18 m on). `AllyCloth` = players' cloth, on every PC. `HornSound` works the horn out, no recording.
+- Attackers of a camp are always hostile (`PeaceRules.Of`), even when their tribe is wary.
 - `Tribes` says who is near, his tribe, who hit whom and what was told at home; it asks `Peace.TribeOf` for people away from home (raiders, guards), `IsAtPeace` and `Raid`.
 - Calm = anger kept at 15 (below 40 they never attack, measured) and a prefix on `PerformAction` that refuses attacks on players and buildings. A refused action rests 4 s, or it is asked every frame.
 - Never made to fight by others: `Peace.IsCalm` is asked by `Cannibals`, `VirginiaFight`.
 - Allies use `Cannibals.GoFor` and `Creatures.Follow`. Whether weapons of cannibals hurt cannibals is not known: `PeaceHelp.Strikes` makes a blow without damage one, for both sides.
-- Shared state: `peace-camps`, `peace-allies`, `peace-guards`, `peace-cloths` (by network id). In the world: part `peace`.
+- Shared state: `peace-camps`, `peace-allies`, `peace-guards`, `peace-cloths` (by network id), `peace-players` (cloth of players), `peace-ally`, `peace-plea` (place of the camp). In the world: part `peace`.
 - Map: `PeaceMap` uses `MapLayer`, keys `tribe:...`, only while a map is seen. Traders have a bag of their own there (`TRADE.md`).
 - Raiders and guards belong to a tribe by their `UniqueId` (`PeaceBook.Sent`), because they begin at a camp near the players. `RunningEvent._actors` = the people of a raid (read).
 
 ## Not built
-Calling a war party yourself with a horn, allies asking for help, bringing back their dead, a cloth for players, gestures. War is declared by attacking, there is no vote for it.
+Bringing back their dead, gestures, a horn as an item to craft. War is declared by attacking, there is no vote for it.
 
 ## Only a run can tell
 - Does refusing "notices somebody" keep them calm, or do they stand still? Do wary ones show off long enough?
 - Place, size and colours of the cloth; is `HDRP/Lit` in the game (otherwise pink)?
 - Does food dropped by a guest count? Does it have a `PickUp` with physics on the host?
-- Do guards walk to the players?
+- Do guards walk to the players and stay with them, without jerking?
+- U is free in the game (from a list of its keys on the web). Is the horn heard from where it was blown?
+- Is the cloth on a player's arms in the right place, and does it stay out of the own view?
