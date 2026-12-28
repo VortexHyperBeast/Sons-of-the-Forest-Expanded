@@ -290,7 +290,7 @@ public sealed class BearMotion
                 Start("Swipe", 0.14f, 0.38f, 1.3f, 1.95f);
                 return true;
             case BearAct.Swipes:
-                Start("Slam", 0.16f, 0.62f, 1.55f, 2.35f);
+                Start("Slam", 0.2f, 0.74f, 1.25f, 2.35f);
                 return true;
             case BearAct.Flinches when pace < 1.2f && _tracks[^1].Name is not ("Swipe" or "Slam" or "Rise"):
                 Start("Hit", 0.1f, 0f, 1.25f, 1.7f);

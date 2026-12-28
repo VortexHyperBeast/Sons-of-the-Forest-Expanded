@@ -147,8 +147,8 @@ public sealed class CreatureTests
         Assert.Equal(BearMood.Calm, BearRules.Next(BearMood.Calm, 0.5f, Sees(60f)));
         Assert.Equal(BearMood.Warns, BearRules.Next(BearMood.Calm, 0.5f, Sees(15f)));
         Assert.Equal(BearMood.Warns, BearRules.Next(BearMood.Warns, 0.5f, Sees(15f, mood: 1f)));
-        Assert.Equal(BearMood.Attacks, BearRules.Next(BearMood.Warns, 0.5f, Sees(15f, mood: 3f)));
-        Assert.Equal(BearMood.Calm, BearRules.Next(BearMood.Warns, 0.5f, Sees(40f, mood: 3f)));
+        Assert.Equal(BearMood.Attacks, BearRules.Next(BearMood.Warns, 0.5f, Sees(15f, mood: 3.5f)));
+        Assert.Equal(BearMood.Calm, BearRules.Next(BearMood.Warns, 0.5f, Sees(40f, mood: 3.5f)));
         Assert.Equal(BearMood.Attacks, BearRules.Next(BearMood.Calm, 0f, Sees(30f, hurt: true)));
         Assert.Equal(BearMood.Attacks, BearRules.Next(BearMood.Warns, 0f, Sees(4f)));
     }

@@ -100,7 +100,7 @@ public class BearMotionTests
             }
 
             last = motion.Places.ToArray();
-        }, (t, frame) => frame with { Act = t is > 2f and < 5.5f ? act : BearAct.None, ActSeconds = t - 2f, Posture = t is > 2.2f and < 9f ? posture : BearPosture.Up, LooksAt = t > 3f ? new Vector3(5f, 1f, 5f) : null });
+        }, (t, frame) => frame with { Act = t is > 2f and < 5.5f ? act : BearAct.None, ActSeconds = t - 2f, Posture = t > 2.2f && (t < 9f || posture == BearPosture.Dead) ? posture : BearPosture.Up, LooksAt = t > 3f ? new Vector3(5f, 1f, 5f) : null });
     }
 
     [Theory]
@@ -124,7 +124,7 @@ public class BearMotionTests
                 lands = t - 2f;
         }, (t, frame) => frame with { Act = t > 2f ? BearAct.Swipes : BearAct.None, ActSeconds = t - 2f, Side = side });
         Assert.True(highest.Up > 0.8f, $"only {highest.Up} m up");
-        Assert.InRange(lands, BearRules.SwipeHits - 0.15f, BearRules.SwipeHits + 0.15f);
+        Assert.True(MathF.Abs(lands - BearRules.SwipeHits) < 0.15f, $"lands after {lands} s");
     }
 
     [Fact]
