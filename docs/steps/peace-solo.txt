@@ -4,6 +4,8 @@ god on
 time day
 core ready
 core bears off
+# Otherwise she shoots everybody who is still an enemy
+core virginia order quiet
 core cannibals level smart
 enemies clear
 goto apart
@@ -190,4 +192,5 @@ core peace make hostile
 core tribes off
 core cannibals level off
 core bears on
+core virginia order ends
 core trade on

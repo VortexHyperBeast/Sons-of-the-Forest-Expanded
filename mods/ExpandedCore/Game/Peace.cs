@@ -252,7 +252,7 @@ internal sealed class Peace : IFeature
             kept.Bond = Bond.Allied;
             if (actor._activeThought is { } thought && actor.GetActiveGroup() is { } group)
             {
-                _ = May(kept, group, actor._activeStimuli, thought);
+                _ = May(kept, group, actor._activeStimuli?.MonoStimuli?.TryCast<IStimuli>(), thought);
                 if (actor._cooldowns is { } rests)
                     _ = rests.ContainsKey(group);
             }
