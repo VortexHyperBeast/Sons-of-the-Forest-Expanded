@@ -1,6 +1,9 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also which fields and branches
-fields Sons\.Ai\.Vail\.VailActor::(SetupMoveToWorld|SetupMoveToTarget|InterruptCurrentAction|UpdatePathState|UpdatePathMove|StartPathMove|FindPath|GotPathResult|OnNavMeshPathFound|OnPathFound.*|ChooseNextAction|UpdateActiveAction|ClearPath|ClearActiveAction|CheckForMovementProgress|Position|IsRelevant)
-fields Sons\.Ai\.Vail\.VailControllerBase::Run
-fields Sons\.Ai\.Vail\.VailWorldSimulation::(CheckShouldActivate|GetViewCheckDistances|UpdateRelevantActors)
-fields Sons\.Ai\.Vail\.WorldSimActor::(Tick|TickMove|SetDestination|IsMoveInProgress)
+fields Sons\.Ai\.Vail\.VailActor::(Tick|TickActorMovementServer|PerformAction|TryRunGroup|IsLastPathPoint|SetActiveAction|IsRelevant|CanSeeCached|UpdateSeenCache|ValidateStimuli.*)
+fields Sons\.Ai\.Vail\.VailActorManager::(TickServer|TickActor.*)
+fields Sons\.Ai\.Vail\.StateSet::Run
+fields Sons\.Ai\.Vail\.(Group|GroupListItem|Thought|VailController)::(Run.*|TryRun.*|Perform.*|Evaluate.*|Choose.*)
+fields Sons\.Ai\.Vail\.WorldSimActor::(IsRelevant|IsDead)
+fields Sons\.Ai\.Vail\.VailActor/ActiveStimuliInfo::(Validate|Position|get_MonoStimuli)
+callers Sons\.Ai\.Vail\.VailActor::(ClearPath|ReleasePath|ChooseNextAction|ClearActiveAction|PerformAction|UpdateActiveAction|FindPath)
