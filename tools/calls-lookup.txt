@@ -1,8 +1,22 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-.*CoopSaveUtils::.*
-callers .*CoopSaveUtils::.*
-callers Sons\.Save\.SaveGameManager::Save
-Sons\.Save\.SaveGameManager::(Save|WriteSaveData|IsSaving).*
-.*CraftingSystem::.*
-callers .*PlayerInventory::(Owns|AmountOf|RemoveItem)
+Sons\.UI\.(CraftingRecipeView|CraftingIngredientView)::.*
+callers Sons\.UI\.CraftingRecipeView::.*
+callers Sons\.Crafting\.CraftingSystem::(AddIngredient|RefreshAvailableRecipes|RemoveIngredient|TryCombineIngredients)
+Sons\.Inventory\.InventoryLayoutItemGroup::(OnAddItemToMat|OnInteractWithItem)
+Sons\.Crafting\.Structures\.StructureCraftingNode::.*
+TheForest\.Player\.Actions\.PlayerStructureCraftingAction::.*
+callers TheForest\.Player\.Actions\.PlayerStructureCraftingAction::.*
+Sons\.Inventory\.StructureStorage::.*
+Sons\.Inventory\.ItemInstanceManager::(TryAddItems|TryAddItem|RemoveItems|TryRemoveItem|GetItemCount)
+Sons\.Inventory\.InWorldLayoutItemGroup::(AddItem|RemoveItem|TryRemoveItem|TryAddItem|RefreshItems|SetStorage|GetCurrentCount|Awake|OnEnable)
+Sons\.Crafting\.Structures\.ScrewStructureWithStorage.*::.*
+callers .*ItemStorage(Remove|Add)ItemEvent::Create
+callers .*ItemStorageIsBusy::Create
+CoopServerCallbacks::OnEvent
+Sons\.Gameplay\.(SaveInteract|CoopPlayerAutosave)::.*
+Sons\.Gui\.SaveMenu.*::.*
+Sons\.Gameplay\.GameSetup\.GameSetupManager::(GetSelectedSaveId|SetSelectedSaveId|GameLoadedFromSave|GetGameId|GetSaveGameType)
+callers Sons\.Gameplay\.GameSetup\.GameSetupManager::SetSelectedSaveId
+callers Sons\.Save\.SaveGameManager::(TriggerQuickSave|SaveToSlot|get_.*|IsSaving)
+Construction\.ConstructionManager\.ItemManager::.*

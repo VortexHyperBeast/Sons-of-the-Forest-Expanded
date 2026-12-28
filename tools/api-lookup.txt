@@ -1,9 +1,13 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names (Sons|TheForest|Endnight|Construction|Bolt|Global|)\.?.*(Craft|Storage|Holder|InWorldLayout|SaveUtils|SaveGame|SavePlayer|SaveMenu|SaveEvent|Shelter|ItemRing|Recipe|Ingredient).*
-Sons\.Multiplayer\..*Save.*|CoopSaveUtils|.*\.CoopSaveUtils
-Sons\.Save\.(SaveGameManager|SaveGameType)
-.*\.(CraftingSystem|ItemCraftingSystem|CraftingMat.*|InWorldLayoutItemGroup|InWorldLayoutItemGroupContainer|StructureStorage|HeldOnlyItemController)
-Sons\.Inventory\.PlayerInventory|.*\.PlayerInventory
-.*\.ItemInstanceManager
-members .*(SavePlayer|SaveGame|PlayerSave|CraftIngredient|TryCraft|CanCraft|HasIngredients|CombineItems|AddToCraft|SendSave|HostSave|ClientSave).*
+Sons\.UI\.(CookingRecipeView|CraftingIngredientView|CraftingRecipeView)
+Sons\.Crafting\.(CraftingIngredient|CraftingRecipe|CraftingRecipeDatabase|CraftingCog|HeldBookInteraction)(/.*)?
+Sons\.Crafting\.Structures\.(StructureCraftingNode|StructureCraftingNodeIngredient|StructureCraftingNodeIngredientUi|StructureCraftingRecipeIngredient|StructureRecipe|StructureCraftingSystem|ScrewStructureManager|ScrewStructureWithStorage.*|IScrewStructureWithStorageBase|ScrewStructure|ScrewStructureBase`1)
+TheForest\.Player\.Actions\.(PlayerStructureCraftingAction|IRuntimeNodeIngredients.*)
+Sons\.Inventory\.(LayoutItemGroup`1|IngredientLayoutItemGroup|InventoryLayoutItemGroup|InWorldAutoStorage|InventoryBagController|ItemInstance|InWorldLayoutItemInteractionUiToggler)
+TheForest\.Items\.Inventory\.PlayerInventory
+Sons\.Gameplay\.(SaveInteract|CoopPlayerAutosave|ItemStorageController|HeldItemStorageInteraction)
+Sons\.Gameplay\.GameSetup\.GameSetupManager
+Sons\.Gui\.(SaveMenu|SaveLoadMenuBase)
+names .*(StorageContainer|CupBoard|Cupboard|Cabinet|Shelf|DryingRack|RecipeView|CraftingBook|RecipeBook).*
+members .*(ItemStorageRemoveItemEvent|ItemStorageAddItemEvent|ItemStorageIsBusy|SaveId).*
