@@ -3,6 +3,7 @@
 Read from the free dedicated server, printed as short lines ("AI ..."), nothing is kept.
   ai-lookup.py <server folder> <regex for the controller> <regex for the states>"""
 import collections, glob, os, re, sys
+sys.stdout.reconfigure(line_buffering=True, errors="replace")
 import UnityPy
 from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
 
@@ -228,6 +229,7 @@ if len(sys.argv) > 5 and sys.argv[5]:
         if obj.type.name != "AnimatorController":
             continue
         controller = obj.parse_as_dict()
+        print("AI controller", controller["m_Name"])
         if not re.search(sys.argv[1].split("Vail")[0].strip("^") + "Controller", controller["m_Name"]):
             continue
         text = dict(controller["m_TOS"])
