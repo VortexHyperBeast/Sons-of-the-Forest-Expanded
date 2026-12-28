@@ -1,4 +1,4 @@
-# Test of the menus (Expanded Menus 0.2.0)
+# Test of the menus (Expanded Menus 0.2.1)
 `console X` and `ally X` as in `TEST-ROUND7.md`; a single line runs with `console do <line>`. Only new worlds, never an existing save. Pictures small and few. One report at the end: passed, failed, FAIL lines of `UserData/ExpandedMenus/menus.log`.
 
 ## Part 1: main menu, one PC

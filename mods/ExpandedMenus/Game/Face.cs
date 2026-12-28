@@ -19,18 +19,23 @@ internal static class Face
     /// <summary>The picture is this many metres of a body high, the head at this place in it (0 to 1, from the left and from below).</summary>
     private const float BodyHigh = 0.95f, HeadAcross = 0.66f, HeadUp = 0.6f;
 
-    /// <summary>The light on the face in lux. The title scene is shown at exposure 10.5, its own lights give 2000 to 8000 lux.</summary>
-    private const float Lux = 4500, LightAngle = 40;
+    /// <summary>The light on the face in lux, from the left and from the right. With 4500 from the left alone the jacket and dark skin were almost black (test-run352).</summary>
+    private const float LeftLux = 6500, RightLux = 3500;
+
+    /// <summary>Wide enough for the chest, too.</summary>
+    private const float LightAngle = 75, LightEven = 70;
+    /// <summary>Where that bone is in all others.</summary>
+    private static readonly Vector3 HeadAt = new(0, 1.657f, 0.001f);
     private const float FadeIn = 0.45f, FadeOut = 0.12f, Patience = 8, LateFor = 120, EyeSlack = 0.02f;
-    private const string HeadBone = "Hips/Spine/Spine1/Spine2/Neck/Neck1/Head", LeftArm = "Hips/Spine/Spine1/Spine2/LeftShoulder/LeftArm", RightArm = "Hips/Spine/Spine1/Spine2/RightShoulder/RightArm";
+    private const string HeadBone = "Hips/Spine/Spine1/Spine2/Neck/Neck1/Head", HeadSkull = HeadBone + "/Head1", LeftArm = "Hips/Spine/Spine1/Spine2/LeftShoulder/LeftArm", RightArm = "Hips/Spine/Spine1/Spine2/RightShoulder/RightArm";
 
     private static Vector3 _at;
     private static Quaternion _look;
     private static float _fov;
     private static bool _placed;
 
-    private static GameObject _store, _body, _lamp;
-    private static HDAdditionalLightData _light;
+    private static GameObject _store, _body;
+    private static readonly List<HDAdditionalLightData> Lamps = new();
     private static Transform _coming, _jacket, _parts, _turn, _head;
     private static Quaternion _headBase;
     private static float _askedAt, _shine, _strength = 1, _eyesOff;
@@ -72,7 +77,7 @@ internal static class Face
             return;
         }
 
-        _light.SetIntensity(Candela * _shine * _shine, LightUnit.Candela);
+        Shine();
         _body.SetActive(_shine > 0);
         var yaw = 14 + Mathf.Sin(now * 0.45f) * 22;
         _turn.localRotation = Quaternion.Euler(0, yaw, 0);
@@ -83,7 +88,13 @@ internal static class Face
 
     private static float Size => 2 * Distance * Mathf.Tan(_fov * 0.5f * Mathf.Deg2Rad) / BodyHigh;
     private static float LampAway => Distance * 0.55f;
-    private static float Candela => Lux * _strength * LampAway * LampAway;
+
+    private static void Shine()
+    {
+        var part = _shine * _shine * _strength * Bodies.Light(_shown ?? 0) * LampAway * LampAway;
+        for (var i = 0; i < Lamps.Count; i++)
+            Lamps[i].SetIntensity((i == 0 ? LeftLux : RightLux) * part, LightUnit.Candela);
+    }
 
     // ---------------------------------------------------------------- loading
 
@@ -247,6 +258,10 @@ internal static class Face
                 bones.TryAdd(part.Paths[i], to * part.Binds[i].inverse);
         }
 
+        // One head names only the skull and not the bone below it, which turns the head.
+        if (!bones.ContainsKey(HeadBone) && bones.TryGetValue(HeadSkull, out var skull))
+            bones[HeadBone] = Matrix4x4.TRS(HeadAt, Quaternion.identity, Vector3.one * ((Vector3)skull.GetColumn(1)).magnitude);
+
         _body = new GameObject("Expanded character");
         _body.SetActive(false);
         _turn = new GameObject("Turn").transform;
@@ -336,10 +351,10 @@ internal static class Face
             bone.rotation = Quaternion.FromToRotation(now, new Vector3(side * 0.24f, -1, 0.08f)) * bone.rotation;
     }
 
-    /// <summary>In front of the camera, turned to it, with a light of its own from the side: in the red light alone all look the same.</summary>
+    /// <summary>In front of the camera, turned to it, with lights of its own from both sides: in the red light alone all look the same.</summary>
     private static void Stand(Dictionary<string, Transform> made)
     {
-        var head = _head ? _head.position : new Vector3(0, 1.657f, 0);
+        var head = _head ? _head.position : HeadAt;
         var size = Size;
         var high = size * BodyHigh;
         var (right, up, ahead) = (_look * Vector3.right, _look * Vector3.up, _look * Vector3.forward);
@@ -352,22 +367,31 @@ internal static class Face
         body.rotation = Quaternion.LookRotation(_at - face, up);
         body.position = face - body.rotation * new Vector3(0, head.y * size, 0);
 
-        if (_lamp == null)
+        for (var i = 0; i < 2; i++)
         {
-            _lamp = new GameObject("Expanded character light");
-            _lamp.SetActive(false);
-            _light = _lamp.AddHDLight(HDLightTypeAndShape.ConeSpot);
-            _light.SetSpotAngle(LightAngle, 40);
-            _light.EnableShadows(false);
-            _light.affectsVolumetric = false;
+            if (Lamps.Count <= i)
+            {
+                var place = new GameObject("Expanded character light");
+                place.SetActive(false);
+                var light = place.AddHDLight(HDLightTypeAndShape.ConeSpot);
+                light.SetSpotAngle(LightAngle, LightEven);
+                light.EnableShadows(false);
+                light.affectsVolumetric = false;
+                light.SetColor(i == 0 ? new Color(1, 0.94f, 0.87f) : new Color(0.88f, 0.94f, 1), -1);
+                Lamps.Add(light);
+            }
+
+            var lamp = Lamps[i];
+            lamp.SetRange(LampAway * 2.2f);
+            var side = i == 0 ? -right * 0.45f + up * 0.38f : right * 0.7f + up * 0.12f;
+            lamp.transform.position = face + (-ahead * 0.8f + side).normalized * LampAway;
+            // Between the face and the chest.
+            lamp.transform.rotation = Quaternion.LookRotation(face - up * (0.16f * size) - lamp.transform.position, up);
+            lamp.gameObject.SetActive(true);
         }
 
-        _light.SetColor(new Color(1, 0.93f, 0.86f), -1);
-        _light.SetRange(LampAway * 1.7f);
-        _light.SetIntensity(0, LightUnit.Candela);
-        _lamp.transform.position = face + (-ahead * 0.74f - right * 0.55f + up * 0.38f).normalized * LampAway;
-        _lamp.transform.rotation = Quaternion.LookRotation(face - up * (0.08f * size) - _lamp.transform.position, up);
-        _lamp.SetActive(true);
+        _shine = 0;
+        Shine();
     }
 
     // ---------------------------------------------------------------- leaving
@@ -376,8 +400,12 @@ internal static class Face
     {
         if (_body != null)
             UnityEngine.Object.Destroy(_body);
-        if (_lamp != null)
-            _lamp.SetActive(false);
+        foreach (var lamp in Lamps)
+        {
+            if (lamp != null)
+                lamp.gameObject.SetActive(false);
+        }
+
         _body = null;
         _turn = _head = null;
         _shown = null;
@@ -405,10 +433,13 @@ internal static class Face
             _store = null;
         }
 
-        if (_lamp != null)
-            UnityEngine.Object.Destroy(_lamp);
-        _lamp = null;
-        _light = null;
+        foreach (var lamp in Lamps)
+        {
+            if (lamp != null)
+                UnityEngine.Object.Destroy(lamp.gameObject);
+        }
+
+        Lamps.Clear();
         _asked = _failed = null;
         _placed = false;
     }
@@ -419,7 +450,7 @@ internal static class Face
     internal static string Brightness(float times)
     {
         _strength = Mathf.Clamp(times, 0.05f, 20);
-        return $"INFO light on the face {_strength:0.##} x {Lux:0} lux";
+        return $"INFO light on the face {_strength:0.##} x {LeftLux:0} and {RightLux:0} lux";
     }
 
     internal static string Check(string name)
