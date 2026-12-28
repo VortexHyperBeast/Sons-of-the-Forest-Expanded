@@ -1,5 +1,6 @@
 using System.Reflection;
 using HarmonyLib;
+using Patcher = HarmonyLib.Harmony;
 
 namespace ExpandedCore;
 
@@ -7,7 +8,7 @@ namespace ExpandedCore;
 internal sealed class Parts
 {
     private readonly PartList _list;
-    private readonly Harmony _harmony;
+    private readonly Patcher _harmony;
     private readonly Features _features;
     private readonly HashSet<Type> _claimed = new();
     private readonly List<string> _on = new();
@@ -16,7 +17,7 @@ internal sealed class Parts
     private readonly List<(string Name, Action Act)> _afterSettings = new();
     private readonly List<(string Name, Action Act)> _inGame = new();
 
-    public Parts(string file, Harmony harmony, Features features)
+    public Parts(string file, Patcher harmony, Features features)
     {
         _list = new PartList(File.Exists(file) ? File.ReadAllLines(file) : Array.Empty<string>());
         (_harmony, _features) = (harmony, features);
@@ -26,7 +27,7 @@ internal sealed class Parts
     /// <param name="afterSettings">Once its settings are there.</param>
     /// <param name="inGame">Each time a world is being loaded.</param>
     /// <param name="patches">Classes that hold patches with attributes, for this feature alone.</param>
-    public void Add(string name, Func<IFeature> make, Action<Harmony> start = null, Action afterSettings = null, Action inGame = null, Type[] patches = null)
+    public void Add(string name, Func<IFeature> make, Action<Patcher> start = null, Action afterSettings = null, Action inGame = null, Type[] patches = null)
     {
         patches ??= Type.EmptyTypes;
         _claimed.UnionWith(patches);
