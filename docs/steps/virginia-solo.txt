@@ -10,6 +10,8 @@ core virginia watch
 core costreset
 # One fight: does she aim at the enemy?
 follow virginia
+  core virginia fit
+  until 8 virginia up
   virginia gun pistol
     spawn MaleCannibal 2
       until 90 virginia kills 2
@@ -18,6 +20,8 @@ core virginia last
 enemies clear
 # How fast: several enemies, one of them needs more than one shot
 follow virginia
+  core virginia fit
+  until 8 virginia up
   core virginia watch
   spawn MaleCannibal 4
     enemies angry
@@ -31,6 +35,8 @@ core virginia tally
 enemies clear
 # Somebody who does not know the players yet is slower. Big ones, who need several shots
 follow virginia
+  core virginia fit
+  until 8 virginia up
   core virginia trust new
   core virginia watch
   spawn MaleCannibal 2
@@ -45,6 +51,8 @@ core virginia trust real
 enemies clear
 # She reloads after 8 shots with the pistol
 follow virginia
+  core virginia fit
+  until 8 virginia up
   core virginia watch
   spawn HeavyMale 3
     enemies angry
@@ -55,6 +63,8 @@ core virginia pace
 enemies clear
 # Both guns: the shotgun near, the pistol far. She holds her fire until they stand where they should
 follow virginia
+  core virginia fit
+  until 8 virginia up
   virginia gun shotgun
     core virginia watch
     core virginia order quiet
@@ -74,8 +84,10 @@ core virginia guns
 core virginia pace
 core virginia order ends
 enemies clear
-# Hold fire: told with the key's own way. Angry enemies come, and she does not shoot
+# Hold fire: told with the key's own way. Angry enemies come, she does not shoot, and may go down
 follow virginia
+  core virginia fit
+  until 8 virginia up
   goto virginia
   core virginia order look
     until 4 virginia order prompt
@@ -92,6 +104,8 @@ core virginia status
 enemies clear
 # She may shoot again
 follow virginia
+  core virginia fit
+  until 8 virginia up
   core virginia order press
     until 5 virginia order free
     core virginia watch
@@ -102,6 +116,8 @@ core virginia last
 enemies clear
 # She feels enemies who are after somebody before they are here
 follow virginia
+  core virginia fit
+  until 8 virginia up
   core virginia order quiet
   spawn MaleCannibal 1
     enemies angry
@@ -111,6 +127,8 @@ core virginia order ends
 enemies clear
 # She goes down and gets up
 follow virginia
+  core virginia fit
+  until 8 virginia up
   virginia knock
     until 4 virginia lies
 core virginia status

@@ -8,6 +8,8 @@ enemies clear
 core costreset
 # PART 1: the guest tells her to hold her fire
 follow virginia
+  core virginia fit
+  until 8 virginia up
   virginia gun pistol
     core virginia watch
     core note virginia1

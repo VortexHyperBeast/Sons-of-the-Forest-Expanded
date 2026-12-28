@@ -9,6 +9,8 @@ core virginia watch
 core virginia order quiet
 # Enemies and falls: she only goes down
 follow virginia
+  core virginia fit
+  until 8 virginia up
   virginia knock
     until 4 virginia lies
     core virginia alive
