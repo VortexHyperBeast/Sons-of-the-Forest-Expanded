@@ -120,6 +120,7 @@ jobs:
           ./THIRD-PARTY-NOTICES.md
           ./ally.ps1
           ./basics-solo.txt
+          ./batch-round.txt
           ./carry-solo.txt
           ./carts-guest.txt
           ./carts-host.txt
@@ -193,7 +194,6 @@ jobs:
           ./solar-guest.txt
           ./solar-solo.txt
           ./solo-round.txt
-          ./batch-round.txt
           ./storage-guest.txt
           ./storage-host.txt
           ./storage-solo.txt
