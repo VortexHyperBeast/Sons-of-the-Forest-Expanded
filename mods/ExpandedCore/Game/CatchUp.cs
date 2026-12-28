@@ -3,7 +3,6 @@ using Sons.Ai.Vail;
 using Sons.Gameplay;
 using Sons.Items.Core;
 using Sons.Multiplayer;
-using Sons.Player;
 using Sons.PlayerActions;
 using SonsSdk;
 using TheForest.Utils;
@@ -20,7 +19,6 @@ namespace ExpandedCore;
 internal sealed class CatchUp : IFeature
 {
     private const string PlacesName = "places", NewName = "newcomer", GivenPart = "catch-up", PlacesPart = "places";
-    private const string FoundKey = "PointOfInterestFound_";
     private const float LookEvery = 0.5f, FirstLook = 12f, OfferLasts = 150f, FarFrom = 100f, HoldFor = 1.2f, HighUp = 8f;
     private const int AtOnce = 6;
 
@@ -202,6 +200,9 @@ internal sealed class CatchUp : IFeature
     /// <summary>What others found, for this player.</summary>
     private static void WriteDown(IReadOnlyList<bool> shared)
     {
+        var state = LocalPlayer.GameObject.GetComponentInChildren<Sons.Player.PlayerState>();
+        if (state == null)
+            return;
         var fresh = new List<string>();
         for (var i = 0; i < Names.Count; i++)
         {
@@ -210,7 +211,7 @@ internal sealed class CatchUp : IFeature
             _mine[i] = true;
             if (HasFound(Names[i]))
                 continue;
-            PlayerState._instance.Set(FoundKey + Names[i], true);
+            state.Set(PlayerPointsOfInterest.GetPlayerStateKey(Names[i]), true);
             fresh.Add(Names[i]);
         }
 
