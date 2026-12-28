@@ -6,12 +6,12 @@ using UnityEngine;
 namespace ExpandedCore;
 
 /// <summary>
-/// For tests: a stage for a bear. Looks for a place where nothing stands between the player and a line 7 m in front of them, puts the player there and lets
+/// For tests: a stage for a bear. Looks for a place where nothing stands between the player and a line 8 m in front of them, puts the player there and lets
 /// the bear walk or run along that line, so that pictures show it whole and from the side. <c>core bears free</c> gives it its own mind back.
 /// </summary>
 internal static class BearShow
 {
-    private const float Away = 7f;
+    private const float Away = 8f; // Nearer than 7 m it attacks without a warning.
     private const float Aside = 6f;
     private const float Farthest = 45f;
     private const float Settles = 2.5f;
