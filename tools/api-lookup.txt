@@ -4,3 +4,8 @@
 Construction\.ConstructionManager/(StagedModuleInfo|ActiveModuleInfo)
 Construction\.IConstructionModule
 Construction\.ConstructionInput
+Sons\.Wearable\.Race\..*
+Sons\.Wearable\.Clothing\..*
+names .*(ClothingSystem|ClothingAsset|WearableCloth|PlayerExpressions).*
+UnityEngine\.AddressableAssets\.Addressables
+UnityEngine\.ResourceManagement\.AsyncOperations\.AsyncOperationHandle.1
