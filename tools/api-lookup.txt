@@ -1,3 +1,9 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-FirstPersonCharacter
+ItemTools\+Identifiers
+ItemTools/Identifiers
+.*Identifiers
+names .*Cave.*(Entrance|Manager|Locator).*
+names .*GPSLocator.*
+names .*(Bunker|PointOfInterest).*
+GPSLocator
