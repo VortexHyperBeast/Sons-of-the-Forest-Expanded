@@ -3,16 +3,18 @@
 Only names are printed ("AST ..."), nothing is kept.
   asset-lookup.py <server folder> <file with one regex per line; "tree <file regex> <regex>" prints the objects below matching ones,
   "roots <file regex>" the top objects of a scene, "keys <regex>" the names an addressable asset is loaded by and its bundles,
+  "lights <file regex>" the numbers of its lights, camera and volumes,
   "texts <script class>" the readable texts and first numbers inside the data of such scripts>"""
 import base64, collections, glob, json, os, re, struct, sys
 import UnityPy
 
 root = sys.argv[1]
 lines = [l.strip() for l in open(sys.argv[2]) if l.strip() and not l.startswith("#")]
-want = [re.compile(l, re.I) for l in lines if not l.startswith(("tree ", "roots ", "keys ", "texts "))]
+want = [re.compile(l, re.I) for l in lines if not l.startswith(("tree ", "roots ", "keys ", "texts ", "lights "))]
 trees = [tuple(re.compile(p, re.I) for p in l.split(" ", 2)[1:]) for l in lines if l.startswith("tree ")]
 roots = [re.compile(l[6:], re.I) for l in lines if l.startswith("roots ")]
 keys = [re.compile(l[5:], re.I) for l in lines if l.startswith("keys ")]
+lights = [re.compile(l[7:], re.I) for l in lines if l.startswith("lights ")]
 texts = {l[6:].strip() for l in lines if l.startswith("texts ")}
 MOST_TREES, MOST_DEEP, MOST_LINES = 4, 8, 260
 data = glob.glob(os.path.join(root, "*_Data"))[0]
@@ -128,7 +130,13 @@ for path in sorted(glob.glob(os.path.join(data, "level*")) + glob.glob(os.path.j
                 continue
             if kind in texts:
                 raw = obj.get_raw_data()
-                print("AST texts", base, kind, obj.peek_name(), [m.decode() for m in re.findall(rb"[ -~]{4,}", raw)][:60], raw[:600 if len(raw) < 1500 else 0].hex())
+                print("AST texts", base, obj.path_id, kind, obj.peek_name(), [m.decode() for m in re.findall(rb"[ -~]{4,}", raw)][:60], raw[:600 if len(raw) < 1500 else 0].hex())
+        if any(r.search(base) for r in lights):
+            print("AST lights files", base, [(i + 1, e.path) for i, e in enumerate(next(iter(env.objects)).assets_file.externals)])
+            for obj in env.objects:
+                if obj.type.name in ("Light", "Camera"):
+                    node = obj.read_typetree()
+                    print("AST lights", base, obj.type.name, obj.assets_file.objects[node["m_GameObject"]["m_PathID"]].peek_name(), {k: node[k] for k in ("m_Type", "m_Intensity", "m_Range", "m_Color", "near clip plane", "m_CullingMask") if k in node})
         here = [t for f, t in trees if f.search(base)]
         tops = any(r.search(base) for r in roots)
         if not here and not tops:
