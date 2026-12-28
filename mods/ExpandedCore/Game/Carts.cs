@@ -50,6 +50,7 @@ internal sealed class Carts : IFeature
     private static string _doing = "";
 
     public string Name => "carts";
+    public float Rest => CartPrompt.IsNear || CartScreen.IsBusy || CartTow.IsBusy || _stare != null ? 0f : 0.1f;
     public string Doing => _doing;
     public long TakeHooked() => CartTow.TakeTime();
 

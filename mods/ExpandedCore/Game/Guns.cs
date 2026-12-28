@@ -62,6 +62,7 @@ internal sealed class Guns : IFeature
     private static Hit _hit;
 
     public string Name => "guns";
+    public float Rest => Headshots.Count > 0 || LegShots.IsBusy ? 0f : 0.1f;
 
     /// <summary>Only tests switch it on: every hit in the log.</summary>
     public static bool Watching { get; private set; }

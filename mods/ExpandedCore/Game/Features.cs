@@ -19,7 +19,11 @@ internal interface IFeature
     /// <summary>Called every frame until it says true, then <see cref="Update"/> begins. For everything whose first use is slow.</summary>
     bool Prepare() => true;
 
-    /// <summary>Every frame. An error is written to the log; five in a minute switch the feature off until the main menu.</summary>
+    /// <summary>Seconds it can do without <see cref="Update"/>, asked anew in every frame, so only our own values may be read in it.
+    /// Most of the time of a feature with nothing to do is being called at all: rest then, but never while something moves or a button counts.</summary>
+    float Rest => 0f;
+
+    /// <summary>Every frame, or less often with <see cref="Rest"/>. An error is written to the log; five in a minute switch the feature off until the main menu.</summary>
     void Update(float now);
 
     /// <summary>Back in the main menu.</summary>
@@ -31,6 +35,7 @@ internal sealed class Features
 {
     private const double LongMs = 1.0;
     private const int MostLongFrames = 50;
+    private static readonly long LongTicks = (long)(LongMs * Stopwatch.Frequency / 1000);
 
     private sealed class Entry
     {
@@ -42,15 +47,26 @@ internal sealed class Features
         public int Errors;
         public bool Prepared;
         public string Worst = "";
+        public Turns Turns;
     }
 
     private readonly List<Entry> _entries = new();
     private int _longFrames;
 
     /// <param name="vital">Never switched off, because the game would not be safe without it.</param>
-    public void Add(IFeature feature, bool vital = false) => _entries.Add(new Entry { Feature = feature, Vital = vital });
+    public void Add(IFeature feature, bool vital = false) => _entries.Add(new Entry { Feature = feature, Vital = vital, Turns = new Turns(_entries.Count) });
+
+    /// <summary>All features and the measuring itself, without the patches.</summary>
+    public CostMeter Whole { get; } = new();
 
     public void Update(float now)
+    {
+        Whole.Begin();
+        UpdateAll(now);
+        Whole.End();
+    }
+
+    private void UpdateAll(float now)
     {
         foreach (var entry in _entries)
         {
@@ -58,8 +74,16 @@ internal sealed class Features
                 continue;
             if (!entry.Prepared && !Prepare(entry, now))
                 continue;
-            var probe = new LongFrameProbe(Il2CppSystem.GC.CollectionCount(0));
             var hooked = entry.Feature.TakeHooked();
+            if (hooked < LongTicks && !entry.Turns.Due(now, entry.Feature.Rest))
+            {
+                // Its patches worked all the same, and the frame counts.
+                entry.Cost.Add(hooked);
+                entry.Cost.Own(entry.Cost.LastMs);
+                continue;
+            }
+
+            var probe = new LongFrameProbe(Il2CppSystem.GC.CollectionCount(0));
             entry.Cost.Begin(hooked);
             try
             {
@@ -131,6 +155,7 @@ internal sealed class Features
     public void ResetCosts()
     {
         _longFrames = 0;
+        Whole.Reset();
         foreach (var entry in _entries)
         {
             entry.Cost.Reset();
@@ -148,7 +173,8 @@ internal sealed class Features
             text.AppendLine(e.Safe.Off && !e.Vital ? ", SWITCHED OFF" : "");
         }
 
-        return text.ToString().TrimEnd();
+        text.Append(FormattableString.Invariant($"all together with the measuring, without patches: {Whole.Average:0.000} ms per frame"));
+        return text.ToString();
     }
 
     private IEnumerable<Entry> Counted => _entries.Where(e => !e.Feature.ForTests);

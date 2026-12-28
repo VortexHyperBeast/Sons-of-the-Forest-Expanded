@@ -22,6 +22,7 @@ internal sealed class Pings : IFeature
     private float _nextLook;
 
     public string Name => "pings";
+    public float Rest => _pressed || MapScreen.IsOpen ? 0f : 0.1f;
     public string Doing { get; private set; } = "";
 
     public static void Init()

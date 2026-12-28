@@ -18,6 +18,7 @@ namespace ExpandedCore;
 internal sealed class CharacterLog : IFeature
 {
     private const float PassEvery = 2f;
+    private const float PassEveryAtRest = 4f; // Looking at everybody near is the dearest thing it does.
     private const float WorldEvery = 30f;
     private const float Range = 100f;
     private const string FearName = "FearStat";
@@ -64,6 +65,7 @@ internal sealed class CharacterLog : IFeature
     public CharacterLog(string folder) => _folder = folder;
 
     public string Name => "character log";
+    public float Rest => _todo.Count > 0 ? 0f : 0.1f;
 
     public string Doing { get; private set; } = "";
 
@@ -147,7 +149,7 @@ internal sealed class CharacterLog : IFeature
         }
         else if (now >= _nextPass)
         {
-            _nextPass = now + PassEvery;
+            _nextPass = now + (KillWatch.IsWatching ? PassEvery : PassEveryAtRest);
             Doing = "who is near";
             Collect();
         }

@@ -38,6 +38,8 @@ internal static class CartTow
         return took;
     }
 
+    public static bool IsBusy => Train.Count > 0 || _driven != null;
+
     /// <summary>Twice a second: who pulls whom.</summary>
     public static void Look()
     {

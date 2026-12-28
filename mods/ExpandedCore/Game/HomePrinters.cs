@@ -459,11 +459,18 @@ internal static class HomePrinters
         return false;
     }
 
+    /// <summary>A player can look at one.</summary>
+    public static bool IsInReach => _near || _focused is not null || _shown != null;
+
     /// <summary>Every frame. The new colliders are in the way of the game's own look for something to use.</summary>
     public static void Focus()
     {
         if (!_near && !_focused && _shown == null)
+        {
+            _focused = null; // It can be gone from the world.
             return;
+        }
+
         var target = LookedAt();
         if (_focused && _focused != target)
         {

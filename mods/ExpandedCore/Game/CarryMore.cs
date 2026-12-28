@@ -18,6 +18,7 @@ internal sealed class CarryMore : IFeature
     private float _nextLook, _inWorldSince;
 
     public string Name => "carry more";
+    public float Rest => 0.1f;
     public string Doing { get; private set; } = "";
 
     /// <summary>What an item is, for the rules.</summary>

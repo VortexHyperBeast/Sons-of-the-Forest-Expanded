@@ -27,6 +27,7 @@ internal sealed class ItemLimits : IFeature
     private int _item;
 
     public string Name => "items";
+    float IFeature.Rest => 0.1f;
 
     public void Update(float now)
     {

@@ -37,6 +37,7 @@ internal sealed class DiveGear : IFeature
     public DiveGear() => _running = this;
 
     public string Name => "diving gear";
+    public float Rest => 0.1f;
 
     public string Doing => _doing;
 

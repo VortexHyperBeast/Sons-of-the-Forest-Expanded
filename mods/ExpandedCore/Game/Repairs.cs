@@ -54,6 +54,7 @@ internal sealed class Repairs : IFeature
     private static int _mended;
 
     public string Name => "repairs";
+    public float Rest => Due.Count > 0 ? 0f : 0.1f;
 
     public string Doing { get; private set; } = "";
 

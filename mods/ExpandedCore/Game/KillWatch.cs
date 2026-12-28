@@ -27,6 +27,9 @@ internal static class KillWatch
     private static bool Watching => Settings.CharacterLogOn && !BoltNetwork.isClient;
     private static int _count;
 
+    /// <summary>Somebody was killed a moment ago.</summary>
+    public static bool IsWatching => Kills.Count > 0;
+
     public static void Reset()
     {
         Kills.Clear();

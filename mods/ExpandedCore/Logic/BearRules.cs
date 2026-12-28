@@ -109,6 +109,7 @@ public sealed class BearRecord
     public float X, Z;
     public float Health = 1f; // Part of the full health.
     public float BackAt; // Hours. Dead until then.
+    public float LookAgain; // No ground there right now. Not saved.
 
     public static string Save(IEnumerable<BearRecord> bears) => "1|" + string.Join(';', bears.Select(b => string.Create(CultureInfo.InvariantCulture, $"{b.Id},{b.X:0.#},{b.Z:0.#},{b.Health:0.###},{b.BackAt:0.##}")));
 

@@ -446,6 +446,8 @@ internal static class BearBody
         SoundTools.PlaySound(sound, place, HeardWithin, SoundTools.SfxVolume * (act == BearAct.Growls ? 0.6f : 1f), 0.94f + 0.03f * (number * 7 % 5));
     }
 
+    public static bool Any => All.Count > 0;
+
     /// <summary>After the animations of this frame.</summary>
     public static void Pose(float now)
     {

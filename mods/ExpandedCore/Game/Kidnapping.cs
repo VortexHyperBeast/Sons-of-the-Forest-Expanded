@@ -40,6 +40,7 @@ internal sealed class Kidnapping : IFeature
     private string _shown;
 
     public string Name => "kidnapping";
+    public float Rest => 0.1f;
     public string Doing { get; private set; } = "";
     private static bool Usable => Settings.Kidnapping.Value && !Safe.Off && Kelvin.On && Tribes.Book != null;
 

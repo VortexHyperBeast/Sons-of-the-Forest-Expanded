@@ -141,10 +141,12 @@ internal sealed class Cannibals : IFeature
     private bool _calledMore;
 
     public string Name => "cannibals";
+    public float Rest => Members.Count > 0 || _todo.Count > 0 ? 0f : 0.1f;
     public string Doing { get; private set; } = "";
     public static Counts Count { get; private set; } = new();
     private static bool Watching { get; set; }
-    internal static Cunning Level => Tactics.Parse(Settings.Cannibals.Value);
+    private static readonly Remembered<Cunning> Levels = new(Tactics.Parse);
+    internal static Cunning Level => Levels.Of(Settings.Cannibals.Value);
     private static bool Usable => _patched && !Safe.Off && Session.Ready && !BoltNetwork.isClient;
 
     public long TakeHooked()

@@ -26,6 +26,9 @@ internal static class TraderLook
 
     /// <summary>By the number of the trader.</summary>
     private static readonly Dictionary<int, Seen> All = new();
+
+    /// <summary>A trader is near.</summary>
+    public static bool Any => All.Count > 0;
     private static readonly Dictionary<int, Mark> Shown = new();
     private static List<DealerNews> _news = new();
     private static string _readNews;

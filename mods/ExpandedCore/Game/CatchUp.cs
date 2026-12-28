@@ -39,6 +39,7 @@ internal sealed class CatchUp : IFeature
     private float _nextLook, _since = -1f;
 
     public string Name => "catch up";
+    public float Rest => Offer != null ? 0f : 0.1f;
     public string Doing { get; private set; } = "";
 
     /// <summary>One line at the bottom of the screen while a newcomer may still go to a friend, else null.</summary>

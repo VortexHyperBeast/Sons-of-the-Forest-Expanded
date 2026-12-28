@@ -16,6 +16,8 @@ internal static class CartPrompt
     private static GameObject _prompt;
     private static float _nextNear;
 
+    public static bool IsNear => Close.Count > 0;
+
     /// <summary>The cart the player could open right now.</summary>
     public static CartObject At { get; private set; }
 

@@ -47,6 +47,7 @@ internal sealed class RiverLogs : IFeature
     private static bool _watching; // Only tests: logs are followed also when the rivers are as in the game.
 
     public string Name => "river logs";
+    public float Rest => Swimming.Count > 0 || _watching ? 0f : 0.1f;
 
     public string Doing => $"{Swimming.Count} logs in the water";
 

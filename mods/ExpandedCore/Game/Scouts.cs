@@ -44,6 +44,7 @@ internal sealed class Scouts : IFeature
     private float _nextLook, _nextChance, _nextRaid;
 
     public string Name => "scouts";
+    public float Rest => 0.1f;
     public string Doing { get; private set; } = "";
     private static bool Usable => !Safe.Off && Settings.Scouts.Value && Cannibals.Level != Cunning.Off && Session.Ready && !BoltNetwork.isClient && Tribes.Book != null;
 

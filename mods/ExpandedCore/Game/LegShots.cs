@@ -75,6 +75,8 @@ internal static class LegShots
         LastFell = LastReacted = false;
     }
 
+    public static bool IsBusy => Falls.Count > 0 || _trial != null || _trialNext > 0;
+
     /// <summary>A leg shot brings him to the ground right now, nothing else should be asked of him.</summary>
     public static bool IsFalling(VailActor actor)
     {

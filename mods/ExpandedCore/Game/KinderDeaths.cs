@@ -33,6 +33,7 @@ internal sealed class KinderDeaths : IFeature
     private float _nextLook;
 
     public string Name => "kinder deaths";
+    public float Rest => 0.1f;
     public string Doing { get; private set; } = "";
 
     /// <summary>Until this player wakes up somewhere else. 0 when not on the ground or not known.</summary>

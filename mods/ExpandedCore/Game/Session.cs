@@ -17,6 +17,8 @@ namespace ExpandedCore;
 internal sealed class Session : IFeature
 {
     private const float SweepEvery = 0.5f;
+    private const float ListEvery = 5f; // Asking the disk for the time of a file takes about half a millisecond.
+    private const float SettingsEvery = 0.25f;
     private const float WarnWithoutMod = 120f;
     private const float KickWithoutMod = 150f;
     private const float KickAfterRefusal = 8f;
@@ -54,6 +56,8 @@ internal sealed class Session : IFeature
     private static readonly Dictionary<uint, Guest> Guests = new();
     private static Allowlist _allowlist;
     private static float _nextSweep;
+    private static float _nextList;
+    private static float _nextSettings;
     private static bool _wasOnlyAllowed;
 
     private static Link _toHost;
@@ -153,6 +157,7 @@ internal sealed class Session : IFeature
     {
         Forget();
         State.Clear();
+        _nextSettings = 0f;
     }
 
     private static void Forget()
@@ -180,6 +185,9 @@ internal sealed class Session : IFeature
             UpdateGuest(now);
         }
 
+        if (now < _nextSettings)
+            return;
+        _nextSettings = now + SettingsEvery;
         if (!BoltNetwork.isClient)
             Settings.Publish(State);
     }
@@ -207,18 +215,16 @@ internal sealed class Session : IFeature
 
     private static void Sweep(float now)
     {
-        try
+        var here = Connections().ToList(); // Refusing somebody changes the game's list.
+        // Somebody new is always checked against the newest list.
+        if (now >= _nextList || here.Any(c => !Guests.TryGetValue(c.ConnectionId, out var guest) || !guest.Accepted))
         {
-            if (_allowlist.Refresh())
-                CoreLog.Info($"host: list of allowed players read, {_allowlist.Count} on it");
-        }
-        catch (IOException)
-        {
-            // Being written right now: the old list stays until the next look.
+            _nextList = now + ListEvery;
+            ReadList();
         }
 
         var seen = new HashSet<uint>();
-        foreach (var connection in Connections().ToList()) // Refusing somebody changes the game's list.
+        foreach (var connection in here)
         {
             seen.Add(connection.ConnectionId);
             Check(Find(connection, now), now);
@@ -233,6 +239,19 @@ internal sealed class Session : IFeature
         if (Settings.OnlyAllowed.Value && !_wasOnlyAllowed)
             AllowEverybodyHere();
         _wasOnlyAllowed = Settings.OnlyAllowed.Value;
+    }
+
+    private static void ReadList()
+    {
+        try
+        {
+            if (_allowlist.Refresh())
+                CoreLog.Info($"host: list of allowed players read, {_allowlist.Count} on it");
+        }
+        catch (IOException)
+        {
+            // Being written right now: the old list stays until the next look.
+        }
     }
 
     private static Guest Find(BoltConnection connection, float now)

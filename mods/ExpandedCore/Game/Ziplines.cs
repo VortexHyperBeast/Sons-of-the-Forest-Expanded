@@ -89,6 +89,7 @@ internal sealed class Ziplines : IFeature
     private float _nextLook;
 
     public string Name => "ziplines";
+    public float Rest => ToRead.Count > 0 || Riders.Count > 0 ? 0f : 0.1f;
     public string Doing { get; private set; } = "";
     private static bool Usable => Creatures.Patched && Settings.Ziplines.Value && Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld;
 

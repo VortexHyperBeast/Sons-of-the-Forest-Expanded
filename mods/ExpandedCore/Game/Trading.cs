@@ -42,6 +42,7 @@ internal sealed class Trading : IFeature
     private bool _visitTask;
 
     public string Name => "trading";
+    public float Rest => TradeScreen.IsBusy || TraderLook.Any || _staring ? 0f : 0.1f;
     public string Doing { get; private set; } = "";
     internal static TradeBook Book { get; } = new();
     private static bool Usable => Settings.Trading.Value && Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld && Peace.Book != null;

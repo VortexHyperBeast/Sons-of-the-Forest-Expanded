@@ -27,6 +27,7 @@ internal sealed class MapMarks : IFeature
     private static WorldData _readFrom;
     private static bool _changed;
     private static bool _wantOpen;
+    private static bool _idle;
     private static bool _told;
     private static float _heldSince;
     private static bool _heldBefore;
@@ -35,6 +36,7 @@ internal sealed class MapMarks : IFeature
     private static int _refused;
 
     public string Name => "map";
+    public float Rest => !_idle || _wantOpen || MapScreen.IsBusy ? 0f : 0.1f;
     public string Doing => _doing;
 
     public static void Init()
@@ -102,6 +104,7 @@ internal sealed class MapMarks : IFeature
             MapScreen.Close();
             MapDevice.Reset();
             _wantOpen = false;
+            _idle = true;
             return;
         }
 
@@ -127,6 +130,8 @@ internal sealed class MapMarks : IFeature
             _doing = "zoomed map";
             MapScreen.Update(now);
         }
+
+        _idle = MapDevice.InHand == null;
     }
 
     public void Reset()
@@ -138,7 +143,7 @@ internal sealed class MapMarks : IFeature
         MapLayer.ClearMarks();
         Undos.Clear();
         Limits.Clear();
-        _changed = _wantOpen = false;
+        _changed = _wantOpen = _idle = false;
         _refused = 0;
     }
 
