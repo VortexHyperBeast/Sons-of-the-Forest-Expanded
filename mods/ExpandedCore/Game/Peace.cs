@@ -107,7 +107,7 @@ internal sealed class Peace : IFeature
     }
 
     /// <summary>Normal men, the ones that "spawn MaleCannibal" brings.</summary>
-    private static readonly VailActorTypeId[] GuardKinds = { VailActorTypeId.Carl, VailActorTypeId.Andy, VailActorTypeId.Billy };
+    internal static readonly VailActorTypeId[] GuardKinds = { VailActorTypeId.Carl, VailActorTypeId.Andy, VailActorTypeId.Billy };
 
     private static readonly SafeMode Safe = new();
     private static readonly Dictionary<IntPtr, Kept> People = new();
@@ -185,6 +185,23 @@ internal sealed class Peace : IFeature
 
     /// <summary>The tribe whose cloth he wears.</summary>
     internal static int? ClothOf(VailActor actor) => Find(actor) is { Bond: Bond.Allied } kept ? kept.Tribe : null;
+
+    // ---- for Trading ----
+
+    /// <summary>Null while there is no peace with anybody to think of.</summary>
+    internal static PeaceBook Book => Usable && Tribes.Book != null && _readFrom == Worlds.Data ? _book : null;
+
+    internal static IEnumerable<Kept> Friends => People.Values;
+    internal static Kept FriendOf(int id) => People.Values.FirstOrDefault(p => p.Id == id);
+
+    /// <summary>Somebody new belongs to this tribe, wherever he is.</summary>
+    internal static void Joins(int id, int tribe, float until)
+    {
+        _book.Sent(id, tribe, until);
+        _changed = true;
+    }
+
+    internal static void Traded(int tribe) => Do(tribe, Deed.Traded, Tribes.Hours);
 
     private static Kept Find(VailActor actor) => People.TryGetValue(actor.Pointer, out var kept) && kept.Id == actor.UniqueId ? kept : null;
 
@@ -358,9 +375,9 @@ internal sealed class Peace : IFeature
         Worlds.Data.Parts[DataName] = _book.Save();
     }
 
-    private static string NameOf(int tribe) => $"The tribe in the {Tribes.Book.NameOf(tribe)}";
+    internal static string NameOf(int tribe) => $"The tribe in the {Tribes.Book.NameOf(tribe)}";
 
-    private static void Say(string text)
+    internal static void Say(string text)
     {
         if (News.Count < 6)
             News.Enqueue(text);
@@ -580,7 +597,7 @@ internal sealed class Peace : IFeature
 
     // ---- camps ----
 
-    private static IEnumerable<(Vector3 Place, int Tribe)> Camps()
+    internal static IEnumerable<(Vector3 Place, int Tribe)> Camps()
     {
         if (_testCamp is { } test)
             yield return (test, Tribes.Book.TribeAt(test.x, test.z));

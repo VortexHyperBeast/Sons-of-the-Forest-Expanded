@@ -1,0 +1,44 @@
+# Host, started together with trade-guest.txt: console run trade-host.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core bears off
+enemies clear
+core costreset
+core tribes on
+core tribes force calm
+core peace on
+core trade on
+core peace make friendly
+core peace camphere
+core trade refill
+core trade count
+until 90 trade ready
+  until 60 trade near 5
+# PART 1: the guest sees him and buys tape
+core note trade1
+until 180 trade stock DuctTape 3
+# PART 2: both want the last three at once: only one gets them, the other one gets everything back
+core trade give Pills 3
+core trade open
+  wait 1
+  core trade all mine Pills
+  core trade all theirs DuctTape
+  wait 1
+  core trade window
+core note trade2
+wait 5
+core trade press agree
+wait 4
+core trade status
+core trade stock DuctTape 0
+core trade close
+# PART 3: nonsense from the guest changes nothing
+core note trade3
+wait 15
+core trade stock Rope 4
+core trade saved
+core cost
+core tribes off
+core bears on

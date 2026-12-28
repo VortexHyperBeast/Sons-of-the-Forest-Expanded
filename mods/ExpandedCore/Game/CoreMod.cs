@@ -67,6 +67,11 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         Parts.Add("cannibals", () => new Cannibals(), Cannibals.Patch);
         Parts.Add("tribes", () => new Tribes(), Tribes.Patch);
         Parts.Add("peace", () => new Peace(), Peace.Patch);
+        Parts.Add("trading", () => new Trading(), harmony =>
+        {
+            CreaturePatches(harmony);
+            Trading.Init();
+        });
         Parts.Add("repairs", () => new Repairs());
         Parts.Add("traps", () => new Traps(), Traps.Patch);
         Parts.Add("map", () => new MapMarks(), _ => MapMarks.Init(), () => Settings.MapKey.Notify(MapMarks.OpenFromKey), patches: new[] { typeof(MapDevice) });
@@ -103,7 +108,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         }, inGame: BearBody.LoadAhead);
     }
 
-    /// <summary>Three features share them.</summary>
+    /// <summary>Several features share them.</summary>
     private static void CreaturePatches(HarmonyLib.Harmony harmony)
     {
         if (!Creatures.Patched)

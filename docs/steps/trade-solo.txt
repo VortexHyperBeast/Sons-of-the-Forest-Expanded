@@ -1,0 +1,118 @@
+# One PC alone, new world (console host alone): console run trade-solo.txt, about 10 minutes
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core bears off
+enemies clear
+goto apart
+core costreset
+core tribes on
+core tribes force calm
+core peace on
+core peace watch
+core trade on
+core trade count
+# PART 1: nobody trades with somebody they only tolerate
+core peace make tolerated
+core peace camphere
+wait 14
+core trade none
+core trade nosack
+! core trade visit
+# PART 2: in a camp of friends somebody trades: he comes, stands still, has a sack and is on the map
+core peace make friendly
+core trade refill
+until 60 trade ready
+  until 60 trade near 5
+  core trade sack
+  core trade icons
+  enemies ahead 3
+  wait 2
+  picture trade-sack at MaleCannibal
+# PART 3: the prompt and the window
+core trade stare
+  until 20 trade prompt
+  core trade use
+    core trade window
+core trade stare off
+core trade give Pills 3
+core trade give Meat 4
+until 60 trade ready
+  core trade open
+    wait 1
+    # Tape for food alone: they refuse, nothing leaves the bag
+    core trade press mine Meat
+    core trade press mine Meat
+    core trade press mine Meat
+    core trade press theirs DuctTape
+    wait 1
+    picture trade-window
+    core trade press agree
+    wait 1
+    ! core trade deals
+    core trade carry Meat 4
+    # With medicine they agree
+    core trade press back
+    core trade press mine Pills
+    core trade press theirs DuctTape
+    wait 1
+    picture trade-agreed
+    core trade press agree
+    until 5 trade deals
+    core trade carry Pills 2
+    core trade carry DuctTape 1
+    core trade stock DuctTape 3
+    core trade press close
+    until 5 trade nowindow
+core trade status
+# PART 4: what a late or dishonest player might ask for: nothing changes
+core trade ask
+core trade ask 433:1 419:99
+core trade ask 433:1 390:1
+core trade ask 419:1 392:1
+core trade stock DuctTape 3
+core trade saved
+# PART 5: allies sell rare things, and a hint shows a hidden place of the game's map
+core peace make allied
+core trade hidden
+core trade give CreepySkin 3
+until 60 trade ready
+  core trade open
+    wait 1
+    core trade press mine CreepySkin
+    core trade press mine CreepySkin
+    core trade press mine CreepySkin
+    core trade press theirs hint
+    wait 1
+    core trade press agree
+    until 5 trade hints
+    core trade close
+core trade hidden
+# PART 6: a trader visits: he comes from the wood to the player
+core peace unwatch
+core trade home
+enemies clear
+until 20 trade none
+core peace make friendly
+core trade visit
+  core trade icons
+  until 180 trade ready
+  until 60 trade near 5
+  core trade sack
+core trade status
+# PART 7: hit him twice and nobody trades any more
+core peace hit
+wait 4
+core peace hit
+until 10 peace is wary
+wait 3
+! core trade ready
+enemies clear
+until 20 trade nosack
+core cost
+core peace unwatch
+core tribes force calm
+core peace make hostile
+core tribes off
+core bears on

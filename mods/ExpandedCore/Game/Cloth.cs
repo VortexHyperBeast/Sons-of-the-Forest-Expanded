@@ -138,7 +138,7 @@ internal static class Cloth
             UnityEngine.Object.Destroy(band);
     }
 
-    private static Transform Bone(Animator animator, HumanBodyBones bone, string name)
+    internal static Transform Bone(Animator animator, HumanBodyBones bone, string name)
     {
         if (animator == null)
             return null;
@@ -158,22 +158,27 @@ internal static class Cloth
     {
         if (_mesh != null)
             return _mesh;
-        var shape = ClothShape.Make();
+        return _mesh = Build("ExpandedCloth", ClothShape.Make());
+    }
+
+    /// <summary>The first material is for the dark parts, the second for the bright ones.</summary>
+    internal static Mesh Build(string name, ClothShape.Shape shape)
+    {
         var points = new Il2CppStructArray<Vector3>(shape.Points.Length / 3);
         for (var i = 0; i < points.Length; i++)
             points[i] = new Vector3(shape.Points[i * 3], shape.Points[i * 3 + 1], shape.Points[i * 3 + 2]);
-        _mesh = new Mesh { name = "ExpandedCloth", hideFlags = HideFlags.HideAndDontSave, subMeshCount = 2 };
-        _mesh.vertices = points;
-        _mesh.uv = new Il2CppStructArray<Vector2>(points.Length);
-        _mesh.SetTriangles(new Il2CppStructArray<int>(shape.Dark), 0);
-        _mesh.SetTriangles(new Il2CppStructArray<int>(shape.Bright), 1);
-        _mesh.RecalculateNormals();
-        _mesh.RecalculateTangents();
-        _mesh.RecalculateBounds();
-        return _mesh;
+        var mesh = new Mesh { name = name, hideFlags = HideFlags.HideAndDontSave, subMeshCount = 2 };
+        mesh.vertices = points;
+        mesh.uv = new Il2CppStructArray<Vector2>(points.Length);
+        mesh.SetTriangles(new Il2CppStructArray<int>(shape.Dark), 0);
+        mesh.SetTriangles(new Il2CppStructArray<int>(shape.Bright), 1);
+        mesh.RecalculateNormals();
+        mesh.RecalculateTangents();
+        mesh.RecalculateBounds();
+        return mesh;
     }
 
-    private static Material Plain(string name, Color color)
+    internal static Material Plain(string name, Color color)
     {
         var material = new Material(Shader.Find("HDRP/Lit")) { name = name, hideFlags = HideFlags.HideAndDontSave };
         material.SetColor("_BaseColor", color);

@@ -8,6 +8,7 @@ basics-solo |
 menus-solo | menus
 retest-solo | guns, cannibals, tribes
 peace-solo | peace, tribes, cannibals, map
+trade-solo | trading, peace, tribes, map
 virginia-solo | virginia
 solar-solo | solar panel sound
 knightbag-solo | knight v in the inventory

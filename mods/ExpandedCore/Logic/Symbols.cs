@@ -49,6 +49,7 @@ public static class Symbols
         ("camp", (x, y) => Without(Either(Area(x, y, -0.74f, -0.6f, 0f, 0.56f, 0.74f, -0.6f), Bar(x, y, 0f, 0.4f, -0.18f, 0.74f, 0.06f), Bar(x, y, 0f, 0.4f, 0.18f, 0.74f, 0.06f)), Area(x, y, -0.2f, -0.62f, 0f, -0.02f, 0.2f, -0.62f)), Rim),
         ("help", (x, y) => Either(Rect(x, y, 0f, 0f, 0.22f, 0.64f), Rect(x, y, 0f, 0f, 0.64f, 0.22f)), Rim),
         ("horn", (x, y) => Either(Bar(x, y, -0.7f, 0.5f, -0.62f, 0.14f, 0.07f), Bar(x, y, -0.62f, 0.14f, -0.4f, -0.18f, 0.11f), Bar(x, y, -0.4f, -0.18f, -0.06f, -0.34f, 0.16f), Bar(x, y, -0.06f, -0.34f, 0.24f, -0.24f, 0.21f), Area(x, y, 0.1f, -0.03f, 0.36f, -0.42f, 0.84f, -0.12f, 0.3f, 0.56f)), Rim),
+        ("bag", (x, y) => Either(Circle(x, y, 0f, -0.28f, 0.48f), Area(x, y, -0.4f, -0.05f, -0.16f, 0.34f, 0.16f, 0.34f, 0.4f, -0.05f), Bar(x, y, -0.2f, 0.36f, 0.2f, 0.36f, 0.07f), Area(x, y, -0.14f, 0.4f, -0.34f, 0.74f, 0.34f, 0.74f, 0.14f, 0.4f)), Rim),
     };
 
     private static float[] StarPoints { get; } = Enumerable.Range(0, 10).SelectMany(i =>

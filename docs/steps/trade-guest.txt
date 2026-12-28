@@ -1,0 +1,35 @@
+# Guest, started together with trade-host.txt: console run trade-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core ready
+core costreset
+goto partner
+core trade count
+until 400 expect trade1
+  until 20 trade sack
+  core trade icons
+  picture trade-sack-guest at MaleCannibal
+  core trade give Pills 4
+  core trade open
+    wait 1
+    core trade press mine Pills
+    core trade press theirs DuctTape
+    wait 1
+    core trade press agree
+    until 10 trade deals
+    core trade carry Pills 3
+    wait 2
+    core trade all mine Pills
+    core trade all theirs DuctTape
+until 200 expect trade2
+  wait 5
+  core trade press agree
+  wait 4
+# One of the two PCs says "deals" one more, the other one "refused 1" and has all its pills
+core trade status
+core trade close
+until 60 expect trade3
+  core trade ask
+  core trade ask 433:1 403:4
+  core trade ask 403:1 392:1
+core cost

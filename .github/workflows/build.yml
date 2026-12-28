@@ -111,6 +111,7 @@ jobs:
           ./TEST-SOLAR.md
           ./TEST-SOLO.md
           ./TEST-TORCH.md
+          ./TEST-TRADE.md
           ./TEST-TRAPS.md
           ./TEST-VIEW-RIVER.md
           ./THIRD-PARTY-NOTICES.md
@@ -183,6 +184,9 @@ jobs:
           ./torch-reload.txt
           ./torch-solo.txt
           ./track-check.txt
+          ./trade-guest.txt
+          ./trade-host.txt
+          ./trade-solo.txt
           ./traps-guest.txt
           ./traps-host.txt
           ./traps-solo.txt
