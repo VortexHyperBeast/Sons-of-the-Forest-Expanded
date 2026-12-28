@@ -1,6 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Gameplay\.GrabBag\.GrabBagController::(Open|Close|Toggle.*)
-TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction::.*
-Sons\.Inventory\.ItemInstanceManager::(TryAddItem|TryAddItems|GetAllItemsOfType|GetItemCount|AddItems)
-callers Sons\.Input\.InputSystem::GetNewInputAction
+Sons\.Ai\.Vail\.WorldSimActor::(AddSentiment|GetSentimentLevel|GetSentimentFactor|GetPlayerSentimentLevel)
+Sons\.Ai\.Vail\.VailActor::(SetStashAllActiveEquipped|WeaponShoot|GetPlayerSentiment.*)
+Sons\.Weapon\.RangedWeapon::(PlayReload.*|.*Vail.*|.*Sfx.*|.*Audio.*)
+callers Sons\.Ai\.Vail\.WorldSimActor::GetSentimentLevel
