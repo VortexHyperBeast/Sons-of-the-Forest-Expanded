@@ -1,11 +1,11 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Gameplay\.(ReviveVailActor|RescueFriendInteraction|RobbyOrderManager|Robby)
-.*\.RescueFriendInteraction
-PlayerHealed
-Construction\.(Structure|StructureDestruction|StructureDestructionManager|StructureManager)
-Sons\.Ai\.Vail\.(VailWorldEvents|WorldSimActor|VailWorldSimulation|MonoBehaviourStimuli|StatusEffect.*|VailControllerOverride)
-Sons\.Ai\.Vail\.StimuliTypes\.(PlayerStimuli|EventStimuli/EventType|RobbyClearTreeStimuli)
-Bolt\.GlobalTargets
-Sons\.TerrainDetail\.TreeManager
-Endnight\.Types\.WorldObjectLocator|.*\.WorldObjectLocator
+Sons\.Ai\.Vail\.(VailActorManager|VailLevelGrid|IActorGridObject|VailTypes|StimuliGrid.*|Memory.*|SearchParty.*)
+Construction\.(StructureInfo|StructureElement|SuperStructure|ConstructionManager|StructureCullingManager|StructureCulling.*Grid)
+Endnight\.Utilities\.(PlayerLocation|AiUtilities)
+Sons\.Ai\.AiUtilities
+TheForest\.Utils\.LocalPlayer
+PlayerStats
+IRobbyState
+Sons\.Weapon\.IImpactData|.*\.IImpactData
+names .*(NavMeshCut|StructureQuery|StructureFinder|BaseFinder|PlayerBase|StructureGrid).*
