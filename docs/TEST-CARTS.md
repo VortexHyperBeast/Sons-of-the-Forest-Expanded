@@ -15,6 +15,7 @@ Part of the combined round: first **solo** on one PC, only then **co-op**. `cons
 3. `console report` on both.
 
 ## When something fails
+- "no prompt right now": the text behind it says how far, how straight the player looks and what the game offers.
 - Crates in the wrong place or too big: copy the `carts dump` lines of `core.log` (or run `console core carts dump`) and send the picture.
 - `use` says "no prompt": was the player really next to the cart and looking at it?
 - `makegolf` fails: the game has no golf cart to copy, use a real one on the golf course.
