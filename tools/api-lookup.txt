@@ -1,6 +1,4 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Input\.InputSystem
-Sons\.Gameplay\.GrabBag\.GrabBagController
-TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction
-Sons\.Inventory\.ItemInstanceManager
+TheForest\.Items\.Special\.HeldOnlyItemController
+TheForest\.Items\.Special\.IHeldOnlyItemController
