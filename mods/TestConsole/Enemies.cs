@@ -117,16 +117,68 @@ internal static class Enemies
         var eye = LocalPlayer.MainCamTr;
         var way = eye.forward;
         way.y = 0f;
+        way.Normalize();
+        // Water, a rock or a thicket may be in the way: then the player turns to where all have room and can be seen.
+        var (best, turned, seen) = (new List<Vector3>(), 0f, -1);
+        foreach (var turn in new[] { 0f, 45f, -45f, 90f, -90f, 135f, -135f, 180f })
+        {
+            var places = PlacesAhead(distances, Quaternion.Euler(0f, turn, 0f) * way);
+            var visible = places.Count(p => InSight(eye.position, p + Vector3.up * 1.3f));
+            if (places.Count == distances.Count && visible > seen)
+                (best, turned, seen) = (places, turn, visible);
+            if (seen == distances.Count)
+                break;
+        }
+
+        if (seen < 0)
+            throw new CommandFailed($"no dry ground at all these distances in any direction from {World.Format(Me)}");
+        if (turned != 0f)
+        {
+            var rotation = Quaternion.LookRotation(Quaternion.Euler(0f, turned, 0f) * way);
+            var until = Time.realtimeSinceStartup + 0.5f;
+            yield return Step.WaitUpTo(1f, () =>
+            {
+                LocalPlayer.SetLookRotation(rotation, false, false);
+                return Time.realtimeSinceStartup > until;
+            });
+        }
+
         for (var i = 0; i < distances.Count; i++)
         {
-            var side = Quaternion.Euler(0f, i == 0 ? -14f : 2f + 10f * i, 0f) * way.normalized;
+            if (enemies[i] == null)
+                throw new CommandFailed("one of them is gone");
             enemies[i].InterruptCurrentAction(InterruptReason.Unknown);
-            Put(enemies[i], Endnight.Environment.TerrainUtilities.GetTerrainPosition(Me + side * distances[i]), new Vector2(0f, 2f));
+            Face(enemies[i], best[i]);
         }
 
         yield return Step.Wait(0.4f);
         var hidden = enemies.Take(distances.Count).Count(e => e != null && Physics.Linecast(eye.position + eye.forward, e.transform.position + Vector3.up * 1.3f, out var hit) && hit.transform.root != e.transform.root);
-        ConsoleLog.Info($"{Describe(enemies.Take(distances.Count).ToList())}; {hidden} hidden behind something");
+        ConsoleLog.Info($"{Describe(enemies.Take(distances.Count).ToList())}; {hidden} hidden behind something, the player turned by {turned:0} degrees");
+    }
+
+    /// <summary>Somebody who still stands there from the last time hides nothing.</summary>
+    private static bool InSight(Vector3 eye, Vector3 place) => !Physics.Linecast(eye + (place - eye).normalized, place, out var hit) || hit.transform.GetComponentInParent<VailActor>() != null;
+
+    /// <summary>One place for each distance next to each other in this direction. Less than all if there is no room.</summary>
+    private static List<Vector3> PlacesAhead(List<float> distances, Vector3 way)
+    {
+        var places = new List<Vector3>();
+        for (var i = 0; i < distances.Count; i++)
+        {
+            Vector3? found = null;
+            foreach (var length in new[] { 1f, 0.9f, 1.1f, 0.8f })
+            foreach (var aside in new[] { 0f, 4f, -4f })
+            {
+                var side = Quaternion.Euler(0f, (i == 0 ? -14f : 2f + 10f * i) + aside, 0f) * way;
+                found ??= DryPlace(Endnight.Environment.TerrainUtilities.GetTerrainPosition(Me + side * (distances[i] * length)), new Vector2(0f, 2f), 4);
+            }
+
+            if (found == null)
+                break;
+            places.Add(found.Value);
+        }
+
+        return places;
     }
 
     private static IEnumerable<Step> Hurt(int percent)
@@ -175,6 +227,11 @@ internal static class Enemies
     private static void Put(VailActor enemy, Vector3 middle, Vector2 ring)
     {
         var place = DryPlace(middle, ring) ?? throw new CommandFailed($"no dry ground {ring.x:0} to {ring.y:0} m around {World.Format(middle)}");
+        Face(enemy, place);
+    }
+
+    private static void Face(VailActor enemy, Vector3 place)
+    {
         var look = Me - place;
         look.y = 0f;
         enemy.SetPositionAndRotation(place, look == Vector3.zero ? enemy.transform.rotation : Quaternion.LookRotation(look), true);
@@ -195,9 +252,9 @@ internal static class Enemies
         return place + Vector3.up * 0.5f;
     }
 
-    internal static Vector3? DryPlace(Vector3 middle, Vector2 ring)
+    internal static Vector3? DryPlace(Vector3 middle, Vector2 ring, int most = 30)
     {
-        for (var tries = 0; tries < 30; tries++)
+        for (var tries = 0; tries < most; tries++)
         {
             if (AiUtilities.RandomPointOnNavMeshRing(middle, ring, out var place, true) && WaterUtilities.WorldPositionDepthInWater(place, false) < 0.2f)
                 return place;
