@@ -11,9 +11,9 @@ internal static class CoreCommands
 
     public static void ForgetRefusal() => Commands?.GetProperty("LastRefusal")?.SetValue(null, null);
 
-    /// <returns>Starts with PASS, FAIL or INFO.</returns>
     public static bool Installed => Commands != null;
 
+    /// <returns>Starts with PASS, FAIL or INFO.</returns>
     public static string Ask(string line)
     {
         var run = Commands?.GetMethod("Run") ?? throw new CommandFailed("Expanded Core is not installed");

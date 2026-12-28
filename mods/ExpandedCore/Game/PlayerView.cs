@@ -42,8 +42,8 @@ internal static class PlayerView
     /// <summary>For a picture the player's own look has to turn as well: the game undoes the camera's before it draws.</summary>
     public static string Turn()
     {
-        var way = _staredAt - LocalPlayer.MainCamTr.position;
-        if (Time.frameCount - _staredIn > 1 || way.sqrMagnitude < 0.01f)
+        // In the main menu there is no camera of the player to ask.
+        if (Time.frameCount - _staredIn > 1 || _staredAt - LocalPlayer.MainCamTr.position is not { sqrMagnitude: > 0.01f } way)
             return "INFO no test looks at anything";
         LocalPlayer.SetLookRotation(Quaternion.LookRotation(way), false, false);
         return "PASS turned";

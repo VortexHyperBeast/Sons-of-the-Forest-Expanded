@@ -3,6 +3,7 @@ menus status
 menus cave
 menus title
 menus errors
+picture menus-title
 # Each character stands next to the list as soon as the choice is on the name, nothing is pressed
 menus press CHARACTER
   wait 1
@@ -10,6 +11,7 @@ menus press CHARACTER
   menus point ASIAN
   wait 10
   menus face Asian
+  picture menus-asian
   menus point BLACK 1
   wait 4
   menus face Black 1
@@ -19,6 +21,7 @@ menus press CHARACTER
   menus point BLACK 3
   wait 4
   menus face Black 3
+  picture menus-black3
   menus point LATIN 1
   wait 4
   menus face Latin 1
@@ -31,6 +34,14 @@ menus press CHARACTER
   menus point WHITE 2
   wait 4
   menus face White 2
+  picture menus-white2
+  menus light 2
+  wait 1
+  picture menus-light-2
+  menus light 0.5
+  wait 1
+  picture menus-light-half
+  menus light 1
   menus point AS IN THE GAME
   wait 2
   menus face nobody

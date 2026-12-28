@@ -107,9 +107,7 @@ internal static class Goggles
     /// <param name="meanwhile">In every frame until it is there.</param>
     public static IEnumerable<Step> Picture(string name, Action meanwhile = null)
     {
-        // Also of the inventory, the book and scenes.
-        if (LocalPlayer._instance == null)
-            throw new CommandFailed("there is no world");
+        // Of anything: the world, the inventory, the book, scenes, the main menu.
         if (string.IsNullOrEmpty(name) || name.Any(c => !char.IsLetterOrDigit(c) && c != '-'))
             throw new CommandFailed("picture NAME, with letters, digits and - only");
         // A test that stares at something shall have it in the picture.
