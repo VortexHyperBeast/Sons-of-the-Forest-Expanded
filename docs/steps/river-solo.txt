@@ -9,6 +9,7 @@ enemies clear
 # PART 1: as in the game, to compare
 core river off
 core river watch
+items clear
 river
   river log 2
   wait 10
@@ -18,18 +19,22 @@ river
 # PART 2: fast, about 3 m/s
 core costreset
 core river fast
+items clear
 river
   river log 2
     until 20 river moves 2
+    until 25 river went 12
   wait 10
   core river status
   wait 10
   core river status
 # PART 3: faster, about 5 m/s
 core river faster
+items clear
 river
   river log 2
     until 20 river moves 3.5
+    until 25 river went 12
   wait 10
   core river status
   wait 10

@@ -13,16 +13,17 @@ Both in the game, both `god on`. Host: `console do "core river fast"`, `console 
 
 ## What it means
 - `core view seen`: how many pieces of the house the camera really draws from there. `core view further` is the result: PASS when 2x or 4x showed the house at least 1.4 times as far as the game does.
-- `base seen` looks at the house and asks `core view seen`. Every line says how many pictures the grid told us about, how many were found by looking, and how many are enlarged: at 2x and 4x "found by looking" must not be 0, and nearly all known ones must be at that number.
-- `core view mark` says how many pieces hang below another object: those the grid never hears of (the reason for 0 known pieces in test-run296, so read in the calls).
+- `base seen` looks at the house and asks `core view seen`. Every line says how many pictures were found by looking, and how many are enlarged: at 2x and 4x "found by looking" must not be 0, and nearly all known ones must be at that number.
 - `core view limits`: the three distances at which the game hides a piece (circle of the grid, too small on the screen, layer of the camera). If the house is hidden too early, the smallest of them says why.
 - FAIL of `further` with the same distance at 1x and 4x: copy both `limits` lines.
 - `core view fps` at the end: the cost. Compare the lines, buildings and world 1x is the game.
 - A line `view distance: grid of ...` in `core.log` is needed once in the report.
 - `core river status`: speed, way, height and "fastest up". Fast must be clearly quicker than part 1. "Fastest up" over 1.5 m/s in part 2 or 3 = still jumping.
+- `river` looks for a piece of river that is 0.8 m deep for 20 m, `river log 2` lays the logs there. In test-run352 it took a 0.9 m deep place at the edge of a lake: also without the mod the logs lay still on the ground there.
+- `river moves 2`: one log was that fast for about a second; `river went 12`: one came 12 m far. Trips that are over are listed with the reason; "out of the water" = it was carried onto the bank, report the line.
 - `river` finds no river: report it, then part 2 and 3 prove nothing.
 - "lies against something" is fine for a log that got stuck; it is tried again.
 
-Not tested here: how it looks (the pictures `view-450-2x` and `view-450-4x` show the direction of the house), a really large base, a guest's view of far buildings.
+Not tested here: how it looks (trees hide the house in pictures), a really large base, a guest's view of far buildings.
 
 Report: every FAIL line, all lines of `core view` and `core river`, and `core.log` and `console.log` as files.

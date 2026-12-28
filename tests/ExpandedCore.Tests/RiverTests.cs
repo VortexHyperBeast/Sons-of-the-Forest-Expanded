@@ -84,4 +84,40 @@ public sealed class RiverTests
         rules.Flow(0f, 2f, 0.02f, 0f, Frame);
         Assert.Equal((0f, 1f), (rules.DirectionX, rules.DirectionZ));
     }
+
+    [Fact]
+    public void A_log_on_the_ground_gets_loose_against_friction_and_is_lifted()
+    {
+        var rules = new RiverRules();
+        var speed = (X: 0f, Y: 0f, Z: 0f);
+        for (var time = 0f; time < 2f; time += Frame)
+        {
+            rules.Flow(0f, 0f, 0.02f, 0f, Frame);
+            speed = rules.Steer(speed.X, 0f, speed.Z, 3f, 0f, Frame, 0.8f) ?? speed;
+            Assert.InRange(speed.Y, 0.3f, 0.6f);
+            speed.X = Math.Max(0f, speed.X - 6f * Frame); // Friction of wood on stones.
+        }
+
+        Assert.True(speed.X > 0.8f, $"{speed.X}");
+    }
+
+    [Theory]
+    [InlineData(2f, 0.2f, 0.1f, 1f)] // Deep on the left: +Z when it goes to +X.
+    [InlineData(0.1f, 0.2f, 2f, -1f)]
+    [InlineData(2f, 1.5f, 0.1f, 0f)] // Deep enough straight on.
+    [InlineData(-40f, -45f, -60f, 0f)] // In a cave.
+    public void It_goes_around_shallow_water(float left, float ahead, float right, float side)
+    {
+        var rules = new RiverRules();
+        var speed = (X: 3f, Y: 0f, Z: 0f);
+        for (var time = 0f; time < 2f; time += Frame)
+        {
+            rules.Flow(0f, 0f, 0.02f, 0f, Frame);
+            rules.Look(left, ahead, right, Frame);
+            speed = rules.Steer(speed.X, 0f, speed.Z, 3f, 0f, Frame) ?? speed;
+        }
+
+        Assert.Equal(side, Math.Abs(speed.Z) < 0.1f ? 0f : Math.Sign(speed.Z));
+        Assert.True(speed.X > 1f);
+    }
 }

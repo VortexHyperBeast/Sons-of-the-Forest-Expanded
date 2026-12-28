@@ -17,7 +17,7 @@ namespace ExpandedCore;
 /// a grid switches off all pieces outside a circle around the player (<see cref="CullingGrid"/>), each piece disappears when it is small
 /// on the screen (its LODGroup), and the camera leaves out whole layers beyond a distance (<see cref="CullDistanceManager"/>).
 /// The things on shelves and in holders have a distance of their own (<see cref="StructureStorageLods"/>).
-/// The grid never hears of a piece that hangs below another object, so all pieces are looked for in the game's own lists (<see cref="LookThrough"/>).
+/// A patch on <see cref="CullingGrid.Register"/> was never called in the game, so all pieces are looked for in the game's own lists (<see cref="LookThrough"/>).
 /// Trees, rocks and bushes go by the numbers of <see cref="LodManager"/>.
 /// </summary>
 internal sealed class ViewDistance : IFeature
@@ -81,7 +81,6 @@ internal sealed class ViewDistance : IFeature
     private static int _place;
     private static int _toLookThrough;
     private static int _built;
-    private static int _told; // Pieces the grid was told about, and those only the search found.
     private static int _searched;
     private static int _buildings = 1; // As set right now.
     private static int _world = 1;
@@ -116,33 +115,16 @@ internal sealed class ViewDistance : IFeature
         try
         {
             HarmonyMethod Mine(string name) => new(typeof(ViewDistance).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
-            harmony.Patch(AccessTools.Method(typeof(CullingGrid), nameof(CullingGrid.Register)), postfix: Mine(nameof(AfterRegister)));
             harmony.Patch(AccessTools.Method(typeof(StructureStorageLods), nameof(StructureStorageLods.Activate)), postfix: Mine(nameof(AfterStorage)));
             _patched = true;
         }
         catch (Exception e)
         {
-            CoreLog.Fail($"view distance: buildings stay as in the game: {e}");
+            CoreLog.Fail($"view distance: shelves stay as in the game: {e}");
         }
     }
 
     // ---- what the game tells ----
-
-    /// <summary>The game calls it for every piece that is built or loaded, and again after each change of a wall.</summary>
-    private static void AfterRegister(LODGroup lg)
-    {
-        if (Safe.Off || lg is null)
-            return;
-        try
-        {
-            if (Add(lg.Pointer, new Thing { Piece = lg }))
-                _told++;
-        }
-        catch (Exception e)
-        {
-            Failed(e);
-        }
-    }
 
     private static void AfterStorage(StructureStorageLods __instance)
     {
@@ -356,7 +338,7 @@ internal sealed class ViewDistance : IFeature
 
     private static void Look()
     {
-        var buildings = _patched && !Safe.Off ? Math.Clamp(Settings.BuildingDistance.Value, 1, Most) : 1;
+        var buildings = !Safe.Off ? Math.Clamp(Settings.BuildingDistance.Value, 1, Most) : 1;
         var world = Math.Clamp(Settings.WorldDistance.Value, 1, Most);
         var changed = buildings != _buildings || world != _world;
         if (buildings != _buildings)
@@ -504,7 +486,7 @@ internal sealed class ViewDistance : IFeature
     public void Reset()
     {
         (_buildings, _world, _layerMask, _layersDone, _cursor, _left, _nextLook) = (1, 1, 0, 0, 0, 0, 0f);
-        (_type, _place, _toLookThrough, _built, _told, _searched) = (0, 0, 0, 0, 0, 0);
+        (_type, _place, _toLookThrough, _built, _searched) = (0, 0, 0, 0, 0);
         ScaleWorld();
         foreach (var (setting, usual) in Layers.Values)
         {
@@ -593,7 +575,7 @@ internal sealed class ViewDistance : IFeature
         return $"PASS {Marked.Count} pieces are watched, {below.Count} hang below another object{(below.Count == 0 ? "" : $" ({string.Join(", ", below.Select(s => s.transform.parent.name).Distinct().Take(3))})")}, {bare} have no steps of detail; {Counts()}";
     }
 
-    private static string Counts() => $"{_told} told by the grid, {_searched} found by looking, {All.Count} known now, {All.Count(t => t.Times == _buildings)} of them at {_buildings}x";
+    private static string Counts() => $"{_searched} found by looking, {All.Count} known now, {All.Count(t => t.Times == _buildings)} of them at {_buildings}x";
 
     private static LODGroup[] Pictures(Structure structure) => structure.GetComponentsInChildren<LODGroup>(true).ToArray();
 
