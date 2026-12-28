@@ -17,6 +17,7 @@ internal static class BearBody
     private const float LookEvery = 0.5f;
     private const float TuftsWithin = 45f;
     private const float HeardWithin = 140f;
+    private const int MaterialStep = 6; // Needs a material of the world.
 
     // Degrees at the highest point.
     private const float Up = 57f;
@@ -70,6 +71,28 @@ internal static class BearBody
 
     public static int Count => All.Count;
 
+    /// <summary>At the start of the mod: reading takes a while, and nobody has to wait for it.</summary>
+    public static void Read()
+    {
+        if (_step == 0)
+            Load();
+    }
+
+    /// <summary>On the loading screen, where long frames do not matter. What fails here is tried again and reported by <see cref="Bears"/>.</summary>
+    public static void LoadAhead()
+    {
+        try
+        {
+            _reads?.Wait();
+            while (_step is > 0 and < MaterialStep)
+                Load();
+        }
+        catch (Exception e)
+        {
+            CoreLog.Info($"bears: not loaded ahead: {e.Message}");
+        }
+    }
+
     /// <summary>A little in each frame. True when a bear can be shown.</summary>
     public static bool Load()
     {
@@ -89,6 +112,8 @@ internal static class BearBody
                 break;
             case 2:
                 _mesh = Make(_shape);
+                CoreLog.Info($"bears: shape with {_shape.Count} points, {_shape.Body.Length / 3} + {_shape.Tufts.Length / 3} triangles is made");
+                _shape.Points = _shape.Normals = _shape.Uv = null;
                 break;
             case 3:
                 _colour = Picture("bear-colour.jpg", false);
@@ -109,16 +134,14 @@ internal static class BearBody
                 }
 
                 break;
-            case 6:
+            case MaterialStep:
                 (_fur, _bare) = (Fur(Color.white), Fur(new Color(0.62f, 0.2f, 0.16f)));
-                CoreLog.Info($"bears: shape with {_shape.Count} points, {_shape.Body.Length / 3} + {_shape.Tufts.Length / 3} triangles is ready");
-                _shape.Points = _shape.Normals = _shape.Uv = null;
                 break;
             default:
                 // Materials can be gone with the last world.
                 if (_fur != null && _mesh != null)
                     return true;
-                _step = 6;
+                _step = MaterialStep;
                 return false;
         }
 
@@ -278,8 +301,8 @@ internal static class BearBody
         Wear(worn, true, false);
         foreach (var one in actor.GetComponentsInChildren<Renderer>(true))
         {
-            // Not blood and arrows on it: only what is moose.
-            if (one == null || one.forceRenderingOff || one.gameObject == worn.Ours || (one.TryCast<SkinnedMeshRenderer>() == null && !Short(one.name).Contains("moose", StringComparison.OrdinalIgnoreCase)))
+            // Not the game's particles, such as blood.
+            if (one == null || one.forceRenderingOff || one.gameObject == worn.Ours || (one.TryCast<SkinnedMeshRenderer>() == null && one.TryCast<MeshRenderer>() == null))
                 continue;
             one.forceRenderingOff = true;
             worn.Hidden.Add(one);
@@ -397,7 +420,7 @@ internal static class BearBody
     private static void Look(Worn worn, Camera eyes)
     {
         var near = eyes == null || Vector3.Distance(eyes.transform.position, worn.Actor.transform.position) < TuftsWithin;
-        var skinned = worn.Skinned || (worn.Actor.IsDead() && worn.Hidden.Any(h => h != null && h.sharedMaterial != null && h.sharedMaterial.name.Contains("Skinned")));
+        var skinned = worn.Skinned || (worn.Actor.IsDead() && worn.Hidden.Any(h => h != null && h.enabled && h.gameObject.activeInHierarchy && h.sharedMaterial != null && h.sharedMaterial.name.Contains("Skinned")));
         if (near != worn.Near || skinned != worn.Skinned)
             Wear(worn, near, skinned);
     }

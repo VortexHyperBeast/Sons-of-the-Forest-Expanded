@@ -53,6 +53,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();
+            BearBody.Read();
             CompileAhead();
             LongFrameProbe.Calibrate();
             LoadedCode.Watch();
@@ -77,7 +78,11 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
         if (AtTitle)
             BackAtTitle();
         else if (sonsScene == ESonsScene.Game)
+        {
             CharacterLog.Warm();
+            BearBody.LoadAhead();
+        }
+
         CoreLog.Info($"scene {sonsScene}, the mod took {clock.ElapsedMilliseconds} ms");
     }
 

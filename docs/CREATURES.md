@@ -1,21 +1,27 @@
-# Old mutants, zipline cannibals, brown bears: where this stands (2026-12-25)
+# Old mutants, zipline cannibals, brown bears (core 0.9.0)
 
-Branch `claude/project-thread-hudzdh`, contains `z8ua2y` up to its head of 16:43 UTC. Paused for the token limit. **The mod does NOT compile at this commit** (settings missing, see 1). Nothing was run in the game.
+Built on branch `claude/project-thread-hudzdh`, contains `z8ua2y` up to its head of 25 December, 16:43 UTC, no other extras. **Nothing was run in the game yet.** Test: `docs/TEST-CREATURES.md` with `docs/steps/creatures-solo.txt`. Rules have unit tests (`CreatureTests.cs`). Ideas from the mods Vortex linked, no code, models or sounds of them.
 
-## Done
-- `Logic/MutantRules.cs`, `ZipRules.cs`, `BearRules.cs` with `tests/.../CreatureTests.cs`: all 169 unit tests pass (`dotnet test tests/ExpandedCore.Tests`, runs without the game: `apt-get install dotnet-sdk-8.0`).
-- Bear model, our own: `tools/bear/make_bear.py` (from shapes, on the moose's 29 bones), result in `mods/ExpandedCore/Bear/`, reader `BearShape`. Looked at in a preview only.
-- Written, never compiled: `Game/Wild.cs` (places, spawning, network number), `Game/Creatures.cs` (gate before `PerformAction`, hook after `VailActorManager.LateUpdate`), `Game/Mutants.cs` (complete), `Game/Ziplines.cs` (complete), `Cannibals.GoFor` and `RunAway` for others than players.
+## How it works
+- `Game/Creatures.cs`: the two places in the game all three share. A gate before `VailActor.PerformAction` (a refused character goes on with what he does) and an event after `VailActorManager.LateUpdate`, when animations are done. Nothing is called while no rider and no bear is near.
+- `Game/Wild.cs`: walkable places, spawning into the game's own world, network numbers.
+- **Mutants** (`Game/Mutants.cs`, `Logic/MutantRules.cs`): from day 21 one Armsy or Creepy Virginia about every 4 to 6 days, at night, 90 to 150 m from a player outside. One at a time; gone after 40 hours if nobody met it. Skinning gives 3 mutant armours, set on every PC because the game reads it there.
+- **Ziplines** (`Game/Ziplines.cs`, `Logic/ZipRules.cs`): in a fight a male cannibal rides when it saves him 3 seconds or more, rarely for fun. The host moves him, the game shows him to the guests. A hit makes him fall.
+- **Bears** (`Game/Bears.cs`, `Game/BearBody.cs`, `Logic/BearRules.cs`): 6 homes on the island, away from villages. A bear is the game's moose with our mind, 380 health and our own body on the moose's bones; the game saves it as a moose, so nothing breaks without the mod. Calm, warns (stands and roars), attacks (runs, the moose's charge, blows of the paw), goes home. Small cannibals flee, big ones and groups of 4 may fight, a bear hunts one now and then. A killed one is replaced after 4 days, none in winter or in peaceful worlds. 4 to 6 hides.
+  - The host decides, `BearNews` in the shared state (`bears`) tells the guests which moose are bears and what they do. A blow counts on the PC of the player who is hit.
+  - Refused groups also rest through `VailActor._cooldowns`, otherwise the moose asks again every frame.
+  - `BearBody.Pose` turns bones in world space after the animations: hips up, rear legs back by the same angle, so the feet stay.
+- The bear is made by `tools/bear/make_bear.py` (shape, fur) and `make_sounds.py` (roar, growl, snarl). To change it, change the numbers there and run them again.
 
-## Next
-1. `Settings.cs`: `Mutants`, `Ziplines`, `Bears` (bool, on). `CoreMod.cs`: `Creatures.Patch`, `Features.Add`, `Creatures.Reset` at the title, `GameTypes` in `CharacterLog.Warm`. `Creatures.TakeHooked` must be counted by one of the features. `TestCommands.cs`: `mutants`, `ziplines`, `bears`. csproj: `UnityEngine.ImageConversionModule.dll`, `Bear/*` as embedded resources. Check `ZipLineManager._instance` and `(GraphMask)` conversions when compiling.
-2. `Game/BearBody.cs` (every PC): hide the moose's renderers (`forceRenderingOff`), our mesh on its bones (names end alike), material = clone of a loaded HDRP/Lit one ("DeerArmor", else `MooseSkinnedHeadRemoved`) with `_BaseColorMap`, `_NormalMap`, `_MaskMap`; submesh 0 body, 1 tufts (only near). Raise the front in `Creatures.Moved` with `BearRules.Rises` and `Paw` (positive turn of the spine about local Z lifts the head; remember the pose when the animator did not write). Undo all when the body is used again.
-3. `Game/Bears.cs` (host): a bear = the game's moose with `SetScaleMult(0.72)`, homes from `Wild.Ground`, `BearRecord` in `Worlds.Data.Parts["bears"]`, `BearNews` with network numbers in `Session.State`. Gate: unwanted moose groups ("Moose Flee From Enemies", "Moose Alerted", "Back Away", "Flee from Loud Noise") are refused and rest through `actor._cooldowns[group] = Time.time + 30`. Charge = the moose's "Charge Player" thought. Swipe: each PC hits its own player with `LocalPlayer.Stats.Hit(damage, false, ImpactType, weight, false, bearPosition, false, true)`, the host cannibals with `DamageActor`. Small cannibals `RunAway` with fear 97, big ones or groups `GoFor`. Gone in winter. Hide: more than the moose's 2 to 3 (`_skinningPickup`, `GatherablePickup._amount`), restored after.
-4. Own growl and roar sounds (synthesised) with `SonsSdk.SoundTools.RegisterSound` and `PlaySound`.
-5. Test console: spawn a bear or mutant, put up a zipline (`ZipLineManager.CreateZipLine`). `docs/TEST-CREATURES.md` + `docs/steps/creatures-solo.txt`, both in the Pack list of `build.yml`. Version bump, `[release]` build, then the combined round.
+## Only a run in the game can tell
+- Does the fur look right (material `DeerArmor`, our pictures), and is every part of the moose hidden?
+- Do the sounds sound like a bear? Nobody has listened to them, only their frequencies were checked.
+- Height of the feet under the rope (`core ziplines hang 2.2`), the animation of the riders on the guest.
+- Is the bear's speed right (8 for running), does the moose's charge look fine without antlers, do cannibals hit it?
+- Does blocking help against the paw? It is told to the game as a hit that was not blocked.
 
 ## Facts found
 - Mutant armour is item 593, skinning reads `GatherablePickup._amount` on the PC that skins. The game's own amount is 2.
 - `VailActor._cooldowns` holds the end time (`Time.time`) of each group's rest. `PerformAction` itself interrupts the old action, so refusing it lets somebody go on.
 - Only male cannibals have the zipline animations (`Base Layer.CustomInteractions.Ziplines.*`, bool `UseZipLine`), no cannibal's mind uses them.
-- Vortex chose our own bear model (12:08 UTC). Bears, zipline and mutant mods: ideas only, no code or models of them.
+- A renderer with fewer materials than parts of the shape only draws the first parts: that drops the tufts of fur far away.
