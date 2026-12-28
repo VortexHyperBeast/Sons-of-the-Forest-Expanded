@@ -55,6 +55,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `shoot pistol body 1-2`, `shoot rifle head 1 heavy` | both | gives and holds the gun, aims by itself at the nearest enemy (of that type; `heavy` is what `spawn heavy` makes, `big` any big cannibal) and fires real bullets until it is dead. Guns: `pistol`, `revolver`, `rifle`, `shotgun`, `slug`. Parts: `head`, `body`, `arm`, `leg`, `helmet`, `plate` (armour elsewhere). Then how many shots it may take, `lives` (one shot, must live) or `any` |
 | `armour any 2` | both | puts armour of tier 1 to 4 with a helmet on the nearest enemy (or a type), on this PC only |
 | `wear` | both | this player puts on the strongest armour, up to 10 pieces |
+| `zipline 36` | host | puts up a zipline of 36 m near the player, from the higher side to the lower one |
 | `virginia gun pistol`, `virginia gun shotgun` | host | she has it |
 | `virginia knock` | host | more damage than she can take; she must not be dead |
 | `virginia help` | both | stands next to her for 8 s |

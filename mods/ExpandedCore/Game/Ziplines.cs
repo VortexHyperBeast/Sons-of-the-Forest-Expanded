@@ -239,6 +239,8 @@ internal sealed class Ziplines : IFeature
             var fights = actor.IsInCombatAwareState();
             if (!fights && actor.GetState()?._name != "World")
                 continue;
+            // In a test everybody who is near takes it, worth it or not.
+            fights &= !_certain;
             Rope best = null;
             var gain = float.MinValue;
             foreach (var rope in Ropes.Values)

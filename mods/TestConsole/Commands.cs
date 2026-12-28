@@ -83,6 +83,8 @@ internal static class Commands
                 return Shooting.Shoot(rest);
             case "armour":
                 return Shooting.Armour(rest.FirstOrDefault() ?? "", rest.Length > 1 && int.TryParse(rest[1], out var tier) ? tier : 2);
+            case "zipline":
+                return Rope.Put(rest.Length == 0 ? 36f : World.TryNumber(rest[0], out var length) && length is >= 15 and <= 150 ? length : throw new CommandFailed("zipline 36, 15 to 150 m"));
             case "wear":
                 return Wear.Best();
             case "until":
