@@ -1,0 +1,78 @@
+# One PC alone, new world (console host alone): console run storage-solo.txt, about 6 minutes
+# Things by their numbers: 392 stick, 415 cloth. A torch is one of each
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core tribes off
+core cannibals level off
+core scouts off
+enemies clear
+goto apart
+core costreset
+core storage on
+core storage count
+store empty 392
+store empty 415
+# PART 1: a shelf is seen near by, not from far away
+store holder 392
+  store put 392 5
+  core storage has 392 5
+  store far
+    core storage has 392 0
+    store back
+    core storage has 392 5
+# PART 2: cloth on the mat, the stick comes from the shelf, a torch is made
+give 415 3
+store open
+  core storage noprompt
+  store mat 415 1
+    until 8 storage offers 1
+    until 5 storage prompt
+    picture storage-prompt
+    core storage take torch
+      until 8 storage none
+      wait 1
+      core storage mat 392 1
+      core storage bag 392 0
+      core storage has 392 4
+      store craft Torch
+store close
+# PART 3: the bag comes first: with a stick in it nothing is offered for a torch
+give 392 1
+store open
+  store mat 415 1
+    wait 4
+    ! core storage take torch
+    core storage has 392 4
+store close
+store empty 392
+# PART 4: switched off there is no offer
+core storage off
+store open
+  store mat 415 1
+    wait 4
+    core storage nooffer
+    core storage noprompt
+store close
+core storage on
+# PART 5: more than there is, and a bag that is full: nothing is lost
+core storage ask 392:50
+  until 8 storage refused 1
+  core storage has 392 4
+  core storage bag 392 0
+store fill 392
+  core storage ask 392:2
+    until 8 storage none
+    wait 1
+    core storage has 392 4
+store empty 392
+# PART 6: at a blueprint with the build key held: the sticks come from the shelf and are built in
+store plan 392 6
+  store hold 10
+    core storage has 392 0
+    core storage bag 392 0
+    store built 392 4
+core storage status
+core cost
+core tribes off

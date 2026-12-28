@@ -111,6 +111,8 @@ internal static class Commands
                 return Traps.Run(rest);
             case "sleep":
                 return Traps.Sleep();
+            case "store":
+                return Storing.Run(rest);
             case "logs":
                 return Carry.Run(rest);
             case "goggles":

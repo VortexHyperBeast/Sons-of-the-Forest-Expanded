@@ -87,6 +87,11 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `logs remember`, `logs same` | both | counts all logs within 60 m (both players, ground, holders), later the number must be the same. Not the ones built into something |
 | `logs holder`, `logs store 4`, `logs take 4` | host builds, both use | a finished holder for logs, logs into it and out of it |
 | `logs plan`, `logs build 4` | host builds, both use | a blueprint that wants logs, carried logs into it |
+| `store holder 392`, `store put 392 5` | host | a finished shelf for this item, things into it |
+| `store open`, `store close`, `store mat 415 1`, `store craft Torch` | both | the inventory; things from the bag onto the mat; what the cog does |
+| `store empty 392`, `store fill 392` | both | none of it in the bag, or as many as fit |
+| `store plan 392 6`, `store hold 10`, `store built 392 4` | host plans, both use | a blueprint that wants at least 6; the build key held at the nearest one; the number of pieces in it |
+| `store far`, `store back` | both | 60 to 100 m away from the shelf and back |
 | `goggles on`, `goggles off` | both | gives, puts on or takes off the game's night vision goggles, with batteries |
 | `picture NAME`, `picture NAME at MaleCannibal` | both | the game saves a picture of the screen in `UserData/ExpandedTestConsole/pictures`; `at` looks at the nearest character of this type first |
 | `framelimit off`, `framelimit on` | both | no VSync and no frame limit until the game is closed, to compare frame times |

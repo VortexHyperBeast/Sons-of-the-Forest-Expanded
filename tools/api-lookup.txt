@@ -3,3 +3,5 @@
 .*\.PlayerStructureCraftingAction
 Sons\.Crafting\.Structures\.StructureCraftingSystem
 Sons\.Crafting\.CraftingSystem
+Sons\.Inventory\.InWorldLayoutItemGroup
+Sons\.Crafting\.Structures\.ScrewStructureWithStorage

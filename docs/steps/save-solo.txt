@@ -1,0 +1,43 @@
+# One PC alone, new world (console host alone): console run save-solo.txt, about 4 minutes
+# Every save here goes into a new slot of this new test world. No other save is opened or written
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+enemies clear
+core save status
+core save pretend off
+core save forget
+# PART 1: a guest wants the world saved: it goes into a slot of its own
+! core save slot
+core save wish
+  until 60 save said 1/1 saved
+  core save slot
+# PART 2: with somebody who answers. The same slot again, its old content is backed up first
+core save pretend good
+core save forget
+core save wish
+  until 60 save said 2/2 saved
+  core save slot
+  picture save-done
+# PART 3: with somebody who cannot save: asked again after 15 s, then named
+core save pretend bad
+core save forget
+core save wish
+  until 90 save said NOT saved: Test
+  core save said only a test
+  core save said 1/2 saved
+core save pretend off
+# PART 4: not while the inventory is open, but right after it
+core save forget
+store open
+  core save wish
+    wait 5
+    ! core save said saved
+    store close
+    until 60 save said 1/1 saved
+store close
+# PART 5: two wishes one after the other are one save
+! core save wish
+core cost
+core save status

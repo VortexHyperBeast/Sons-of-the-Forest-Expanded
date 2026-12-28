@@ -1,0 +1,35 @@
+# Host, started together with storage-guest.txt: console run storage-host.txt
+# 392 stick, 415 cloth. Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core tribes off
+core cannibals level off
+core scouts off
+enemies clear
+core storage on
+core storage count
+store empty 392
+store holder 392
+  store put 392 6
+# PART 1: the guest makes a torch with a stick from this shelf
+core note storage1
+until 150 storage has 392 5
+wait 15
+core storage none
+# PART 2: both want three of the five: the first one gets them, nobody else
+core note storage2
+core storage ask 392:3
+wait 25
+core storage has 392 2
+core storage bag 392 3
+core storage none
+# PART 3: the guest builds with the last two
+store empty 392
+store plan 392 6
+  core note storage3
+  until 90 storage has 392 0
+wait 5
+core storage none
+core storage status
+core cost

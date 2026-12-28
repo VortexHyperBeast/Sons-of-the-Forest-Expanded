@@ -13,6 +13,8 @@ virginia-solo | virginia
 kelvin-solo | kelvin
 kidnap-solo | kidnapping, kelvin, tribes, peace, map
 cunning-solo | hunters, scouts, cannibals, tribes, peace
+storage-solo | craft from storage
+save-solo | save for everyone
 solar-solo | solar panel sound
 knightbag-solo | knight v in the inventory
 knightv-solo | knight v

@@ -1,0 +1,32 @@
+# Host, started together with save-guest.txt: console run save-host.txt
+# Every save goes into a new slot of this new test world
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+enemies clear
+core save status
+core save pretend off
+# PART 1: the world is saved, the guest saves too
+core save forget
+core note save1
+core save wish
+  until 90 save said 2/2 saved
+  core save slot
+wait 15
+# PART 2: the guest lies on the ground and is saved as soon as they are up
+core note save2
+wait 15
+core save forget
+core save wish
+  until 30 save said is down
+revive
+  until 90 save said 2/2 saved
+wait 20
+# PART 3: the guest saves as at a bed: the world is saved for everybody
+core save forget
+core note save3
+until 120 save said 2/2 saved
+  core save slot
+core save status
+core cost

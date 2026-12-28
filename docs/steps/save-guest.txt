@@ -1,0 +1,17 @@
+# Guest, started together with save-host.txt: console run save-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core ready
+goto partner
+until 200 expect save1
+  until 90 save said 2/2 saved
+until 200 expect save2
+  down
+    revived
+    until 60 save said 2/2 saved
+until 200 expect save3
+  core save forget
+  core save guest
+    until 90 save said 2/2 saved
+core save status
+core cost

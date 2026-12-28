@@ -1,0 +1,33 @@
+# Guest, started together with storage-host.txt: console run storage-guest.txt
+# 392 stick, 415 cloth. Indented lines belong to the line above them and are skipped when it failed
+god on
+core ready
+core storage count
+store empty 392
+store empty 415
+give 415 1
+goto partner
+until 300 expect storage1
+  goto partner
+  wait 5
+  core storage has 392 6
+  store open
+    store mat 415 1
+      until 8 storage offers 1
+      core storage take torch
+        until 8 storage none
+        wait 1
+        core storage mat 392 1
+        store craft Torch
+  store close
+until 120 expect storage2
+  core storage ask 392:3
+    until 10 storage refused 1
+    core storage bag 392 0
+until 120 expect storage3
+  goto partner
+  wait 3
+  store hold 10
+  store built 392 2
+core storage status
+core cost

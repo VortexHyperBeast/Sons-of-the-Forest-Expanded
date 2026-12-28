@@ -109,6 +109,7 @@ jobs:
           ./TEST-RETEST.md
           ./TEST-ROUND6.md
           ./TEST-ROUND7.md
+          ./TEST-SAVE-STORAGE.md
           ./TEST-SOLAR.md
           ./TEST-SOLO.md
           ./TEST-TORCH.md
@@ -182,9 +183,15 @@ jobs:
           ./round7-guest.txt
           ./round7-host.txt
           ./round7-solo.txt
+          ./save-guest.txt
+          ./save-host.txt
+          ./save-solo.txt
           ./solar-guest.txt
           ./solar-solo.txt
           ./solo-round.txt
+          ./storage-guest.txt
+          ./storage-host.txt
+          ./storage-solo.txt
           ./torch-guest.txt
           ./torch-host.txt
           ./torch-reload.txt

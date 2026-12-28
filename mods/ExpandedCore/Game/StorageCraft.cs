@@ -460,8 +460,9 @@ internal sealed class StorageCraft : IFeature
             case "noprompt":
                 return Check(!StoragePrompt.Visible, StoragePrompt.Describe());
             case "take":
-                // The offer that makes this item, otherwise the one that is shown.
-                var which = item == 0 ? _chosen : Offers.FindIndex(o => Makes(o.Recipe, item));
+                // The offer that makes this, otherwise the one that is shown.
+                var wanted = string.Join(' ', words.Skip(1));
+                var which = wanted == "" ? _chosen : Offers.FindIndex(o => NameOf(o.Recipe).Contains(wanted, StringComparison.OrdinalIgnoreCase));
                 return which < 0 || which >= Offers.Count ? "FAIL no such offer" : Check(FetchForMat(which), "asked");
             case "fetched":
                 return Check(_count.Fetched >= number, $"{_count.Fetched} fetched");
@@ -481,18 +482,7 @@ internal sealed class StorageCraft : IFeature
                 Settings.StorageCraft.Value = words[0] == "on";
                 return $"PASS craft from storage: {words[0]}";
             default:
-                return "FAIL core storage status, count, on, off, has ITEM N, bag ITEM N, mat ITEM N, offers N, nooffer, prompt, noprompt, take, take ITEM, fetched N, refused N, none, ask ITEM:N";
+                return "FAIL core storage status, count, on, off, has ITEM N, bag ITEM N, mat ITEM N, offers N, nooffer, prompt, noprompt, take, take torch, fetched N, refused N, none, ask ITEM:N";
         }
-    }
-
-    private static bool Makes(CraftingRecipe recipe, int item)
-    {
-        foreach (var result in recipe._resultingItems)
-        {
-            if (result != null && result.Id == item)
-                return true;
-        }
-
-        return false;
     }
 }
