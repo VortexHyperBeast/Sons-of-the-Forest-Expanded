@@ -1,9 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Gameplay\.(ItemStorageController|ItemStorageHookPoint|ItemHookPoint)
-Construction\.(FurnitureStorageSerializer|FurnitureStructure)
-Sons\.Inventory\.InWorldLayoutItemGroup
-names .*(StorageProxy|StorageNetwork|CoopStorage|StorageState|FurnitureS).*
-Sons\.Gameplay\.Cooking\.CookingIngredient
-.*\.CookingIngredient
-Sons\.Items\.Core\.PerishableItemData.*
+.*[/.]CookingIngredient
+Construction\.ConstructionManager/(StagedModuleInfo|ActiveModuleInfo)
+Construction\.IConstructionModule
+Construction\.ConstructionInput
