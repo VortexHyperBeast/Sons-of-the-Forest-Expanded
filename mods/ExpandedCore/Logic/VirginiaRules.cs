@@ -22,6 +22,13 @@ public static class VirginiaRules
     private const float ShotgunNear = 10f;
     private const float GuardRadius = 20f;
 
+    public const float HearsAt = 40f; // A shout, not a word.
+
+    public static string OrderText(bool hold) => hold ? "hold" : "free";
+
+    /// <returns>True: she may not shoot. Null: this is no order.</returns>
+    public static bool? OrderOf(string text) => text switch { "hold" => true, "free" => false, _ => null };
+
     public const float FeelsUntil = 70f;
     public const float FeelsAgain = 240f; // Seconds until she says it again.
 

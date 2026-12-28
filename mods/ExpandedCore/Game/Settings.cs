@@ -23,6 +23,7 @@ public static class Settings
     public static ConfigEntry<bool> KelvinRoutine;
     public static ConfigEntry<bool> KelvinCanDie;
     public static KeybindConfigEntry KelvinKey;
+    public static KeybindConfigEntry HoldFireKey;
     public static ConfigEntry<bool> Kidnapping;
     public static ConfigEntry<bool> Scouts;
     public static ConfigEntry<bool> Peace;
@@ -157,6 +158,8 @@ public static class Settings
             "Host: Virginia shoots at enemies with the guns you gave her, has more health than a player, and guards a player on the ground while a friend helps them up.");
         VirginiaCanDie = category.CreateEntry("virginia_can_die", false, "Virginia can die",
             "Host: off means that Virginia only goes down. Stay next to her for 5 seconds to help her up, or she gets up alone after 3 minutes.");
+        HoldFireKey = category.CreateKeybindEntry("hold_fire_key", EInputKey.h, "Virginia: hold your fire",
+            $"Tells Virginia not to shoot, or that she may shoot again. She hears you within {VirginiaRules.HearsAt:0} m. On a gamepad look at her and press both sticks at the same time.");
         Kelvin = category.CreateEntry("kelvin", true, "Kelvin learns and gets braver",
             "Host: Kelvin goes down instead of dying, gets better at work he does often and braver when you treat him well. He runs to you when he is afraid, spares trees at your walls and near a tree symbol on the map, and works through a list. Off: as in the game.");
         KelvinRevives = category.CreateEntry("kelvin_revives", true, "Kelvin helps players up",

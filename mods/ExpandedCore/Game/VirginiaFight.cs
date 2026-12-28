@@ -41,12 +41,14 @@ internal sealed class VirginiaFight
         public int Kills;
         public int Held;
         public int Aimed;
+        public int Spared; // Seconds with an enemy while she held her fire.
+        public int Refused;
         public float WorstBody;
         public float WorstBarrel;
 
         public void Reset()
         {
-            Shots = Direct = Hits = Kills = Held = Aimed = 0;
+            Shots = Direct = Hits = Kills = Held = Aimed = Spared = Refused = 0;
             WorstBody = WorstBarrel = 0f;
         }
 
@@ -93,6 +95,8 @@ internal sealed class VirginiaFight
     private float _lastEnemy;
     private bool _ourCombat;
     private Priority _priority;
+    private readonly List<(Group Group, Priority Priority)> _muted = new();
+    private float _nextSpared;
     private int _round;
 
     public static Counts Count { get; } = new();
@@ -151,6 +155,7 @@ internal sealed class VirginiaFight
     public void Leave()
     {
         End();
+        MayShoot();
         _enemies.Clear();
         _actions.Clear();
         _target = null;
@@ -198,6 +203,13 @@ internal sealed class VirginiaFight
             return;
         }
 
+        if (VirginiaOrder.Holds)
+        {
+            HoldFire(her, downed, state, now);
+            return;
+        }
+
+        MayShoot();
         Choose(her, downed, now);
         if (_target == null)
         {
@@ -247,6 +259,56 @@ internal sealed class VirginiaFight
         if (_running == null && now - _aimingSince < TurnTime && Off(her.transform.forward, victim.transform.position - her.transform.position) > FacesAt)
             return;
         Shoot(her, victim, gun, held, now);
+    }
+
+    /// <summary>
+    /// She was told not to shoot. Her own mind would still raise the gun, so its actions to shoot are switched off as the game does it.
+    /// Everything else stays: she follows, guards a player on the ground and runs from danger.
+    /// </summary>
+    private void HoldFire(VailActor her, Vector3? downed, string state, float now)
+    {
+        if (_muted.Count == 0)
+        {
+            var raised = IsRunning(her);
+            End();
+            foreach (var action in _actions)
+            {
+                if (_muted.Any(m => m.Group.Pointer == action.Group.Pointer))
+                    continue;
+                _muted.Add((action.Group, action.Group._priorityValue));
+                action.Group._priorityValue = Priority.Ignored;
+            }
+
+            if (raised)
+                her.InterruptCurrentAction(InterruptReason.Unknown);
+            Orders.Told(her, "virginia", "hold fire");
+        }
+
+        if (_ourCombat)
+        {
+            _ourCombat = false;
+            if (state == "Combat")
+                her.SetCurrentState(State.World, false);
+        }
+
+        Choose(her, downed, now);
+        if (_target != null && now >= _nextSpared)
+        {
+            _nextSpared = now + 1f;
+            Count.Spared++;
+        }
+
+        Seen = $"{_enemies.Count} enemies near, holds her fire";
+        // Without a target she does not turn to anybody.
+        _target = null;
+        _aimingSince = -1f;
+    }
+
+    private void MayShoot()
+    {
+        foreach (var (group, priority) in _muted)
+            group._priorityValue = priority;
+        _muted.Clear();
     }
 
     /// <summary>
@@ -515,6 +577,12 @@ internal sealed class VirginiaFight
     {
         if (_her == null || weapon.GetComponentInParent<VailActor>() is not { } holder || holder.Pointer != _her.Pointer)
             return true;
+        if (VirginiaOrder.Holds)
+        {
+            Count.Refused++;
+            return false;
+        }
+
         var muzzle = weapon.GetProjectileTransform();
         var from = muzzle == null ? weapon.transform.position : muzzle.position;
         var target = _target;

@@ -24,6 +24,7 @@ One part by hand: `console host alone`, then `console run carts-solo.txt` (the n
 |---|---|
 | `peace-*` | a dark band with a bright stripe on both upper arms, see `TEST-PEACE.md` |
 | `trade-sack`, `trade-window`, `trade-agreed` | sack on the back; window readable, see `TEST-TRADE.md` |
+| `virginia-order` | Virginia in view, one readable line under the middle: "[H]  Virginia, hold your fire" |
 | `kelvin-*`, `kidnap-*` | Kelvin sits or lies on the ground, window readable, see `TEST-KELVIN.md` |
 | `storage-prompt`, `save-done` | one readable line at the bottom of the inventory; the message "2/2 saved", see `TEST-SAVE-STORAGE.md` |
 | `team-*`, `ping-map`, `catchup-offer`, `deaths-*` | small row at the top left, pin and bag on the map, one line at the bottom, see `TEST-TEAM.md` |
