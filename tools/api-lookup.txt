@@ -1,6 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Weapon\.RangedWeapon
-Sons\.Ai\.Vail\.Influences\.SentimentInfluence
-Sons\.Ai\.Vail\.Influences\.InfluenceMemory
-Sons\.Ai\.Vail\.WorldSimActor
+Sons\.Input\.InputSystem
+Sons\.Gameplay\.GrabBag\.GrabBagController
+TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction
+Sons\.Inventory\.ItemInstanceManager

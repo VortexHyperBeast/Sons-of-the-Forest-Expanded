@@ -78,6 +78,22 @@ public static class VirginiaRules
     /// <summary>How far a shot may be off, in metres at the target.</summary>
     public static float Spread(int trust, float distance) => distance * (0.022f - 0.002f * Math.Clamp(trust, 0, 4));
 
+    public const float FullTrust = 0.75f; // Of what the game knows: from here on she is at her best.
+
+    /// <param name="liking">What the game says, from -1 to 1.</param>
+    /// <returns>0: she does not know the players yet. 1: at her best.</returns>
+    private static float Trusts(float liking) => float.IsNaN(liking) ? 0f : Math.Clamp(liking / FullTrust, 0f, 1f);
+
+    /// <summary>Seconds from a shot until she pulls the trigger again. Her animation takes about 0.65 s with the pistol and 1.85 s with the shotgun anyway.</summary>
+    public static float ShotWait(bool shotgun, float liking)
+    {
+        var (slow, fast) = shotgun ? (2.3f, 1f) : (1f, 0.2f);
+        return slow + (fast - slow) * Trusts(liking);
+    }
+
+    /// <summary>Seconds from choosing somebody until the first shot at him.</summary>
+    public static float TargetWait(float liking) => 2.4f * (1f - Trusts(liking));
+
     /// <summary>The gun of an animation such as "AimAndFirePistol", 0 when it is something else.</summary>
     public static int GunOf(string name) => !SoundsLikeShooting(name) ? 0
         : name.Contains("shotgun", StringComparison.OrdinalIgnoreCase) ? Shotgun
@@ -110,6 +126,7 @@ public sealed class ShotPace
     private readonly List<float> _next = new();
     private float _last = float.NegativeInfinity;
     private int _victim;
+    private bool _skip;
 
     public void Reset()
     {
@@ -117,7 +134,11 @@ public sealed class ShotPace
         _shotgun.Clear();
         _next.Clear();
         _last = float.NegativeInfinity;
+        _skip = false;
     }
+
+    /// <summary>She reloads: the time until the next shot does not count.</summary>
+    public void Break() => _skip = true;
 
     /// <param name="chosenAt">Since when she aims at this one: before that there was nobody to shoot at.</param>
     public string Shot(float now, int victim, float chosenAt, bool shotgun)
@@ -125,6 +146,12 @@ public sealed class ShotPace
         var same = victim == _victim && now - _last < Pause;
         var gap = same ? now - _last : now - Math.Max(_last, chosenAt);
         (_last, _victim) = (now, victim);
+        if (_skip)
+        {
+            _skip = false;
+            return "the first one after reloading";
+        }
+
         (!same ? _next : shotgun ? _shotgun : _same).Add(gap);
         return FormattableString.Invariant($"{gap:0.00} s after {(same ? "the last shot" : "she chose this one")}");
     }
@@ -134,8 +161,49 @@ public sealed class ShotPace
     /// <summary>The middle one counts: a tree in the way makes a single gap long.</summary>
     public bool IsFast(float same, float next) => _same.Count > 0 && _next.Count > 0 && Middle(_same) <= same && Middle(_next) <= next;
 
+    /// <summary>As slow as somebody who does not know the players yet.</summary>
+    public bool IsSlow(float same, float next) => _same.Count > 0 && _next.Count > 0 && Middle(_same) >= same && Middle(_next) >= next;
+
     public override string ToString() =>
         FormattableString.Invariant($"pistol {Middle(_same):0.00} s between two shots at one enemy ({_same.Count} times), shotgun {Middle(_shotgun):0.00} s ({_shotgun.Count}), {Middle(_next):0.00} s until the first shot at a new enemy ({_next.Count})");
+}
+
+/// <summary>Her ammunition never ends, but her guns get empty. While she reloads, enemies can reach her.</summary>
+public sealed class Magazines
+{
+    public const int Pistol = 8;
+    public const int Shotgun = 4;
+
+    private int _pistol;
+    private int _shotgun;
+    private float _until = float.NegativeInfinity;
+
+    public static float LoadTime(bool shotgun) => shotgun ? 3f : 2.5f;
+
+    public bool IsLoading(float now) => now < _until;
+
+    /// <returns>True: that was the last one, she reloads now.</returns>
+    public bool Shot(bool shotgun, float now)
+    {
+        var fired = shotgun ? ++_shotgun : ++_pistol;
+        if (fired < (shotgun ? Shotgun : Pistol))
+            return false;
+        if (shotgun)
+            _shotgun = 0;
+        else
+            _pistol = 0;
+        _until = now + LoadTime(shotgun);
+        return true;
+    }
+
+    /// <summary>Nobody is there: she had time for it.</summary>
+    public void Fill() => _pistol = _shotgun = 0;
+
+    public void Reset()
+    {
+        Fill();
+        _until = float.NegativeInfinity;
+    }
 }
 
 /// <summary>

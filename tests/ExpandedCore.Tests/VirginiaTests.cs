@@ -192,6 +192,65 @@ public class VirginiaTests
         Assert.False(pace.IsFast(0.9f, 1.3f));
     }
 
+    [Fact]
+    public void ShootsFasterTheMoreSheLikesThePlayers()
+    {
+        foreach (var shotgun in new[] { false, true })
+        {
+            var last = float.MaxValue;
+            for (var liking = 0f; liking <= VirginiaRules.FullTrust; liking += 0.05f)
+            {
+                var wait = VirginiaRules.ShotWait(shotgun, liking) + VirginiaRules.TargetWait(liking);
+                Assert.True(wait < last);
+                last = wait;
+            }
+        }
+
+        Assert.Equal(1f, VirginiaRules.ShotWait(false, -1f), 3);
+        Assert.Equal(2.4f, VirginiaRules.TargetWait(float.NaN), 3);
+        Assert.Equal(0f, VirginiaRules.TargetWait(1f), 3);
+        Assert.Equal(0.2f, VirginiaRules.ShotWait(false, 1f), 3);
+    }
+
+    [Theory]
+    [InlineData(false, Magazines.Pistol)]
+    [InlineData(true, Magazines.Shotgun)]
+    public void ReloadsWhenEmpty(bool shotgun, int size)
+    {
+        var guns = new Magazines();
+        for (var i = 1; i < size; i++)
+            Assert.False(guns.Shot(shotgun, i));
+        Assert.True(guns.Shot(shotgun, size));
+        Assert.True(guns.IsLoading(size + 2f));
+        Assert.False(guns.IsLoading(size + 3.1f));
+        Assert.False(guns.Shot(shotgun, size + 4f));
+    }
+
+    [Fact]
+    public void FillsHerGunsWhenNobodyIsThere()
+    {
+        var guns = new Magazines();
+        for (var i = 1; i < Magazines.Pistol; i++)
+            guns.Shot(false, i);
+        guns.Shot(true, 9f); // The other gun counts for itself.
+        guns.Fill();
+        Assert.False(guns.Shot(false, 20f));
+        Assert.False(guns.IsLoading(20f));
+    }
+
+    [Fact]
+    public void ReloadingIsNoSlowShot()
+    {
+        var pace = new ShotPace();
+        pace.Shot(10f, 1, 9f, false);
+        pace.Shot(11.1f, 1, 9f, false);
+        pace.Break();
+        pace.Shot(14f, 1, 9f, false);
+        pace.Shot(22f, 2, 19.5f, false);
+        Assert.True(pace.IsSlow(0.95f, 2f));
+        Assert.Contains("(1 times)", pace.ToString());
+    }
+
     [Theory]
     [InlineData(true, 8f, false)]
     [InlineData(true, 20f, true)]

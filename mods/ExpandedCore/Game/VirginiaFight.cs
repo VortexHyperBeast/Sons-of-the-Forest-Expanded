@@ -18,6 +18,8 @@ internal sealed class VirginiaFight
     private const float RaiseTime = 0.25f; // The way of the gun up, as in the animation.
     private const float LowersAfter = 1.5f; // So long the gun stays up for the next enemy.
     private const float StartsAgain = 0.5f;
+    private const float AimsBefore = 0.5f; // An action of the game aims so long before it fires.
+    private const float LoadsWhenCalm = 6f;
     private const float AimTime = 4f; // From the start of an action until its shot.
     private const float WholeTime = 6f;
     private const float DirectAfter = 1.8f;
@@ -51,16 +53,18 @@ internal sealed class VirginiaFight
         public int Pistol;
         public int Shotgun;
         public int WrongGun;
+        public int Reloads;
+        public int WhileLoading; // Shots of her own mind, stopped.
         public float WorstBody;
         public float WorstBarrel;
 
         public void Reset()
         {
-            Shots = Direct = Hits = Kills = Held = Aimed = Spared = Refused = Pistol = Shotgun = WrongGun = 0;
+            Shots = Direct = Hits = Kills = Held = Aimed = Spared = Refused = Pistol = Shotgun = WrongGun = Reloads = WhileLoading = 0;
             WorstBody = WorstBarrel = 0f;
         }
 
-        public override string ToString() => FormattableString.Invariant($"{Shots} shots ({Direct} without an action of the game, gun on the target {Aimed} times, at worst body {WorstBody:0} and gun {WorstBarrel:0} degrees off), {Hits} hits, {Kills} kills, {Held} shots held back for a friend, pistol {Pistol}, shotgun {Shotgun}");
+        public override string ToString() => FormattableString.Invariant($"{Shots} shots ({Direct} without an action of the game, gun on the target {Aimed} times, at worst body {WorstBody:0} and gun {WorstBarrel:0} degrees off), {Hits} hits, {Kills} kills, {Held} shots held back for a friend, pistol {Pistol}, shotgun {Shotgun}, reloaded {Reloads} times");
     }
 
     private sealed class Enemy
@@ -70,6 +74,8 @@ internal sealed class VirginiaFight
         public int Round;
         public float BlockedSince = -1f;
         public float ChosenAt;
+        public float FirstChosenAt = -1f;
+        public bool ShotAt;
         public Transform Head;
         public Transform Chest;
         public bool PartsKnown;
@@ -109,6 +115,8 @@ internal sealed class VirginiaFight
     private int _round;
     private int _raised; // The gun she holds up.
     private float _raisedAt;
+    private bool _mayFire;
+    private float _liking;
     private int _aimPistol;
     private int _firePistol;
     private int _aimShotgun;
@@ -116,6 +124,9 @@ internal sealed class VirginiaFight
 
     /// <summary>For tests: the time between her shots.</summary>
     public static ShotPace Pace { get; } = new();
+
+    /// <summary>What is in her guns.</summary>
+    public static Magazines Magazines { get; } = new();
     public static Counts Count { get; } = new();
     public static string Seen { get; private set; } = "sees no enemy";
 
@@ -154,7 +165,7 @@ internal sealed class VirginiaFight
         _ = Nearest(place);
         _ = Count.ToString();
         _ = somebody._activeThought?.Pointer;
-        _ = (somebody.GetActiveGroup()?._name, Priority.VeryHigh, Virginia.Trust(somebody), somebody._controller?.HasStateSet(State.Combat));
+        _ = (somebody.GetActiveGroup()?._name, Priority.VeryHigh, Virginia.Trust(somebody), Virginia.LikingOf(somebody), somebody._controller?.HasStateSet(State.Combat));
         _ = UnityEngine.Random.insideUnitSphere * UnityEngine.Random.value;
         _ = AiUtilities.GetClosestNavMeshPoint(place, somebody.GetNavGraphMask(), 2f, out _, false);
         _ = Describe(somebody);
@@ -210,6 +221,7 @@ internal sealed class VirginiaFight
         if (now >= _nextLook)
         {
             _nextLook = now + (_target != null || _raised != 0 ? LookInFight : LookEvery);
+            _liking = Virginia.Liking;
             Look(her);
         }
 
@@ -233,6 +245,18 @@ internal sealed class VirginiaFight
 
         MayShoot();
         Choose(her, downed, now);
+        if (Magazines.IsLoading(now))
+        {
+            // She has no movement of her own for it in the game: she lowers the gun, and keeps looking at the enemy.
+            End();
+            Lower();
+            Hold(her, now);
+            if (_target != null)
+                (_lastEnemy, _aimingSince) = (now, _aimingSince < 0f ? now : _aimingSince);
+            Seen = $"{_enemies.Count} enemies near, reloads";
+            return;
+        }
+
         if (_target == null)
         {
             End();
@@ -242,6 +266,8 @@ internal sealed class VirginiaFight
             else
                 Arm(her, _raised, false, now);
             Seen = $"{_enemies.Count} enemies near, none to shoot at";
+            if (now - _lastEnemy > LoadsWhenCalm)
+                Magazines.Fill();
             if (_ourCombat && now - _lastEnemy > CalmDown)
             {
                 _ourCombat = false;
@@ -288,26 +314,53 @@ internal sealed class VirginiaFight
             her.SetCurrentState(State.Combat, false);
         }
 
-        // The gun is up while she turns, and fires once she faces the enemy.
+        // The gun is up while she turns, and fires once she faces the enemy. How soon depends on how much she likes the players.
+        var ready = Ready(gun);
         var off = Off(her.transform.forward, victim.transform.position - her.transform.position);
         Arm(her, gun, off < PointsAt && !FriendInLine(weapon.transform.position, AimPoint(_target, false)), now);
         if (_running == null && now - _aimingSince < TurnTime && off > FacesAt)
             return;
-        Shoot(her, victim, gun, held, now);
+        Shoot(her, victim, gun, held, ready, now);
+    }
+
+    /// <summary>When she may fire next.</summary>
+    private float Ready(int gun)
+    {
+        var trust = _liking;
+        var ready = _shotAt + VirginiaRules.ShotWait(gun == VirginiaRules.Shotgun, trust);
+        return _target.ShotAt ? ready : Math.Max(ready, _target.FirstChosenAt + VirginiaRules.TargetWait(trust));
     }
 
     /// <summary>
     /// Holds the gun up and lets the game's own animation fire it: as long as "fire" is on, it begins again after every shot.
-    /// The pistol is in her third arm, the shotgun in the other two. Every frame, because the action switches it off when it ends.
+    /// The pistol is in her third arm, the shotgun in the other two. Again in every frame, because the action switches it off when it ends.
     /// </summary>
     private void Arm(VailActor her, int gun, bool fire, float now)
     {
-        if (gun == 0 || her.GetAnimator() is not { } animator || animator == null)
+        if (gun == 0)
             return;
         if (gun != _raised)
             (_raised, _raisedAt) = (gun, now);
-        fire &= now - _raisedAt >= RaiseTime;
-        Set(animator, gun, fire);
+        _mayFire = fire;
+        Hold(her, now);
+    }
+
+    private void Hold(VailActor her, float now)
+    {
+        var loads = Magazines.IsLoading(now);
+        if ((_raised == 0 && !loads) || her.GetAnimator() is not { } animator || animator == null)
+            return;
+        var fire = _mayFire && _target?.Actor != null && !_target.Actor.IsDead() && now - _raisedAt >= RaiseTime && now >= Ready(_raised);
+        Set(animator, loads ? 0 : _raised, fire && !loads);
+    }
+
+    /// <summary>She falls: nothing in her hands is raised any more.</summary>
+    public void GoDown()
+    {
+        End();
+        Lower();
+        _target = null;
+        _aimingSince = -1f;
     }
 
     private void Set(Animator animator, int gun, bool fire)
@@ -323,7 +376,7 @@ internal sealed class VirginiaFight
     {
         if (_raised == 0)
             return;
-        _raised = 0;
+        (_raised, _mayFire) = (0, false);
         if (_her != null && _her.GetAnimator() is { } animator && animator != null)
             Set(animator, 0, false);
     }
@@ -383,6 +436,10 @@ internal sealed class VirginiaFight
     /// </summary>
     public void Turn(float delta, float now)
     {
+        if (_her == null)
+            return;
+        if (!VirginiaOrder.Holds)
+            Hold(_her, now);
         var victim = _target?.Actor;
         if (victim == null || _aimingSince < 0f || _her._moveState == null)
             return;
@@ -399,7 +456,7 @@ internal sealed class VirginiaFight
     /// <summary>Degrees between two directions, seen from above.</summary>
     private static float Off(Vector3 direction, Vector3 wanted) => Vector3.Angle(Flat(direction), Flat(wanted));
 
-    private void Shoot(VailActor her, VailActor victim, int gun, GameObject held, float now)
+    private void Shoot(VailActor her, VailActor victim, int gun, GameObject held, float ready, float now)
     {
         if (_running != null)
         {
@@ -420,7 +477,7 @@ internal sealed class VirginiaFight
             End();
         }
 
-        if (now - _startedAt < StartsAgain)
+        if (now - _startedAt < StartsAgain || now < ready - AimsBefore)
             return;
         Action action = null;
         foreach (var next in _actions)
@@ -442,7 +499,7 @@ internal sealed class VirginiaFight
             return;
         }
 
-        if (now - _aimingSince < DirectAfter || now - _shotAt < DirectAfter)
+        if (now - _aimingSince < DirectAfter || now - _shotAt < DirectAfter || now < ready)
             return;
         // Nothing of the game leads to a shot. Better a stiff one than none.
         PointAt(her, victim);
@@ -590,7 +647,11 @@ internal sealed class VirginiaFight
         {
             _aimingSince = -1f;
             if (best != null)
+            {
                 best.ChosenAt = now;
+                if (best.FirstChosenAt < 0f)
+                    best.FirstChosenAt = now;
+            }
         }
 
         _target = best;
@@ -655,6 +716,12 @@ internal sealed class VirginiaFight
             return false;
         }
 
+        if (Magazines.IsLoading(Time.realtimeSinceStartup))
+        {
+            Count.WhileLoading++;
+            return false;
+        }
+
         var muzzle = weapon.GetProjectileTransform();
         var from = muzzle == null ? weapon.transform.position : muzzle.position;
         var target = _target;
@@ -685,7 +752,17 @@ internal sealed class VirginiaFight
         _shotAt = Time.realtimeSinceStartup;
         _shotVictim = target?.Actor;
         Count.Shots++;
-        CountGun(weapon, target);
+        if (target != null)
+            target.ShotAt = true;
+        var shotgun = IsShotgun(weapon);
+        CountGun(shotgun, target);
+        if (Magazines.Shot(shotgun, _shotAt))
+        {
+            Count.Reloads++;
+            Pace.Break();
+            Virginia.Note(FormattableString.Invariant($"reloads for {Magazines.LoadTime(shotgun):0.0} s"));
+        }
+
         if (_firing)
             Count.Direct++;
         else if (_running != null && !_running.Works)
@@ -708,10 +785,12 @@ internal sealed class VirginiaFight
         return true;
     }
 
+    private static bool IsShotgun(RangedWeapon weapon) =>
+        WeaponOf(_her, VirginiaRules.Shotgun, out _) is { } gun && gun != null && gun.Pointer == weapon.Pointer;
+
     /// <summary>For tests: which gun, and how long after the shot before.</summary>
-    private static void CountGun(RangedWeapon weapon, Enemy target)
+    private static void CountGun(bool shotgun, Enemy target)
     {
-        var shotgun = WeaponOf(_her, VirginiaRules.Shotgun, out _) is { } other && other != null && other.Pointer == weapon.Pointer;
         if (shotgun)
             Count.Shotgun++;
         else

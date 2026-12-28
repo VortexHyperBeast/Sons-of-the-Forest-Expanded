@@ -26,6 +26,32 @@ follow virginia
     enemies angry
     until 60 virginia kills 5
 core virginia pace
+core virginia liked
+core virginia tally
+enemies clear
+# Somebody who does not know the players yet is slower. Big ones, who need several shots
+follow virginia
+  core virginia trust new
+  core virginia watch
+  spawn MaleCannibal 2
+    enemies angry
+    until 60 virginia kills 2
+  spawn HeavyMale 2
+    enemies angry
+    until 90 virginia kills 4
+core virginia slow
+core virginia tally
+core virginia trust real
+enemies clear
+# She reloads after 8 shots with the pistol
+follow virginia
+  core virginia watch
+  spawn HeavyMale 3
+    enemies angry
+    until 90 virginia reloads
+    until 60 virginia kills 3
+core virginia reloads
+core virginia pace
 enemies clear
 # Both guns: the shotgun near, the pistol far. She holds her fire until they stand where they should
 follow virginia

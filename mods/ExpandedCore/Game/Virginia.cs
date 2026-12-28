@@ -1,5 +1,6 @@
 using System.Reflection;
 using HarmonyLib;
+using Il2CppInterop.Runtime;
 using Sons.Ai.Vail;
 using Sons.Ai.Vail.StimuliTypes;
 using Sons.Animation.Mae;
@@ -56,6 +57,9 @@ internal sealed class Virginia : IFeature
     private static readonly LastHits LastHits = new();
     private static bool _wasDown;
     private static bool _dies;
+    private static float? _testLiking;
+    private static int _deaths;
+    private static int _deathsByPlayers;
     private float _nextThought;
     private float _nextPlayers;
     private WorldData _readFrom;
@@ -139,6 +143,8 @@ internal sealed class Virginia : IFeature
         _readFrom = null;
         _shown = null;
         Watching = false;
+        _testLiking = null;
+        VirginiaFight.Magazines.Reset();
         (_warnings, _warnedAt, _nextFeeling) = (0, -VirginiaRules.FeelsAgain, 0f);
     }
 
@@ -218,6 +224,7 @@ internal sealed class Virginia : IFeature
         if (Falls.Down)
         {
             _guard.Stop("she is down");
+            _fight.GoDown();
             return;
         }
 
@@ -298,6 +305,11 @@ internal sealed class Virginia : IFeature
         var entity = player.GetComponentInParent<BoltEntity>();
         return entity != null && entity.isAttached && entity.StateIs<IPlayerState>() && entity.GetState<IPlayerState>().Dying == 1;
     }
+
+    /// <summary>How much she likes the players, from -1 to 1. One value for all of them, the world keeps it.</summary>
+    public static float Liking => _testLiking ?? (Body == null ? 0f : LikingOf(Body));
+
+    public static float LikingOf(VailActor actor) => actor.GetWorldSimActor()?.GetSentimentFactor(Il2CppType.Of<PlayerStimuli>()) ?? 0f;
 
     public static int Trust(VailActor actor) => actor.GetWorldSimActor()?.GetPlayerSentimentLevel() ?? 0;
 
@@ -490,6 +502,7 @@ internal sealed class Virginia : IFeature
                 Lines.Clear();
                 VirginiaFight.Count.Reset();
                 VirginiaFight.Pace.Reset();
+                (_deaths, _deathsByPlayers) = (0, 0);
                 VirginiaGuard.Served = 0;
                 return On ? "PASS every shot is in the log now" : $"FAIL off: patched {_patched}, setting {Settings.Virginia.Value}, too many errors {Safe.Off}, connection {Session.Ready}";
             case "last":
@@ -500,6 +513,12 @@ internal sealed class Virginia : IFeature
                 return Move(54f, 62f);
             case "near":
                 return Move(4.5f, 8f);
+            case "trust" when words.Length == 2:
+                // Only for this test: what the world knows stays.
+                _testLiking = words[1] switch { "new" => 0f, "full" => 1f, _ => null };
+                return words[1] is "new" or "full" or "real" ? $"PASS {Speed()}" : "FAIL core virginia trust new, full or real";
+            case "tally":
+                return $"INFO killed since \"watch\": {VirginiaFight.Count.Kills} by her, {_deathsByPlayers} counted for players, {_deaths} in all";
             case "uneasy":
                 return $"{(_warnings > 0 ? "PASS" : "FAIL")} warnings before enemies were here: {_warnings}";
             case "guarded":
@@ -514,7 +533,7 @@ internal sealed class Virginia : IFeature
         switch (words.FirstOrDefault())
         {
             case "status":
-                return FormattableString.Invariant($"INFO state {Body.GetState()?._name}, health {Body.GetHealth():0} of {Body.GetMaxHealth():0}, {Falls.Describe()}, order {VirginiaOrder.Describe()}, {VirginiaFight.Seen}, {VirginiaGuard.Seen}, likes the players {Trust(Body)}, {count}");
+                return FormattableString.Invariant($"INFO state {Body.GetState()?._name}, health {Body.GetHealth():0} of {Body.GetMaxHealth():0}, {Falls.Describe()}, order {VirginiaOrder.Describe()}, {VirginiaFight.Seen}, {VirginiaGuard.Seen}, likes the players {Trust(Body)}, {Speed()}, {count}");
             case "groups":
                 return VirginiaFight.Groups(Body);
             case "kills" when words.Length == 2 && int.TryParse(words[1], out var wanted):
@@ -526,6 +545,12 @@ internal sealed class Virginia : IFeature
                 return $"{(VirginiaOrder.Holds && count.Shots == 0 && count.Spared > 0 ? "PASS" : "FAIL")} order {VirginiaOrder.Describe()}, {count.Spared} s with an enemy she would have shot at, {count.Refused} shots of her own mind stopped, {count}";
             case "pace":
                 return $"{(VirginiaFight.Pace.IsFast(0.9f, 1.3f) ? "PASS" : "FAIL")} {VirginiaFight.Pace}";
+            case "slow":
+                return $"{(VirginiaFight.Pace.IsSlow(0.95f, 2f) ? "PASS" : "FAIL")} {VirginiaFight.Pace}";
+            case "liked":
+                return $"{(_testLiking == null && Liking >= VirginiaRules.FullTrust ? "PASS" : "FAIL")} level {Trust(Body)}, {Speed()}";
+            case "reloads":
+                return $"{(count.Reloads > 0 ? "PASS" : "FAIL")} {count}, {count.WhileLoading} shots stopped while she reloaded";
             case "guns":
                 return $"{(count.Pistol > 0 && count.Shotgun > 0 && count.WrongGun == 0 ? "PASS" : "FAIL")} pistol {count.Pistol}, shotgun {count.Shotgun}, at the wrong distance {count.WrongGun}, has {VirginiaFight.Carries(Body)}";
             case "dead":
@@ -541,8 +566,21 @@ internal sealed class Virginia : IFeature
             case "guards":
                 return $"{(VirginiaGuard.InPlace ? "PASS" : "FAIL")} {VirginiaGuard.Seen}";
             default:
-                return "FAIL core virginia status, on, off, watch, last, groups, kills 2, aims, pace, guns, near, dead, alive, quiet, holds, order press, down, lies, up, guards, guarded";
+                return "FAIL core virginia status, on, off, watch, last, groups, kills 2, aims, pace, slow, trust new, liked, reloads, tally, guns, near, dead, alive, quiet, holds, order press, down, lies, up, guards, guarded";
         }
+    }
+
+    private static string Speed() =>
+        FormattableString.Invariant($"likes the players {Liking:0.00}{(_testLiking == null ? "" : " (only for the test)")}, waits {VirginiaRules.ShotWait(false, Liking):0.00} s after a pistol shot, {VirginiaRules.ShotWait(true, Liking):0.00} s after the shotgun, {VirginiaRules.TargetWait(Liking):0.00} s before a new enemy");
+
+    /// <summary>For tests: how much of the work she does. On the host, for every character that dies.</summary>
+    public static void SomebodyDied(WorldSimActor who, bool killedByPlayer)
+    {
+        if (!Watching || who == null || who.ClassId is not (VailActorClassId.Cannibal or VailActorClassId.Creepy))
+            return;
+        _deaths++;
+        if (killedByPlayer)
+            _deathsByPlayers++;
     }
 
     private static string Move(float least, float most)

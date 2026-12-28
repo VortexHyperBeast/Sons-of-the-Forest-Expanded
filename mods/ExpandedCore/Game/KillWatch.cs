@@ -80,6 +80,7 @@ internal static class KillWatch
 
         private static void Postfix(VailWorldSimulation __instance, WorldSimActor deadActor, bool killedByPlayer, float __state)
         {
+            Virginia.SomebodyDied(deadActor, killedByPlayer);
             // A guest does not know who killed whom, nor the anger.
             if (!Watching || deadActor == null || deadActor.ClassId != VailActorClassId.Cannibal)
                 return;
