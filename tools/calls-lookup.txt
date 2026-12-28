@@ -1,7 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Construction\.ConstructionManager\.StagedModuleInfo::.*
-Construction\.ConstructionManager::(ActivateModule|StageModule|Endnight.*LastUpdate)
-callers Construction\.ConstructionManager::(ActivateModule|StageModule)
-Construction\.CookingFireNew::(OnInteractWithFire|GrabStay|SetAlight|Sons_Interfaces.*)
-Sons\.Gameplay\.Cooking\.CookingPot::(Activate|get_HasWater|get_HasLiquid)
+TheForest\.Utils\.LocalPlayer::get_(IsInWorld|IsInInventory|CurrentView|IsInMidAction|IsBusy)
+TheForest\.Items\.Inventory\.PlayerInventory::(Close|Open|set_CurrentView|ToggleInventory|ToggleBook.*|CloseBook.*|OpenBook.*)
+callers TheForest\.Items\.Inventory\.PlayerInventory::(set_CurrentView|Close)
+.*(Captur|Respawn|Abduct|WakeUp|CutRope|RopeCut).*::.*

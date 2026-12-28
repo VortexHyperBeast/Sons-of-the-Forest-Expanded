@@ -1,6 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-.*[/.]CookingIngredient
-Construction\.ConstructionManager/(StagedModuleInfo|ActiveModuleInfo)
-Construction\.IConstructionModule
-Construction\.ConstructionInput
+.*[/.]PlayerViews
+names .*(Captur|Hanging|HungUp|TiedUp|RopeCut|CutRope|Kidnap|Respawn|Abduct|Drag.*Player|WakeUp).*
+TheForest\.Player\.(PlayerRespawn|PlayerCaptur|PlayerKnockdown).*
+.*[/.](.*Captur.*|.*Respawn.*|.*Abduct.*|.*WakeUp.*)
