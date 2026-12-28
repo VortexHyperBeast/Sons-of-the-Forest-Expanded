@@ -78,6 +78,7 @@ internal sealed class Hands : IFeature
         }
 
         LocalPlayer.FpCharacter.SetIsInMidAction(false);
+        Torch.ComeBack();
     }
 
     /// <summary>The game takes an item out of the bag before it goes into the hand.</summary>

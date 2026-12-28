@@ -170,6 +170,13 @@ internal sealed class Torch : IFeature
         return null;
     }
 
+    /// <summary>The hands were stuck and are free again: whoever carried the torch gets it back.</summary>
+    public static void ComeBack()
+    {
+        if (_want && _mine == null)
+            _equipUntil = Time.realtimeSinceStartup + EquipFor;
+    }
+
     private static void PutAway()
     {
         Forget();

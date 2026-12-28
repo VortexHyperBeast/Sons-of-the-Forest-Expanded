@@ -155,7 +155,7 @@ internal static class Torches
             throw new CommandFailed("the game's standing torch was not found");
         var before = CountStanding();
         var fire = new GameObject("Fire").AddComponent<FireStructure>();
-        fire.SetInstanceID((uint)fire.Counter.IncrementThenGetValue());
+        fire.SetInstanceID((uint)FireStructure.Counter.IncrementThenGetValue());
         fire.gameObject.name = $"Fire{fire.InstanceID}";
         fire.transform.SetPositionAndRotation(place, Quaternion.identity);
         RuntimeStructureDatabase.RegisterStructure(fire);
