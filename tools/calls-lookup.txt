@@ -1,9 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Gameplay\.GrabBag\.GrabBagController::.*
-callers Sons\.Gameplay\.Cooking\.CookingSurface::(TryAddItem|OpenInteractionReceiver|SetFocused|CloseInteractionReceiver)
-callers Sons\.Gameplay\.GrabBag\.GrabBagController::.*
-callers Sons\.Gameplay\.Cooking\.CookingPot::get_CurrentIngredients
-Construction\.ConstructionManager[./]ItemManager::.*
-callers Construction\.ConstructionManager[./]ItemManager::.*
-Construction\.ConstructionModule::Activated
+Sons\.Inventory\.ItemInstanceManager::(RemoveItem|RemoveItems|TryAddItem|TryAddItems)
+callers Sons\.Inventory\.PerishableItemInstanceModule::.*
+Sons\.Crafting\.Structures\.ScrewStructureWithStorage::.*
+Sons\.Crafting\.Structures\.DryingRackScrewStructure::(Awake|Start)

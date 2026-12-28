@@ -1,9 +1,8 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Gameplay\.GrabBag\.GrabBagController
-Sons\.Inventory\.VolumeContainerItemInstanceModule
-Sons\.Inventory\.LiquidType
-names .*(LiquidType|VolumeContainer).*
-names Sons\.Gameplay\.GrabBag\..*
-Construction\.ConstructionManager/ItemManager
-Construction\.ModuleState
+.*\.(PerishableItemInstanceModule|ItemInstanceCollection)
+Sons\.Inventory\.ItemInstanceManager
+names .*Perish.*
+.*PerishableItemInstanceModule/.*
+Sons\.Items\.Core\.PerishableState
+.*\.CookingIngredient
