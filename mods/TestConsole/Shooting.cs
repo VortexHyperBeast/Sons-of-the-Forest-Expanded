@@ -17,6 +17,7 @@ internal static class Shooting
     private const float FindTime = 20f;
     private const float ShotTime = 12f;
     private const float WatchAfter = 6f;
+    private const float ClimbTime = 45f; // He sits on a tree or a rock for 12 s and more.
     private const float Near = 60f;
     private const int MostMisses = 6;
 
@@ -51,10 +52,14 @@ internal static class Shooting
         {
             Aim aim = null;
             var moved = 0f;
-            yield return Step.WaitUpTo(ShotTime, () =>
+            // A leg shot does nothing special on a tree, so it would test nothing. Only the host knows his state.
+            var onFeet = words[1] == "leg" && !BoltNetwork.isClient;
+            yield return Step.WaitUpTo(onFeet ? ClimbTime : ShotTime, () =>
             {
                 if (Gone(target))
                     return true;
+                if (onFeet && !GunRules.CanFall(target.GetState()._name))
+                    return false;
                 if (Time.realtimeSinceStartup > moved + 3f && Vector3.Distance(target.transform.position, LocalPlayer.Transform.position) > 7f)
                 {
                     moved = Time.realtimeSinceStartup;
@@ -71,7 +76,7 @@ internal static class Shooting
             if (Gone(target))
                 break;
             if (aim == null)
-                throw new CommandFailed($"no free line to the {words[1]} of {name}. {Parts(target)}");
+                throw new CommandFailed($"no free line to the {words[1]} of {name}, state {target.GetState()?._name}. {Parts(target)}");
             var before = aim.HitsBefore;
             yield return Step.WaitUpTo(1f, () => OwnHits() > before);
             if (OwnHits() == before)
