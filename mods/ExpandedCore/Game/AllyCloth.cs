@@ -1,5 +1,6 @@
 using Endnight.Utilities;
 using Sons.Multiplayer;
+using Sons.Multiplayer.Client;
 using TheForest.Utils;
 using UnityEngine;
 

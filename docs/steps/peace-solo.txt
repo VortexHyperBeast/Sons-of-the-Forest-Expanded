@@ -150,8 +150,7 @@ until 10 peace worn 1
 core peace count
 spawn MaleCannibal 1
   until 10 peace kept 1
-  core peace enemy
-  enemies calm 1
+  core peace enemy calm
   enemies near 1
   until 15 peace onsight
 core peace last

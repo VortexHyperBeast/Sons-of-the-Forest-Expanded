@@ -1,6 +1,6 @@
 # Peace with tribes (step 7)
 
-One PC, a new world: `console host alone`, then `console run peace-solo.txt` (about 15 minutes; part of `console round`). In co-op only when that works: `peace-host.txt` and `peace-guest.txt` together. Nothing of it has run in the game yet.
+One PC, a new world: `console host alone`, then `console run peace-solo.txt` (about 22 minutes; part of `console round`). In co-op only when that works: `peace-host.txt` and `peace-guest.txt` together. Nothing of it has run in the game yet.
 
 | Part | Right when |
 |---|---|
@@ -15,10 +15,18 @@ One PC, a new world: `console host alone`, then `console run peace-solo.txt` (ab
 | 9 | the cloth fits a big one |
 | 10 | killing a friend: hostile |
 | 11 | a raid stays away, another one is the rivals' |
+| 12 | four allies come and stay close; the second call within three days is refused |
+| 13 | the player wears two bands and can take them off; a rival who sees them gets angry |
+| 14 | a red cross "Camp attacked" on the map; allies fight the attackers; "helped 1" and a gift |
+| 15 | nobody comes: "ignored 1", still allies |
+
+`peace-player-arms`: nothing dark hangs in the own view. `peace-cloth-partner` (co-op): the partner wears the bands over the jacket. `peace-camp-fight`: a fight at the camp.
 
 Pictures: `peace-cloth`, `peace-cloth-big`: a dark band with one bright stripe around both upper arms, a knot outside, two short ends hanging down; not floating, not inside the arm, not white or pink. `peace-fight`: they fight each other.
 
 ## Only by hand
+- Press H twice: is the horn nice to hear, for the partner from his direction too? With a gamepad: both sticks for a second.
+- Third person or a mirror: does the cloth fit the player with and without armour?
 - Drop food (meat, fish, berries) within 40 m of a camp: "takes your food", it disappears after a minute. Do it as a guest too.
 - Mercy in a real fight: beat one, walk away. Does it feel right that peace takes about six good deeds?
 - The names of the messages, and whether too many come.

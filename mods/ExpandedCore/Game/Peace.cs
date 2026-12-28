@@ -1249,7 +1249,7 @@ internal sealed class Peace : IFeature
                 Hurt(near, "host");
                 return $"PASS {near.TypeId} {near.UniqueId} was hit";
             case "enemy":
-                return Enemy(me, here, hours);
+                return Enemy(me, here, hours, words.ElementAtOrDefault(1) != "calm");
             case "saved":
                 Write();
                 var saved = Worlds.Data.Parts[DataName];
@@ -1261,7 +1261,7 @@ internal sealed class Peace : IFeature
     }
 
     /// <summary>The next spawned one belongs to the rivals: makes the furthest one near this player a stranger.</summary>
-    private static string Enemy(Vector3 me, int here, float hours)
+    private static string Enemy(Vector3 me, int here, float hours, bool angry)
     {
         var rival = _book.RivalOf(here);
         var chosen = People.Values.Where(k => Wild.HasBody(k.Actor, k.Id) && k.Tribe == here).MaxBy(k => Vector3.Distance(k.Position, me));
@@ -1271,7 +1271,7 @@ internal sealed class Peace : IFeature
         Tribes.Joins(chosen.Id, rival);
         People.Remove(chosen.Actor.Pointer);
         if (chosen.Anger is { } anger)
-            anger._currentValue = 90f;
+            anger._currentValue = angry ? 90f : 10f;
         return $"PASS {chosen.Name} is of the {Tribes.Book.NameOf(rival)} now";
     }
 }
