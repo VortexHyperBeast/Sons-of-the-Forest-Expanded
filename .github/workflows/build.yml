@@ -74,6 +74,7 @@ jobs:
           ./TEST-CARTS.md
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
+          ./TEST-FLASHLIGHT.md
           ./TEST-KNIGHTV.md
           ./TEST-LOGS.md
           ./TEST-MAP.md
@@ -92,6 +93,9 @@ jobs:
           ./core-host-1.txt
           ./core-host-2.txt
           ./core-retest.txt
+          ./flashlight-guest.txt
+          ./flashlight-host.txt
+          ./flashlight-solo.txt
           ./guns-solo.txt
           ./knightv-guest.txt
           ./knightv-host.txt

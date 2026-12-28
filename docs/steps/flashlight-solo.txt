@@ -1,0 +1,39 @@
+# One PC alone, new world (console host alone): console run flashlight-solo.txt
+# Stay where you are all the way through: the pictures compare the same spot.
+god on
+enemies clear
+time night
+core ready
+wait 5
+# Frame times without a flashlight
+core flashlight measure
+wait 20
+core flashlight frames
+core costreset
+flashlight
+# The game's light: take a picture now (30 s)
+core flashlight old
+wait 30
+core flashlight status
+core flashlight measure
+wait 20
+core flashlight frames
+# The mod's light: take a picture now (30 s)
+core flashlight new
+wait 30
+core flashlight status
+core flashlight measure
+wait 20
+core flashlight frames
+# Again, to see whether the frame times repeat
+core flashlight old
+wait 5
+core flashlight measure
+wait 20
+core flashlight frames
+core flashlight new
+wait 2
+core flashlight measure
+wait 20
+core flashlight frames
+core cost

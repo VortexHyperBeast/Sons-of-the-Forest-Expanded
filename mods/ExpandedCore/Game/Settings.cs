@@ -29,6 +29,11 @@ public static class Settings
     public static ConfigEntry<int> KnightVStrength;
     public static ConfigEntry<bool> FourLogs;
     public static ConfigEntry<bool> ShowFourLogs;
+    public static ConfigEntry<bool> Flashlight;
+    public static ConfigEntry<float> FlashlightBrightness;
+    public static ConfigEntry<float> FlashlightWidth;
+    public static ConfigEntry<float> FlashlightReach;
+    public static ConfigEntry<bool> FlashlightSoftNear;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
@@ -103,6 +108,19 @@ public static class Settings
             "Host: every player can carry four logs instead of two. When you switch it off, nobody loses a log: whoever carries more keeps them until they are put down.");
         ShowFourLogs = category.CreateEntry("show_four_logs", false, "Show all four logs",
             "For you alone: also draws the third and fourth log on the shoulder, on you and on the others. Off: it looks like two.");
+        Flashlight = category.CreateEntry("flashlight", true, "Better flashlight",
+            "For you alone: a wider, brighter cone that reaches further, for your flashlight, the one on a gun and those of the others. Battery, shadows and what enemies notice stay as in the game.");
+        FlashlightBrightness = category.CreateEntry("flashlight_brightness", FlashlightRules.UsualBrightness, "Flashlight brightness",
+            "For you alone: times the game's brightness.");
+        FlashlightBrightness.SetRange(FlashlightRules.LeastBrightness, FlashlightRules.MostBrightness);
+        FlashlightWidth = category.CreateEntry("flashlight_width", FlashlightRules.UsualWidth, "Flashlight width",
+            "For you alone: times the game's cone. A very wide one can cost some frames.");
+        FlashlightWidth.SetRange(FlashlightRules.LeastSize, FlashlightRules.MostSize);
+        FlashlightReach = category.CreateEntry("flashlight_reach", FlashlightRules.UsualReach, "Flashlight reach",
+            "For you alone: times the game's reach. A far one can cost some frames.");
+        FlashlightReach.SetRange(FlashlightRules.LeastSize, FlashlightRules.MostSize);
+        FlashlightSoftNear = category.CreateEntry("flashlight_soft_near", true, "No glare up close",
+            "For you alone: the extra brightness fades away when you look at something close.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",

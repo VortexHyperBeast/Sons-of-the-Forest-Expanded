@@ -1,0 +1,10 @@
+# Co-op, guest: console run flashlight-guest.txt (the host runs flashlight-host.txt at the same time)
+god on
+core ready
+goto partner
+flashlight
+until 300 expect light1
+wait 10
+core flashlight others
+# The host's light: take a picture now (30 s)
+wait 30
