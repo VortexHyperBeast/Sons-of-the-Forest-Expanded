@@ -514,12 +514,28 @@ internal static class HomePrinters
             Session.Ask(RequestName, PrinterBook.WriteRequest(NextRequest, SpotOf(laptop.Position), SpotOf(next.Position)));
     }
 
+    private static IEnumerable<RaycastHit> NearestFirst(IEnumerable<RaycastHit> hits) => hits.OrderBy(h => h.distance);
+
+    /// <summary>.NET compiles these at their first use, which took 3 to 6 ms in the middle of the game.</summary>
+    public static void Warm()
+    {
+        foreach (var _ in NearestFirst(new RaycastHit[2]))
+        {
+        }
+
+        var broken = new[] { new Broken(new Spot(1f, 2f, 3f), true, false), new Broken(new Spot(4f, 5f, 6f), false, true) };
+        _ = PrinterBook.ReadBroken(PrinterBook.WriteBroken(broken)).FirstOrDefault(b => b.Place.Near(broken[1].Place, SameDevice));
+        var item = new PrinterBook();
+        item.Items.Add(new LooseItem(PrinterItems.Parts, broken[0].Place));
+        _ = PrinterBook.Read(item.Write());
+    }
+
     private static Component LookedAt()
     {
         var eye = LocalPlayer.MainCamTr;
         if (!eye)
             return null;
-        foreach (var hit in Physics.RaycastAll(eye.position, eye.forward, Reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide).OrderBy(h => h.distance))
+        foreach (var hit in NearestFirst(Physics.RaycastAll(eye.position, eye.forward, Reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide)))
         {
             var thing = hit.collider.transform;
             if (thing.IsChildOf(LocalPlayer.Transform))

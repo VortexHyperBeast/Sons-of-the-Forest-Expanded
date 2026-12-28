@@ -385,7 +385,7 @@ internal static class KnightShelf
         var seen = at.z > 0f && at.x is > -0.5f and < 1.5f && at.y is > -0.5f and < 1.5f && (camera.cullingMask & (1 << renderer.gameObject.layer)) != 0;
         item.OnMouseEnter();
         var pointed = item.IsHighlighted;
-        _group.OnInteractWithItem(default);
+        _group.OnInteractWithItem(new UnityEngine.InputSystem.InputAction.CallbackContext());
         return FormattableString.Invariant($"{(seen && pointed ? "PASS" : "FAIL")} clicked, on the screen at {at.x:0.00} {at.y:0.00} (0 to 1, a bit more is reached by moving the mouse), seen by the camera {seen}, reacts to the mouse {pointed}");
     }
 

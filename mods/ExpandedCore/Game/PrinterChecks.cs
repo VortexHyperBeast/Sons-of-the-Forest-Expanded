@@ -15,14 +15,17 @@ namespace ExpandedCore;
 /// </summary>
 internal static class PrinterChecks
 {
-    private const string Usage = "FAIL printers status, ready, page open/closed, goto bunker/home, resin, print, printing, done, printed, waits (bunker/home), take, own parts/laptop/paper N, " +
+    private const string Usage = "FAIL printers status, ready, page open/closed, goto bunker/home/start, resin, print, printing, done, printed, waits (bunker/home), take, own parts/laptop/paper N, " +
         "collect, place, plans N, build, homes N, wire, unwire, power on/off, linked N, break/laptop/gone/back (bunker/home), loose N, saved, on/off";
     private const float Ahead = 3f;
     private const float Beside = 1.5f;
+    private const float FarFromBunkers = 70f;
+    private const float PanelReach = 30f;
+    private const float PanelBeside = 3f;
     private const float CollectFrom = 12f;
-    private const int Panels = 2;
 
     private static float _resinBefore;
+    private static Vector3? _start;
 
     public static string Run(string line)
     {
@@ -129,9 +132,20 @@ internal static class PrinterChecks
 
     private static string GoTo(string which)
     {
+        if (which == "start")
+        {
+            if (_start is not { } start)
+                return "FAIL no place far from the bunkers is known: goto bunker has to begin more than 70 m away";
+            PlayerTeleportUtil.GotoPosition(start);
+            return Judge(BunkerPrinters.Stations.Where(s => s.IsThere).All(s => Vector3.Distance(s.Printer.transform.position, start) > FarFromBunkers), "going back to where the player came from");
+        }
+
         Vector3? place = which == "home" ? HomePrinters.All.FirstOrDefault(h => h.Structure)?.Position : Nearest()?.Printer.transform.position;
         if (place == null)
             return "FAIL nothing to go to";
+        // The way back: only that far away the bunker gets its printer again.
+        if (which != "home" && Vector3.Distance(place.Value, Here) > FarFromBunkers)
+            _start = Here + Vector3.up * 0.5f;
         // Not into it.
         PlayerTeleportUtil.GotoPosition(place.Value + Vector3.up * 0.5f + (which == "home" ? Vector3.back * 2f : Vector3.zero));
         return FormattableString.Invariant($"PASS going to {place.Value.x:0} {place.Value.y:0} {place.Value.z:0}");
@@ -178,7 +192,8 @@ internal static class PrinterChecks
                 return $"FAIL the laptop shows offer {laptop._currentBlueprintIndex} instead of {at}";
         }
 
-        laptop.OnStart3dPrintJob(default);
+        // Not "default": this struct of the game is a class for us, so that would be null.
+        laptop.OnStart3dPrintJob(new UnityEngine.InputSystem.InputAction.CallbackContext());
         return $"PASS started for {offers[at].RequiredResin} ml: {Describe(printer)}";
     });
 
@@ -223,18 +238,18 @@ internal static class PrinterChecks
     private static Vector3 Ground(Vector3 place) =>
         Physics.Raycast(place + Vector3.up * 3f, Vector3.down, out var hit, 10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? hit.point : place;
 
-    private static void PlaceOne(StructureRecipe recipe, Vector3 offset, bool built)
+    private static void PlaceOne(StructureRecipe recipe, Vector3 offset)
     {
         var place = Ground(Here + LocalPlayer.Transform.TransformDirection(offset));
-        StructureCraftingSystem._instance.PlaceStructureNode(recipe, place, Quaternion.Euler(0f, LocalPlayer.Transform.eulerAngles.y, 0f), true, default, built, false, null);
+        StructureCraftingSystem._instance.PlaceStructureNode(recipe, place, Quaternion.Euler(0f, LocalPlayer.Transform.eulerAngles.y, 0f), false, default, false, false, null);
     }
 
     private static string Place()
     {
         if (!PrinterPaper.PageIsOpen)
             return "FAIL the page is closed";
-        PlaceOne(PrinterPlans.Recipe(false), new Vector3(-Beside / 2f, 0f, Ahead), false);
-        PlaceOne(PrinterPlans.Recipe(true), new Vector3(Beside / 2f, 0f, Ahead), false);
+        PlaceOne(PrinterPlans.Recipe(false), new Vector3(-Beside / 2f, 0f, Ahead));
+        PlaceOne(PrinterPlans.Recipe(true), new Vector3(Beside / 2f, 0f, Ahead));
         return "PASS both placed";
     }
 
@@ -251,9 +266,11 @@ internal static class PrinterChecks
                 var item = node.GetNextRequiredIngredientId();
                 if (item <= 0 || Amount(item) == 0)
                     return $"FAIL item {item} is missing after {added}";
+                var before = Amount(item);
                 if (!node.TryAddIngredient(item, 1, true))
                     return $"FAIL item {item} was refused after {added}";
-                LocalPlayer.Inventory.RemoveItem(item, 1, false, true);
+                if (Amount(item) == before)
+                    LocalPlayer.Inventory.RemoveItem(item, 1, false, true);
                 added++;
             }
         }
@@ -265,21 +282,17 @@ internal static class PrinterChecks
     private static string Connect()
     {
         var panels = UnityEngine.Object.FindObjectsOfType<SolarPanel>().Select(p => p.GetComponentInParent<GridWire>() ?? p.GetComponentInChildren<GridWire>())
-            .Where(w => w && Vector3.Distance(w.transform.position, Here) < 30f).ToList();
+            .Where(w => w && Vector3.Distance(w.transform.position, Here) < PanelReach).ToList();
         if (panels.Count == 0)
         {
             if (BoltNetwork.isClient)
                 return "FAIL the host has built no solar panel";
-            foreach (var recipe in StructureCraftingSystem._instance._recipeDatabase._recipes)
-            {
-                if (!recipe || !recipe._builtPrefab || !recipe._builtPrefab.GetComponentInChildren<SolarPanel>(true))
-                    continue;
-                for (var i = 0; i < Panels; i++)
-                    PlaceOne(recipe, new Vector3((i - (Panels - 1) / 2f) * 2.5f, 0f, Ahead + 3f), true);
-                return $"INFO {Panels} solar panels ({recipe.name}), call again to connect";
-            }
-
-            return "FAIL the game's solar panel was not found";
+            // Not a blueprint: the game puts up a panel like a log.
+            var found = UnityEngine.Object.FindObjectsOfType<SolarPanel>().Count(p => Vector3.Distance(p.transform.position, Here) < PanelReach);
+            if (found > 0)
+                return $"FAIL {found} solar panels near, but none has a hook for wires";
+            var (left, right) = (SolarSound.Place(-PanelBeside), SolarSound.Place(PanelBeside));
+            return left.StartsWith("PASS") && right.StartsWith("PASS") ? "PASS two solar panels, call again to connect" : $"{(left.StartsWith("PASS") ? right : left)}";
         }
 
         var hooks = HomePrinters.All.Where(h => h.Structure && h.Wire).Select(h => h.Wire).ToList();

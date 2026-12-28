@@ -109,7 +109,7 @@ internal static class Freeing
 
                 return "waits for the food bag to close";
             case PlayerInventory.PlayerViews.Hidden when Bag.LeftHandItem != null || Bag.RightHandItem != null:
-                Bag.CloseBook(default);
+                Bag.CloseBook(new UnityEngine.InputSystem.InputAction.CallbackContext());
                 return "closes the book";
             case PlayerInventory.PlayerViews.World when tries is >= StashAfter and < ForceAfter:
                 Bag.StashHeldItems(false, false);
