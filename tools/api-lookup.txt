@@ -1,10 +1,11 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-names .*(Robby|Revive|Respawn|Downed|DeadPlayer|PlayerDown|Captive|Capture|Rope|Cage|TiedUp|Restrain|Storage|Structure.*Stimuli|Destruct).*
-Sons\.Gameplay\.(Robby|RobbyOrderManager|PlayerRobbyInteraction|RobbyOrderData|ReviveVailActor)
-Sons\.Gameplay\.Robby/.*
-.*(PlayerRevive|RevivePlayer|ReviveTrigger|RespawnDeadTrigger|DeadPlayer|DownedPlayer|PlayerDown).*
-Sons\.Multiplayer\.MultiplayerRespawnTimer
-Sons\.Ai\.Vail\.(IRobbyCallbacks|State|VailActor|WorldSimActor|VailWorldEvents|VailWorldEventData)
-Sons\.Ai\.Vail\.StimuliTypes\..*
-IPlayerState
+Sons\.Gameplay\.(ReviveVailActor|RescueFriendInteraction|RobbyOrderManager|Robby)
+.*\.RescueFriendInteraction
+PlayerHealed
+Construction\.(Structure|StructureDestruction|StructureDestructionManager|StructureManager)
+Sons\.Ai\.Vail\.(VailWorldEvents|WorldSimActor|VailWorldSimulation|MonoBehaviourStimuli|StatusEffect.*|VailControllerOverride)
+Sons\.Ai\.Vail\.StimuliTypes\.(PlayerStimuli|EventStimuli/EventType|RobbyClearTreeStimuli)
+Bolt\.GlobalTargets
+Sons\.TerrainDetail\.TreeManager
+Endnight\.Types\.WorldObjectLocator|.*\.WorldObjectLocator

@@ -1,7 +1,17 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Gameplay\.(Robby|RobbyOrderManager)::.*
-.*(PlayerRevive|RevivePlayer|ReviveTrigger|RespawnDeadTrigger).*::.*
-Sons\.Multiplayer\.MultiplayerRespawnTimer::.*
-callers .*(PlayerRevive|RevivePlayer|ReviveTrigger|RespawnDeadTrigger).*::.*
-callers Sons\.Gameplay\.Robby::ServerGiveOrders
+.*::OnEvent.*PlayerHealed.*
+implements .*IPlayerHealedListener.*
+callers PlayerHealed::(get_HealTarget|Raise|Create)
+.*(PlayerStats|Vitals|FirstPersonDeath|PlayerDeath|DeathController|DeadState|DownedState).*::.*(Heal|Revive|Down|Dying|WakeUp).*
+Sons\.Gameplay\.ReviveVailActor::.*
+.*\.RescueFriendInteraction::.*
+Sons\.Gameplay\.Robby::(ServerGiveOrders|StartFollowOrder|OnGiveOrderServer|Sons_Ai_Vail_IRobbyCallbacks_OnTreeHit|Sons_Ai_Vail_IRobbyCallbacks_OnRepairHit|ServerUpdate|OnOrderCompleted)
+Sons\.Ai\.Vail\.StimuliTypes\.RobbyClearTreeStimuli::(OnInteractAnimEvent|get_HitsToFellTree)
+Sons\.Ai\.Vail\.StimuliTypes\.EventStimuli::Fire
+callers Sons\.Ai\.Vail\.StimuliTypes\.EventStimuli::Fire
+Sons\.Ai\.Vail\.StimuliTypes\.PlayerStimuli::SetDowned
+callers Sons\.Ai\.Vail\.StimuliTypes\.PlayerStimuli::SetDowned
+Sons\.Ai\.Vail\.WorldSimActor::(SetPosition|TeleportTo|SetDestination|Teleport.*)
+Sons\.Ai\.Vail\.VailWorldSimulation::.*(Teleport|Companion|Follow).*
+callers Sons\.Gameplay\.Robby::SetInjuredState
