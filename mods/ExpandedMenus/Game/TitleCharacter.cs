@@ -23,6 +23,34 @@ public static partial class Title
         return at >= 0;
     }
 
+    /// <summary>Moves the choice to a line without pressing it, as the mouse does.</summary>
+    internal static bool PointLine(string label)
+    {
+        var at = _built && _show ? Lines.FindIndex(l => string.Equals(l.T.text, label, StringComparison.OrdinalIgnoreCase)) : -1;
+        if (at < 0)
+            return false;
+        _sel = at;
+        _moving = true;
+        return true;
+    }
+
+    /// <summary>Whoever the chosen line names stands next to the list. On BACK the last one stays.</summary>
+    private static void ShowFace()
+    {
+        try
+        {
+            if (!_show || _set != CharacterPage)
+                Face.Want(null);
+            else if (_sel < Looks.All.Length)
+                Face.Want(Looks.Number(Looks.All[_sel]));
+            Face.Update(Time.unscaledTime, Time.unscaledDeltaTime);
+        }
+        catch (Exception e)
+        {
+            Core.Err(e);
+        }
+    }
+
     private static void CharacterLine() => Add("CHARACTER", Looks.Clean(Config.Character.Value), () => _choosing = true);
 
     private static void CharacterLines()

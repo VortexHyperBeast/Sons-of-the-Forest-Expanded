@@ -40,6 +40,8 @@
     <Reference Include="$(Refs)/Game/Unity.Localization.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.ResourceManager.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.Addressables.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.RenderPipelines.HighDefinition.Runtime.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.AnimationModule.dll" Private="false" />

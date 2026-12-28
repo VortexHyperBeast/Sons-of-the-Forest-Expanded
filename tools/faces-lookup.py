@@ -52,7 +52,7 @@ for obj in env.objects:
         name = obj.peek_name()
         if name in WANTED:
             t = next(obj.assets_file.objects[c["component"]["m_PathID"]] for c in obj.read_typetree()["m_Component"])
-            if t.read_typetree()["m_Father"]["m_PathID"] == 0:
+            if t.read_typetree()["m_Father"]["m_PathID"] == 0 and parts_of(obj):
                 tops[name] = obj
 print("FACE found", sorted(tops))
 world = {}
@@ -62,7 +62,7 @@ for name in ["TacticalJacket"] + WANTED[:-1]:
         continue
     bones = dict(world)
     try:
-        for part, node, binds, paths, skin, mesh in parts_of(tops[name]):
+        for part, node, binds, paths, skin, mesh in sorted(parts_of(tops[name]), key=lambda p: -len(p[2])):
             print("FACE", name, part, "node", node[:3, 3], "binds", len(binds), "paths", len(paths), "bones", len(skin.m_Bones), "materials", len(skin.m_Materials), "submeshes", len(mesh.m_SubMeshes), "vertices", mesh.m_VertexData.m_VertexCount if mesh.m_VertexData else None, "blends", [round(w, 1) for w in skin.m_BlendShapeWeights if w])
             if len(binds) != len(paths):
                 print("FACE   paths", paths)
@@ -72,7 +72,11 @@ for name in ["TacticalJacket"] + WANTED[:-1]:
                 offset = shared[0][1]
                 print("FACE   shared", len(shared), "worst", max(float(np.abs(s - offset).max()) for _, s in shared), "offset", offset[:3].tolist() if np.abs(offset - np.eye(4)).max() > 0.001 else "none", "node differs by", float(np.abs(offset - node).max()))
             else:
-                offset = node if bones else np.eye(4)
+                def off(to):
+                    lids = [(to @ np.linalg.inv(b), next((m for q, m in bones.items() if q.startswith(p.replace("Eye_", "EyelidUp1_").rsplit("_", 1)[0] + "_")), None)) for p, b in zip(paths, binds) if "Eye_" in p]
+                    return max([float(np.linalg.norm(m[:3, 3] - lid[:3, 3])) for m, lid in lids if lid is not None], default=9)
+                offset = min((np.eye(4), node), key=off) if bones else np.eye(4)
+                print("FACE   eyes off by", off(offset))
                 print("FACE   nothing shared, node", node[:3].round(3).tolist())
             for p, b in zip(paths, binds):
                 if p not in bones:

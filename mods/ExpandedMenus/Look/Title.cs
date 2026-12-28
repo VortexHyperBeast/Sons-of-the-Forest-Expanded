@@ -185,6 +185,7 @@ public static partial class Title
             _cam = cam;
             _camAnim = cam.GetComponent<Animator>();
             if (_camAnim) _camAnim.enabled = false;
+            Face.Place(CamPos, Quaternion.Euler(CamRot), CamFov);
         }
         var scene = GameObject.Find("TwinsTitleScene");
         if (!scene) return;
@@ -484,6 +485,7 @@ public static partial class Title
         }
         if (_show && Lines.Count > 0 && Input()) _moving = true;
         if (_moving) _moving = Animate(Time.unscaledDeltaTime);
+        ShowFace();
     }
 
     // Another screen of the game's own is open on the title menu (the difficulty choice, a list of saves, the game
@@ -672,6 +674,7 @@ public static partial class Title
     {
         _built = false;
         _choosing = false;
+        Face.Clear();
         Unstage();
         if (_logo && _logoParent)
         {
