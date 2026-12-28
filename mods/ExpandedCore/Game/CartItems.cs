@@ -28,6 +28,7 @@ internal static class CartItems
     }
 
     private static readonly Dictionary<int, ItemData> Known = new();
+    private static readonly Dictionary<int, bool> ArmsOnly = new();
     private static bool _saidUnequal;
 
     public static ItemData Find(int item)
@@ -50,8 +51,16 @@ internal static class CartItems
 
     private static bool Is(ItemData data, Types type) => (data._type & type) != 0;
 
-    /// <summary>Carried in the arms, such as logs.</summary>
-    public static bool InArms(int item) => Find(item)?._canNotBeStored == true;
+    /// <summary>
+    /// Carried in the arms, such as logs. The game's data says "cannot be stored" of other things: only the arms themselves know what they carry.
+    /// Otherwise a log that came into the arms is looked for in the bag, and goes back into the cart as well.
+    /// </summary>
+    public static bool InArms(int item)
+    {
+        if (ArmsOnly.TryGetValue(item, out var known))
+            return known;
+        return Arms is { } arms ? ArmsOnly[item] = arms.GetControlledItem(item) != null : item == Logs.LogId;
+    }
 
     /// <summary>Sticks and stones are also weapons for the game, but nobody looks for them there.</summary>
     private static bool IsMaterial(ItemData data) =>
@@ -68,7 +77,7 @@ internal static class CartItems
             return Group.Weapons;
         if (Is(data, Types.Edible))
             return Group.Food;
-        return data._canNotBeStored || Is(data, Types.CraftingMaterial) ? Group.Materials : Group.Other;
+        return InArms(item) || Is(data, Types.CraftingMaterial) ? Group.Materials : Group.Other;
     }
 
     /// <summary>What a player wants to keep when everything is stored at once.</summary>
@@ -83,7 +92,7 @@ internal static class CartItems
     {
         if (kind == CartKind.Pile || Find(item) is not { } data || !MayGoIn(data))
             return 0;
-        if (data._canNotBeStored)
+        if (InArms(item))
             return kind == CartKind.Cargo ? 16 : 12;
         return (data._maxAmount > 0 ? data._maxAmount : MostWithoutLimit) * (kind == CartKind.Cargo ? 2 : 1);
     }
@@ -119,7 +128,7 @@ internal static class CartItems
         foreach (var item in LocalPlayer.Inventory._itemInstanceManager._itemsMap.Keys)
         {
             var count = InBag(item);
-            if (count > 0 && Find(item) is { _canNotBeStored: false } data && MayGoIn(data))
+            if (count > 0 && !InArms(item) && Find(item) is { } data && MayGoIn(data))
                 found.Add((item, count));
         }
 
@@ -208,10 +217,10 @@ internal static class CartItems
     public static int Add(string key, int count)
     {
         var item = Cart.ItemOf(key);
-        if (Find(item) is not { } data)
+        if (Find(item) == null)
             return 0;
         var start = CountOf(item);
-        if (data._canNotBeStored)
+        if (InArms(item))
         {
             for (var i = 0; i < count && Room(item) > 0; i++)
             {

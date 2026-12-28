@@ -138,16 +138,37 @@ internal sealed class CartLooks
         var wide = Mathf.Clamp(roof.size.x * 0.9f, 0.7f, 1.5f);
         var length = Mathf.Clamp(roof.size.z * (roof.size.z > all.size.z * 0.85f ? 0.55f : 0.85f), 0.8f, 1.8f);
         var size = new Vector3(wide / 2f - 0.03f, 0.26f, length);
-        var (x, y, z) = (roof.center.x, all.max.y, roof.center.z);
+        var (x, z) = (roof.center.x, roof.center.z);
+        var y = TopOf(root, x, z, wide, all.max.y);
         var rear = forth > 0f ? all.min.z : all.max.z;
         return new Layout(
             new[] { new Vector3(x - wide / 4f, y, z), new Vector3(x + wide / 4f, y, z) },
             size,
             new Vector3(x, y + size.y + 0.04f, z),
             Mathf.Max(3, Mathf.FloorToInt(wide / LogThick)),
-            new Vector3(x, Mathf.Min(y, all.min.y + 1.55f), rear),
+            new Vector3(x, y + size.y / 2f, z),
             new Vector3(x, 0f, rear - forth * 0.15f),
             Vector3.zero);
+    }
+
+    /// <summary>What can be touched is where it looks to be, unlike the space the game keeps for the picture: with that the crates hung in the air.</summary>
+    private static float TopOf(Transform root, float x, float z, float wide, float most)
+    {
+        const float above = 1f, deepest = 0.6f;
+        var top = float.MinValue;
+        foreach (var collider in root.GetComponentsInChildren<Collider>())
+        {
+            if (!collider.enabled || collider.isTrigger)
+                continue;
+            foreach (var side in new[] { -0.3f, 0f, 0.3f })
+            {
+                var from = root.TransformPoint(new Vector3(x + side * wide, most + above, z));
+                if (collider.Raycast(new Ray(from, -root.up), out var hit, above + deepest))
+                    top = Mathf.Max(top, root.InverseTransformPoint(hit.point).y);
+            }
+        }
+
+        return top > most + 0.05f || top < most - deepest ? most : top;
     }
 
     /// <summary>Two crates where the logs of the sled would lie. Also used for the blueprint, so that both look the same.</summary>

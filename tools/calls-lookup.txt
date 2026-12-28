@@ -1,3 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-fields Sons\.Ai\.Vail\.VailActor::(UpdatePathState|ClearActiveAction|UpdateActiveAction|SetActiveAction|HasReachedGoal|IsPathComplete)
+Construction\.ConstructionManager\.StagedModuleInfo::.*
+Construction\.ConstructionManager::(ActivateModule|StageModule|Endnight.*LastUpdate)
+callers Construction\.ConstructionManager::(ActivateModule|StageModule)
+Construction\.CookingFireNew::(OnInteractWithFire|GrabStay|SetAlight|Sons_Interfaces.*)
+Sons\.Gameplay\.Cooking\.CookingPot::(Activate|get_HasWater|get_HasLiquid)

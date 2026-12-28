@@ -135,7 +135,7 @@ internal static class TraderLook
 
     private static GameObject PutOn(VailActor actor)
     {
-        var back = Cloth.Bone(actor._animator, HumanBodyBones.UpperChest, "Spine2") ?? Cloth.Bone(actor._animator, HumanBodyBones.Chest, "Spine1");
+        var back = Cloth.Bone(actor._animator, HumanBodyBones.UpperChest, "Spine2") ?? Cloth.Bone(actor._animator, HumanBodyBones.Chest, "Spine1") ?? Cloth.Hittable(actor, "BodyCollision");
         if (back == null)
         {
             CoreLog.Fail($"trading: no back found on {actor.TypeId}, he carries no sack");
@@ -146,7 +146,10 @@ internal static class TraderLook
         sack.AddComponent<MeshFilter>().sharedMesh = _mesh;
         sack.AddComponent<MeshRenderer>().sharedMaterials = new Il2CppReferenceArray<Material>(new[] { _cloth, _rope });
         var body = actor.transform;
-        sack.transform.SetPositionAndRotation(back.position - body.forward * 0.27f + Vector3.up * 0.02f, Quaternion.LookRotation(-body.forward, Vector3.up));
+        // The part one can hit may have its middle elsewhere, so the height comes from the body.
+        var middle = back.position;
+        middle.y = Mathf.Clamp(middle.y, body.position.y + 1.1f, body.position.y + 1.5f);
+        sack.transform.SetPositionAndRotation(middle - body.forward * 0.27f + Vector3.up * 0.02f, Quaternion.LookRotation(-body.forward, Vector3.up));
         sack.transform.SetParent(back, true);
         return sack;
     }

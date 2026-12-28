@@ -28,6 +28,7 @@ internal static class Traders
         public Vector3 Place;
         public float NextWalk;
         public float NextGoal;
+        public Vector3? Goal;
     }
 
     private static readonly Dictionary<int, State> States = new();
@@ -138,10 +139,35 @@ internal static class Traders
         if (distance > Comes && now >= state.NextWalk)
         {
             state.NextWalk = now + WalkEvery;
-            Creatures.Walk(body, player, Walks, Comes - 1f, Us);
+            // Who is on his way goes on, unless the player went somewhere else.
+            var goal = WayTo(state.Place, player);
+            var walks = body._hasPath || body._waitingForPath;
+            if (!walks || state.Goal is not { } old || Vector3.Distance(old, goal) > 2f)
+                Creatures.Walk(body, goal, Walks, Comes - 1f, Us);
+            state.Goal = goal;
         }
 
         return dealer;
+    }
+
+    /// <summary>Next to a player on a rock or a steep slope: the game gives up a way that ends too far from its goal.</summary>
+    private static Vector3 WayTo(Vector3 from, Vector3 player)
+    {
+        var here = Wild.AreaAt(from);
+        foreach (var away in new[] { 0f, 3f, 6f })
+        {
+            for (var turn = 0; turn < (away == 0f ? 1 : 6); turn++)
+            {
+                // The side he comes from first.
+                var side = from - player;
+                side.y = 0f;
+                var angle = (turn + 1) / 2 * 60f * (turn % 2 == 0 ? 1f : -1f);
+                if (Wild.Ground(player + Quaternion.Euler(0f, angle, 0f) * side.normalized * away, 3f) is { } place && (here == null || Wild.AreaAt(place) == here))
+                    return place;
+            }
+        }
+
+        return player;
     }
 
     /// <summary>He begins nothing of his own, except being hit, falling and dying.</summary>
@@ -150,7 +176,7 @@ internal static class Traders
         if (state.Held || Creatures.Holds(state.Body))
             return;
         state.Held = true;
-        Creatures.Hold(state.Body, (_, group, _) => Creatures.IsUrgent(group));
+        Creatures.Hold(state.Body, (actor, group, _) => Creatures.IsUrgent(group) || Creatures.Refuse(actor, group, 1.5f));
     }
 
     private static void LetGo(State state)
@@ -253,8 +279,11 @@ internal static class Traders
     private static int Rounded(float metres) => (int)MathF.Round(metres / 5f) * 5;
 
     public static string Describe() => All.Count == 0 ? "nobody trades" : string.Join(", ", All.Select(d => States.TryGetValue(d.Id, out var s)
-        ? FormattableString.Invariant($"{d.Id} of {d.Tribe}{(d.Visits ? " visits" : "")}{(d.Sent ? " sent" : "")}, until {d.Until:0}, {(s.Body == null ? "no body" : s.Open ? "ready" : "busy")}{(s.Held ? " held" : "")}, {(Tribes.PlayerPlaces.Count == 0 ? -1f : Tribes.PlayerPlaces.Min(p => Vector3.Distance(p, s.Place))):0.0} m away")
+        ? FormattableString.Invariant($"{d.Id} of {d.Tribe}{(d.Visits ? " visits" : "")}{(d.Sent ? " sent" : "")}, until {d.Until:0}, {(s.Body == null ? "no body" : s.Open ? "ready" : "busy")}{(s.Held ? " held" : "")}{WalkOf(s)}, {(Tribes.PlayerPlaces.Count == 0 ? -1f : Tribes.PlayerPlaces.Min(p => Vector3.Distance(p, s.Place))):0.0} m away")
         : $"{d.Id} of {d.Tribe}"));
+
+    private static string WalkOf(State state) => state.Body is not { } body || body == null || state.Goal is not { } goal ? ""
+        : FormattableString.Invariant($", {(body._hasPath ? "walks" : body._waitingForPath ? "looks for a way" : "has no way")} to {goal.x:0} {goal.y:0} {goal.z:0} from {state.Place.x:0} {state.Place.y:0} {state.Place.z:0}, does {body._activeGroup?._name ?? "nothing"}");
 
     /// <summary>For tests: how far the nearest one is who is ready.</summary>
     public static float Nearest() => States.Values.Where(s => s.Open).Select(s => Tribes.PlayerPlaces.Min(p => Vector3.Distance(p, s.Place))).DefaultIfEmpty(float.MaxValue).Min();

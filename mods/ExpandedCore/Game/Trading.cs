@@ -369,13 +369,21 @@ internal sealed class Trading : IFeature
                 return Check(TraderLook.Icons >= number, $"{TraderLook.Icons} bag(s) on the map");
             case "stare":
                 _staring = rest != "off";
-                return Check(!_staring || TraderLook.Sacks > 0, $"{(_staring ? "looks at him" : "looks away")}");
+                return Check(!_staring || TraderLook.News.Any(d => TraderLook.PlaceOf(d.Id) != null), $"{(_staring ? "looks at him" : "looks away")}");
+            case "go":
+                // So that the window can be tested when he does not come by himself.
+                if (TraderLook.News.Select(n => TraderLook.PlaceOf(n.Id)).FirstOrDefault(p => p != null) is not { } him)
+                    return "FAIL no trader is here";
+                var side = LocalPlayer.Transform.position - him;
+                side.y = 0f;
+                LocalPlayer.Transform.position = him + side.normalized * 2f + Vector3.down * 0.4f;
+                return "PASS next to him";
             case "prompt":
                 return Check(TraderLook.At != null, TraderLook.At == null ? "no prompt right now" : $"E for {TraderLook.At.Id}");
             case "use":
                 return TraderLook.At is { } at ? TradeScreen.Open(at) : "FAIL no prompt right now";
             case "open":
-                return TraderLook.News.FirstOrDefault(d => TraderLook.PlaceOf(d.Id) != null) is { } dealer ? TradeScreen.Open(dealer) : "FAIL no trader is here";
+                return TraderLook.News.FirstOrDefault(d => TraderLook.PlaceOf(d.Id) != null) is { } dealer ? TradeScreen.Open(dealer) : $"FAIL no trader is here{(BoltNetwork.isClient ? "" : $": {Traders.Describe()}")}";
             case "window":
                 return Check(TradeScreen.IsOpen, TradeScreen.Describe());
             case "nowindow":
@@ -454,7 +462,7 @@ internal sealed class Trading : IFeature
                 var again = new TradeBook();
                 return Check(again.Load(saved) && again.Save(hours) == saved, $"{saved.Length} letters");
             default:
-                return "FAIL core trade on, off, status, count, visit, home, ready, near 5, none, sack, nosack, icons, stare, stare off, prompt, use, open, window, nowindow, close, press X, all X, deals, refused, carry ITEM N, give ITEM N, stock ITEM N, leave ITEM N, refill, hidden, hints, ask GIVE GET, saved";
+                return "FAIL core trade on, off, status, count, visit, home, ready, near 5, none, sack, nosack, icons, stare, stare off, go, prompt, use, open, window, nowindow, close, press X, all X, deals, refused, carry ITEM N, give ITEM N, stock ITEM N, leave ITEM N, refill, hidden, hints, ask GIVE GET, saved";
         }
     }
 

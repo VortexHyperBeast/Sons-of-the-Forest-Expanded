@@ -1,4 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Animation\.Mae\.MoveToParams
-Sons\.Ai\.Vail\.MoveToParams
+.*[/.]CookingIngredient
+Construction\.ConstructionManager/(StagedModuleInfo|ActiveModuleInfo)
+Construction\.IConstructionModule
+Construction\.ConstructionInput
