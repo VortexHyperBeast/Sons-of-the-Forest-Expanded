@@ -160,4 +160,29 @@ public sealed class TacticsTests
 
     [Fact]
     public void Warming_up_changes_nothing_and_does_not_fail() => Tactics.Warm();
+
+    [Theory]
+    [InlineData(70f, 5f, Role.Return)] // Too far away to see anybody, but on his way.
+    [InlineData(70f, 60f, Role.Free)] // Never gets there.
+    [InlineData(10f, 5f, Role.Return)]
+    public void Whoever_was_called_keeps_coming_from_far_away(float metres, float since, Role expected)
+    {
+        var foes = new[] { new Foe(1, 0f, 0f, false, false, 0f, 1f) };
+        if (metres < Tactics.Reach)
+            foes[0] = foes[0] with { Known = true };
+        var order = Tactics.Plan(new[] { new Fighter(5, metres, 0f, 1, Role.Return, since, false) }, foes, Cunning.Smart)[5];
+        Assert.Equal(expected, order.Role);
+    }
+
+    [Fact]
+    public void Somebody_on_his_way_takes_no_turn_from_those_who_are_there()
+    {
+        var foes = new[] { new Foe(1, 0f, 0f, false, true, 0f, 1f) };
+        var fighters = new List<Fighter> { new(9, 60f, 0f, 1, Role.Return, 2f, false) };
+        for (var i = 1; i <= 3; i++)
+            fighters.Add(new Fighter(i, i, 5f, 1, Role.Attack, 1f, false));
+        var orders = Tactics.Plan(fighters, foes, Cunning.Smart);
+        Assert.Equal(3, orders.Values.Count(o => o.Role == Role.Attack));
+        Assert.Equal(new Order(1, Role.Return), orders[9]);
+    }
 }

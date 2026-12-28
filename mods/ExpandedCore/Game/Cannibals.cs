@@ -30,6 +30,8 @@ internal sealed class Cannibals : IFeature
     private const float FarEnough = 30f;
     private const float LongestRetreat = 25f;
     private const float Calls = 45f;
+    private const float CallsHurt = 80f; // He runs to them himself.
+    private const float Arrived = 12f;
     private const int MostFighters = 16;
     private const int MostChecks = 14;
     private const int MostLines = 60;
@@ -91,6 +93,7 @@ internal sealed class Cannibals : IFeature
         public int Goes; // For whom, as the game says.
         public Move Doing;
         public bool WentAround;
+        public bool Called; // And has not arrived yet.
     }
 
     /// <summary>For tests.</summary>
@@ -103,13 +106,14 @@ internal sealed class Cannibals : IFeature
         public int Retreats;
         public int Returns;
         public int Helpers;
+        public int Arrived;
         public int Reinforcements;
         public int GaveUp;
         public int Together;
         public int Samples;
         public int Split;
 
-        public override string ToString() => $"actions swapped {Swapped} (game took {Took}, nothing fitted {NoFit} times), went around {Flanked}, retreats {Retreats}, came back {Returns}, helpers called {Helpers}, " +
+        public override string ToString() => $"actions swapped {Swapped} (game took {Took}, nothing fitted {NoFit} times), went around {Flanked}, retreats {Retreats}, came back {Returns}, helpers called {Helpers}, arrived {Arrived}, " +
                                              $"joined because of more players {Reinforcements}, stayed away {GaveUp}, attacking one player at the same time at most {Together}, on two or more players in {Split} of {Samples} looks";
     }
 
@@ -125,6 +129,9 @@ internal sealed class Cannibals : IFeature
     private static bool _ours;
     private static long _hooked;
     private static float _seriousAt = -1f;
+    /// <summary>How the last fight began, and why the last call brought nobody. For tests.</summary>
+    private static string _beganWith = "", _whyNobody = "";
+    private static bool _beganUnhurt;
     private static IntPtr _expected;
 
     private readonly Queue<Member> _todo = new();
@@ -442,7 +449,7 @@ internal sealed class Cannibals : IFeature
         if (dry || Level == Cunning.Off)
             return;
         if (member.Health < 0.98f && _seriousAt < 0f)
-            Serious(now, $"{member.Name} was hurt");
+            Serious(now, $"{member.Name} was hurt", true);
         if (_seriousAt < 0f && member.Goes != 0 && Tactics.Begins(member.Doing, member.Anger?._currentValue ?? 0f))
             Serious(now, $"{member.Name} goes for a player ({member.Doing})");
         if (_seriousAt < 0f)
@@ -456,8 +463,17 @@ internal sealed class Cannibals : IFeature
             Note($"{member.Name} is at the side or behind his player");
         }
 
+        if (member.Called && Find(member.Target) is { } wanted && Vector3.Distance(wanted.Position, member.Position) < Arrived)
+        {
+            member.Called = false;
+            Count.Arrived++;
+            Note($"{member.Name} has come to help");
+        }
+
         if (member.Role == Role.Retreat)
             KeepAway(member, now);
+        else if (member.Role == Role.Return && member.Doing is not (Move.Charge or Move.Attack or Move.Closer) && now - member.AwayAt > 2f && !Busy(member.Actor))
+            KeepComing(member, now);
         else if (!member.Rolled && member.Health < Tactics.RetreatBelow(Level) && member.Health > 0f)
             MayRetreat(member, now);
     }
@@ -572,6 +588,19 @@ internal sealed class Cannibals : IFeature
             Away(member, now);
     }
 
+    /// <summary>From far away he sees nobody and would stop after a few steps.</summary>
+    private static void KeepComing(Member member, float now)
+    {
+        if (Find(member.Target) is not { Down: false } target || !Tactics.IsOnTheWay(AsFighter(member, now), new[] { AsFoe(target, now) }) || !member.Mind.Options.TryGetValue(Move.Charge, out var ways))
+            return;
+        member.AwayAt = now;
+        target.KnownUntil = Math.Max(target.KnownUntil, now + KnownFor);
+        if (member.Actor.GetState()?._name != "Combat")
+            member.Actor.SetCurrentState(State.Combat, false);
+        // Without the game's conditions, they are for somebody who sees his enemy.
+        Perform(member, ways.FirstOrDefault(w => w.Name.EndsWith("RunToHelpFight")) ?? ways[0], target);
+    }
+
     private static void GiveUp(Member member, float now, string why)
     {
         Count.GaveUp++;
@@ -597,13 +626,14 @@ internal sealed class Cannibals : IFeature
         }
 
         Count.Returns++;
-        Note($"{member.Name} comes back, {helpers} called to help");
+        Note($"{member.Name} comes back, {helpers} called to help{(helpers == 0 ? $" ({_whyNobody})" : "")}");
         Send(member, target, now);
     }
 
     /// <summary>The nearest of them who know nothing of the fight yet, then those who are in it but have lost heart.</summary>
     private static List<VailActor> CanHelp(Vector3 place, VailActor caller, bool rally)
     {
+        int tooFar = 0, fighting = 0, unable = 0;
         var found = new List<(VailActor Actor, float Distance)>();
         foreach (var actor in VailActorManager.GetActiveActors())
         {
@@ -611,11 +641,22 @@ internal sealed class Cannibals : IFeature
                 continue;
             var known = Members.GetValueOrDefault(actor.Pointer);
             if (known == null ? actor.GetState()?._name is not ("World" or "LeaveCombat" or "Stalking") : !rally || known.Role != Role.Free || known.Fear is { _currentValue: >= Panic } || known.Health < Tactics.RetreatBelow(Level) || Busy(actor))
+            {
+                if (known is { Role: not Role.Free })
+                    fighting++;
+                else
+                    unable++;
                 continue;
+            }
+
             var distance = Vector3.Distance(actor.transform.position, place);
-            if (distance < Calls)
+            if (distance < (rally ? CallsHurt : Calls))
                 found.Add((actor, distance + (actor.FamilyId == caller.FamilyId ? 0f : 20f) + (known == null ? 0f : 100f)));
+            else
+                tooFar++;
         }
+
+        _whyNobody = $"{fighting} others fight already, {unable} hurt, in panic, on the ground or busy, {tooFar} too far away";
 
         return ByDistance(found);
     }
@@ -633,7 +674,9 @@ internal sealed class Cannibals : IFeature
             var known = Members.GetValueOrDefault(actor.Pointer);
             if (called.Count >= most || (known == null && Members.Count >= MostFighters))
                 break;
-            Send(known ?? Meet(actor, now), target, now);
+            var helper = known ?? Meet(actor, now);
+            helper.Called = Vector3.Distance(helper.Position, target.Position) > Arrived * 1.5f; // The others are there already.
+            Send(helper, target, now);
             called.Add(actor);
         }
 
@@ -667,8 +710,10 @@ internal sealed class Cannibals : IFeature
 
     // ---- the plan ----
 
-    private static void Serious(float now, string why)
+    private static void Serious(float now, string why, bool hurt = false)
     {
+        _beganWith = why;
+        _beganUnhurt = !hurt && Members.Values.All(m => m.Health > 0.98f);
         _seriousAt = now;
         Note($"the fight is on: {why}");
     }
@@ -678,7 +723,7 @@ internal sealed class Cannibals : IFeature
         foreach (var player in Players)
         {
             player.Position = player.Location == null ? player.Position : player.Location.transform.position;
-            player.Near = Members.Values.Any(m => Vector3.Distance(m.Position, player.Position) < Tactics.Reach);
+            player.Near = Members.Values.Any(m => (m.Role == Role.Return && m.Target == player.Id) || Vector3.Distance(m.Position, player.Position) < Tactics.Reach);
         }
 
         Sample();
@@ -977,7 +1022,12 @@ internal sealed class Cannibals : IFeature
             case "returns":
                 return Check(Count.Returns >= number, $"{Count}");
             case "helped":
-                return Check(Count.Helpers >= number, $"{Count}");
+                return Check(Count.Helpers >= number, $"{Count}{(Count.Helpers == 0 ? $"; last time {_whyNobody}" : "")}");
+            case "arrived":
+                return Check(Count.Arrived >= number, $"{Count}");
+            case "began":
+                // Before anybody was hurt: the start does not wait for the player's first hit.
+                return Check(_seriousAt >= 0f && _beganUnhurt, _seriousAt < 0f ? "no fight" : $"the fight began because {_beganWith}{(_beganUnhurt ? ", nobody was hurt" : ", somebody was hurt already")}");
             case "joined":
                 return Check(Count.Reinforcements >= number, $"{Count}");
             case "bolder":
@@ -986,7 +1036,7 @@ internal sealed class Cannibals : IFeature
             case "untouched":
                 return Check(Count.Swapped == 0, $"{Count}");
             default:
-                return "FAIL core cannibals level off|normal|smart|brutal, watch, count, always, last, status, players 2, fighting 2, steers, limit, around, split, retreats, returns, helped, joined, bolder, untouched";
+                return "FAIL core cannibals level off|normal|smart|brutal, watch, count, always, last, status, players 2, fighting 2, steers, limit, around, split, retreats, returns, helped, arrived, joined, began, bolder, untouched";
         }
     }
 }
