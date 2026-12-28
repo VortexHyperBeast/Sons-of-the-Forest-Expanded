@@ -3,5 +3,6 @@
 # "keys <regex>" by which names an asset is loaded, "texts <class>" the texts and the data (hex) of such scripts
 # "lights <file regex>" the numbers of its lights and cameras
 # The next line says which bundles are downloaded too, the one after it which files to name
+# files golf
 # bundles .*(playervariation|playera|tacticaljacketwearable|hoodiewearable).*\.bundle$
 ^zzz$
