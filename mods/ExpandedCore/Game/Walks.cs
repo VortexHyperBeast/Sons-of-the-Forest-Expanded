@@ -18,7 +18,7 @@ internal static class Walks
     private const float AsksAgain = 2f;
     private const float LooksWhere = 0.7f;
     private const float Turns = 400f;
-    private const float OnBuilding = 1.2f;
+    private const float OffGround = 1.2f;
     private const int MostLines = 40;
 
     private sealed class Walk
@@ -220,8 +220,8 @@ internal static class Walks
         var (x, z) = walk.Way.Step(from.x, from.z, metres);
         var to = new Vector3(x, place.y, z);
         var ground = TerrainUtilities.GetTerrainHeight(to);
-        // On a floor or a bridge the way is above the ground.
-        to.y = walk.Way.Height - ground > OnBuilding && place.y - ground > OnBuilding ? Mathf.MoveTowards(place.y, walk.Way.Height, walk.Speed * seconds) : ground;
+        // On a floor or a bridge the way is above the terrain, in a cave below it.
+        to.y = Mathf.Abs(place.y - ground) < OffGround && Mathf.Abs(walk.Way.Height - ground) < 3f * OffGround ? ground : Mathf.MoveTowards(place.y, walk.Way.Height, walk.Speed * seconds);
         var way = to - from;
         way.y = 0f;
         var turn = way.sqrMagnitude < 1e-6f ? actor.transform.rotation : Quaternion.RotateTowards(actor.transform.rotation, Quaternion.LookRotation(way), Turns * seconds);
