@@ -105,6 +105,12 @@ internal static class Commands
                 return Traps.Sleep();
             case "logs":
                 return Carry.Run(rest);
+            case "goggles":
+                return Goggles.Run(rest);
+            case "picture":
+                return Goggles.Picture(rest.FirstOrDefault());
+            case "frames":
+                return Goggles.Frames(rest);
             case "until":
                 return rest.Length > 1 && World.TryNumber(rest[0], out var most) && most is > 0 and <= 1200 ? Until(most, string.Join(' ', rest.Skip(1))) : throw new CommandFailed("until 600 expect ready");
             case "core":
@@ -176,13 +182,15 @@ internal static class Commands
     {
         if (words.Length == 1 && words[0] == "partner")
             return World.PartnerPosition();
+        if (words.Length == 1 && words[0] == "facing")
+            return World.PartnerPosition() + World.Partner().forward * 3f;
         if (words.Length == 1 && words[0] == "apart")
             return Enemies.Apart();
         if (words.Length == 1 && words[0] == "virginia")
             return Virginia.Body().transform.position + Vector3.right * 3f + Vector3.up * 0.5f;
         if (words.Length == 3 && World.TryNumber(words[0], out var x) && World.TryNumber(words[1], out var y) && World.TryNumber(words[2], out var z))
             return new Vector3(x, y, z);
-        throw new CommandFailed("goto X Y Z, goto partner, goto apart or goto virginia");
+        throw new CommandFailed("goto X Y Z, goto partner, goto facing (in front of the partner), goto apart or goto virginia");
     }
 
     private static (int Hour, int Minute) ParseTime(string text)

@@ -58,9 +58,11 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             Features.Add(new KnightV());
             Features.Add(new Logs());
             Features.Add(new Flashlight());
+            Features.Add(new Goggles());
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
             Settings.MapKey.Notify(MapMarks.OpenFromKey);
+            Settings.GoggleKey.Notify(Goggles.SwitchKey);
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();
             CompileAhead();
             LongFrameProbe.Calibrate();

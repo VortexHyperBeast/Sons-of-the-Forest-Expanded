@@ -81,6 +81,11 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `logs remember`, `logs same` | both | counts all logs within 60 m (both players, ground, holders), later the number must be the same. Not the ones built into something |
 | `logs holder`, `logs store 4`, `logs take 4` | host builds, both use | a finished holder for logs, logs into it and out of it |
 | `logs plan`, `logs build 4` | host builds, both use | a blueprint that wants logs, carried logs into it |
+| `goggles on`, `goggles off` | both | gives, puts on or takes off the game's night vision goggles, with batteries |
+| `picture NAME` | both | the game saves a picture of the screen in `UserData/ExpandedTestConsole/pictures` |
+| `frames NAME 8`, `frames compare A B 2` | both | time per frame for 8 s without a frame limit; later: B takes at most 2 ms longer than A |
+| `enemies ahead 10 30 60` | host | one living cannibal at each distance in front of the camera |
+| `goto facing` | both | 3 m in front of the other player |
 | `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC; ends at once when the host is already further |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |
