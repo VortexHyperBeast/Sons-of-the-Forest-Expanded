@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Makes our own brown bear from nothing but the shapes below: mesh, bone weights, colour and bump picture.
-It is built around the bones of the game's moose (their places only, in skeleton.json), so it can use the moose's movements.
-  make_bear.py <skeleton.json> <output folder>     writes bear.bin, bear-colour.jpg, bear-bumps.jpg
+Its bones are its own; Logic/BearMotion.cs moves them.
+  make_bear.py <output folder>     writes bear.bin, bear-colour.jpg, bear-bumps.jpg
 Needs: numpy scipy scikit-image xatlas fast-simplification pillow. Always makes the same bear."""
-import gzip, json, struct, sys
+import gzip, struct, sys
 import numpy as np
 from scipy.ndimage import gaussian_filter, distance_transform_edt, map_coordinates
 from scipy.spatial import cKDTree
@@ -11,24 +11,24 @@ from skimage import measure
 from PIL import Image
 import fast_simplification, xatlas
 
-skeleton, out = json.load(open(sys.argv[1])), sys.argv[2]
+out = sys.argv[1]
 rng = np.random.default_rng(7)
 SIZE, STRIP = 1024, 64  # Pixels of the pictures, of the strip with the colours of single tufts.
 
-
-# ---- bones ----
-def turn(q):
-    x, y, z, w = np.array(q) / np.linalg.norm(q)
-    return np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
-
-
-world, index = [], {}
-for i, bone in enumerate(skeleton):
-    up = world[bone["parent"]] if bone["parent"] >= 0 else np.eye(4)
-    here = np.eye(4)
-    here[:3, :3], here[:3, 3] = turn(bone["q"]), bone["t"]
-    world.append(up @ here)
-    index[bone["name"]] = i
+# ---- bones: where the joints of a standing bear are (the names and their order are those of BearMotion.cs) ----
+JOINTS = {
+    "hips": (0, 1.30, -.60), "loin": (0, 1.34, -.30), "back": (0, 1.35, .0), "chest": (0, 1.34, .30),
+    "neck": (0, 1.42, .66), "nape": (0, 1.49, .92), "head": (0, 1.545, 1.12), "jaw": (0, 1.45, 1.235),
+}
+TOES = {}
+for side, s in (("L", -1), ("R", 1)):
+    JOINTS |= {f"{side}_blade": (s * .15, 1.56, .44), f"{side}_arm": (s * .22, 1.09, .67), f"{side}_forearm": (s * .235, .76, .46), f"{side}_paw": (s * .195, .205, .56)}
+    TOES[f"{side} fore"] = (s * .185, 0, .74)
+for side, s in (("L", -1), ("R", 1)):
+    JOINTS |= {f"{side}_thigh": (s * .16, 1.16, -.66), f"{side}_shin": (s * .235, .71, -.47), f"{side}_foot": (s * .20, .17, -.79)}
+    TOES[f"{side} hind"] = (s * .22, 0, -.48)
+names = list(JOINTS)
+index = {name: i for i, name in enumerate(names)}
 
 # ---- shapes: (kind, bone, how soft it joins, numbers) ----
 S = []
@@ -42,40 +42,42 @@ def limb(bone, a, b, ra, rb, soft=0.05):
     S.append(("limb", bone, soft, np.array(a, float), np.array(b, float), ra, rb))
 
 
-ball("c_hip_SC", (0, 1.27, -.66), (.35, .42, .37))
-ball("C_spine0_SC", (0, 1.25, -.36), (.385, .49, .42))
-ball("C_spine1_SC", (0, 1.20, -.05), (.405, .51, .42))
-ball("C_spine2_SC", (0, 1.21, .24), (.395, .515, .40))
-ball("C_spine3_SC", (0, 1.24, .50), (.355, .46, .36))
-ball("C_spine3_SC", (0, 1.60, .42), (.20, .20, .31), soft=.14)  # The hump of a brown bear.
-limb("C_neck0_SC", (0, 1.47, .62), (0, 1.50, .92), .33, .265, .12)
-limb("C_neck1_SC", (0, 1.50, .92), (0, 1.52, 1.12), .265, .215, .10)
-ball("C_head0_SC", (0, 1.555, 1.20), (.205, .185, .205), soft=.06)
-ball("C_head0_SC", (0, 1.50, 1.15), (.225, .165, .165), soft=.06)
-limb("C_head0_SC", (0, 1.50, 1.32), (0, 1.468, 1.535), .124, .09, .05)
-ball("C_head0_SC", (0, 1.468, 1.59), (.06, .05, .05), soft=.02)
-limb("c_jaw_SC", (0, 1.415, 1.26), (0, 1.392, 1.485), .092, .06, .025)
+ball("hips", (0, 1.27, -.66), (.35, .42, .37))
+ball("loin", (0, 1.25, -.36), (.385, .49, .42))
+ball("back", (0, 1.20, -.05), (.405, .51, .42))
+ball("back", (0, 1.21, .24), (.395, .515, .40))
+ball("chest", (0, 1.24, .50), (.355, .46, .36))
+ball("chest", (0, 1.60, .42), (.20, .20, .31), soft=.14)  # The hump of a brown bear.
+limb("neck", (0, 1.47, .62), (0, 1.50, .92), .33, .265, .12)
+limb("nape", (0, 1.50, .92), (0, 1.52, 1.12), .265, .215, .10)
+ball("head", (0, 1.555, 1.20), (.205, .185, .205), soft=.06)
+ball("head", (0, 1.50, 1.15), (.225, .165, .165), soft=.06)
+limb("head", (0, 1.50, 1.32), (0, 1.468, 1.535), .124, .09, .05)
+ball("head", (0, 1.468, 1.59), (.06, .05, .05), soft=.02)
+limb("jaw", (0, 1.415, 1.26), (0, 1.392, 1.485), .092, .06, .025)
 for s in (1, -1):
     side = "R" if s > 0 else "L"
-    ball("C_head0_SC", (s * .155, 1.725, 1.135), (.068, .075, .034), soft=.03)
-    ball("C_head0_SC", (s * .082, 1.605, 1.345), (.05, .035, .05), soft=.04)
-    f, h = f"{side}_fwdLegBlend0", f"{side}_rearLegBlend0"
-    ball(f + "0_SC", (s * .235, 1.27, .60), (.17, .30, .23), soft=.10)
-    limb(f + "1_SC", (s * .235, 1.07, .54), (s * .205, .60, .57), .185, .15, .07)
-    limb(f + "2_SC", (s * .205, .60, .57), (s * .185, .19, .575), .148, .125, .05)
-    ball(f + "3_SC", (s * .185, .115, .64), (.125, .095, .155), soft=.05)
-    ball(f + "4_SC", (s * .185, .075, .74), (.125, .07, .115), soft=.04)
-    ball(h + "0_SC", (s * .215, 1.20, -.68), (.21, .36, .31), soft=.10)
-    limb(h + "1_SC", (s * .245, 1.02, -.56), (s * .205, .64, -.69), .215, .145, .07)
-    limb(h + "2_SC", (s * .205, .64, -.69), (s * .205, .20, -.70), .142, .115, .05)
-    ball(h + "3_SC", (s * .21, .10, -.655), (.12, .09, .15), soft=.05)
-    ball(h + "4_SC", (s * .22, .07, -.52), (.12, .066, .14), soft=.04)
+    ball("head", (s * .155, 1.725, 1.135), (.068, .075, .034), soft=.03)
+    ball("head", (s * .082, 1.605, 1.345), (.05, .035, .05), soft=.04)
+    ball(f"{side}_blade", (s * .205, 1.36, .52), (.165, .27, .22), soft=.10)
+    ball(f"{side}_arm", (s * .235, 1.03, .60), (.165, .25, .20), soft=.10)
+    limb(f"{side}_forearm", (s * .235, .80, .475), (s * .205, .42, .54), .165, .125, .07)
+    limb(f"{side}_forearm", (s * .205, .42, .54), (s * .19, .19, .575), .128, .115, .05)
+    ball(f"{side}_paw", (s * .185, .10, .64), (.125, .085, .15), soft=.05)
+    ball(f"{side}_paw", (s * .185, .07, .74), (.125, .066, .115), soft=.04)
+    ball(f"{side}_thigh", (s * .20, 1.12, -.66), (.20, .36, .32), soft=.10)
+    limb(f"{side}_thigh", (s * .235, .98, -.58), (s * .235, .74, -.49), .215, .165, .08)
+    limb(f"{side}_shin", (s * .235, .72, -.50), (s * .205, .42, -.66), .155, .112, .06)
+    limb(f"{side}_shin", (s * .205, .42, -.66), (s * .20, .19, -.77), .112, .098, .05)
+    ball(f"{side}_foot", (s * .205, .10, -.76), (.10, .092, .105), soft=.05)
+    limb(f"{side}_foot", (s * .205, .095, -.76), (s * .22, .075, -.50), .088, .078, .05)
+    ball(f"{side}_foot", (s * .22, .062, -.47), (.118, .058, .10), soft=.04)
     for toe in range(5):
         x = s * .185 + (toe - 2) * .046
-        limb(f + "4_SC", (x, .062, .80), (x, .05, .845 - abs(toe - 2) * .012), .032, .026, .012)
+        limb(f"{side}_paw", (x, .062, .80), (x, .05, .845 - abs(toe - 2) * .012), .032, .026, .012)
         x = s * .22 + (toe - 2) * .044
-        limb(h + "4_SC", (x, .058, -.42), (x, .046, -.375 - abs(toe - 2) * .012), .031, .024, .012)
-ball("c_hip_SC", (0, 1.36, -1.02), (.06, .10, .06), soft=.04)
+        limb(f"{side}_foot", (x, .058, -.42), (x, .046, -.375 - abs(toe - 2) * .012), .031, .024, .012)
+ball("hips", (0, 1.36, -1.02), (.06, .10, .06), soft=.04)
 
 
 def far(shape, p):
@@ -268,13 +270,13 @@ extra_p, extra_n, extra_uv, extra_f = map(np.concatenate, (extra_p, extra_n, ext
 # ---- which bone moves what ----
 def weigh(p):
     d = np.stack([far(shape, p) for shape in S], 1)
-    w = np.zeros((len(p), len(skeleton)))
+    w = np.zeros((len(p), len(names)))
     share = np.exp(-(d - d.min(1, keepdims=True)) / .042)
     for i, shape in enumerate(S):
         w[:, index[shape[1]]] = np.maximum(w[:, index[shape[1]]], share[:, i])
         # A leg never moves the other one.
-    for i, bone in enumerate(skeleton):
-        side = {"R_": 1, "L_": -1}.get(bone["name"][:2])
+    for i, bone in enumerate(names):
+        side = {"R_": 1, "L_": -1}.get(bone[:2])
         if side:
             w[:, i] *= np.clip(.5 + side * p[:, 0] / .06, 0, 1)
     return w / w.sum(1, keepdims=True)
@@ -290,9 +292,9 @@ extra_weights = weights[cKDTree(points).query(extra_p)[1]]
 for i, p in enumerate(extra_p):
     if p[1] < .2:
         extra_weights[i] = 0
-        extra_weights[i, index[("R" if p[0] > 0 else "L") + ("_fwdLegBlend04_SC" if p[2] > 0 else "_rearLegBlend04_SC")]] = 1
+        extra_weights[i, index[("R" if p[0] > 0 else "L") + ("_paw" if p[2] > 0 else "_foot")]] = 1
     else:
-        extra_weights[i] = np.eye(len(skeleton))[index["C_head0_SC"]]
+        extra_weights[i] = np.eye(len(names))[index["head"]]
 
 skin = len(points)
 P = np.concatenate([points, extra_p, tufts])
@@ -311,19 +313,16 @@ both = np.concatenate([blades, blades[:, ::-1]])
 top = np.argsort(-W, axis=1)[:, :4]
 tw = np.take_along_axis(W, top, 1)
 tw /= tw.sum(1, keepdims=True)
-used = sorted(set(top[tw > .004].tolist()))
-renumber = np.zeros(len(skeleton), int)
-renumber[used] = np.arange(len(used))
 tw[tw <= .004] = 0
-top = np.where(tw > 0, renumber[top], 0)
+top = np.where(tw > 0, top, 0)
 tw /= tw.sum(1, keepdims=True)
 
 # ---- files ----
 data = bytearray()
-data += struct.pack("<4sHHIII", b"BEAR", 1, len(used), len(P), F.size, both.size)
-for i in used:
-    name = skeleton[i]["name"].encode()
-    data += struct.pack("<B", len(name)) + name + np.linalg.inv(world[i]).astype("<f4").tobytes()  # Row by row.
+data += struct.pack("<4sHHIII", b"BEAR", 2, len(names), len(P), F.size, both.size)
+for name in names:
+    data += struct.pack("<B", len(name)) + name.encode() + np.array(JOINTS[name], "<f4").tobytes()
+data += np.array(list(TOES.values()), "<f4").tobytes()
 data += P.astype("<f4").tobytes()
 data += np.round(N * 127).astype(np.int8).tobytes()
 data += np.round(UV * 65535).astype("<u2").tobytes()
@@ -345,4 +344,4 @@ dy, dx = np.gradient(soft)
 normal = np.stack([-dx * .55, -dy * .55, np.ones_like(dx)], -1)
 normal /= np.linalg.norm(normal, axis=2, keepdims=True)
 Image.fromarray(np.round((normal * .5 + .5) * 255).astype(np.uint8)[::-1]).save(f"{out}/bear-bumps.jpg", quality=88)
-print(f"{len(P)} points, {len(F)} triangles and {len(both)} of tufts, {len(used)} bones, {len(data)} bytes unpacked")
+print(f"{len(P)} points, {len(F)} triangles and {len(both)} of tufts, {len(names)} bones, {len(data)} bytes unpacked")

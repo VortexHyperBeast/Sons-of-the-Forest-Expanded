@@ -19,6 +19,8 @@ public enum BearAct
     Roars,
     Swipes,
     Growls,
+    /// <summary>Was hit.</summary>
+    Flinches,
 }
 
 public readonly record struct BearSees(float Nearest, bool WasHurt, float FromHome, float MoodSeconds, float SinceContact, float Health);
@@ -153,7 +155,8 @@ public readonly record struct BearNews(string Net, BearAct Act, int Number)
 public sealed class BearShape
 {
     public string[] Bones;
-    public float[][] Inverse; // For each bone 16 numbers, row by row.
+    public float[] Joints; // Where each bone of the standing bear is, 3 numbers.
+    public float[] Toes; // Left fore, right fore, left hind, right hind.
     public float[] Points, Normals, Uv;
     public byte[] BoneOf, Weights; // 4 for each point.
     public int[] Body, Tufts;
@@ -166,17 +169,18 @@ public sealed class BearShape
         zip.CopyTo(memory);
         memory.Position = 0;
         using var reader = new BinaryReader(memory);
-        if (new string(reader.ReadChars(4)) != "BEAR" || reader.ReadUInt16() != 1)
+        if (new string(reader.ReadChars(4)) != "BEAR" || reader.ReadUInt16() != 2)
             throw new InvalidDataException("not a bear");
         var bones = reader.ReadUInt16();
         var (points, body, tufts) = (reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt32());
-        var shape = new BearShape { Bones = new string[bones], Inverse = new float[bones][] };
+        var shape = new BearShape { Bones = new string[bones], Joints = new float[bones * 3] };
         for (var i = 0; i < bones; i++)
         {
             shape.Bones[i] = new string(reader.ReadChars(reader.ReadByte()));
-            shape.Inverse[i] = Floats(reader, 16);
+            Floats(reader, 3).CopyTo(shape.Joints, i * 3);
         }
 
+        shape.Toes = Floats(reader, 12);
         shape.Points = Floats(reader, points * 3);
         shape.Normals = reader.ReadBytes(points * 3).Select(b => (sbyte)b / 127f).ToArray();
         shape.Uv = new float[points * 2];

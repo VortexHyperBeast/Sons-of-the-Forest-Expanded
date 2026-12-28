@@ -427,6 +427,8 @@ internal sealed class Bears : IFeature
         var mood = sleeps && !hurt && nearest > 6f ? BearMood.Calm : BearRules.Next(bear.Mood, bear.Temper, new BearSees(nearest, hurt, fromHome, now - bear.MoodAt, now - bear.ContactAt, health / BearRules.FullHealth));
         if (mood != bear.Mood)
             Turns(bear, mood, nearest, sleeps, now);
+        else if (hurt && now - bear.ActAt > 1f)
+            Acts(bear, BearAct.Flinches, now);
 
         switch (bear.Mood)
         {
@@ -872,7 +874,7 @@ internal sealed class Bears : IFeature
             case "died":
                 return Check(Here.Any(b => b.Dead) && Here.Where(b => b.Dead).All(b => b.Record.BackAt > 0f && BearBody.IsWorn(b.Actor)));
             default:
-                return "FAIL core bears on, off, status, homes, here 30, near, look, calm, warns, attacks, goeshome, roared, swiped, charged, hitme, hitcannibal, fled, fought, show roars, kill, died";
+                return "FAIL core bears on, off, status, homes, here 30, near, look, calm, warns, attacks, goeshome, roared, swiped, charged, hitme, hitcannibal, fled, fought, show roars, show flinches, kill, died";
         }
     }
 }

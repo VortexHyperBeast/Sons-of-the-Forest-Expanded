@@ -1,0 +1,22 @@
+<body style="margin:0"><script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script><script type="module">
+import * as T from 'three';
+// Draws what Program.cs wrote. Unity's x points the other way, so everything is mirrored.
+const d=new DataView(await (await fetch('/bear.raw')).arrayBuffer());let o=6;
+const u16=()=>{o+=2;return d.getUint16(o-2,true)},u32=()=>{o+=4;return d.getUint32(o-4,true)},f=()=>{o+=4;return d.getFloat32(o-4,true)},u8=()=>d.getUint8(o++),many=(n,g)=>Array.from({length:n},g);
+const nb=u16(),np=u32(),nf=u32(),nt=u32(),joints=many(nb,()=>{const l=u8();o+=l;return[f(),f(),f()]});many(12,f);
+const g=new T.BufferGeometry();const at=(n,a,s)=>g.setAttribute(n,new T.Float32BufferAttribute(a,s));
+at('position',many(np*3,f),3);at('normal',many(np*3,()=>d.getInt8(o++)/127),3);at('uv',many(np*2,()=>u16()/65535),2);g.setAttribute('skinIndex',new T.Uint16BufferAttribute(many(np*4,u8),4));at('skinWeight',many(np*4,()=>u8()/255),4);g.setIndex(many(nf+nt,u32));
+const L=new T.TextureLoader(),col=await L.loadAsync('/bear-colour.jpg'),nm=await L.loadAsync('/bear-bumps.jpg');col.colorSpace=T.SRGBColorSpace;col.anisotropy=8;
+const s=new T.Scene();s.background=new T.Color(0x9fb0b8);s.fog=new T.Fog(0x9fb0b8,12,40);
+const bones=joints.map(()=>new T.Bone()),root=new T.Group();bones.forEach(b=>root.add(b));root.scale.x=-1;s.add(root);
+const m=new T.SkinnedMesh(g,new T.MeshStandardMaterial({map:col,normalMap:nm,roughness:.85,side:T.DoubleSide}));m.frustumCulled=false;m.castShadow=m.receiveShadow=true;root.add(m);root.updateMatrixWorld(true);
+m.bindMode='detached';m.bind(new T.Skeleton(bones,joints.map(j=>new T.Matrix4().makeTranslation(-j[0],-j[1],-j[2]))),new T.Matrix4());m.bindMatrixInverse.identity();
+const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.fillStyle='#55633f';x.fillRect(0,0,256,256);x.strokeStyle='#46523a';x.lineWidth=5;x.strokeRect(0,0,256,256);const tx=new T.CanvasTexture(c);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(120,120);tx.colorSpace=T.SRGBColorSpace;
+const pg=new T.PlaneGeometry(120,120,120,120);pg.rotateX(-Math.PI/2);const fl=new T.Mesh(pg,new T.MeshStandardMaterial({map:tx}));fl.receiveShadow=true;s.add(fl);
+window.hill=()=>{const p=pg.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,Math.max(0,p.getZ(i))*.32);p.needsUpdate=true;pg.computeVertexNormals()};
+s.add(new T.HemisphereLight(0xdfeaf2,0x5a5444,2.2));const sun=new T.DirectionalLight(0xfff0dd,3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);for(const k of['left','bottom'])sun.shadow.camera[k]=-3;for(const k of['right','top'])sun.shadow.camera[k]=3;sun.shadow.bias=-.002;s.add(sun,sun.target);
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.shadowMap.enabled=true;r.setSize(innerWidth,innerHeight);r.toneMapping=T.ACESFilmicToneMapping;document.body.append(r.domElement);
+const cam=new T.PerspectiveCamera(32,innerWidth/innerHeight,.1,80),eye=new T.Vector3();
+window.draw=(p,from,high)=>{bones.forEach((b,i)=>{const k=i*7;b.position.set(p[k],p[k+1],p[k+2]);b.quaternion.set(p[k+3],p[k+4],p[k+5],p[k+6])});const h=[-(p[0]+p[21])/2,0,(p[2]+p[23])/2],y=high?Math.max(0,h[2])*.32:0;root.updateMatrixWorld(true);cam.position.set(h[0]+from[0],y+from[1],h[2]+from[2]);cam.lookAt(h[0],y+.95,h[2]);sun.position.set(h[0]-3,y+6,h[2]+2);sun.target.position.set(...h);sun.target.updateMatrixWorld();r.render(s,cam);return r.domElement.toDataURL('image/jpeg',.85)};
+window.ok=true;
+</script>

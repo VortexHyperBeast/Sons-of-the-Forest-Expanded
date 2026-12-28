@@ -1,3 +1,5 @@
+using Endnight.Environment;
+using Endnight.Utilities;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Sons.Ai.Vail;
@@ -9,17 +11,24 @@ using UnityEngine.Rendering;
 namespace ExpandedCore;
 
 /// <summary>
-/// How a bear looks and sounds, on every PC. It uses the bones and movements of the game's moose, but the shape, the fur, the voice,
-/// rising up and the blow of the paw are our own (made by tools/bear). All of it is taken off again when the game uses the body for a moose.
+/// How a bear looks, moves and sounds, on every PC. The game's moose is still there, but nobody sees it: it finds the way and is what
+/// weapons hit. In its place stands our own bear (made by tools/bear), and <see cref="BearMotion"/> moves it in every frame.
+/// All of it is taken off again when the game uses the body for a moose.
 /// </summary>
 internal static class BearBody
 {
     private const float LookEvery = 0.5f;
     private const float TuftsWithin = 45f;
     private const float HeardWithin = 140f;
+    private const float ActLasts = 2.8f;
+    private const float PostureEvery = 0.2f;
+    private const float AngrySeconds = 12f;
+    private const float SeesWithin = 30f;
+    private const float Unseen = 0.3f; // Seconds after which it starts anew.
+    private const float Climbs = 0.6f;
     private const int MaterialStep = 6; // Needs a material of the world.
 
-    // Degrees at the highest point.
+    // What the moose does for the weapons that should hit a bear that stands up. Degrees at the highest point.
     private const float Up = 57f;
     private const float LegsHang = 32f;
     private const float NeckBends = 29f;
@@ -29,6 +38,16 @@ internal static class BearBody
 
     /// <summary>All of them are the game's normal kind of material, so they take a picture of ours. The first one that is loaded is copied.</summary>
     private static readonly string[] Materials = { "DeerArmor", "MooseSkinnedHeadRemoved" };
+
+    private static readonly Dictionary<int, BearPosture> Postures = new()
+    {
+        [Animator.StringToHash("Base Layer.Eat.IdleToEating")] = BearPosture.Eats,
+        [Animator.StringToHash("Base Layer.Eat.EatLoop")] = BearPosture.Eats,
+        [Animator.StringToHash("Base Layer.Drink.IdleToDrink")] = BearPosture.Eats,
+        [Animator.StringToHash("Base Layer.Drink.DrinkLoop")] = BearPosture.Eats,
+        [Animator.StringToHash("Base Layer.Sitting.toSitIdle")] = BearPosture.Lies,
+        [Animator.StringToHash("Base Layer.Sitting.Sleep")] = BearPosture.Lies,
+    };
 
     public static readonly Type[] GameTypes = { typeof(SkinnedMeshRenderer), typeof(Mesh), typeof(Material), typeof(Texture2D), typeof(ImageConversion), typeof(BoneWeight), typeof(GatherablePickup) };
 
@@ -46,6 +65,15 @@ internal static class BearBody
         public GameObject Ours;
         public SkinnedMeshRenderer Fur;
         public List<Renderer> Hidden;
+        public Transform[] Parts;
+        public BearMotion Motion;
+        public Transform Root; // Of the moose: where it is and which way it looks.
+        public AnimatorCullingMode Culled;
+        public BearPosture Posture;
+        public float PostureAt;
+        public float ShownAt = float.NegativeInfinity;
+        public Transform Angry; // At this one.
+        public float Terrain, Height;
         public Bone Spine, Neck, Jaw;
         public readonly Bone[] Rear = new Bone[2], Upper = new Bone[2], Lower = new Bone[2]; // Left, right.
         public Bone[] All;
@@ -64,6 +92,7 @@ internal static class BearBody
     private static Task<BearShape> _reads;
     private static BearShape _shape;
     private static Mesh _mesh;
+    private static System.Numerics.Vector3[] _rest, _toes;
     private static Texture2D _colour, _bumps, _mask;
     private static Material _fur, _bare;
     private static int _step;
@@ -113,6 +142,7 @@ internal static class BearBody
             case 2:
                 _mesh = Make(_shape);
                 CoreLog.Info($"bears: shape with {_shape.Count} points, {_shape.Body.Length / 3} + {_shape.Tufts.Length / 3} triangles is made");
+                (_rest, _toes) = (Joints(_shape.Joints), Joints(_shape.Toes));
                 _shape.Points = _shape.Normals = _shape.Uv = null;
                 break;
             case 3:
@@ -172,6 +202,8 @@ internal static class BearBody
         return picture;
     }
 
+    private static System.Numerics.Vector3[] Joints(float[] all) => Enumerable.Range(0, all.Length / 3).Select(i => new System.Numerics.Vector3(all[i * 3], all[i * 3 + 1], all[i * 3 + 2])).ToArray();
+
     private static Mesh Make(BearShape shape)
     {
         var mesh = Keep(new Mesh { name = "Expanded bear", indexFormat = IndexFormat.UInt32 });
@@ -193,10 +225,7 @@ internal static class BearBody
 
         var poses = new Matrix4x4[shape.Bones.Length];
         for (var i = 0; i < poses.Length; i++)
-        {
-            for (var k = 0; k < 16; k++)
-                poses[i][k / 4, k % 4] = shape.Inverse[i][k];
-        }
+            poses[i] = Matrix4x4.Translate(-new Vector3(shape.Joints[i * 3], shape.Joints[i * 3 + 1], shape.Joints[i * 3 + 2]));
 
         mesh.SetVertices(new Il2CppStructArray<Vector3>(points));
         mesh.SetNormals(new Il2CppStructArray<Vector3>(normals));
@@ -266,31 +295,39 @@ internal static class BearBody
             }
         }
 
-        var mine = new Il2CppReferenceArray<Transform>(_shape.Bones.Length);
-        for (var i = 0; i < _shape.Bones.Length; i++)
+        if (!bones.TryGetValue("C_spine0_SC", out var spine))
         {
-            if (!bones.TryGetValue(_shape.Bones[i], out var bone))
-            {
-                CoreLog.Fail($"bears: this moose has no bone {_shape.Bones[i]}");
-                return false;
-            }
-
-            mine[i] = bone;
+            CoreLog.Fail("bears: this moose has no back");
+            return false;
         }
 
         // Some bones carry no skin of the moose, such as the jaw.
-        foreach (var part in bones["C_spine0_SC"].GetComponentsInChildren<Transform>(true))
+        foreach (var part in spine.GetComponentsInChildren<Transform>(true))
             bones.TryAdd(Short(part.name), part);
         Bone Find(string name) => bones.TryGetValue(name, out var bone) ? new Bone { Is = bone } : null;
 
         var worn = new Worn { Actor = actor, Id = actor.UniqueId, Hidden = new List<Renderer>(), Ours = new GameObject("Expanded bear") };
         All[actor.Pointer] = worn;
         worn.Ours.layer = layer;
-        worn.Ours.transform.SetParent(actor.transform, false);
+        worn.Ours.transform.localScale = Vector3.one * BearRules.Scale;
+        worn.Root = actor._animator.transform;
+        var mine = new Il2CppReferenceArray<Transform>(BearMotion.Count);
+        worn.Parts = new Transform[BearMotion.Count];
+        for (var i = 0; i < worn.Parts.Length; i++)
+        {
+            var part = new GameObject(BearMotion.Names[i]).transform;
+            part.SetParent(worn.Ours.transform, false);
+            mine[i] = worn.Parts[i] = part;
+        }
+
+        worn.Motion = new BearMotion(_rest, _toes, (x, z) => Ground(worn, x, z));
+        // Nobody sees the moose any more, but its bones have to go on moving: weapons hit them.
+        worn.Culled = actor._animator.cullingMode;
+        actor._animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         var fur = worn.Fur = worn.Ours.AddComponent<SkinnedMeshRenderer>();
         fur.sharedMesh = _mesh;
         fur.bones = mine;
-        fur.rootBone = bones["C_spine0_SC"];
+        fur.rootBone = worn.Parts[BearMotion.Hips];
         // Around the hips, wide enough for a bear that stands.
         fur.localBounds = new Bounds(Vector3.zero, Vector3.one * 5f);
         fur.shadowCastingMode = ShadowCastingMode.On;
@@ -345,6 +382,8 @@ internal static class BearBody
             All.Remove(key);
         if (worn.Ours != null)
             UnityEngine.Object.Destroy(worn.Ours);
+        if (worn.Actor != null && worn.Actor._animator != null)
+            worn.Actor._animator.cullingMode = worn.Culled;
         foreach (var one in worn.Hidden)
         {
             if (one != null)
@@ -375,11 +414,12 @@ internal static class BearBody
         if (!All.TryGetValue(actor.Pointer, out var worn) || act == BearAct.None)
             return;
         (worn.Act, worn.ActAt, worn.Side) = (act, now, number % 2);
+        worn.Angry = Nearest(actor.transform.position);
         var place = (worn.Neck?.Is ?? actor.transform).position;
         var eyes = Camera.main;
         if (eyes == null || Vector3.Distance(eyes.transform.position, place) > HeardWithin)
             return;
-        var sound = act switch { BearAct.Roars => Sounds[0], BearAct.Swipes => Sounds[2], _ => Sounds[1] };
+        var sound = act switch { BearAct.Roars => Sounds[0], BearAct.Swipes or BearAct.Flinches => Sounds[2], _ => Sounds[1] };
         SoundTools.PlaySound(sound, place, HeardWithin, SoundTools.SfxVolume * (act == BearAct.Growls ? 0.6f : 1f), 0.94f + 0.03f * (number * 7 % 5));
     }
 
@@ -402,6 +442,7 @@ internal static class BearBody
 
             if (looks)
                 Look(worn, eyes);
+            Show(worn, now);
             if (worn.Act != BearAct.None || worn.Posed)
                 Pose(worn, now - worn.ActAt);
         }
@@ -421,6 +462,65 @@ internal static class BearBody
             Wear(worn, near, skinned);
     }
 
+    /// <summary>Our bear, in this frame.</summary>
+    private static void Show(Worn worn, float now)
+    {
+        // The shadow counts too. Whoever comes into view stands there for one frame at most.
+        var gap = now - worn.ShownAt;
+        var (place, turn) = (worn.Root.position, worn.Root.eulerAngles.y);
+        if (!worn.Fur.isVisible && gap < Unseen)
+            return;
+        if (gap > Unseen)
+            worn.Motion.Restart();
+        if (now - worn.PostureAt > PostureEvery)
+        {
+            worn.PostureAt = now;
+            worn.Posture = worn.Actor.IsDead() ? BearPosture.Dead : Postures.GetValueOrDefault(worn.Actor._animator.GetCurrentAnimatorStateInfo(0).fullPathHash, BearPosture.Up);
+            if (now - worn.ActAt > AngrySeconds)
+                worn.Angry = null;
+        }
+
+        var frame = new BearFrame
+        {
+            Place = Of(place), Yaw = turn * Mathf.Deg2Rad, Act = worn.Act, ActSeconds = now - worn.ActAt, Posture = worn.Posture,
+            Side = (worn.Posture == BearPosture.Dead ? worn.Id % 2 : worn.Side) == 0 ? -1 : 1,
+            LooksAt = worn.Angry == null ? null : Of(worn.Angry.position + Vector3.up),
+        };
+        worn.Terrain = TerrainUtilities.GetTerrainHeight(place);
+        worn.Height = place.y;
+        worn.Motion.Step(frame, gap > Unseen ? 0.016f : gap);
+        worn.ShownAt = now;
+        worn.Ours.transform.position = place;
+        for (var i = 0; i < worn.Parts.Length; i++)
+        {
+            var (at, way) = (worn.Motion.Places[i], worn.Motion.Turns[i]);
+            worn.Parts[i].SetPositionAndRotation(new Vector3(at.X, at.Y, at.Z) * BearRules.Scale, new Quaternion(way.X, way.Y, way.Z, way.W));
+        }
+    }
+
+    private static System.Numerics.Vector3 Of(Vector3 v) => new(v.x / BearRules.Scale, v.y / BearRules.Scale, v.z / BearRules.Scale);
+
+    /// <summary>The ground under a foot. On a floor or a rock the slope of the land below still is a good guess, but not more than a step.</summary>
+    private static float Ground(Worn worn, float x, float z)
+    {
+        var land = TerrainUtilities.GetTerrainHeight(new Vector3(x * BearRules.Scale, worn.Height, z * BearRules.Scale));
+        return (worn.Height + Mathf.Clamp(land - worn.Terrain, -Climbs, Climbs)) / BearRules.Scale;
+    }
+
+    private static Transform Nearest(Vector3 place)
+    {
+        Transform nearest = null;
+        var least = SeesWithin;
+        foreach (var player in PlayerLocation._players)
+        {
+            if (player == null || !player.IsActive || Vector3.Distance(player.transform.position, place) is var far && far >= least)
+                continue;
+            (nearest, least) = (player.transform, far);
+        }
+
+        return nearest;
+    }
+
     private static void Pose(Worn worn, float time)
     {
         // The game does not move the bones of somebody nobody sees: what was added last time must not be added again.
@@ -435,9 +535,11 @@ internal static class BearBody
 
         worn.Posed = false;
         var up = BearRules.Rises(worn.Act, time);
-        if (worn.Act is BearAct.None or BearAct.Growls || worn.Actor.IsDead() || time > 0.5f && up <= 0f)
+        if (worn.Act is not (BearAct.Roars or BearAct.Swipes) || worn.Actor.IsDead() || time > 0.5f && up <= 0f)
         {
-            worn.Act = BearAct.None;
+            // Growling and wincing go on for a while, but the moose need not do anything for it.
+            if (time > ActLasts || worn.Actor.IsDead())
+                worn.Act = BearAct.None;
             return;
         }
 
@@ -481,8 +583,9 @@ internal static class BearBody
             return (false, "looks like a moose");
         var size = worn.Fur.bounds.size;
         var moose = worn.Hidden.Count(h => h != null && !h.forceRenderingOff);
-        var head = worn.Neck == null ? 0f : worn.Neck.Is.position.y - actor.transform.position.y;
-        return (moose == 0 && worn.Hidden.Count > 0 && worn.Fur.enabled && worn.Fur.sharedMesh != null && worn.Hides != null && worn.Hides._min == BearRules.HidesLeast,
-            FormattableString.Invariant($"bear on {worn.Hidden.Count} hidden parts, {moose} of the moose seen, {worn.Fur.sharedMaterials.Length} materials of {_fur.shader.name}, neck {head:0.00} m high, box {size.x:0.0} {size.y:0.0} {size.z:0.0}, seen now {worn.Fur.isVisible}, hides {worn.Hides?._min} to {worn.Hides?._max}"));
+        var head = worn.Parts[BearMotion.Head].position.y - actor.transform.position.y;
+        var alive = head is > 0.1f and < 4f && Vector3.Distance(worn.Parts[BearMotion.Hips].position, actor.transform.position) < 2.5f;
+        return (alive && moose == 0 && worn.Hidden.Count > 0 && worn.Fur.enabled && worn.Fur.sharedMesh != null && worn.Hides != null && worn.Hides._min == BearRules.HidesLeast,
+            FormattableString.Invariant($"bear on {worn.Hidden.Count} hidden parts, {moose} of the moose seen, {worn.Fur.sharedMaterials.Length} materials of {_fur.shader.name}, head {head:0.00} m high, {worn.Posture}, {worn.Motion.Speed * BearRules.Scale:0.0} m/s, {worn.Motion.InTheAir} feet in the air, box {size.x:0.0} {size.y:0.0} {size.z:0.0}, seen now {worn.Fur.isVisible}, hides {worn.Hides?._min} to {worn.Hides?._max}"));
     }
 }
