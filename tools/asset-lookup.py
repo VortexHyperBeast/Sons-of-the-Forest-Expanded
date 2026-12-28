@@ -128,7 +128,7 @@ for path in sorted(glob.glob(os.path.join(data, "level*")) + glob.glob(os.path.j
                 continue
             if kind in texts:
                 raw = obj.get_raw_data()
-                print("AST texts", base, kind, obj.peek_name(), [m.decode() for m in re.findall(rb"[ -~]{4,}", raw)][:40], raw[-60:].hex())
+                print("AST texts", base, kind, obj.peek_name(), [m.decode() for m in re.findall(rb"[ -~]{4,}", raw)][:60], raw[:600 if len(raw) < 1500 else 0].hex())
         here = [t for f, t in trees if f.search(base)]
         tops = any(r.search(base) for r in roots)
         if not here and not tops:

@@ -5,4 +5,5 @@ Construction\.ConstructionManager::(ActivateModule|StageModule|Endnight.*LastUpd
 callers Construction\.ConstructionManager::(ActivateModule|StageModule)
 Construction\.CookingFireNew::(OnInteractWithFire|GrabStay|SetAlight|Sons_Interfaces.*)
 Sons\.Gameplay\.Cooking\.CookingPot::(Activate|get_HasWater|get_HasLiquid)
-Sons\.Wearable\.Race\..*
+.*SkinnedMeshBoneRemapCache::.*
+Sons\.Wearable\.Clothing\.PlayerClothingSystem::(RetargetBonesToPlayer|LoadClothing|WearDefaultClothingIfNeeded)

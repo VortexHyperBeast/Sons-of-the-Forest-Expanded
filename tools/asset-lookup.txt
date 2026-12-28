@@ -1,13 +1,15 @@
 # Regexes for names of scenes, assets and objects, printed when the commit message has [assets]
 # "tree <file regex> <regex>" prints what is below matching objects, "roots <file regex>" the top objects of a scene
-# "keys <regex>" by which names an asset is loaded, "texts <class>" the texts in the data of such scripts
+# "keys <regex>" by which names an asset is loaded, "texts <class>" the texts and the data (hex) of such scripts
 # The next line says which bundles are downloaded too, the one after it which files to name
-# bundles .*(playervariation|playera|playercloth|cloth|outfit|wearable).*\.bundle$
-# files (player|cloth|outfit|wear|pajama|jacket).*bundle
-Characters/PlayerA/.*(prefab|asset)$
-Cloth.*prefab$
-keys Characters/PlayerA/.*(prefab|asset)$
-keys (Cloth|Wearable|Outfit).*prefab$
-texts PlayerRace
-tree playervariation (Head|Arms)
-tree level1$ TwinsTitleScene
+# bundles .*(playervariation|playera|tacticaljacketwearable|hoodiewearable).*\.bundle$
+^zzz$
+texts ClothingPiece
+texts SkinnedMeshBoneRemapCache
+texts DepthOfField
+texts Exposure
+texts Volume
+texts VolumeProfile
+tree wearables_assets_(tactical|hoodie) (Clothes|Jacket|Hoodie)
+tree level1$ ^(Post|Main ?Camera|.*Light.*)$
+roots level1$
