@@ -11,7 +11,7 @@ internal static class PeaceHelp
 {
     internal const float Fight = 45f; // From a player to the enemy.
     private const float Runs = 18f;
-    private const float Reach = 3.2f;
+    private const float Reach = 3.2f, Leaves = 5f; // Metres where a blow lands, and where two are apart again.
     private const float Again = 2.5f;
     private const float NoHitFor = 2f;
     private const float Blow = 14f;
@@ -24,6 +24,7 @@ internal static class PeaceHelp
         public int Victim;
         public float Health;
         public float Since;
+        public float Swung = float.MinValue;
     }
 
     private static readonly Dictionary<IntPtr, Duel> Duels = new();
@@ -57,6 +58,10 @@ internal static class PeaceHelp
 
         return found;
     }
+
+    /// <summary>For tests: how the helpers get on.</summary>
+    public static string Describe() => string.Join(", ", Peace.Allies.Where(a => a.Helps && a.Target != null).Select(a => FormattableString.Invariant(
+        $"{a.Name} against {a.Target.TypeId} {a.Target.UniqueId}, {Vector3.Distance(a.Position, a.Target.transform.position):0.0} m, {(a.Actor._hasPath ? "walks" : a.Actor._waitingForPath ? "looks for a way" : "has no way")}, does {a.Actor._activeGroup?._name ?? "nothing"}, he is in {a.Target.GetState()?._name}")));
 
     public static void Update(float now)
     {
@@ -119,9 +124,15 @@ internal static class PeaceHelp
         if (distance > Runs)
         {
             ally.OrderedAt = now;
-            Creatures.Follow(ally.Actor, enemy.transform, 6f, 3f, "peace");
+            // On a tree or a rock the enemy himself cannot be reached. Who is on his way there goes on.
+            var goal = Wild.WayTo(ally.Position, enemy.transform.position);
+            if (ally.Goal is not { } old || Vector3.Distance(old, goal) > 3f || !(ally.Actor._hasPath || ally.Actor._waitingForPath))
+                Creatures.Walk(ally.Actor, goal, 6f, 3f, "peace");
+            ally.Goal = goal;
             return;
         }
+
+        ally.Goal = null;
 
         if (Attacks(ally.Actor, enemy) || enemy.ActorStimuli is not { } stimuli || stimuli == null)
             return;
@@ -149,22 +160,27 @@ internal static class PeaceHelp
 
     private static void Strikes(VailActor who, VailActor whom, float distance, float now, bool ours)
     {
-        if (distance > Reach || !Attacks(who, whom))
+        if (distance > Leaves)
         {
             Duels.Remove(who.Pointer);
             return;
         }
 
         var (id, health) = (whom.UniqueId, whom.GetHealth());
-        if (!Duels.TryGetValue(who.Pointer, out var duel) || duel.Victim != id || health < duel.Health - 0.5f)
+        if (!Duels.TryGetValue(who.Pointer, out var duel) || duel.Victim != id)
+            Duels[who.Pointer] = duel = new Duel { Victim = id, Health = health, Since = now };
+        // One swing is shorter than the time between two blows, so it is remembered.
+        if (distance <= Reach && Attacks(who, whom))
+            duel.Swung = now;
+        if (health < duel.Health - 0.5f)
         {
-            if (duel != null && duel.Victim == id && ours)
+            if (ours && now - duel.Swung < 2f)
                 Peace.Count.HelpHits++;
-            Duels[who.Pointer] = new Duel { Victim = id, Health = health, Since = now };
+            (duel.Health, duel.Since) = (health, now);
             return;
         }
 
-        if (now - duel.Since < NoHitFor)
+        if (distance > Reach || now - duel.Since < NoHitFor || duel.Swung <= duel.Since)
             return;
         whom.DamageActor(Blow, false);
         (duel.Health, duel.Since) = (whom.GetHealth(), now);
@@ -185,6 +201,7 @@ internal static class PeaceHelp
     {
         ally.Helps = false;
         ally.Target = null;
+        ally.Goal = null;
     }
 
     private static void Over()

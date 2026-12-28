@@ -429,7 +429,7 @@ internal sealed class Hunters : IFeature
         if (BoltNetwork.isClient)
             return "FAIL only the host knows";
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var here = Tribes.Book?.TribeAt(LocalPlayer.Transform.position.x, LocalPlayer.Transform.position.z) ?? -1;
+        var here = Tribes.TribeHere(LocalPlayer.Transform.position);
         var state = $"{Cannibals.Level}, tribe here {here} expects {Expects(here)}, led now {Errands.Count}, {Count.Text}";
         string AtLeast(int count) => $"{(count >= (words.Length > 1 && int.TryParse(words[1], out var least) ? least : 1) ? "PASS" : "FAIL")} {state}";
         switch (words.FirstOrDefault())

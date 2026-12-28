@@ -313,6 +313,15 @@ internal sealed class Tribes : IFeature
     internal static TribeBook Book => Usable && _readFrom == Worlds.Data ? _book : null;
     internal static IEnumerable<(VailActor Actor, int Id, int Tribe)> NearPeople => Members.Values.Where(HasBody).Select(m => (m.Actor, m.Id, m.Tribe));
     internal static IEnumerable<(Vector3 Place, int Tribe)> Camps => Villages.Select(v => (v.Place, _book.TribeAt(v.Place.x, v.Place.z)));
+    /// <summary>The tribe of the nearest village, as for everybody who lives here: close to a border the middle of another tribe can be nearer.</summary>
+    internal static int TribeHere(Vector3 place)
+    {
+        if (_book == null)
+            return -1;
+        var home = Villages.Count == 0 ? place : Villages.MinBy(v => Vector3.Distance(v.Place, place)).Place;
+        return _book.TribeAt(home.x, home.z);
+    }
+
     internal static IReadOnlyList<Vector3> PlayerPlaces => Players.Where(p => p.Location != null).Select(p => p.Location.transform.position).ToList();
     /// <summary>What the tribe thinks of all players together, 0 to 100.</summary>
     internal static float HatredOf(int tribe) => GroupOpinion(tribe).Hatred;
@@ -971,7 +980,7 @@ internal sealed class Tribes : IFeature
         var best = (Tribe: -1, Opinion: default(Opinion));
         foreach (var player in Players)
         {
-            var tribe = _book.TribeAt(player.Position.x, player.Position.z);
+            var tribe = TribeHere(player.Position);
             var opinion = GroupOpinion(tribe);
             if (best.Tribe < 0 || TribeRules.StaysAway(opinion.Fear, opinion.Hatred) < TribeRules.StaysAway(best.Opinion.Fear, best.Opinion.Hatred))
                 best = (tribe, opinion);
@@ -1128,7 +1137,7 @@ internal sealed class Tribes : IFeature
         if (!Usable || _book == null)
             return $"FAIL the tribes are off: setting {Settings.Tribes.Value}, patched {_patched}, too many errors {Safe.Off}, connection {Session.Ready}";
         var number = words.Length > 1 && int.TryParse(words[1], out var n) ? n : 1;
-        var here = _book.TribeAt(LocalPlayer.Transform.position.x, LocalPlayer.Transform.position.z);
+        var here = TribeHere(LocalPlayer.Transform.position);
         string Check(bool good, string what = null) => $"{(good ? "PASS" : "FAIL")} {what ?? Count.ToString()}";
         switch (words.FirstOrDefault())
         {

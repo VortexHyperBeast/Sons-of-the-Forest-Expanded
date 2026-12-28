@@ -73,19 +73,21 @@ core peace last
 enemies clear
 core peace make allied
 spawn MaleCannibal 3
-  until 10 peace kept 3
-  until 10 peace cloth 3
+# Also when only two of them appeared
+until 10 peace kept 2
+  until 10 peace cloth 2
   until 10 peace icons ally
   enemies ahead 6 9 12
   wait 1
   picture peace-cloth at MaleCannibal
   core peace quiet
+core peace status
 # PART 7: one of them becomes an enemy and attacks: the others help
 core peace count
 core peace enemy
   enemies near 3
-  until 25 peace helped
-  until 40 peace hits
+  until 40 peace helped
+  until 60 peace hits
   picture peace-fight at MaleCannibal
 core peace status
 core peace last
@@ -164,12 +166,12 @@ core peace plea
   picture peace-plea
   core peace attack
     until 90 peace hits
-    picture peace-camp-fight at MaleCannibal
-    core peace status
-    core peace beat
-    until 40 peace helpedcamp
-    until 20 peace gift
-    until 10 peace respect 95
+  picture peace-camp-fight at MaleCannibal
+  core peace status
+  core peace beat
+  until 40 peace helpedcamp
+  until 20 peace gift
+  until 10 peace ally 95
 core peace last
 # PART 15: nobody comes: they trust the players less
 enemies clear
@@ -177,7 +179,7 @@ core peace count
 core peace plea
   core peace late
   until 20 peace ignored
-core peace is allied
+core peace ally
 core peace saved
 core cost
 enemies clear

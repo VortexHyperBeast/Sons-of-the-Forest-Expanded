@@ -430,7 +430,7 @@ internal sealed class Trading : IFeature
             return $"FAIL trading is off: setting {Settings.Trading.Value}, peace {Settings.Peace.Value}, tribes {Settings.Tribes.Value}";
         var hours = Tribes.Hours;
         var me = LocalPlayer.Transform.position;
-        var here = Tribes.Book.TribeAt(me.x, me.z);
+        var here = Tribes.TribeHere(me);
         switch (what)
         {
             case "visit":

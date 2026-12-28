@@ -22,10 +22,12 @@ internal static class PeaceCall
     private const string Sound = "expanded-horn", FileName = "ally-horn.wav";
     private const float AgainWithin = 5f, HoldsStick = 1f;
     private const float HeardFull = 25f, HeardTo = 450f;
-    private const float WalksFrom = 18f, RunsFrom = 45f, StopsAt = 8f, WalkEvery = 8f, GoalEvery = 20f;
+    private const float WalksFrom = 18f, RunsFrom = 45f, StopsAt = 8f, GoalEvery = 20f;
     private const float NudgeEvery = 2.5f;
 
     private static readonly Dictionary<int, float> NextWalk = new();
+    private static readonly Dictionary<int, Vector3> Goals = new();
+    private static readonly Dictionary<int, IntPtr> Led = new();
     private static readonly Dictionary<string, RateLimit> Limits = new();
     private static string _file;
     private static volatile bool _written;
@@ -74,6 +76,8 @@ internal static class PeaceCall
     public static void Reset()
     {
         NextWalk.Clear();
+        Goals.Clear();
+        Led.Clear(); // The gates themselves are gone with the world.
         Limits.Clear();
         _pressed = _stickUsed = false;
         (_askedAt, _stickSince, _lastUpdate, _nextNudge) = (0f, 0f, 0f, 0f);
@@ -240,6 +244,8 @@ internal static class PeaceCall
     private static void Lead(PeaceBook book, float now)
     {
         var guards = book.Guards;
+        foreach (var id in Led.Keys.Where(id => !guards.Contains(id) || VailWorldSimulation.Instance().FindWorldActor(id) is not { } led || !led.IsLiving() || VailActorManager.FindActiveActor(led) == null).ToList())
+            Free(id);
         if (guards.Count == 0)
             return;
         var players = Wild.PlayersOutside();
@@ -263,12 +269,54 @@ internal static class PeaceCall
             NextWalk[id] = now + 1f;
             place = body.transform.position;
             var distance = Vector3.Distance(place, player);
-            if (distance < WalksFrom || Peace.FriendOf(id) is not { Helps: false, Hurt: false } || !Peace.IsCalm(body) || Creatures.Holds(body) || Cannibals.Busy(body))
+            // Too far away to be looked at by Peace he has no Kept yet, but he must come all the same.
+            var kept = Peace.FriendOf(id);
+            if (distance < WalksFrom || kept is { Helps: true } or { Hurt: true } || !Peace.IsCalm(body))
+            {
+                Free(id);
                 continue;
-            NextWalk[id] = now + WalkEvery;
+            }
+
+            if (Cannibals.Busy(body) || (Creatures.Holds(body) && !Led.ContainsKey(id)))
+                continue;
+            if (Led.TryAdd(id, body.Pointer))
+                Creatures.Hold(body, (actor, group, _) => MayStop(id, actor, group));
+            var goal = Wild.WayTo(place, player);
+            if (Goals.TryGetValue(id, out var old) && Vector3.Distance(old, goal) < 6f && (body._hasPath || body._waitingForPath))
+                continue;
+            Goals[id] = goal;
+            NextWalk[id] = now + 3f;
             Peace.Count.Escorted++;
-            Creatures.Walk(body, player, distance > RunsFrom ? 5.5f : 2.5f, StopsAt, "peace");
+            Creatures.Walk(body, goal, distance > RunsFrom ? 5.5f : 2.5f, StopsAt, "peace");
         }
+    }
+
+    /// <summary>On his way he begins nothing of his own, except being hit or a fight with somebody who is no player.</summary>
+    private static bool MayStop(int id, VailActor actor, Group group) =>
+        actor.UniqueId != id || Creatures.IsUrgent(group) || Peace.FriendOf(id) is { Helps: true }
+        || (actor.IsInCombatAwareState() && Creatures.About is { } about && !Tribes.IsPlayer(about.Pointer)) || Creatures.Refuse(actor, group, 1.5f);
+
+    private static void Free(int id)
+    {
+        Goals.Remove(id);
+        if (Led.Remove(id, out var body))
+            Creatures.Free(body);
+    }
+
+    /// <summary>For tests: where those are who were sent.</summary>
+    public static string Describe()
+    {
+        var players = Tribes.PlayerPlaces;
+        if (Peace.Book is not { } book || players.Count == 0)
+            return "";
+        return string.Join(", ", book.Guards.Select(id =>
+        {
+            if (VailWorldSimulation.Instance().FindWorldActor(id) is not { } data || !data.IsLiving())
+                return $"{id} dead";
+            var body = VailActorManager.FindActiveActor(data);
+            var place = body != null ? body.transform.position : data.Position();
+            return FormattableString.Invariant($"{id} {players.Min(p => Vector3.Distance(p, place)):0} m, {(body == null ? "no body" : body._hasPath ? "walks" : body._waitingForPath ? "looks for a way" : "stands")}");
+        }));
     }
 
     // ---- a camp asks for help ----

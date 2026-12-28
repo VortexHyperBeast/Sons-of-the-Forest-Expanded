@@ -65,10 +65,12 @@ internal sealed class Peace : IFeature
         public float WarnedUntil = -1f;
         public float CloseSince = -1f;
         public float CalmedAt;
+        public int CalmedOften;
         public int Round;
         // For PeaceHelp.
         public bool Helps;
         public VailActor Target;
+        public Vector3? Goal;
         public float OrderedAt;
         public float RestUntil;
         public bool Hurt;
@@ -181,7 +183,13 @@ internal sealed class Peace : IFeature
     internal static bool IsAtPeace(int tribe) => Usable && _book != null && _book.BondOf(tribe, Tribes.Hours) >= Bond.Tolerated;
 
     /// <summary>He does not fight players now, so nobody fights him and no other feature makes him attack.</summary>
-    internal static bool IsCalm(VailActor actor) => People.Count > 0 && Find(actor) is { } kept && !IsWarned(kept, Time.realtimeSinceStartup);
+    internal static bool IsCalm(VailActor actor)
+    {
+        if (People.Count > 0 && Find(actor) is { } kept)
+            return !IsWarned(kept, Time.realtimeSinceStartup);
+        // Friends who were sent and have just appeared, or are still too far away to be looked at.
+        return _book is { AllAtHome: false } && _book.TribeOf(actor.UniqueId) is { } tribe && IsAtPeace(tribe);
+    }
 
     internal static bool HasAllies => People.Count > 0 && _book is { Ally: >= 0 };
 
@@ -238,13 +246,38 @@ internal sealed class Peace : IFeature
         {
             if (actor == null || actor.IsDead() || actor.ClassId != VailActorClassId.Cannibal)
                 continue;
-            _ = (Make(actor, actor.UniqueId, 0), IsCalm(actor), Cannibals.MoveOf(actor, actor._activeThought), Wild.NetOf(actor));
+            var kept = Make(actor, actor.UniqueId, 0);
+            _ = (IsCalm(actor), Cannibals.MoveOf(actor, actor._activeThought), Wild.NetOf(actor), HuntsPlayer(actor));
+            // Reads nothing and changes nothing, but compiles what a refused attack needs.
+            kept.Bond = Bond.Allied;
+            if (actor._activeThought is { } thought && actor.GetActiveGroup() is { } group)
+            {
+                _ = May(kept, group, actor._activeStimuli, thought);
+                if (actor._cooldowns is { } rests)
+                    _ = rests.ContainsKey(group);
+            }
+
             break;
         }
 
         PeaceHelp.Prepare();
+        AllyCloth.Warm();
+        WarmNews();
         Publish();
         return true;
+    }
+
+    /// <summary>With two of each, because sorting and searching is only compiled when there is something to sort (47 ms at the first alliance, measured).</summary>
+    private static void WarmNews()
+    {
+        var crowd = PeaceNews.PackCrowds(PeaceNews.Group(new[] { (0f, 0f, false), (5f, 5f, false), (90f, 90f, true) }));
+        var camps = PeaceNews.PackCamps(new[] { (0f, 0f, Bond.Allied), (90f, 90f, Bond.Friendly) });
+        _ = PeaceNews.Cloths(PeaceNews.PackCloths(new[] { ("b", 1), ("a", 0) }));
+        _ = PeaceNews.Pictures(camps, crowd, crowd, PeaceNews.PackPlace(1f, 1f), true, true, true, true);
+        foreach (var kept in People.Values)
+            _ = kept.Hurt;
+        _ = Allies.Where(a => Wild.HasBody(a.Actor, a.Id)).Select(a => (a.Position.x, a.Position.z, a.Hurt)).ToList();
+        _ = _book.Guards.Where(id => id < 0).ToList();
     }
 
     public void Reset()
@@ -460,7 +493,7 @@ internal sealed class Peace : IFeature
         if (cloth < PeaceRules.RivalSees && !actor.IsInCombatAwareState() && !Tribes.RunsHome(actor) && Wild.StatOf(actor, "FearStat") is not { _currentValue: > 60f }
             && Wild.StatOf(actor, "AngerStat") is { } anger && anger._currentValue < SeesRed)
         {
-            anger._currentValue = SeesRed;
+            anger._currentValue = SeesRed + 15f; // It fades at once.
             Count.OnSight++;
             Note($"{actor.TypeId} {id} sees the cloth of his rivals");
         }
@@ -513,9 +546,13 @@ internal sealed class Peace : IFeature
             anger._currentValue = CalmAnger;
         if (kept.Fear is { } fear && fear._currentValue > 40f)
             fear._currentValue = 40f;
-        if (!hunts || now - kept.CalmedAt < 2f || Cannibals.Busy(kept.Actor))
+        if (now - kept.CalmedAt > 30f)
+            kept.CalmedOften = 0;
+        // Whoever keeps looking at a player cannot attack anyway, so he is not pulled around every two seconds.
+        if (!hunts || now - kept.CalmedAt < Math.Min(2f + 2f * kept.CalmedOften, 12f) || Cannibals.Busy(kept.Actor))
             return;
         kept.CalmedAt = now;
+        kept.CalmedOften++;
         Count.Calmed++;
         Orders.Told(kept.Actor, "peace", "calm down");
         kept.Actor.InterruptCurrentAction(InterruptReason.LostStimuli);
@@ -631,7 +668,7 @@ internal sealed class Peace : IFeature
     internal static IEnumerable<(Vector3 Place, int Tribe)> Camps()
     {
         if (_testCamp is { } test)
-            yield return (test, Tribes.Book.TribeAt(test.x, test.z));
+            yield return (test, Tribes.TribeHere(test));
         foreach (var camp in Tribes.Camps)
             yield return camp;
     }
@@ -910,8 +947,9 @@ internal sealed class Peace : IFeature
             {
                 Count.Refused++;
                 // Otherwise he asks again in every frame.
+                // Whoever helps needs the same attack for his enemy.
                 if (__instance._cooldowns is { } rests)
-                    rests[group] = Time.time + 4f;
+                    rests[group] = Time.time + (kept.Helps ? 1f : 4f);
             }
         }
         catch (Exception e)
@@ -919,7 +957,10 @@ internal sealed class Peace : IFeature
             Failed(e);
         }
 
-        _hooked += Stopwatch.GetTimestamp() - start;
+        var took = Stopwatch.GetTimestamp() - start;
+        _hooked += took;
+        if (took > Stopwatch.Frequency / 200)
+            CoreLog.Info(FormattableString.Invariant($"peace: looking at \"{group._name}\" of {kept.Name} took {took * 1000.0 / Stopwatch.Frequency:0.0} ms"));
         return may;
     }
 
@@ -929,6 +970,9 @@ internal sealed class Peace : IFeature
             return true;
         if (kept.Bond >= Bond.Tolerated && AgainstBuildings(thought))
             return false;
+        // In a fight for the players nothing else counts, or he stops on his way to look at a player.
+        if (kept.Helps)
+            return kept.Target is { } enemy && enemy != null && stimuli != null && enemy.ActorStimuli is { } wanted && wanted != null && wanted.Pointer == stimuli.Pointer;
         return stimuli == null || !Tribes.IsPlayer(stimuli.Pointer) || PeaceRules.MayDo(kept.Bond, Cannibals.MoveOf(kept.Actor, thought), false);
     }
 
@@ -1160,7 +1204,7 @@ internal sealed class Peace : IFeature
             return $"FAIL peace is off: setting {Settings.Peace.Value}, tribes {Settings.Tribes.Value}, patched {_patched}, too many errors {Safe.Off}";
         var hours = Tribes.Hours;
         var me = LocalPlayer.Transform.position;
-        var here = tribes.TribeAt(me.x, me.z);
+        var here = Tribes.TribeHere(me);
         var state = FormattableString.Invariant($"here the {tribes.NameOf(here)}: {_book.BondOf(here, hours)}, respect {_book.RespectOf(here, hours):0}, closed for {_book.ClosedFor(here, hours):0} h, rival {_book.RivalOf(here)}, ally {_book.Ally}");
         switch (what)
         {
@@ -1197,14 +1241,18 @@ internal sealed class Peace : IFeature
                 return Check(_book.BondOf(here, hours) == wanted, state);
             case "respect":
                 return Check(_book.RespectOf(here, hours) >= number, state);
+            case "ally":
+                // Wherever the player stands now.
+                return Check(_book.Ally >= 0 && _book.BondOf(_book.Ally, hours) == Bond.Allied && (words.Length == 1 || _book.RespectOf(_book.Ally, hours) >= number), $"{state}; respect of the ally {(_book.Ally < 0 ? 0f : _book.RespectOf(_book.Ally, hours)):0}");
             case "camphere":
                 _testCamp = me;
                 return "PASS for this test a camp is here";
             case "kept":
-                return Check(People.Values.Count >= number, $"{People.Values.Count} people at peace near the players");
+                return Check(People.Values.Count >= number, $"{People.Values.Count} people at peace near the players; people near and their tribes: {string.Join(", ", Tribes.NearPeople.Where(p => !p.Actor.IsDead()).Take(8).Select(p => $"{p.Id} {p.Tribe}"))}; sent: {PeaceCall.Describe()}; {state}");
             case "quiet":
                 var hunters = Tribes.NearPeople.Where(p => !p.Actor.IsDead() && Vector3.Distance(p.Actor.transform.position, me) < 60f).ToList();
-                return Check(hunters.Count > 0 && hunters.All(p => !HuntsPlayer(p.Actor)), $"{hunters.Count(p => HuntsPlayer(p.Actor))} of {hunters.Count} near go for a player; {Count}");
+                bool Goes(VailActor a) => HuntsPlayer(a) && Cannibals.MoveOf(a, a._activeThought) is Move.Attack or Move.Charge or Move.Flank;
+                return Check(hunters.Count > 0 && hunters.All(p => !Goes(p.Actor)), $"{hunters.Count(p => Goes(p.Actor))} of {hunters.Count} near go for a player, {hunters.Count(p => HuntsPlayer(p.Actor))} look at one; {Count}");
             case "spared":
                 return Check(Count.Spared >= number);
             case "backedoff":
@@ -1220,9 +1268,9 @@ internal sealed class Peace : IFeature
             case "provoked":
                 return Check(Count.Provoked >= number);
             case "helped":
-                return Check(Count.HelpTook >= number);
+                return Check(Count.HelpTook >= number, $"{Count}; now: {PeaceHelp.Describe()}");
             case "hits":
-                return Check(Count.HelpHits >= number);
+                return Check(Count.HelpHits >= number, $"{Count}; now: {PeaceHelp.Describe()}");
             case "guards":
                 return Check(Count.Guards >= number);
             case "called":
@@ -1256,7 +1304,7 @@ internal sealed class Peace : IFeature
                 var again = new PeaceBook(tribes.Centres);
                 return Check(again.Load(saved) && again.Save() == saved, $"{saved.Length} letters");
             default:
-                return "FAIL core peace on, off, watch, unwatch, count, last, status, make hostile|wary|tolerated|friendly|allied, offer, is X, respect 10, camphere, kept 1, quiet, spared, backedoff, warned, food, gift, forgiven, provoked, helped, hits, guards, send, call, called, plea, asked, attack, beat, late, helpedcamp, ignored, wear on, wear off, worn 1, onsight, escorted, hit, enemy, cloth 1, nocloth, icons camp, noicons, saved";
+                return "FAIL core peace on, off, watch, unwatch, count, last, status, make hostile|wary|tolerated|friendly|allied, offer, is X, ally 95, respect 10, camphere, kept 1, quiet, spared, backedoff, warned, food, gift, forgiven, provoked, helped, hits, guards, send, call, called, plea, asked, attack, beat, late, helpedcamp, ignored, wear on, wear off, worn 1, onsight, escorted, hit, enemy, cloth 1, nocloth, icons camp, noicons, saved";
         }
     }
 

@@ -140,7 +140,7 @@ internal static class Traders
         {
             state.NextWalk = now + WalkEvery;
             // Who is on his way goes on, unless the player went somewhere else.
-            var goal = WayTo(state.Place, player);
+            var goal = Wild.WayTo(state.Place, player);
             var walks = body._hasPath || body._waitingForPath;
             if (!walks || state.Goal is not { } old || Vector3.Distance(old, goal) > 2f)
                 Creatures.Walk(body, goal, Walks, Comes - 1f, Us);
@@ -148,26 +148,6 @@ internal static class Traders
         }
 
         return dealer;
-    }
-
-    /// <summary>Next to a player on a rock or a steep slope: the game gives up a way that ends too far from its goal.</summary>
-    private static Vector3 WayTo(Vector3 from, Vector3 player)
-    {
-        var here = Wild.AreaAt(from);
-        foreach (var away in new[] { 0f, 3f, 6f })
-        {
-            for (var turn = 0; turn < (away == 0f ? 1 : 6); turn++)
-            {
-                // The side he comes from first.
-                var side = from - player;
-                side.y = 0f;
-                var angle = (turn + 1) / 2 * 60f * (turn % 2 == 0 ? 1f : -1f);
-                if (Wild.Ground(player + Quaternion.Euler(0f, angle, 0f) * side.normalized * away, 3f) is { } place && (here == null || Wild.AreaAt(place) == here))
-                    return place;
-            }
-        }
-
-        return player;
     }
 
     /// <summary>He begins nothing of his own, except being hit, falling and dying.</summary>

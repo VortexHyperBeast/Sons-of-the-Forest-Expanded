@@ -72,6 +72,14 @@ internal static class AllyCloth
         return entity != null && entity.isAttached ? entity.networkId.PackedValue.ToString("x") : "";
     }
 
+    /// <summary>While loading: what the first alliance needs. Nobody gets a band.</summary>
+    public static void Warm()
+    {
+        foreach (var (_, location, _) in Tribes.Everybody)
+            _ = (NetOf(location), Vector3.Distance(location.transform.position, Vector3.zero));
+        _ = (Tribes.Everybody.Where(p => Wants(p.Key)).Select(p => p.Location).Select(w => (NetOf(w), 0)).ToList(), IsWornNear(Vector3.zero, 1f));
+    }
+
     // ---- on every PC ----
 
     public static void Update(float now)

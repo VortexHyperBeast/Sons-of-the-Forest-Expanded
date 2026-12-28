@@ -209,6 +209,9 @@ public sealed class PeaceBook
             _strangers.RemoveAt(0);
     }
 
+    /// <summary>Nobody is away from home.</summary>
+    public bool AllAtHome => _strangers.Count == 0;
+
     public int? TribeOf(int id)
     {
         foreach (var stranger in _strangers)

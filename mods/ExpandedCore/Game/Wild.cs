@@ -57,6 +57,26 @@ internal static class Wild
     /// <summary>The same number for all ground one can walk between, null where there is none.</summary>
     public static uint? AreaAt(Vector3 place) => AiUtilities.GetNearestNode(place, (GraphMask)AiUtilities.TerrainNavGraphMask, false)?.node?.Area;
 
+    /// <summary>Next to somebody on a rock or a steep slope: the game gives up a way that ends too far from its goal.</summary>
+    public static Vector3 WayTo(Vector3 from, Vector3 to)
+    {
+        var here = AreaAt(from);
+        foreach (var away in new[] { 0f, 3f, 6f })
+        {
+            for (var turn = 0; turn < (away == 0f ? 1 : 6); turn++)
+            {
+                // The side he comes from first.
+                var side = from - to;
+                side.y = 0f;
+                var angle = (turn + 1) / 2 * 60f * (turn % 2 == 0 ? 1f : -1f);
+                if (Ground(to + Quaternion.Euler(0f, angle, 0f) * side.normalized * away, 3f) is { } place && (here == null || AreaAt(place) == here))
+                    return place;
+            }
+        }
+
+        return to;
+    }
+
     /// <summary>A new character of the game's own world: it walks about, is saved and gets a body when a player comes near.</summary>
     public static WorldSimActor Spawn(VailActorTypeId type, Vector3 place)
     {
