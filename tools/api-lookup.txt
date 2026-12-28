@@ -4,8 +4,3 @@
 Construction\.ConstructionManager/(StagedModuleInfo|ActiveModuleInfo)
 Construction\.IConstructionModule
 Construction\.ConstructionInput
-.*SkinnedMeshBoneRemapCache
-.*ClothingPiece
-UnityEngine\.Rendering\.HighDefinition\.(GameObjectExtension|HDAdditionalLightData|DepthOfField|HDLightTypeAndShape)
-UnityEngine\.(SkinnedMeshRenderer|Mesh|Light)
-UnityEngine\.Rendering\.(Volume|VolumeProfile)

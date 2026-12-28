@@ -21,7 +21,7 @@ internal static class Face
 
     /// <summary>The light on the face in lux. The title scene is shown at exposure 10.5, its own lights give 2000 to 8000 lux.</summary>
     private const float Lux = 4500, LightAngle = 40;
-    private const float FadeIn = 0.45f, FadeOut = 0.12f, Patience = 8, EyeSlack = 0.02f;
+    private const float FadeIn = 0.45f, FadeOut = 0.12f, Patience = 8, LateFor = 120, EyeSlack = 0.02f;
     private const string HeadBone = "Hips/Spine/Spine1/Spine2/Neck/Neck1/Head", LeftArm = "Hips/Spine/Spine1/Spine2/LeftShoulder/LeftArm", RightArm = "Hips/Spine/Spine1/Spine2/RightShoulder/RightArm";
 
     private static Vector3 _at;
@@ -36,6 +36,7 @@ internal static class Face
     private static float _askedAt, _shine, _strength = 1, _eyesOff;
     private static int? _asked, _shown, _failed;
     private static readonly List<SkinnedMeshRenderer> Skins = new();
+    private static readonly List<(Transform Place, float Since)> Late = new();
     private static long _cost;
 
     /// <summary>Who is to be seen, null for nobody.</summary>
@@ -55,7 +56,7 @@ internal static class Face
     {
         if (!_placed || (Wanted == null && _body == null && _coming == null))
             return;
-        if (Wanted != null && Wanted != _shown && Wanted != _asked && Wanted != _failed)
+        if (Wanted != null && Wanted != _shown && _coming == null && Wanted != _failed)
             Ask(Wanted.Value, now);
         if (_coming != null)
             Come(now);
@@ -93,10 +94,12 @@ internal static class Face
             // Switched off, so nothing in it is drawn and none of the game's scripts on it runs.
             _store = new GameObject("Expanded characters");
             _store.SetActive(false);
-            _jacket = Load("Jacket", Bodies.Jacket);
+            UnityEngine.Object.DontDestroyOnLoad(_store);
         }
 
-        Release(ref _coming);
+        if (_jacket == null)
+            _jacket = Load("Jacket", Bodies.Jacket);
+
         _failed = null;
         _asked = number;
         _askedAt = now;
@@ -121,6 +124,14 @@ internal static class Face
                 return;
             Core.Log($"character picture: {Looks.Name(_asked!.Value)} did not load");
             _failed = _asked;
+            _asked = null;
+            Release(ref _coming);
+            return;
+        }
+
+        // Somebody else was chosen meanwhile.
+        if (_asked != Wanted)
+        {
             _asked = null;
             Release(ref _coming);
             return;
@@ -154,9 +165,31 @@ internal static class Face
         _cost = clock.ElapsedMilliseconds;
     }
 
+    /// <summary>Every frame, also after the title menu is gone: what came too late goes again.</summary>
+    internal static void Tidy()
+    {
+        for (var i = Late.Count - 1; i >= 0; i--)
+        {
+            var (place, since) = Late[i];
+            if (place != null && place.childCount == 0 && Time.unscaledTime - since < LateFor)
+                continue;
+            Late.RemoveAt(i);
+            if (place == null)
+                continue;
+            for (var n = place.childCount - 1; n >= 0; n--)
+                Addressables.ReleaseInstance(place.GetChild(n).gameObject);
+            UnityEngine.Object.Destroy(place.gameObject);
+        }
+    }
+
     private static void Release(ref Transform place)
     {
-        if (place != null)
+        if (place != null && place.childCount == 0)
+        {
+            // Still loading. Without its place the game would put it somewhere into the world.
+            Late.Add((place, Time.unscaledTime));
+        }
+        else if (place != null)
         {
             for (var i = place.childCount - 1; i >= 0; i--)
                 Addressables.ReleaseInstance(place.GetChild(i).gameObject);
@@ -365,11 +398,16 @@ internal static class Face
         Drop();
         Release(ref _coming);
         Release(ref _jacket);
-        if (_store != null)
+        // What still loads keeps the store, it is used again the next time.
+        if (_store != null && Late.Count == 0)
+        {
             UnityEngine.Object.Destroy(_store);
+            _store = null;
+        }
+
         if (_lamp != null)
             UnityEngine.Object.Destroy(_lamp);
-        _store = _lamp = null;
+        _lamp = null;
         _light = null;
         _asked = _failed = null;
         _placed = false;
