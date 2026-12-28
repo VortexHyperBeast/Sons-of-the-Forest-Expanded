@@ -1,6 +1,7 @@
 using HarmonyLib;
 using Sons.Cutscenes;
 using Sons.Gameplay.GrabBag;
+using Sons.Weapon;
 using TheForest.Items.Inventory;
 using TheForest.Utils;
 using UnityEngine;
@@ -13,7 +14,7 @@ namespace ExpandedTestConsole;
 /// </summary>
 internal static class Freeing
 {
-    private const float Longest = 150f, Again = 2f;
+    private const float Longest = 100f, Again = 2f;
 
     /// <summary>The button of the rope counts as pressed.</summary>
     private static bool _cuts;
@@ -87,6 +88,11 @@ internal static class Freeing
             case PlayerInventory.PlayerViews.Inventory:
                 Bag.Close(true);
                 return "closes the inventory";
+            // The building book has the food bag's view. This is how the game itself puts it away.
+            case PlayerInventory.PlayerViews.GrabBag when UnityEngine.Object.FindObjectOfType<BlueprintBookController>() != null:
+                Bag.StashLeftHandItem(false, false);
+                Bag.StashRightHandItem(false, false, true);
+                return "puts the building book away";
             case PlayerInventory.PlayerViews.GrabBag:
                 foreach (var bag in Resources.FindObjectsOfTypeAll<GrabBagController>())
                 {

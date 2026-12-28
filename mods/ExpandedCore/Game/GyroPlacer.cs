@@ -42,10 +42,11 @@ internal static class GyroPlacer
         _outline = null;
     }
 
-    public static (Vector3 Position, float Yaw, string Problem) Place()
+    /// <param name="aside">Tests only: how far to the right of where the player looks.</param>
+    public static (Vector3 Position, float Yaw, string Problem) Place(float aside = 0f)
     {
         var me = LocalPlayer.Transform;
-        var yaw = me.eulerAngles.y;
+        var yaw = me.eulerAngles.y + aside;
         var at = me.position + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * Ahead;
         var (height, normal) = GyroSolid.Ground(at + Vector3.up);
         at.y = height;
