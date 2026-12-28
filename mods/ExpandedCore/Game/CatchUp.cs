@@ -4,6 +4,7 @@ using Sons.Gameplay;
 using Sons.Items.Core;
 using Sons.Multiplayer;
 using Sons.Player;
+using Sons.PlayerActions;
 using SonsSdk;
 using TheForest.Utils;
 using UnityEngine;
@@ -209,7 +210,7 @@ internal sealed class CatchUp : IFeature
             _mine[i] = true;
             if (HasFound(Names[i]))
                 continue;
-            PlayerState.GetInstance().Set(FoundKey + Names[i], true);
+            PlayerState._instance.Set(FoundKey + Names[i], true);
             fresh.Add(Names[i]);
         }
 

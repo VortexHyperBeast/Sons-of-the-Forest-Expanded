@@ -39,7 +39,7 @@ public sealed record Mate(string Name, string Net, int Health, int Food, int Wat
         }
 
         var net = parts[Fields - 2];
-        if (net.Length > LongestNet || !net.All(char.IsAsciiLetterOrDigit) || !Enum.IsDefined((MateState)numbers[3]))
+        if (net.Length > LongestNet || !net.All(c => char.IsAscii(c) && char.IsLetterOrDigit(c)) || !Enum.IsDefined((MateState)numbers[3]))
             return null;
         return new Mate(SaveRound.CleanName(parts[Fields - 1]), net, Percent(numbers[0]), Percent(numbers[1]), Percent(numbers[2]), (MateState)numbers[3],
             Math.Clamp(numbers[4], 0, 3600), Math.Clamp(numbers[5], -Mark.Edge, Mark.Edge), Math.Clamp(numbers[6], -1000, 2000), Math.Clamp(numbers[7], -Mark.Edge, Mark.Edge));

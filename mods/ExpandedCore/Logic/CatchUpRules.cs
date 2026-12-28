@@ -57,7 +57,7 @@ public static class CatchUpRules
     /// <returns>Null when it does not fit to this number of places.</returns>
     public static bool[] Unpack(string text, int count)
     {
-        if (text == null || text.Length != (count + 3) / 4 || !text.All(char.IsAsciiHexDigitLower))
+        if (text == null || text.Length != (count + 3) / 4 || !text.All(c => c is (>= '0' and <= '9') or (>= 'a' and <= 'f')))
             return null;
         var found = new bool[count];
         for (var i = 0; i < count; i++)
