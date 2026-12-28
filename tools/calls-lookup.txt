@@ -1,8 +1,5 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also which fields and branches
-fields Sons\.Ai\.Vail\.VailActor::(Tick|EndCurrentAction|EndPath|HoldAtTarget|IncreasePathIndex|SetActiveAction|ValidatePersistentStimuli|OnAnimatorMove|TestLocalAvoidance|GetPathingPivotPosition|UpdateAlignTo)
-fields Sons\.Ai\.Vail\.VailActor\.ActiveStimuliInfo::.*
-fields Sons\.Ai\.Vail\.VailActor\.MoveState::Tick
-fields Sons\.Ai\.Vail\.VailActorManager::(UpdateActors|LateUpdate|Update|DeactivateOrDestroyActors)
-fields Sons\.Ai\.Vail\.VailActorAnimEvents::(OnAnimatorMove|Update.*)
-callers Sons\.Ai\.Vail\.VailActor::(EndPath|EndCurrentAction|HoldAtTarget|SetupMove.*|Tick|Deactivate|UseIsolation)
+fields Sons\.Ai\.Vail\.VailActor::(ClearPath|SetPositionAndRotation|OnPathFound|MoveToTarget|HasReachedTarget)
+fields Pathfinding\.Seeker::(StartPath|StartPathInternal|IsDone|CancelCurrentPathRequest|OnPathComplete|PostProcess|RunModifiers)
+callers Sons\.Ai\.Vail\.VailActor::(CancelFindPath|SetSnapToTarget|InterruptCurrentAction|OnNavMeshPathFound)
