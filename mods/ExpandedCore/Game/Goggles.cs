@@ -61,10 +61,10 @@ internal sealed class Goggles : IFeature
 
     private static bool Worn => _theirs != null && _theirs.activeInHierarchy;
 
-    /// <summary>For the key. Not while typing or in a menu.</summary>
+    /// <summary>For the key. Not while typing or in a menu. With the GPS in the hand the same key opens its map.</summary>
     internal static void SwitchKey()
     {
-        if (_on && Playing)
+        if (_on && Playing && MapDevice.InHand == null)
             Switch();
     }
 

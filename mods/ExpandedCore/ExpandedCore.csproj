@@ -60,10 +60,6 @@
     <Reference Include="$(Refs)/Game/UnityEngine.InputLegacyModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.RenderPipelines.HighDefinition.Runtime.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Sons.Input.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Unity.RenderPipelines.HighDefinition.Runtime.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/UnityEngine.UIModule.dll" Private="false" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>
