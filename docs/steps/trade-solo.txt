@@ -1,4 +1,5 @@
 # One PC alone, new world (console host alone): console run trade-solo.txt, about 10 minutes
+# Things by their numbers: 433 meat, 437 pills, 419 duct tape, 403 rope, 592 creepy skin
 # Indented lines belong to the line above them and are skipped when it failed
 god on
 time day
@@ -23,6 +24,7 @@ core trade nosack
 # PART 2: in a camp of friends somebody trades: he comes, stands still, has a sack and is on the map
 core peace make friendly
 core trade refill
+core trade leave 419 4
 until 60 trade ready
   until 60 trade near 5
   core trade sack
@@ -36,33 +38,33 @@ core trade stare
   core trade use
     core trade window
 core trade stare off
-core trade give Pills 3
-core trade give Meat 4
+core trade give 437 3
+core trade give 433 4
 until 60 trade ready
   core trade open
     wait 1
     # Tape for food alone: they refuse, nothing leaves the bag
-    core trade press mine Meat
-    core trade press mine Meat
-    core trade press mine Meat
-    core trade press theirs DuctTape
+    core trade press mine 433
+    core trade press mine 433
+    core trade press mine 433
+    core trade press theirs 419
     wait 1
     picture trade-window
     core trade press agree
     wait 1
     ! core trade deals
-    core trade carry Meat 4
+    core trade carry 433 4
     # With medicine they agree
     core trade press back
-    core trade press mine Pills
-    core trade press theirs DuctTape
+    core trade press mine 437
+    core trade press theirs 419
     wait 1
     picture trade-agreed
     core trade press agree
     until 5 trade deals
-    core trade carry Pills 2
-    core trade carry DuctTape 1
-    core trade stock DuctTape 3
+    core trade carry 437 2
+    core trade carry 419 1
+    core trade stock 419 3
     core trade press close
     until 5 trade nowindow
 core trade status
@@ -71,18 +73,18 @@ core trade ask
 core trade ask 433:1 419:99
 core trade ask 433:1 390:1
 core trade ask 419:1 392:1
-core trade stock DuctTape 3
+core trade stock 419 3
 core trade saved
 # PART 5: allies sell rare things, and a hint shows a hidden place of the game's map
 core peace make allied
 core trade hidden
-core trade give CreepySkin 3
+core trade give 592 3
 until 60 trade ready
   core trade open
     wait 1
-    core trade press mine CreepySkin
-    core trade press mine CreepySkin
-    core trade press mine CreepySkin
+    core trade press mine 592
+    core trade press mine 592
+    core trade press mine 592
     core trade press theirs hint
     wait 1
     core trade press agree
@@ -105,7 +107,7 @@ core trade status
 core peace hit
 wait 4
 core peace hit
-until 10 peace is wary
+until 10 peace is tolerated
 wait 3
 ! core trade ready
 enemies clear

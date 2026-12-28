@@ -7,6 +7,7 @@ namespace ExpandedCore;
 internal static class MapArt
 {
     private static byte[] _pixels;
+    private static bool _drawing;
     private static Texture2D _picture;
     private static Sprite _round;
 
@@ -22,7 +23,13 @@ internal static class MapArt
     public static Font Font { get; private set; }
 
     /// <summary>Drawing takes some time, so it is done beside the game.</summary>
-    public static void DrawAhead() => new Thread(() => _pixels = Symbols.Picture()) { IsBackground = true, Name = "Expanded map symbols" }.Start();
+    public static void DrawAhead()
+    {
+        if (_drawing)
+            return;
+        _drawing = true;
+        new Thread(() => _pixels = Symbols.Picture()) { IsBackground = true, Name = "Expanded map symbols" }.Start();
+    }
 
     /// <returns>False while the symbols are still being drawn.</returns>
     public static bool Ready()
@@ -30,7 +37,12 @@ internal static class MapArt
         if (_picture != null)
             return true;
         if (_pixels == null)
+        {
+            // The carts and the traders need it too when the map is left out.
+            DrawAhead();
             return false;
+        }
+
         _picture = new Texture2D(Symbols.Cell * Symbols.Columns, Symbols.Cell * Symbols.Rows, TextureFormat.RGBA32, false)
         {
             name = "Expanded map symbols",

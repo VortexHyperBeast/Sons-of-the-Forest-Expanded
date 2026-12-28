@@ -72,6 +72,13 @@ public sealed class TradeBook
         _thanks.Remove(tribe);
     }
 
+    /// <summary>For tests: so many are left, whatever the tribe is good at.</summary>
+    public void Leave(int tribe, int item, int count, float hours)
+    {
+        if (TradeGoods.Good(item) is { } good)
+            _used[(tribe, item)] = (Math.Max(0, TradeRules.MostOf(good, tribe) - count), hours);
+    }
+
     // ---- the world ----
 
     public string Save(float hours)

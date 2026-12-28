@@ -1,4 +1,5 @@
 # Guest, started together with trade-host.txt: console run trade-guest.txt
+# Things by their numbers: 433 meat, 437 pills, 419 duct tape, 403 rope, 592 creepy skin
 # Indented lines belong to the line above them and are skipped when it failed
 god on
 core ready
@@ -9,18 +10,18 @@ until 400 expect trade1
   until 20 trade sack
   core trade icons
   picture trade-sack-guest at MaleCannibal
-  core trade give Pills 4
+  core trade give 437 4
   core trade open
     wait 1
-    core trade press mine Pills
-    core trade press theirs DuctTape
+    core trade press mine 437
+    core trade press theirs 419
     wait 1
     core trade press agree
     until 10 trade deals
-    core trade carry Pills 3
+    core trade carry 437 3
     wait 2
-    core trade all mine Pills
-    core trade all theirs DuctTape
+    core trade all mine 437
+    core trade all theirs 419
 until 200 expect trade2
   wait 5
   core trade press agree

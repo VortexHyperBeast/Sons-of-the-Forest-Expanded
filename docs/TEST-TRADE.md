@@ -21,4 +21,4 @@ A FAIL at `trade prompt` alone can also mean that he turned or stood behind some
 - Does he look at the player? Does he stand naturally or slide?
 - Are the prices fair? One circuit board costs 10: two grenades, or a grenade and four rounds of 9 mm.
 - The new place on the GPS after a hint.
-- Save, load again: `core trade stock DuctTape N` says the same as before.
+- Save, load again: `core trade stock 419 N` says the same as before.

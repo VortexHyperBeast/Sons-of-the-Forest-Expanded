@@ -420,6 +420,8 @@ internal sealed class Trading : IFeature
         if (!Usable)
             return $"FAIL trading is off: setting {Settings.Trading.Value}, peace {Settings.Peace.Value}, tribes {Settings.Tribes.Value}";
         var hours = Tribes.Hours;
+        var me = LocalPlayer.Transform.position;
+        var here = Tribes.Book.TribeAt(me.x, me.z);
         switch (what)
         {
             case "visit":
@@ -439,10 +441,12 @@ internal sealed class Trading : IFeature
                     Book.Refill(tribe);
                 Changed();
                 return "PASS all stocks are full";
+            case "leave" when words.Length == 3:
+                Book.Leave(here, ItemOf(words[1]), number, hours);
+                Changed();
+                return $"PASS {number} left";
             case "stock" when words.Length == 3:
-                // Of the tribe that lives here.
-                var me = LocalPlayer.Transform.position;
-                var offer = FreshOffer(Tribes.Book.TribeAt(me.x, me.z), hours);
+                var offer = FreshOffer(here, hours);
                 var there = offer.Goods.GetValueOrDefault(ItemOf(words[1]));
                 return Check(there == number, $"{there} left, {offer.Bond}");
             case "saved":
@@ -450,7 +454,7 @@ internal sealed class Trading : IFeature
                 var again = new TradeBook();
                 return Check(again.Load(saved) && again.Save(hours) == saved, $"{saved.Length} letters");
             default:
-                return "FAIL core trade on, off, status, count, visit, home, ready, near 5, none, sack, nosack, icons, stare, stare off, prompt, use, open, window, nowindow, close, press X, all X, deals, refused, carry ITEM N, give ITEM N, stock ITEM N, refill, hidden, hints, ask GIVE GET, saved";
+                return "FAIL core trade on, off, status, count, visit, home, ready, near 5, none, sack, nosack, icons, stare, stare off, prompt, use, open, window, nowindow, close, press X, all X, deals, refused, carry ITEM N, give ITEM N, stock ITEM N, leave ITEM N, refill, hidden, hints, ask GIVE GET, saved";
         }
     }
 

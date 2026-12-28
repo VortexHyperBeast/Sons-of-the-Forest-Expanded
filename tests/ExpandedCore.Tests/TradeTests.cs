@@ -124,6 +124,8 @@ public sealed class TradeTests
         Assert.Equal(0, book.LeftOf(tape, Hunters, -500f));
         book.Refill(Hunters);
         Assert.Equal(4, book.LeftOf(tape, Hunters, 0f));
+        book.Leave(1, Tape, 3, 0f); // Craftsmen have eight.
+        Assert.Equal(3, book.LeftOf(tape, 1, 0f));
     }
 
     [Fact]
