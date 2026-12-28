@@ -87,6 +87,7 @@ jobs:
           ./TEST-RETEST.md
           ./TEST-ROUND6.md
           ./TEST-ROUND7.md
+          ./TEST-SOLAR.md
           ./TEST-TORCH.md
           ./TEST-TRAPS.md
           ./ally.ps1
@@ -133,6 +134,8 @@ jobs:
           ./round7-guest.txt
           ./round7-host.txt
           ./round7-solo.txt
+          ./solar-guest.txt
+          ./solar-solo.txt
           ./torch-guest.txt
           ./torch-host.txt
           ./torch-reload.txt

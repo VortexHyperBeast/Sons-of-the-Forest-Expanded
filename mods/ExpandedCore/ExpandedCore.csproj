@@ -66,6 +66,7 @@
     <Reference Include="$(Refs)/Game/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.UI.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Electricity.dll" Private="false" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

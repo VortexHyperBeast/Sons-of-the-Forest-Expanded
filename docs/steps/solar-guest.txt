@@ -1,0 +1,9 @@
+# Co-op, guest, after the host ran solar-solo.txt and stands at the panel
+core ready
+goto partner
+wait 5
+core solar report
+core solar set asingame
+core solar report
+core solar set quieter30
+core solar report

@@ -44,6 +44,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             PlacedTorches.Patch(HarmonyInstance);
             Torch.ListenToGuests();
             Ice.Patch(HarmonyInstance);
+            SolarSound.Patch(HarmonyInstance);
             Session.Init(folder, Manifest.Version);
             Characters = new CharacterLog(Path.Combine(folder, "characters"));
             Features.Add(new Session(), vital: true);
@@ -68,6 +69,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             Features.Add(new KnightBag());
             Features.Add(new DiveGear());
             Features.Add(new Ice());
+            Features.Add(new SolarSound());
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
             Settings.MapKey.Notify(MapMarks.OpenFromKey);
