@@ -128,11 +128,7 @@ internal static class BearBody
                     _mask.SetPixel(i % 4, i / 4, new Color(0f, 1f, 0f, 0.24f));
                 _mask.Apply();
                 foreach (var name in Sounds)
-                {
-                    if (SoundTools.GetSound(name) == null)
-                        SoundTools.RegisterSound(name, Bytes(name + ".wav"), true);
-                }
-
+                    SoundTools.RegisterSound(name, Bytes(name + ".wav"), true);
                 break;
             case MaterialStep:
                 (_fur, _bare) = (Fur(Color.white), Fur(new Color(0.62f, 0.2f, 0.16f)));
