@@ -557,7 +557,7 @@ internal sealed class Carts : IFeature
             _stare = null;
     }
 
-    private const string Usage = "carts status, list, bag, give ITEM N, put ID ITEM N, take ID ITEM N, has ID ITEM N, empty ID, count N, make, makegolf, drive ID SECONDS, golf, go ID, look ID, use, window, open ID, close, press NAME, all NAME, hitch ID, free ID, pulled N, wreck ID, special, saved, garbage, dump, power";
+    private const string Usage = "carts status, list, bag, give ITEM N, put ID ITEM N, take ID ITEM N, has ID ITEM N, carried ITEM N, empty ID, count N, make, makegolf, drive ID SECONDS, golf, go ID, look ID, use, window, open ID, close, press NAME, all NAME, hitch ID, free ID, pulled N, wreck ID, special, saved, garbage, dump, power";
 
     public static string Test(string text)
     {
@@ -600,13 +600,18 @@ internal sealed class Carts : IFeature
             case "has":
                 var count = Shown.GetValueOrDefault(IdOf(rest[0]))?.CountOf(ItemOf(rest[1])) ?? -1;
                 return Check(count == CartItems.Number(rest[2]), $"{count} in it, {CartItems.CountOf(ItemOf(rest[1]))} carried");
+            case "carried":
+                var mine = CartItems.CountOf(ItemOf(rest[0]));
+                return Check(mine == CartItems.Number(rest[1]), $"{mine} carried");
             case "empty":
                 var full = Shown.GetValueOrDefault(IdOf(rest[0]));
                 if (full == null || BoltNetwork.isClient)
                     return "FAIL only the host, and only a cart";
                 foreach (var (key, there) in full.Things.ToList())
                     Book.Take(full.Id, key, there);
-                return Check(full.Total == 0, $"{full.Total} left in it");
+                // What is shown follows a moment later.
+                var left = Book.Carts.GetValueOrDefault(full.Id)?.Total ?? 0;
+                return Check(left == 0, $"{left} left in it");
             case "count":
                 return Check(Shown.Values.Count(c => c.Kind != CartKind.Golf) == CartItems.Number(rest[0]), $"{Shown.Values.Count(c => c.Kind == CartKind.Cargo)} cargo cart(s), {Shown.Values.Count(c => c.Kind == CartKind.Pile)} pile(s)");
             case "make":

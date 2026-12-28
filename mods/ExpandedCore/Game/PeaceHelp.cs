@@ -73,7 +73,7 @@ internal static class PeaceHelp
 
     /// <summary>For tests: how the helpers get on.</summary>
     public static string Describe() => (_closest < float.MaxValue ? FormattableString.Invariant($"closest in this fight {_closest:0.0} m, ") : "") + string.Join(", ", Peace.Allies.Where(a => a.Helps && a.Target != null).Select(a => FormattableString.Invariant(
-        $"{a.Name} against {a.Target.TypeId} {a.Target.UniqueId}, {Vector3.Distance(a.Position, a.Target.transform.position):0.0} m, {(a.Actor._hasPath ? "walks" : a.Actor._waitingForPath ? "looks for a way" : "has no way")}, does {a.Actor._activeGroup?._name ?? "nothing"}, he is in {a.Target.GetState()?._name}")));
+        $"{a.Name} against {a.Target.TypeId} {a.Target.UniqueId}, {Vector3.Distance(a.Position, a.Target.transform.position):0.0} m, {Creatures.WhyNot(a.Actor)}, does {a.Actor._activeGroup?._name ?? "nothing"}, he is in {a.Target.GetState()?._name}")));
 
     public static void Update(float now)
     {
@@ -141,7 +141,7 @@ internal static class PeaceHelp
             ally.OrderedAt = now;
             // On a tree or a rock the enemy himself cannot be reached. Who is on his way there goes on.
             var goal = Wild.WayTo(ally.Position, enemy.transform.position);
-            if (ally.Goal is not { } old || Vector3.Distance(old, goal) > 3f || !(ally.Actor._hasPath || ally.Actor._waitingForPath))
+            if (ally.Goal is not { } old || Vector3.Distance(old, goal) > 3f || Creatures.Stands(ally.Actor))
                 Creatures.Walk(ally.Actor, goal, 6f, 3f, "peace");
             ally.Goal = goal;
             return;

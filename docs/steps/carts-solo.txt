@@ -30,21 +30,25 @@ core carts special
 # PART 3: logs come out of the arms and lie on the roof
 core carts give 78 1
   core carts put golf 78 1
+  core carts carried 78 0
   until 5 carts has golf 78 1
-core carts give 78 1
-  core carts put golf 78 1
+core carts give 78 2
+  core carts put golf 78 2
+  core carts carried 78 0
+  until 5 carts has golf 78 3
+core carts look golf
+wait 1
+picture carts-golf-logs
+# Out again: exactly one, and one less in the cart. Then with the button instead of the window
+core carts take golf 78 1
   until 5 carts has golf 78 2
   wait 1
+  core carts carried 78 1
   core carts look golf
   wait 1
-  picture carts-golf-logs
-  # Out again: exactly one, and one less in the cart
-  core carts take golf 78 1
-  until 5 carts has golf 78 1
-  wait 1
-  core carts has golf 78 1
-  core carts put golf 78 1
-  until 5 carts has golf 78 2
+  core carts use
+  core carts carried 78 0
+  until 5 carts has golf 78 3
 # PART 4: a cargo cart, as if it had been built
 core carts make
 until 10 carts count 1
@@ -55,43 +59,47 @@ until 10 carts count 1
   picture carts-cargo
   core carts put cargo 392 3
   until 5 carts has cargo 392 3
-# PART 5: the window, with the same clicks as a player
-  core carts look cargo
+# PART 5: the window, first with the button, then with the same clicks as a player
+core carts look cargo
+wait 1
+core carts use
+  core carts window
+  core carts press close
   wait 1
-  core carts use
-    core carts window
-    wait 1
-    picture carts-window
-    core carts press theirs Stick
-    until 5 carts has cargo 392 2
-    core carts all mine Stick
-    wait 1
-    core carts window
-    core carts press tab Food
-    wait 1
-    core carts press tab All
-    wait 1
-    core carts press close
-    wait 1
+core carts open cargo
+  core carts window
+  wait 1
+  picture carts-window
+  core carts press theirs Stick
+  until 5 carts has cargo 392 2
+  core carts all mine Stick
+  wait 1
+  core carts window
+  core carts press tab Food
+  wait 1
+  core carts press tab All
+  wait 1
+core carts close
+wait 1
 # PART 6: towing. Two cargo carts behind the golf cart
-  core carts hitch cargo
-    until 5 carts pulled 1
-      core carts make
-      until 10 carts count 2
-        core carts list
-        core carts hitch cargo
-        wait 2
-        core carts drive golf 8
-        wait 4
-        picture carts-towing
-        core carts status
-        wait 8
-        core carts status
-        core carts pulled 2
-        core carts list
-        core cost
-        core carts free cargo
-        until 5 carts pulled 1
+core carts hitch cargo
+  until 5 carts pulled 1
+    core carts make
+    until 10 carts count 2
+      core carts list
+      core carts hitch cargo
+      wait 2
+      core carts drive golf 8
+      wait 4
+      picture carts-towing
+      core carts status
+      wait 8
+      core carts status
+      core carts pulled 2
+      core carts list
+      core cost
+      core carts free cargo
+      until 5 carts pulled 1
 # PART 7: a destroyed cart leaves its things on the ground
 core carts empty cargo
 give Stick 2

@@ -282,7 +282,7 @@ internal static class PeaceCall
             if (Led.TryAdd(id, body.Pointer))
                 Creatures.Hold(body, (actor, group, _) => MayStop(id, actor, group));
             var goal = Wild.WayTo(place, player);
-            if (Goals.TryGetValue(id, out var old) && Vector3.Distance(old, goal) < 6f && (body._hasPath || body._waitingForPath))
+            if (Goals.TryGetValue(id, out var old) && Vector3.Distance(old, goal) < 6f && !Creatures.Stands(body))
                 continue;
             Goals[id] = goal;
             NextWalk[id] = now + 3f;
@@ -315,7 +315,7 @@ internal static class PeaceCall
                 return $"{id} dead";
             var body = VailActorManager.FindActiveActor(data);
             var place = body != null ? body.transform.position : data.Position();
-            return FormattableString.Invariant($"{id} {players.Min(p => Vector3.Distance(p, place)):0} m, {(body == null ? "no body" : body._hasPath ? "walks" : body._waitingForPath ? "looks for a way" : "stands")}");
+            return FormattableString.Invariant($"{id} {players.Min(p => Vector3.Distance(p, place)):0} m, {(body == null ? "no body" : Creatures.WhyNot(body))}");
         }));
     }
 

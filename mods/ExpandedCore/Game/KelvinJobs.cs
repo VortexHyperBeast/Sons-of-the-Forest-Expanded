@@ -283,7 +283,7 @@ internal static class KelvinJobs
     /// <summary>Nothing to do for some minutes, and a base around him: the game's own order for that.</summary>
     private static void LookAfterBase(VailActor actor, Robby robby, float now)
     {
-        if (!Settings.KelvinRoutine.Value || Kelvin.Enemies.Count > 0 || (!_repair && (HasWork(robby) || robby.Sons_Ai_Vail_IRobbyCallbacks_GetFollowTarget() != null || robby.Sons_Ai_Vail_IRobbyCallbacks_HasStayOrders())))
+        if (!Settings.KelvinRoutine.Value || Kelvin.Enemies.Count > 0 || (!_repair && (HasWork(robby) || KelvinOrders.Follows(robby) != null || robby.Sons_Ai_Vail_IRobbyCallbacks_HasStayOrders())))
         {
             _idleSince = -1f;
             return;

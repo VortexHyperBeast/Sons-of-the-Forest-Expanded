@@ -163,7 +163,8 @@ internal static class CartItems
             for (var i = 0; i < count && Carried().Item == item; i++)
             {
                 var had = Carried().Count;
-                Arms.PutDown(true, false, true, null, item, 0f);
+                // Not PutDown: told not to drop it, that takes nothing out of the arms.
+                Arms.RemoveHeldItem(true, false);
                 if (CountOf(item) >= had)
                     break;
             }

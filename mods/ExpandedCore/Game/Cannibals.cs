@@ -20,7 +20,7 @@ internal sealed class Cannibals : IFeature
 {
     private const float LookEvery = 1f;
     private const float PlanEvery = 0.5f;
-    private const float KnownFor = 6f;
+    internal const float KnownFor = 6f;
     private const float FightOver = 20f;
     private const float Seen = 60f; // Metres to a player, further away nobody is looked at.
     private const float TooAfraid = 70f;
@@ -91,6 +91,7 @@ internal sealed class Cannibals : IFeature
         public bool Rolled; // Retreats at most once.
         public float AwayAt;
         public int Goes; // For whom, as the game says.
+        public bool Knows; // Where a player is: sees one, or is close to the one he goes for.
         public Move Doing;
         public bool WentAround;
         public bool Called; // And has not arrived yet.
@@ -423,6 +424,10 @@ internal sealed class Cannibals : IFeature
 
     // ---- one of them ----
 
+    /// <summary>Sees the player, or is so close that he need not.</summary>
+    internal static bool Notices(VailActor actor, Player player, float anyway) =>
+        Vector3.Distance(player.Position, actor.transform.position) is var away && (away < anyway || (away < Tactics.Reach && player.Stimuli != null && actor.CanSeeCached(player.Stimuli)));
+
     private void Refresh(Member member, float now, bool dry)
     {
         var actor = member.Actor;
@@ -434,13 +439,15 @@ internal sealed class Cannibals : IFeature
         var thinks = actor._activeThought;
         member.Doing = thinks == null ? Move.Other : member.Mind.Moves.GetValueOrDefault(thinks.Pointer, Move.Other);
         var goal = actor._activeStimuli?.MonoStimuli;
-        member.Goes = 0;
+        (member.Goes, member.Knows) = (0, false);
         foreach (var player in Players)
         {
             if (goal != null && goal.Pointer == player.Pointer)
                 member.Goes = player.Id;
-            else if (Vector3.Distance(player.Position, member.Position) > Tactics.Reach || !actor.CanSeeCached(player.Stimuli))
+            // The game lets them run after a player they cannot know about any more.
+            if (!Notices(actor, player, member.Goes == player.Id ? HunterRules.Feels : 0f))
                 continue;
+            member.Knows = true;
             player.KnownUntil = now + KnownFor;
             if (dry || Vector3.Distance(player.Position, player.LastSeen) is not (var moved and > 0.7f))
                 continue;
