@@ -3,3 +3,4 @@
 Sons\.Weapon\.BlueprintBookController
 TheForest\.Player\.Actions\.PlayerStructurePlaceAction
 TheForest\.Items\.Inventory\.PlayerInventory
+names .*\.ProjectSettings$
