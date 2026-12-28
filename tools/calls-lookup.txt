@@ -1,13 +1,9 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Construction\.ConstructionManager::(BeginPlaceAction|PlaceActionCompleted|PlaceActionCompletedNoReset|AnimationTriggeredPlace|ResetAll|EnablePlacePrompt|AddElementToStructure)
-callers Construction\.ConstructionManager::(BeginPlaceAction|PlaceActionCompleted|PlaceActionCompletedNoReset|AnimationTriggeredPlace|ResetAll)
-Construction\.ItemManager::.*
-callers Construction\.ItemManager::.*
-callers .*HeldOnlyItemController::RemoveHeldItem
-.*HeldOnlyItemController::RemoveHeldItem
-Sons\.Gameplay\.Cooking\.CookingPot::(AddItem|UpdateRecipes|SetFocused|OnRecipeNodeInteraction|ReturnAllIngredientsToPlayer|ClientRequestBeginCooking|BeginCooking|Deactivate|OnTakePot|GetIsValid|Update)
-callers Sons\.Gameplay\.Cooking\.CookingPot::(AddItem|SetFocused|ReturnAllIngredientsToPlayer|BeginCooking|ClientRequestBeginCooking|OnRecipeNodeInteraction)
-Sons\.Gameplay\.Cooking\.CookingCog::.*
-Sons\.Gameplay\.Cooking\.CookingSurface::.*
-Sons\.Gameplay\.Cooking\.CookingRecipeDatabase::.*
+Sons\.Gameplay\.GrabBag\.GrabBagController::.*
+callers Sons\.Gameplay\.Cooking\.CookingSurface::(TryAddItem|OpenInteractionReceiver|SetFocused|CloseInteractionReceiver)
+callers Sons\.Gameplay\.GrabBag\.GrabBagController::.*
+callers Sons\.Gameplay\.Cooking\.CookingPot::get_CurrentIngredients
+Construction\.ConstructionManager[./]ItemManager::.*
+callers Construction\.ConstructionManager[./]ItemManager::.*
+Construction\.ConstructionModule::Activated

@@ -1,9 +1,9 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Construction\.(ItemManager|PlayerInfo|ItemUtils|SkipPlaceAnimationsData)
-.*\.ConstructionManager/SkipPlaceAnimationsData
-Sons\.Gameplay\.Cooking\.(CookingRecipe|CookingRecipeDatabase|CookingSurface|CookingCog|CookingSurfaceHookPoint)
-.*\.(CookingIngredient|StatRecipe|CookingPotController|CoopCooking|RecipeIngredient)
-Construction\.IStoppedPlaceActionReceiver
-TheForest\.Items\.Special\.HeldOnlyItemController
-Construction\.Anim\.PlayerBuildingModeAction
+Sons\.Gameplay\.GrabBag\.GrabBagController
+Sons\.Inventory\.VolumeContainerItemInstanceModule
+Sons\.Inventory\.LiquidType
+names .*(LiquidType|VolumeContainer).*
+names Sons\.Gameplay\.GrabBag\..*
+Construction\.ConstructionManager/ItemManager
+Construction\.ModuleState
