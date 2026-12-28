@@ -1,6 +1,7 @@
 using Endnight.Utilities;
 using Sons.Ai.Vail;
 using Sons.Animation.Mae;
+using Sons.Characters;
 using Sons.StatSystem;
 using TheForest.Utils;
 using UnityEngine;
