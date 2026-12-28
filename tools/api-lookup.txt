@@ -1,3 +1,9 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-.*PlayerPointsOfInterest
+names ^Construction\..*
+names (?i).*(cooking|cookpot|cookedfood|campfire|recipecook|fooditem|meatdry|DryingRack).*
+names TheForest\.Player\.Actions\..*
+Construction\.ConstructionManager
+.*\.CookingFireNew
+.*\.CookingPot.*
+.*\.CookingItem.*
