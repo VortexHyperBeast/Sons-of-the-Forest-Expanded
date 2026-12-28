@@ -148,6 +148,8 @@ internal sealed class Rescue : IFeature
         }
 
         _turn = (_turn + 1) % Companions.Length;
+        if (Companions[_turn].Type == VailActorTypeId.Robby && (Kidnapping.HasHim || KelvinRevive.Busy))
+            return;
         LookAt(Companions[_turn], now);
     }
 

@@ -765,6 +765,7 @@ internal sealed class Peace : IFeature
                     _book.Sent(actor.UniqueId, tribe, hours + 48f);
             }
 
+            Scouts.RaidComes(tribe, evt);
             _changed = true;
             if (_book.Ally >= 0 && _book.Ally != tribe && hours >= _book.NextGuards)
                 _sendGuards = tribe;
@@ -950,6 +951,18 @@ internal sealed class Peace : IFeature
 
         Do(tribe, Deed.HitFriend, hours);
         Provoke(kept, now);
+    }
+
+    /// <summary>A player hit Kelvin or Virginia. Friends who see it think less of the players.</summary>
+    internal static void HurtCompanion(Vector3 place)
+    {
+        if (!Usable || _book == null)
+            return;
+        foreach (var tribe in People.Values.Where(k => k.Bond >= Bond.Friendly && Vector3.Distance(k.Position, place) < Together).Select(k => k.Tribe).Distinct().ToList())
+        {
+            Do(tribe, Deed.HitCompanion, Tribes.Hours);
+            Say($"{NameOf(tribe)} does not like how you treat your companions.");
+        }
     }
 
     /// <summary>He and his friends close by fight now, as in the game.</summary>

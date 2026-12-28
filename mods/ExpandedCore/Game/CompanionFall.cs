@@ -4,9 +4,34 @@ using UnityEngine;
 
 namespace ExpandedCore;
 
-/// <summary>More health than a player, and at the end of it she lies on the ground until somebody helps her up. When is in <see cref="Fall"/>.</summary>
-internal sealed class VirginiaFall
+/// <summary>
+/// Virginia and Kelvin do not die: at the end of their health they lie on the ground until somebody helps them up.
+/// When is in <see cref="Fall"/>.
+/// </summary>
+internal sealed class CompanionFall
 {
+    /// <summary>What is different between the two.</summary>
+    public sealed class Companion
+    {
+        public string Name;
+        public string Him;
+        public string Himself;
+        /// <summary>0: as much as the game gives.</summary>
+        public float FullHealth;
+        public Func<bool> CanDie;
+        public Action<string> Tell;
+        public Action<string> Save;
+        public Action<string> Note;
+        /// <summary>Somebody who can help is so close to this place.</summary>
+        public Func<Vector3, float, bool> HelperNear;
+
+        public string Helping => $"Helping {Name} up...";
+        public string Feature => Name.ToLowerInvariant();
+        public string Fell => $"{Name} is down. Stay next to {Him} to help {Him} up.";
+    }
+
+    private readonly Companion _who;
+
     private const float HelpDistance = 1.8f;
     private const float LeftOver = 1f; // At 0 the game takes her for dead in many places.
     private const float HealAfter = 20f;
@@ -26,6 +51,8 @@ internal sealed class VirginiaFall
     private float _upSince = -1f;
     private int _putBack;
 
+    public CompanionFall(Companion who) => _who = who;
+
     public bool Down => _fall.Down;
 
     /// <summary>Too weak to fight after she was down.</summary>
@@ -41,7 +68,7 @@ internal sealed class VirginiaFall
         if (actor.IsDying() && !_fall.Down)
         {
             _fall.GoDown(now, again: true);
-            Virginia.Tell("Virginia is down. Stay next to her to help her up.");
+            _who.Tell(_who.Fell);
         }
     }
 
@@ -64,7 +91,7 @@ internal sealed class VirginiaFall
         if (_health != null || now - _hurtAt < 10f || _missing)
             return _health != null;
         _missing = true;
-        CoreLog.Fail("virginia: her health was not found, it stays as in the game");
+        CoreLog.Fail($"{_who.Feature}: the health was not found, it stays as in the game");
         return false;
     }
 
@@ -122,7 +149,7 @@ internal sealed class VirginiaFall
         if (!FindHealth(actor, now))
             return;
         _fall.NewDay(VailWorldSimulation.Instance().DaysPassed);
-        if (Settings.VirginiaCanDie.Value)
+        if (_who.CanDie())
         {
             SetMax(1f);
             _fell = _saved = false;
@@ -139,13 +166,23 @@ internal sealed class VirginiaFall
             Recover(actor, now);
     }
 
+    /// <summary>Somebody took him away: he no longer lies here.</summary>
+    public void Leave()
+    {
+        _fall.GetUp();
+        _fell = _saved = _revived = _told = false;
+        _upSince = -1f;
+    }
+
     private void SetMax(float factor)
     {
-        var wanted = VirginiaRules.MaxHealth * factor;
+        if (_who.FullHealth <= 0f)
+            return;
+        var wanted = _who.FullHealth * factor;
         var max = _health._max;
         if (Math.Abs(max - wanted) < 0.5f)
             return;
-        CoreLog.Info(FormattableString.Invariant($"virginia: her full health is {wanted:0} now, it was {max:0}"));
+        CoreLog.Info(FormattableString.Invariant($"{_who.Feature}: full health is {wanted:0} now, it was {max:0}"));
         var share = max <= 0f ? 1f : Math.Clamp(_health._currentValue / max, 0f, 1f);
         _health.SetMax(wanted);
         // A lower limit after a fall is no wound, a higher one keeps the wound as big as it was.
@@ -158,26 +195,23 @@ internal sealed class VirginiaFall
         _revived = _told = false;
         _putBack = 0;
         Weak = true;
-        Virginia.SaveFalls(_fall.ToString());
+        _who.Save(_fall.ToString());
         _health.SetCurrentValue(LeftOver);
-        Orders.Told(actor, "virginia", "go down");
+        Orders.Told(actor, _who.Feature, "go down");
         actor.InterruptCurrentAction(InterruptReason.Unknown);
         actor.SetCurrentState(State.Dying, false);
-        Virginia.Tell("Virginia is down. Stay next to her to help her up.");
-        CoreLog.Info($"virginia: down number {_fall.FallsToday} today, state {actor.GetState()?._name}");
+        _who.Tell(_who.Fell);
+        CoreLog.Info($"{_who.Feature}: down number {_fall.FallsToday} today, state {actor.GetState()?._name}");
     }
 
     private void Lie(VailActor actor, float now)
     {
-        var near = false;
-        var place = actor.transform.position;
-        foreach (var player in Virginia.Players)
-            near |= !player.Dying && Vector3.Distance(player.Position, place) < HelpDistance;
+        var near = _who.HelperNear(actor.transform.position, HelpDistance);
         var step = _revived ? FallStep.HelpedUp : _fall.Next(now, near);
         if (near && !_told)
         {
             _told = true;
-            Virginia.Tell(Virginia.Helping);
+            _who.Tell(_who.Helping);
         }
 
         _told &= near;
@@ -189,7 +223,7 @@ internal sealed class VirginiaFall
             if (actor.GetState()?._name != "Dying")
             {
                 if (++_putBack <= 5)
-                    CoreLog.Info($"virginia: was {actor.GetState()?._name} while down, put back ({_putBack})");
+                    CoreLog.Info($"{_who.Feature}: was {actor.GetState()?._name} while down, put back ({_putBack})");
                 actor.SetCurrentState(State.Dying, false);
             }
 
@@ -203,19 +237,19 @@ internal sealed class VirginiaFall
         actor.Revive();
         _revived = false; // That was ourselves.
         _health.SetCurrentValue(health);
-        Virginia.Tell(step == FallStep.HelpedUp ? "Virginia is up again." : "Virginia got up by herself, but she is weak.");
+        _who.Tell(step == FallStep.HelpedUp ? $"{_who.Name} is up again." : $"{_who.Name} got up by {_who.Himself}, but is weak.");
     }
 
     private void Recover(VailActor actor, float now)
     {
         if (_upSince >= 0f && actor.GetState()?._name != "Dying")
         {
-            Virginia.Note(FormattableString.Invariant($"stood up by the game after {now - _upSince:0.0} s"));
+            _who.Note(FormattableString.Invariant($"stood up by the game after {now - _upSince:0.0} s"));
             _upSince = -1f;
         }
         else if (_upSince >= 0f && now - _upSince > StandUpTime)
         {
-            CoreLog.Info("virginia: the game did not let her stand up, changing her state");
+            CoreLog.Info($"{_who.Feature}: the game did not let them stand up, changing the state");
             actor.SetCurrentState(State.World, false);
             _upSince = -1f;
         }

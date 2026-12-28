@@ -93,7 +93,7 @@ internal sealed class Tribes : IFeature
         public bool HasStory => Stories.Count > 0;
     }
 
-    private readonly record struct Kill(int Id, Vector3 Place, string Killer, bool Cruel);
+    private readonly record struct Kill(int Id, Vector3 Place, string Killer, bool Cruel, Habit How);
 
     private readonly record struct Hit(string Player, bool Fled, float At);
 
@@ -314,6 +314,8 @@ internal sealed class Tribes : IFeature
     internal static IEnumerable<(VailActor Actor, int Id, int Tribe)> NearPeople => Members.Values.Where(HasBody).Select(m => (m.Actor, m.Id, m.Tribe));
     internal static IEnumerable<(Vector3 Place, int Tribe)> Camps => Villages.Select(v => (v.Place, _book.TribeAt(v.Place.x, v.Place.z)));
     internal static IReadOnlyList<Vector3> PlayerPlaces => Players.Where(p => p.Location != null).Select(p => p.Location.transform.position).ToList();
+    /// <summary>What the tribe thinks of all players together, 0 to 100.</summary>
+    internal static float HatredOf(int tribe) => GroupOpinion(tribe).Hatred;
     internal static bool ByChance(float chance) => Roll(chance);
 
     /// <summary>The player who hit him last, null when nobody did.</summary>
@@ -324,6 +326,9 @@ internal sealed class Tribes : IFeature
         if (Members.TryGetValue(id, out var member))
             member.Tribe = tribe;
     }
+
+    /// <summary>-1 when he belongs to nobody known.</summary>
+    internal static int TribeOf(int id) => Members.TryGetValue(id, out var member) ? member.Tribe : -1;
 
     internal static bool IsPlayer(IntPtr stimuli)
     {
@@ -407,7 +412,7 @@ internal sealed class Tribes : IFeature
 
     /// <summary>The same player has the same key next time. No account is written into the world, only a hash of it.</summary>
     /// <returns>Null while the player is still joining.</returns>
-    private static string KeyOf(PlayerLocation location)
+    internal static string KeyOf(PlayerLocation location)
     {
         if (!BoltNetwork.isRunning)
             return HostKey;
@@ -725,6 +730,8 @@ internal sealed class Tribes : IFeature
         }
 
         Count.Saw += saw.Count;
+        foreach (var tribe in saw.Select(m => m.Tribe).Distinct())
+            Hunters.Saw(tribe, kill.How);
         foreach (var member in saw.Where(m => !Certain && m.Way == Way.Stays && Vector3.Distance(m.Position, m.HomeIs) < Home))
         {
             member.Way = Way.IsHome;
@@ -932,7 +939,7 @@ internal sealed class Tribes : IFeature
                 var hit = Hits.Remove(id, out var last) ? last : new Hit(NearestTo(place)?.Key, ran, 0f);
                 LastKiller = (id, hit.Player);
                 if (hit.Player != null)
-                    Kills.Enqueue(new Kill(id, place, hit.Player, ran || hit.Fled));
+                    Kills.Enqueue(new Kill(id, place, hit.Player, ran || hit.Fled, HowKilled(hit, place)));
             }
         }
         catch (Exception e)
@@ -942,6 +949,10 @@ internal sealed class Tribes : IFeature
 
         _hooked += Stopwatch.GetTimestamp() - start;
     }
+
+    /// <summary>A shot, a blow, or a trap when no player hit him.</summary>
+    private static Habit HowKilled(Hit hit, Vector3 place) => hit.At <= 0f ? Habit.Traps :
+        Players.FirstOrDefault(p => p.Key == hit.Player) is { } by && Vector3.Distance(by.Position, place) > HunterRules.FarKill ? Habit.FromAfar : Habit.UpClose;
 
     private static void Failed(Exception e)
     {

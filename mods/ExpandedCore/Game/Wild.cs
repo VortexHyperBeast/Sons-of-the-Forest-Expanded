@@ -54,7 +54,8 @@ internal static class Wild
         return here == null || there == null || here == there ? place : null;
     }
 
-    private static uint? AreaAt(Vector3 place) => AiUtilities.GetNearestNode(place, (GraphMask)AiUtilities.TerrainNavGraphMask, false)?.node?.Area;
+    /// <summary>The same number for all ground one can walk between, null where there is none.</summary>
+    public static uint? AreaAt(Vector3 place) => AiUtilities.GetNearestNode(place, (GraphMask)AiUtilities.TerrainNavGraphMask, false)?.node?.Area;
 
     /// <summary>A new character of the game's own world: it walks about, is saved and gets a body when a player comes near.</summary>
     public static WorldSimActor Spawn(VailActorTypeId type, Vector3 place)
@@ -69,6 +70,21 @@ internal static class Wild
         data.SetKeepAboveTerrain(true);
         data.SetGraphMask((GraphMask)AiUtilities.TerrainNavGraphMask);
         return data;
+    }
+
+    /// <summary>Kelvin or Virginia, also without a body. Looks through everybody: not often.</summary>
+    public static WorldSimActor Find(VailActorTypeId type)
+    {
+        var world = VailWorldSimulation.Instance();
+        if (world == null)
+            return null;
+        foreach (var actor in world._worldSimActors)
+        {
+            if (actor != null && actor.TypeId == type && actor.IsLiving())
+                return actor;
+        }
+
+        return null;
     }
 
     /// <summary>On both sides of the network the same, unlike the unique id. Empty when there is no network.</summary>
@@ -92,6 +108,22 @@ internal static class Wild
         }
 
         return null;
+    }
+
+    /// <summary>Somebody who fights near this place, or is about to. Friends and those who run home are none.</summary>
+    public static List<(VailActor Actor, Vector3 Place)> Enemies(Vector3 near, float reach)
+    {
+        var found = new List<(VailActor, Vector3)>();
+        foreach (var actor in VailActorManager.GetActiveActors())
+        {
+            if (actor == null || actor.ClassId is not (VailActorClassId.Cannibal or VailActorClassId.Creepy))
+                continue;
+            var place = actor.transform.position;
+            if (Vector3.Distance(place, near) < reach && !actor.IsDead() && actor.IsInCombatAwareState() && !Peace.IsCalm(actor) && !Tribes.RunsHome(actor))
+                found.Add((actor, place));
+        }
+
+        return found;
     }
 
     public static bool HasBody(VailActor actor, int id) => actor != null && actor.isActiveAndEnabled && actor.UniqueId == id;

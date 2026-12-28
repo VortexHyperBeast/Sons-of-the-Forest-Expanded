@@ -40,7 +40,7 @@ internal sealed class Cannibals : IFeature
         typeof(Condition), typeof(ConditionSet), typeof(MaeSequence), typeof(VailActor.ActiveStimuliInfo), typeof(Stat), typeof(PlayerLocation), typeof(Sons.Ai.Vail.Priority),
     };
 
-    private enum Range
+    internal enum Range
     {
         VeryClose,
         Near,
@@ -49,16 +49,16 @@ internal sealed class Cannibals : IFeature
     }
 
     /// <summary>One action a cannibal can do to an enemy.</summary>
-    private sealed record Option(Group Group, Thought Thought, Move Move, string Name, Range Range, float Metres);
+    internal sealed record Option(Group Group, Thought Thought, Move Move, string Name, Range Range, float Metres);
 
     /// <summary>What a kind of cannibal can do at all. Shared by everybody of the kind.</summary>
-    private sealed class Mind
+    internal sealed class Mind
     {
         public readonly Dictionary<Move, List<Option>> Options = new();
         public readonly Dictionary<IntPtr, Move> Moves = new();
     }
 
-    private sealed class Player
+    internal sealed class Player
     {
         public int Id;
         public PlayerStimuli Stimuli;
@@ -67,10 +67,12 @@ internal sealed class Cannibals : IFeature
         public Vector3 Position;
         public bool Down;
         public float KnownUntil = -1f;
+        /// <summary>Where one of them saw him last, and which way he went. For <see cref="Hunters"/>.</summary>
+        public Vector3 LastSeen, Heading;
         public bool Near; // Of anybody who fights.
     }
 
-    private sealed class Member
+    internal sealed class Member
     {
         public VailActor Actor;
         public int Id;
@@ -112,9 +114,9 @@ internal sealed class Cannibals : IFeature
     }
 
     private static readonly SafeMode Safe = new();
-    private static readonly Dictionary<IntPtr, Member> Members = new();
+    internal static readonly Dictionary<IntPtr, Member> Members = new();
     private static readonly Dictionary<IntPtr, Mind> Minds = new();
-    private static readonly List<Player> Players = new();
+    internal static readonly List<Player> Players = new();
     private static readonly Queue<string> Lines = new();
     /// <summary>What they chose by themselves or by us: attacks and hesitations, without [0] and with [1] this feature.</summary>
     private static readonly int[] Attacks = new int[2], Hesitations = new int[2];
@@ -135,7 +137,7 @@ internal sealed class Cannibals : IFeature
     public string Doing { get; private set; } = "";
     public static Counts Count { get; private set; } = new();
     private static bool Watching { get; set; }
-    private static Cunning Level => Tactics.Parse(Settings.Cannibals.Value);
+    internal static Cunning Level => Tactics.Parse(Settings.Cannibals.Value);
     private static bool Usable => _patched && !Safe.Off && Session.Ready && !BoltNetwork.isClient;
 
     public long TakeHooked()
@@ -431,6 +433,10 @@ internal sealed class Cannibals : IFeature
             else if (Vector3.Distance(player.Position, member.Position) > Tactics.Reach || !actor.CanSeeCached(player.Stimuli))
                 continue;
             player.KnownUntil = now + KnownFor;
+            if (dry || Vector3.Distance(player.Position, player.LastSeen) is not (var moved and > 0.7f))
+                continue;
+            player.Heading = moved < 20f ? player.Position - player.LastSeen : Vector3.zero;
+            player.LastSeen = player.Position;
         }
 
         if (dry || Level == Cunning.Off)

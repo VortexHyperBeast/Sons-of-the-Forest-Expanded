@@ -4,7 +4,7 @@ using UnityEngine;
 namespace ExpandedCore;
 
 /// <summary>
-/// Allies near a player fight whoever attacks a player or one of them: a few at a time, those who are close already.
+/// Allies near a player fight whoever attacks a player, Kelvin, Virginia or one of them: a few at a time, those who are close already.
 /// They do it with their own attacks. Called by <see cref="Peace"/> on the host, only while there is an ally tribe.
 /// </summary>
 internal static class PeaceHelp
@@ -49,7 +49,7 @@ internal static class PeaceHelp
                 continue;
             if (Peace.ClothOf(actor) != null || actor._activeStimuli?.MonoStimuli is not { } goal || goal == null)
                 continue;
-            if (!Tribes.IsPlayer(goal.Pointer) && (goal.ParentActor is not { } victim || victim == null || Peace.ClothOf(victim) == null))
+            if (!Tribes.IsPlayer(goal.Pointer) && (goal.ParentActor is not { } victim || victim == null || (victim.TypeId is not (VailActorTypeId.Robby or VailActorTypeId.Virginia) && Peace.ClothOf(victim) == null)))
                 continue;
             var place = actor.transform.position;
             if (players.Any(p => Vector3.Distance(p, place) < Fight))

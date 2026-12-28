@@ -40,7 +40,7 @@ internal sealed class Virginia : IFeature
     private readonly VirginiaFight _fight = new();
     private readonly VirginiaGuard _guard = new();
     private readonly VirginiaPose _pose = new();
-    public const string Helping = "Helping Virginia up...";
+    private const string HelpingText = "Helping Virginia up...";
     private const float HelpingSeen = 10f;
 
     private float _nextThought;
@@ -54,7 +54,13 @@ internal sealed class Virginia : IFeature
     /// <summary>Her body, null while no player is near or on a guest.</summary>
     public static VailActor Body { get; private set; }
 
-    public static VirginiaFall Falls { get; } = new();
+    public static CompanionFall Falls { get; } = new(new CompanionFall.Companion
+    {
+        Name = "Virginia", Him = "her", Himself = "herself", FullHealth = VirginiaRules.MaxHealth, CanDie = () => Settings.VirginiaCanDie.Value, Tell = Tell, Note = Note,
+        Save = text => Worlds.Data.Parts[DataName] = text,
+        HelperNear = (place, reach) => Players.Any(p => !p.Dying && Vector3.Distance(p.Position, place) < reach),
+    });
+
     public static List<Player> Players { get; } = new();
 
     /// <summary>Only tests switch it on: every shot and decision in the log.</summary>
@@ -259,7 +265,7 @@ internal sealed class Virginia : IFeature
         var first = _shown == null && BoltNetwork.isClient;
         _shown = news;
         var text = news?.Split('|', 2).ElementAtOrDefault(1);
-        if (first || string.IsNullOrEmpty(text) || (text == Helping && !NearHer()))
+        if (first || string.IsNullOrEmpty(text) || (text == HelpingText && !NearHer()))
             return;
         SonsTools.ShowMessage(text, 6f);
     }
@@ -278,8 +284,6 @@ internal sealed class Virginia : IFeature
         if (box != null)
             UnityEngine.Object.Destroy(UnityEngine.Object.Instantiate(box));
     }
-
-    public static void SaveFalls(string text) => Worlds.Data.Parts[DataName] = text;
 
     // ---- patches ----
 

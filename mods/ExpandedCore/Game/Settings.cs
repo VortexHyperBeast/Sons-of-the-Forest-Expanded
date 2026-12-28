@@ -17,6 +17,13 @@ public static class Settings
     public static ConfigEntry<string> Cannibals;
     public static ConfigEntry<bool> Tribes;
     public static ConfigEntry<bool> TribeNews;
+    public static ConfigEntry<bool> Kelvin;
+    public static ConfigEntry<bool> KelvinRevives;
+    public static ConfigEntry<bool> KelvinRoutine;
+    public static ConfigEntry<bool> KelvinCanDie;
+    public static KeybindConfigEntry KelvinKey;
+    public static ConfigEntry<bool> Kidnapping;
+    public static ConfigEntry<bool> Scouts;
     public static ConfigEntry<bool> Peace;
     public static ConfigEntry<bool> Trading;
     public static ConfigEntry<bool> MapCamps;
@@ -85,6 +92,7 @@ public static class Settings
     internal static bool CartsOn => Shared("carts", Carts);
     internal static float GolfCartTorque => PowerOf(BoltNetwork.isClient ? SharedText("golfCart") : GolfCartPower.Value);
     internal static bool GyrocopterOn => Shared("gyrocopter", Gyrocopter);
+    internal static bool KelvinOn => Shared("kelvin", Kelvin);
     internal static bool GunsOn => Shared("guns", Guns);
     internal static bool FourLogsOn => Shared("fourLogs", FourLogs);
 
@@ -123,11 +131,25 @@ public static class Settings
             "Host: Virginia shoots at enemies with the guns you gave her, has more health than a player, and guards a player on the ground while a friend helps them up.");
         VirginiaCanDie = category.CreateEntry("virginia_can_die", false, "Virginia can die",
             "Host: off means that Virginia only goes down. Stay next to her for 5 seconds to help her up, or she gets up alone after 3 minutes.");
+        Kelvin = category.CreateEntry("kelvin", true, "Kelvin learns and gets braver",
+            "Host: Kelvin goes down instead of dying, gets better at work he does often and braver when you treat him well. He runs to you when he is afraid, spares trees at your walls and near a tree symbol on the map, and works through a list. Off: as in the game.");
+        KelvinRevives = category.CreateEntry("kelvin_revives", true, "Kelvin helps players up",
+            "Host: he comes to a player on the ground, pulls them away from enemies and helps them up. That takes him about 20 seconds, less with practice, and enemies close by stop him.");
+        KelvinRoutine = category.CreateEntry("kelvin_routine", true, "Kelvin looks after the base",
+            "Host: when he has had nothing to do for some minutes at your base, he repairs, builds on and fills the storage.");
+        KelvinCanDie = category.CreateEntry("kelvin_can_die", false, "Kelvin can die",
+            "Host: off means that Kelvin only goes down. Stay next to him for 5 seconds to help him up, or he gets up alone after 3 minutes.");
+        KelvinKey = category.CreateKeybindEntry("kelvin_key", EInputKey.k, "Kelvin's list",
+            "Next to Kelvin: a window to give him several things to do, one after the other. On a gamepad press both sticks at the same time.");
+        Kidnapping = category.CreateEntry("kidnapping", true, "Tribes kidnap Kelvin",
+            "Host: when Kelvin is down and nobody is with him, a hostile tribe may pull him away, at most every 5 days. Stop them, or free him from their camp; it is on the map. Needs \"Kelvin learns and gets braver\" and \"Tribes talk about you\".");
         Cannibals = category.CreateEntry("cannibals", nameof(Cunning.Smart), "Cannibals in fights",
-            "Host: how clever cannibals fight. They split between players, take turns, go around you, hesitate less, run away when hurt and come back with help. They get no extra health. Off: as in the game.");
+            "Host: how clever cannibals fight. They split between players, take turns, go around you, hesitate less, run away when hurt and come back with help. They look for you where they saw you last, get used to how you fight, and find ways around obstacles. They get no extra health. Off: as in the game.");
         Cannibals.SetOptions(Enum.GetNames<Cunning>());
         Tribes = category.CreateEntry("tribes", true, "Tribes talk about you",
             "Host: cannibals get scared when they see a kill or strong armour. One may run home, and if you do not stop him his tribe hears of it. Tribes that are afraid raid less, tribes that also hate you come rarely but with more. Stories fade over some days. Off: as in the game.");
+        Scouts = category.CreateEntry("scouts", true, "Scouts look at your base",
+            "Host: every few days a hostile tribe sends somebody to look at your base. If he gets away, its next raid goes for the weakest wall he saw. Needs \"Tribes talk about you\" and \"Cannibals in fights\".");
         TribeNews = category.CreateEntry("tribe_news", true, "News of the tribes",
             "For you alone: a short message when somebody runs home to warn his tribe, and what became of it.");
         Peace = category.CreateEntry("peace", true, "Peace with tribes",
@@ -251,7 +273,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value};gyrocopter={Gyrocopter.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};kelvin={Kelvin.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value};gyrocopter={Gyrocopter.Value}");
 
     private static readonly string[] Powers = { "AsInTheGame", "Stronger", "MuchStronger" };
 

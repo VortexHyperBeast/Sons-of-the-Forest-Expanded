@@ -72,6 +72,15 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             CreaturePatches(harmony);
             Trading.Init();
         });
+        Parts.Add("kelvin", () => new Kelvin(), harmony =>
+        {
+            CreaturePatches(harmony);
+            Kelvin.Patch(harmony);
+            Kelvin.Init();
+        }, () => Settings.KelvinKey.Notify(KelvinScreen.FromKey));
+        Parts.Add("kidnapping", () => new Kidnapping(), CreaturePatches);
+        Parts.Add("hunters", () => new Hunters(), CreaturePatches);
+        Parts.Add("scouts", () => new Scouts(), CreaturePatches);
         Parts.Add("repairs", () => new Repairs());
         Parts.Add("traps", () => new Traps(), Traps.Patch);
         Parts.Add("map", () => new MapMarks(), _ => MapMarks.Init(), () => Settings.MapKey.Notify(MapMarks.OpenFromKey), patches: new[] { typeof(MapDevice) });

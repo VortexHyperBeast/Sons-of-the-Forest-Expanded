@@ -29,6 +29,8 @@ public enum Deed
     FoughtRival,
     /// <summary>A fair deal, once a day.</summary>
     Traded,
+    /// <summary>Hit Kelvin or Virginia before their eyes.</summary>
+    HitCompanion,
     /// <summary>Hit a friend again after the warning.</summary>
     HitFriend,
     Killed,
@@ -76,6 +78,7 @@ public static class PeaceRules
         Deed.Saved => 12f,
         Deed.FoughtRival => 6f,
         Deed.Traded => 4f,
+        Deed.HitCompanion => -8f,
         Deed.HitFriend => -20f,
         Deed.Killed => -25f,
         Deed.Slaughter => -60f,

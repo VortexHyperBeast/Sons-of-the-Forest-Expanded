@@ -8,7 +8,7 @@ using UnityEngine;
 namespace ExpandedCore;
 
 /// <summary>
-/// Two places in the game's own work that <see cref="Ziplines"/> and <see cref="Bears"/> share: before a character begins an action,
+/// Two places in the game's own work that several features share, such as <see cref="Ziplines"/>, <see cref="Bears"/> and <see cref="Kelvin"/>: before a character begins an action,
 /// and after all characters have moved and their animations are done. Both cost nothing while no rider and no bear is near.
 /// </summary>
 internal static class Creatures
@@ -19,6 +19,17 @@ internal static class Creatures
     private static readonly Dictionary<IntPtr, Gate> Gates = new();
     private static readonly SafeMode Safe = new();
     private static long _hooked;
+
+    /// <summary>For a gate, only while it is asked: what the action is about, or null.</summary>
+    public static IStimuli About { get; private set; }
+
+    /// <summary>For a gate that says no: otherwise he asks again in every frame.</summary>
+    public static bool Refuse(VailActor actor, Group group, float seconds = 3f)
+    {
+        if (actor._cooldowns is { } rests)
+            rests[group] = Time.time + seconds;
+        return false;
+    }
 
     /// <summary>This mod gives the order itself, so no gate is asked.</summary>
     private static bool _ours;
@@ -41,7 +52,7 @@ internal static class Creatures
         }
         catch (Exception e)
         {
-            CoreLog.Fail($"bears and riders on ziplines: not possible: {e}");
+            CoreLog.Fail($"characters: bears, riders, traders and Kelvin cannot be steered: {e}");
         }
     }
 
@@ -105,18 +116,23 @@ internal static class Creatures
         actor.SetupMoveToTarget(new MoveToParams { Speeds = SpeedRangeSet.Convert(speed), StopMinDistance = stopAt, StopMaxDistance = stopAt, MaxPathEndDistance = 5f }, who, false);
     }
 
-    private static bool BeforeAction(VailActor __instance, Group group, Thought thought)
+    private static bool BeforeAction(VailActor __instance, Group group, IStimuli stimuli, Thought thought)
     {
         if (_ours || Gates.Count == 0 || group == null || !Gates.TryGetValue(__instance.Pointer, out var gate))
             return true;
         try
         {
+            About = stimuli;
             return gate(__instance, group, thought);
         }
         catch (Exception e)
         {
             Failed(e);
             return true;
+        }
+        finally
+        {
+            About = null;
         }
     }
 
@@ -139,8 +155,8 @@ internal static class Creatures
 
     private static void Failed(Exception e)
     {
-        CoreLog.Fail($"bears and riders: {e}");
+        CoreLog.Fail($"characters: {e}");
         if (Safe.Error(Time.realtimeSinceStartup))
-            CoreLog.Fail("bears and riders: too many errors, off until the main menu");
+            CoreLog.Fail("characters: too many errors, off until the main menu");
     }
 }
