@@ -68,8 +68,8 @@ public static class VirginiaRules
     public static int Gun(bool pistol, bool shotgun, float distance) =>
         shotgun && (!pistol || distance < ShotgunNear) ? Shotgun : pistol ? Pistol : 0;
 
-    /// <summary>Seconds between two shots.</summary>
-    public static float Rest(int gun) => gun == Shotgun ? 1.3f : 0.7f;
+    /// <summary>With both guns: the shotgun near, the pistol far. An enemy who runs is a few metres further on when the shot is out.</summary>
+    public static bool IsWrongGun(bool shotgun, float distance) => shotgun ? distance > ShotgunNear + 4f : distance < ShotgunNear - 4f;
 
     /// <param name="trust">How much she likes the players, from 0.</param>
     public static float HeadChance(int trust, float distance) =>
@@ -97,6 +97,73 @@ public static class VirginiaRules
         var along = Math.Clamp(x * direction.X + y * direction.Y + z * direction.Z, 0f, length);
         (x, y, z) = (x - direction.X * along, y - direction.Y * along, z - direction.Z * along);
         return MathF.Sqrt(x * x + y * y + z * z);
+    }
+}
+
+/// <summary>The time between her shots, for tests.</summary>
+public sealed class ShotPace
+{
+    private const float Pause = 5f; // Longer is no fight without a break.
+
+    private readonly List<float> _same = new();
+    private readonly List<float> _shotgun = new();
+    private readonly List<float> _next = new();
+    private float _last = float.NegativeInfinity;
+    private int _victim;
+
+    public void Reset()
+    {
+        _same.Clear();
+        _shotgun.Clear();
+        _next.Clear();
+        _last = float.NegativeInfinity;
+    }
+
+    /// <param name="chosenAt">Since when she aims at this one: before that there was nobody to shoot at.</param>
+    public string Shot(float now, int victim, float chosenAt, bool shotgun)
+    {
+        var same = victim == _victim && now - _last < Pause;
+        var gap = same ? now - _last : now - Math.Max(_last, chosenAt);
+        (_last, _victim) = (now, victim);
+        (!same ? _next : shotgun ? _shotgun : _same).Add(gap);
+        return FormattableString.Invariant($"{gap:0.00} s after {(same ? "the last shot" : "she chose this one")}");
+    }
+
+    private static float Middle(List<float> gaps) => gaps.Count == 0 ? 0f : gaps.OrderBy(g => g).ElementAt(gaps.Count / 2);
+
+    /// <summary>The middle one counts: a tree in the way makes a single gap long.</summary>
+    public bool IsFast(float same, float next) => _same.Count > 0 && _next.Count > 0 && Middle(_same) <= same && Middle(_next) <= next;
+
+    public override string ToString() =>
+        FormattableString.Invariant($"pistol {Middle(_same):0.00} s between two shots at one enemy ({_same.Count} times), shotgun {Middle(_shotgun):0.00} s ({_shotgun.Count}), {Middle(_next):0.00} s until the first shot at a new enemy ({_next.Count})");
+}
+
+/// <summary>
+/// Virginia on the ground dies for good only when a player means it: several hits one after the other, not in a fight, where a stray one can hit her,
+/// and not the rest of what brought her down.
+/// </summary>
+public sealed class LastHits
+{
+    public const int Needed = 4;
+    private const float After = 2f;
+    private const float Apart = 0.4f; // All pellets of a shell are one hit.
+    private const float Within = 10f;
+
+    private float _last = float.NegativeInfinity;
+    private float _downSince = float.NegativeInfinity;
+
+    public int Count { get; private set; }
+
+    public void Fell(float now) => (Count, _downSince, _last) = (0, now, float.NegativeInfinity);
+
+    /// <returns>True: it counts.</returns>
+    public bool Hit(float now, bool fight)
+    {
+        if (fight || now - _downSince < After || now - _last < Apart)
+            return false;
+        Count = now - _last > Within ? 1 : Count + 1;
+        _last = now;
+        return true;
     }
 }
 

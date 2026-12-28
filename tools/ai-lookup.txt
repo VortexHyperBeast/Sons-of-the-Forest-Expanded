@@ -1,4 +1,3 @@
-^VirginiaVail
-Combat|Any
+^(MaleCannibal|Robby)
+World|Combat|Stalking|LeaveCombat|Any|Dying
 NONE
-^AimAndFire(Pistol|Shotgun)$|Shotgun|ThirdArm

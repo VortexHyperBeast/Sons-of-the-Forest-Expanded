@@ -50,6 +50,12 @@ internal sealed class Virginia : IFeature
     private static int _warnings;
     private static float _warnedAt = -VirginiaRules.FeelsAgain;
     private float _nextFeeling;
+
+    private const string DyingText = "Virginia is on the ground. If you keep hitting her, she dies for good.";
+    private const float FightNear = 25f;
+    private static readonly LastHits LastHits = new();
+    private static bool _wasDown;
+    private static bool _dies;
     private float _nextThought;
     private float _nextPlayers;
     private WorldData _readFrom;
@@ -64,7 +70,7 @@ internal sealed class Virginia : IFeature
 
     public static CompanionFall Falls { get; } = new(new CompanionFall.Companion
     {
-        Name = "Virginia", Him = "her", Himself = "herself", FullHealth = VirginiaRules.MaxHealth, CanDie = () => Settings.VirginiaCanDie.Value, Tell = Tell, Note = Note,
+        Name = "Virginia", Him = "her", Himself = "herself", FullHealth = VirginiaRules.MaxHealth, CanDie = () => false, Tell = Tell, Note = Note,
         Save = text => Worlds.Data.Parts[DataName] = text,
         HelperNear = (place, reach) => Players.Any(p => !p.Dying && Vector3.Distance(p.Position, place) < reach),
     });
@@ -84,6 +90,7 @@ internal sealed class Virginia : IFeature
             Patch(harmony, typeof(RangedWeapon), nameof(RangedWeapon.Sons_Ai_Vail_IVailRangedWeapon_Shoot), nameof(BeforeShot), null);
             Patch(harmony, typeof(VailActor), nameof(VailActor.DamageActor), nameof(BeforeDamage), null);
             Patch(harmony, typeof(VailActor), nameof(VailActor.OnDeath), nameof(BeforeDeath), null);
+            Patch(harmony, typeof(VailActor), nameof(VailActor.ServerProcessImpact), nameof(BeforeHit), null);
             Patch(harmony, typeof(VailActor), nameof(VailActor.Revive), null, nameof(AfterRevive));
             _patched = true;
         }
@@ -126,7 +133,7 @@ internal sealed class Virginia : IFeature
         Falls.Reset();
         _pose.Reset();
         VirginiaOrder.Reset();
-        _wasOn = false;
+        _wasOn = _dies = _wasDown = false;
         Players.Clear();
         Lines.Clear();
         _readFrom = null;
@@ -195,8 +202,20 @@ internal sealed class Virginia : IFeature
         }
 
         Doing = "health";
+        if (_dies && !Body.IsDead())
+            Die();
+        if (Body.IsDead())
+        {
+            _guard.Stop("she is dead");
+            _fight.Leave();
+            return;
+        }
+
         Falls.Update(Body, now);
-        if (Body.IsDead() || Falls.Down)
+        if (Falls.Down && !_wasDown)
+            LastHits.Fell(now);
+        _wasDown = Falls.Down;
+        if (Falls.Down)
         {
             _guard.Stop("she is down");
             return;
@@ -366,7 +385,7 @@ internal sealed class Virginia : IFeature
 
     private static bool BeforeDamage(VailActor __instance, ref float damage, ref bool __result)
     {
-        if (!IsHer(__instance) || Settings.VirginiaCanDie.Value)
+        if (!IsHer(__instance) || _dies || __instance.IsDead())
             return true;
         try
         {
@@ -385,10 +404,46 @@ internal sealed class Virginia : IFeature
     /// <summary>The last safety net: whatever tried to kill her, she only goes down.</summary>
     private static bool BeforeDeath(VailActor __instance)
     {
-        if (!IsHer(__instance) || Settings.VirginiaCanDie.Value)
+        if (!IsHer(__instance) || _dies || __instance.IsDead())
             return true;
         Falls.Saved();
         return false;
+    }
+
+    /// <summary>
+    /// Every hit of every player ends here, on the host. While she stands, players only bring her down. On the ground a player can kill her,
+    /// but only on purpose: <see cref="LastHits"/>. Explosions and traps are never meant for her.
+    /// </summary>
+    private static void BeforeHit(VailActor __instance, ImpactType impactType, bool fromPlayer, bool fromPlayerTrap)
+    {
+        if (!fromPlayer || fromPlayerTrap || impactType == ImpactType.Explosion || !IsHer(__instance) || !Falls.Down || _dies)
+            return;
+        try
+        {
+            if (!LastHits.Hit(Time.realtimeSinceStartup, Wild.Enemies(__instance.transform.position, FightNear).Count > 0))
+                return;
+            CoreLog.Info($"virginia: hit by a player on the ground, {LastHits.Count} of {LastHits.Needed}");
+            if (LastHits.Count == 1)
+                Tell(DyingText);
+            // Not in the middle of the hit: at the next look.
+            _dies = LastHits.Count >= LastHits.Needed;
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+        }
+    }
+
+    /// <summary>The game's own death: it tells the guests, and the world remembers it.</summary>
+    private static void Die()
+    {
+        Falls.Leave();
+        Orders.Told(Body, "virginia", "die");
+        Body.DamageActor(Body.GetHealth() + 50f, false);
+        if (!Body.IsDead())
+            Body.SetCurrentState(State.Dead, false);
+        Tell("Virginia is dead. A player killed her.");
+        CoreLog.Info($"virginia: killed by a player, dead {Body.IsDead()}, the world knows it: {Sons.Save.GameState.IsVirginiaDead()}");
     }
 
     private static void AfterRevive(VailActor __instance)
@@ -434,6 +489,7 @@ internal sealed class Virginia : IFeature
                 Watching = true;
                 Lines.Clear();
                 VirginiaFight.Count.Reset();
+                VirginiaFight.Pace.Reset();
                 VirginiaGuard.Served = 0;
                 return On ? "PASS every shot is in the log now" : $"FAIL off: patched {_patched}, setting {Settings.Virginia.Value}, too many errors {Safe.Off}, connection {Session.Ready}";
             case "last":
@@ -441,23 +497,9 @@ internal sealed class Virginia : IFeature
             case "faraway":
                 // Everybody who fights near her is further away now, still in the fight, and has to run until she could see him.
                 (_warnedAt, _warnings) = (-VirginiaRules.FeelsAgain, 0);
-                if (Body == null)
-                    return "FAIL she is not near a player";
-                var fighting = Wild.Enemies(Body.transform.position, VirginiaRules.FeelsUntil);
-                var moved = 0;
-                foreach (var (actor, _) in fighting)
-                {
-                    // One try is one direction, and she may stand at a shore.
-                    Vector3? place = null;
-                    for (var i = 0; i < 20 && place == null; i++)
-                        place = Wild.OnRing(Body.transform.position, 54f, 62f);
-                    if (place == null)
-                        continue;
-                    actor.SetPositionAndRotation(place.Value, actor.transform.rotation, true);
-                    moved++;
-                }
-
-                return $"{(moved > 0 && moved == fighting.Count ? "PASS" : "FAIL")} {moved} moved to about 60 m from her, {fighting.Count} living ones fought near her, order {VirginiaOrder.Describe()}";
+                return Move(54f, 62f);
+            case "near":
+                return Move(4.5f, 8f);
             case "uneasy":
                 return $"{(_warnings > 0 ? "PASS" : "FAIL")} warnings before enemies were here: {_warnings}";
             case "guarded":
@@ -482,6 +524,14 @@ internal sealed class Virginia : IFeature
             case "holds":
                 // Without an enemy she would have shot at it proves nothing.
                 return $"{(VirginiaOrder.Holds && count.Shots == 0 && count.Spared > 0 ? "PASS" : "FAIL")} order {VirginiaOrder.Describe()}, {count.Spared} s with an enemy she would have shot at, {count.Refused} shots of her own mind stopped, {count}";
+            case "pace":
+                return $"{(VirginiaFight.Pace.IsFast(0.9f, 1.3f) ? "PASS" : "FAIL")} {VirginiaFight.Pace}";
+            case "guns":
+                return $"{(count.Pistol > 0 && count.Shotgun > 0 && count.WrongGun == 0 ? "PASS" : "FAIL")} pistol {count.Pistol}, shotgun {count.Shotgun}, at the wrong distance {count.WrongGun}, has {VirginiaFight.Carries(Body)}";
+            case "dead":
+                return $"{(Body.IsDead() && Sons.Save.GameState.IsVirginiaDead() ? "PASS" : "FAIL")} dead {Body.IsDead()}, the world knows it: {Sons.Save.GameState.IsVirginiaDead()}, state {Body.GetState()?._name}";
+            case "alive":
+                return $"{(!Body.IsDead() && !Sons.Save.GameState.IsVirginiaDead() ? "PASS" : "FAIL")} {Falls.Describe()}, hits on the ground {LastHits.Count} of {LastHits.Needed}";
             case "quiet":
                 return $"{(count.Shots == 0 ? "PASS" : "FAIL")} {count}";
             case "down":
@@ -491,8 +541,29 @@ internal sealed class Virginia : IFeature
             case "guards":
                 return $"{(VirginiaGuard.InPlace ? "PASS" : "FAIL")} {VirginiaGuard.Seen}";
             default:
-                return "FAIL core virginia status, on, off, watch, last, groups, kills 2, aims, quiet, holds, order press, down, lies, up, guards, guarded";
+                return "FAIL core virginia status, on, off, watch, last, groups, kills 2, aims, pace, guns, near, dead, alive, quiet, holds, order press, down, lies, up, guards, guarded";
         }
+    }
+
+    private static string Move(float least, float most)
+    {
+        if (Body == null)
+            return "FAIL she is not near a player";
+        var fighting = Wild.Enemies(Body.transform.position, VirginiaRules.FeelsUntil);
+        var moved = 0;
+        foreach (var (actor, _) in fighting)
+        {
+            // One try is one direction, and she may stand at a shore.
+            Vector3? place = null;
+            for (var i = 0; i < 20 && place == null; i++)
+                place = Wild.OnRing(Body.transform.position, least, most);
+            if (place == null)
+                continue;
+            actor.SetPositionAndRotation(place.Value, actor.transform.rotation, true);
+            moved++;
+        }
+
+        return $"{(moved > 0 && moved == fighting.Count ? "PASS" : "FAIL")} {moved} moved to {least:0} to {most:0} m from her, {fighting.Count} living ones fought near her, order {VirginiaOrder.Describe()}";
     }
 
     /// <summary>What this PC really shows, host or guest: how high is her head?</summary>

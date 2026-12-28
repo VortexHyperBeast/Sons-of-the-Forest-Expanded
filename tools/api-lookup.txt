@@ -4,11 +4,3 @@ Sons\.Input\.InputSystem
 Sons\.Gameplay\.GrabBag\.GrabBagController
 TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction
 Sons\.Inventory\.ItemInstanceManager
-Sons\.Ai\.Vail\.VailActor
-Sons\.Save\.GameState
-Sons\.Weapon\.ImpactType
-.*ImpactMeleeType
-.*ImpactProjectileType
-names Sons\.Animation\.Mae\..*
-Sons\.Animation\.Mae\.MaeSequence
-Sons\.Ai\.Vail\.VailActorAnimEvents

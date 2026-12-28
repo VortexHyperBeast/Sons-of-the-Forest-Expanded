@@ -146,4 +146,56 @@ public class VirginiaTests
         loaded.Read("nonsense");
         Assert.Equal(4, loaded.Day);
     }
+
+    [Fact]
+    public void DiesOnlyAfterSeveralHitsOnTheGround()
+    {
+        var hits = new LastHits();
+        hits.Fell(100f);
+        Assert.False(hits.Hit(101f, false)); // Still what brought her down.
+        Assert.True(hits.Hit(103f, false));
+        Assert.False(hits.Hit(103.1f, false)); // The other pellets.
+        Assert.False(hits.Hit(104f, true)); // In a fight.
+        Assert.True(hits.Hit(105f, false));
+        Assert.True(hits.Hit(106f, false));
+        Assert.True(hits.Count < LastHits.Needed);
+        Assert.True(hits.Hit(107f, false));
+        Assert.Equal(LastHits.Needed, hits.Count);
+    }
+
+    [Fact]
+    public void StrayHitsAreForgotten()
+    {
+        var hits = new LastHits();
+        hits.Fell(0f);
+        for (var i = 1; i < 10; i++)
+            Assert.True(hits.Hit(i * 11f, false));
+        Assert.Equal(1, hits.Count);
+        hits.Hit(100f, false);
+        hits.Fell(200f);
+        Assert.Equal(0, hits.Count);
+    }
+
+    [Fact]
+    public void MeasuresTheTimeBetweenShots()
+    {
+        var pace = new ShotPace();
+        pace.Shot(10f, 1, 9f, false);
+        pace.Shot(10.6f, 1, 9f, false);
+        Assert.True(pace.IsFast(0.9f, 1.3f));
+        pace.Shot(20.5f, 2, 20f, false); // Nobody was there before.
+        Assert.True(pace.IsFast(0.9f, 1.3f));
+        pace.Reset();
+        Assert.False(pace.IsFast(0.9f, 1.3f));
+        pace.Shot(30f, 1, 29.5f, false);
+        pace.Shot(32f, 1, 29.5f, false);
+        Assert.False(pace.IsFast(0.9f, 1.3f));
+    }
+
+    [Theory]
+    [InlineData(true, 8f, false)]
+    [InlineData(true, 20f, true)]
+    [InlineData(false, 20f, false)]
+    [InlineData(false, 3f, true)]
+    public void KnowsTheWrongGun(bool shotgun, float distance, bool wrong) => Assert.Equal(wrong, VirginiaRules.IsWrongGun(shotgun, distance));
 }

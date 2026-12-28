@@ -33,6 +33,9 @@ One PC, a new world: `console host alone`, then `console run kelvin-solo.txt` (8
 `virginia-solo` also checks that she warns of enemies about 60 m away, and the "hold fire" order:
 - `virginia order prompt`: the line is there when the player looks at her from close by. `order press` goes the way of the key.
 - `virginia holds`: PASS only when an enemy she would have shot at was near for a while and she fired no shot. After the second `order press` she must kill one.
+- `virginia pace`: the time between her shots; PASS when the middle is at most 0.9 s at one enemy (pistol) and 1.3 s until the first shot at the next one. The shotgun is only shown.
+- `virginia guns`: PASS when she used both guns, the shotgun near and the pistol far.
+- `virginia-death-solo` (last part of the first world): enemies and falls never kill her, nor do a few hits or hits in a fight; 4 hits of a player on the ground do. By hand: hit her with an axe on the ground, a message warns after the first hit; save, load: she is still dead. Then the same as a guest.
 - Co-op: `virginia-host.txt` and `virginia-guest.txt` together: the guest tells her to hold, the host lets her shoot, both see the same order.
 - By hand: H and both sticks (Kelvin's list must not open while looking at her); the order is still there after saving and loading, with the message "Virginia still holds her fire."
 

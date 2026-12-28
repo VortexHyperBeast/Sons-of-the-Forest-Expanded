@@ -4,12 +4,3 @@ Sons\.Gameplay\.GrabBag\.GrabBagController::(Open|Close|Toggle.*)
 TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction::.*
 Sons\.Inventory\.ItemInstanceManager::(TryAddItem|TryAddItems|GetAllItemsOfType|GetItemCount|AddItems)
 callers Sons\.Input\.InputSystem::GetNewInputAction
-Sons\.Ai\.Vail\.VailActor::(ServerProcessImpact|OnImpactServer|OnImpactClient|OnImpact|ReceivedImpactFromClient|DamageActor|SetDead|OnEnterDying|OnEnterDead|OnDeath|IsDead|IsDying|SetCurrentState|ReceivedDamage|DrainHealth)
-Sons\.Ai\.Vail\.VailWorldSimulation::(OnActorDied|CheckForUniqueActorDeaths|KillActor.*)
-Sons\.Ai\.Vail\.WorldSimActor::(IsDead|SetDead|Kill|OnDeath|SetState)
-callers Sons\.Ai\.Vail\.VailActor::(OnDeath|SetDead|OnEnterDead|DrainHealth)
-callers Sons\.Ai\.Vail\.VailWorldSimulation::(CheckForUniqueActorDeaths|OnActorDied)
-callers Sons\.Save\.GameState::(SetIsVirginiaDead|get_IsVirginiaDead|SetIsRobbyDead)
-Sons\.Animation\.Mae\..*::(Update|Start|Initialize|AllowInterrupt|OnUpdate|OnStart|Tick)
-Sons\.Ai\.Vail\.VailActor::(WeaponShoot|SetAnimatorSpeed|UpdateAnimatorAim|ClearActiveAction|UpdateActiveAction)
-Sons\.Ai\.Vail\.VailActorAnimEvents::.*

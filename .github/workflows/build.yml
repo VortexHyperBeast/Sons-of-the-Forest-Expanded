@@ -214,6 +214,7 @@ jobs:
           ./view-solo.txt
           ./virginia-guest.txt
           ./virginia-host.txt
+          ./virginia-death-solo.txt
           ./virginia-solo.txt
           F
           (cd player && zip -qr ../ExpandedCore.zip .)

@@ -27,6 +27,7 @@ map-solo | map
 flashlight-solo | flashlight
 torch-solo | torch, placed torches
 goggles-solo | goggles
+virginia-death-solo | virginia
 new world
 carts-solo | carts, logs
 gyro-solo | gyrocopter

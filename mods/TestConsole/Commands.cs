@@ -78,8 +78,9 @@ internal static class Commands
                 {
                     "gun" => Virginia.Gun(rest.Skip(1).FirstOrDefault()),
                     "knock" => Virginia.Knock(),
+                    "hit" => Virginia.Hit(int.TryParse(rest.Skip(1).FirstOrDefault(), out var hits) && hits is > 0 and <= 20 ? hits : throw new CommandFailed("virginia hit 4")),
                     "help" => Virginia.Help(),
-                    _ => throw new CommandFailed("virginia gun pistol, virginia gun shotgun, virginia knock or virginia help"),
+                    _ => throw new CommandFailed("virginia gun pistol, virginia gun shotgun, virginia knock, virginia hit 4 or virginia help"),
                 };
             case "down":
                 return Virginia.Down();

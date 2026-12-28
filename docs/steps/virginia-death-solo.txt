@@ -1,0 +1,37 @@
+# One PC alone, the last part of a world, because she is dead at the end: console run virginia-death-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+enemies clear
+goto apart
+core virginia watch
+core virginia order quiet
+# Enemies and falls: she only goes down
+follow virginia
+  virginia knock
+    until 4 virginia lies
+    core virginia alive
+    # In a fight no hit of a player counts
+    wait 3
+    spawn MaleCannibal 1
+      enemies angry
+      virginia hit 5
+      core virginia alive
+    enemies clear
+    # A few hits are not enough, she can still be helped
+    virginia hit 2
+      core virginia alive
+    virginia help
+    until 20 virginia up
+# On purpose, at the end: she dies, and stays dead
+follow virginia
+  virginia knock
+    until 4 virginia lies
+    wait 3
+    virginia hit 5
+      core virginia dead
+      wait 10
+      core virginia dead
+core virginia order ends
+core cost

@@ -1,6 +1,8 @@
 using Sons.Ai.Vail;
+using Sons.Ai.Vail.StimuliQueries;
 using Sons.Multiplayer;
 using TheForest;
+using Sons.Weapon;
 using TheForest.Utils;
 
 namespace ExpandedTestConsole;
@@ -33,6 +35,24 @@ internal static class Virginia
         ConsoleLog.Info(FormattableString.Invariant($"health {her.GetHealth():0}, state {her.GetState()._name}, dead {her.IsDead()}"));
         if (her.IsDead())
             throw new CommandFailed("Virginia is dead");
+    }
+
+    /// <summary>Hits by this player, by the way every hit takes on the host. The core decides what they do to her.</summary>
+    public static IEnumerable<Step> Hit(int hits)
+    {
+        World.RequireHost();
+        for (var i = 0; i < hits && !Body().IsDead(); i++)
+        {
+            var her = Body();
+            var node = her.GetComponentInChildren<DamageNode>() ?? throw new CommandFailed("Virginia has no DamageNode");
+            var way = her.transform.position - LocalPlayer.Transform.position;
+            var hit = VailActor.CreateStimuli(node, way, ImpactType.Melee, ImpactProjectileType.None, ImpactMeleeType.Axe, ImpactExplosionType.None, way, 1f, false, null, false);
+            her.ServerProcessImpact(hit, node, 20f, LocalPlayer.Transform.GetComponentInChildren<MonoBehaviourStimuli>(), way, ImpactType.Melee, (int)ImpactMeleeType.Axe, null, way, 1f, false, false, false, false, false, true, false);
+            yield return Step.Wait(0.8f);
+        }
+
+        yield return Step.Wait(1f);
+        ConsoleLog.Info(FormattableString.Invariant($"health {Body().GetHealth():0}, state {Body().GetState()?._name}, dead {Body().IsDead()}"));
     }
 
     /// <summary>Stands next to her, on the host or a guest. The host's core says whether it helped.</summary>

@@ -14,7 +14,6 @@ public static class Settings
     public static ConfigEntry<bool> Rescue;
     public static ConfigEntry<bool> Guns;
     public static ConfigEntry<bool> Virginia;
-    public static ConfigEntry<bool> VirginiaCanDie;
     public static ConfigEntry<string> Cannibals;
     public static ConfigEntry<bool> Tribes;
     public static ConfigEntry<bool> TribeNews;
@@ -159,9 +158,7 @@ public static class Settings
         Guns = category.CreateEntry("guns", true, "Stronger guns",
             "Host: a headshot kills every cannibal, also with a helmet. One or two shots kill a normal cannibal, a few more a big one. Armour breaks at the first hit. Arrows and melee stay as they are.");
         Virginia = category.CreateEntry("virginia", true, "Virginia fights and guards",
-            "Host: Virginia shoots at enemies with the guns you gave her, has more health than a player, and guards a player on the ground while a friend helps them up.");
-        VirginiaCanDie = category.CreateEntry("virginia_can_die", false, "Virginia can die",
-            "Host: off means that Virginia only goes down. Stay next to her for 5 seconds to help her up, or she gets up alone after 3 minutes.");
+            "Host: Virginia shoots at enemies with the guns you gave her, has more health than a player, and guards a player on the ground while a friend helps them up. She goes down instead of dying: stay next to her for 5 seconds to help her up, or she gets up alone after 3 minutes. Only a player can kill her, by hitting her again and again while she is on the ground.");
         HoldFireKey = category.CreateKeybindEntry("hold_fire_key", EInputKey.h, "Virginia: hold your fire",
             $"Tells Virginia not to shoot, or that she may shoot again. She hears you within {VirginiaRules.HearsAt:0} m. On a gamepad look at her and press both sticks at the same time.");
         Kelvin = category.CreateEntry("kelvin", true, "Kelvin learns and gets braver",
