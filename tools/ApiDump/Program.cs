@@ -17,7 +17,16 @@ static Regex ToRegex(string line) => new("^(" + line + ")$");
 
 foreach (var file in Directory.GetFiles(args[0], "*.dll").OrderBy(f => f))
 {
-    using var module = ModuleDefinition.ReadModule(file);
+    ModuleDefinition module;
+    try
+    {
+        module = ModuleDefinition.ReadModule(file);
+    }
+    catch (BadImageFormatException)
+    {
+        continue; // Not a .NET file.
+    }
+
     foreach (var type in module.GetTypes().Where(t => !t.IsNested && namePatterns.Any(p => p.IsMatch(t.FullName))))
         Console.WriteLine($"API name {type.FullName} : {type.BaseType?.Name}  [{Path.GetFileName(file)}]");
     foreach (var type in module.GetTypes())
