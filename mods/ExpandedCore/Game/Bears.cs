@@ -311,7 +311,7 @@ internal sealed class Bears : IFeature
 
     private static bool Appears(BearRecord record, VailActor actor, float now)
     {
-        if (!BearBody.PutOn(actor))
+        if (!BearBody.PutOn(actor, _records.IndexOf(record)))
             return false;
         var bear = new Bear { Record = record, Actor = actor, Id = record.Id, Net = Wild.NetOf(actor), Temper = BearRules.Temper(record.Id), MoodAt = now, ContactAt = now, OldScale = actor.GetScaleMult(), Dead = actor.IsDead() };
         actor.SetScaleMult(BearRules.Scale);
@@ -656,7 +656,7 @@ internal sealed class Bears : IFeature
     {
         if (!BoltNetwork.isRunning)
             return;
-        var text = BearNews.Pack(Here.Where(b => b.Net != "").Select(b => new BearNews(b.Net, b.Act, b.Number)));
+        var text = BearNews.Pack(Here.Where(b => b.Net != "").Select(b => new BearNews(b.Net, b.Act, b.Number, Math.Max(0, _records.IndexOf(b.Record)))));
         if (Session.State.Get(NewsName) != text)
             Session.State.Set(NewsName, text);
     }
@@ -673,7 +673,7 @@ internal sealed class Bears : IFeature
             var net = Wild.NetOf(actor);
             var known = net != "" && _news.Any(n => n.Net == net);
             if (known && !BearBody.IsWorn(actor))
-                BearBody.PutOn(actor);
+                BearBody.PutOn(actor, _news.First(n => n.Net == net).Look);
             else if (!known && BearBody.IsWorn(actor))
                 BearBody.TakeOff(actor);
         }

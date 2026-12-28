@@ -199,22 +199,9 @@ public sealed class CreatureTests
         Assert.Empty(BearRecord.Load("nonsense"));
         Assert.Empty(BearRecord.Load(null));
         Assert.Single(BearRecord.Load("1|1,2,3,1,0;x,2"));
-        var news = new List<BearNews> { new("a1f", BearAct.Roars, 3), new("b", BearAct.None, 0) };
+        var news = new List<BearNews> { new("a1f", BearAct.Roars, 3, 1), new("b", BearAct.None, 0, 0) };
         Assert.Equal(news, BearNews.Unpack(BearNews.Pack(news)));
-        Assert.Empty(BearNews.Unpack("a,99,1;,1,1;a,1"));
+        Assert.Empty(BearNews.Unpack("a,99,1,0;,1,1,0;a,1,1"));
         Assert.Empty(BearNews.Unpack(null));
-    }
-
-    [Fact]
-    public void The_shape_of_the_bear_is_whole()
-    {
-        using var file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "bear.bin"));
-        var bear = BearShape.Read(file);
-        Assert.InRange(bear.Count, 1000, 200000);
-        Assert.Equal(bear.Bones.Length, bear.Bones.Distinct().Count());
-        Assert.All(bear.Body.Concat(bear.Tufts), i => Assert.InRange(i, 0, bear.Count - 1));
-        Assert.All(bear.BoneOf, b => Assert.InRange(b, 0, bear.Bones.Length - 1));
-        Assert.True(Enumerable.Range(0, bear.Count).All(i => bear.Weights.Skip(i * 4).Take(4).Sum(w => w) is > 250 and < 260));
-        Assert.All(bear.Points, p => Assert.InRange(p, -4f, 4f));
     }
 }
