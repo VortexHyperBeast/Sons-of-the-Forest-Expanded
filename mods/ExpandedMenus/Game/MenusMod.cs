@@ -72,6 +72,7 @@ public sealed class MenusMod : SonsMod, IOnUpdateReceiver
         if (!_ready)
             return;
         Core.Safe(Title.Tick);
+        Core.Safe(Face.Tidy);
         Core.Safe(Loading.Tick);
         Core.Safe(PauseBar.Tick);
         Core.Safe(() => Characters.Update(Time.unscaledTime));

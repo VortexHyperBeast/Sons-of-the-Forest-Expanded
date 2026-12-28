@@ -1,4 +1,4 @@
-# Test of the menus (Expanded Menus 0.1.0)
+# Test of the menus (Expanded Menus 0.2.0)
 `console X` and `ally X` as in `TEST-ROUND7.md`; a single line runs with `console do <line>`. Only new worlds, never an existing save. Pictures small and few. One report at the end: passed, failed, FAIL lines of `UserData/ExpandedMenus/menus.log`.
 
 ## Part 1: main menu, one PC
@@ -7,6 +7,14 @@
 3. Picture of the main menu. Expected: the cave of the game in red light instead of blue, the arms in the water low on the right, the camera drifts slowly; on the left the logo and a plain list (CONTINUE only with a single-player save, SINGLE PLAYER, MULTIPLAYER, ..., CHARACTER, QUIT). No helicopter.
 4. With `console do menus press X`, one picture each, then back: MULTIPLAYER (list changes), OPTIONS (settings page, black with a red glow), MODS (list of mods), CHARACTER (nine lines, the last one is not cut off).
 5. Back from OPTIONS and MODS the red cave is there again: `menus cave` = PASS.
+
+
+### The picture of the character (new in 0.2.0, only this part when the rest has passed before)
+`menus-title.txt` checks all eight: head, jacket, eyes in their place, on the screen, drawn. What only a picture shows:
+- `menus press CHARACTER`, `menus point ASIAN`, wait 5 seconds, picture. Expected: right of the list, in front of the arms, somebody from the chest up in the dark tactical jacket, arms down, skin and hair clearly visible, turning slowly and looking at the camera. The red cave is behind.
+- The same with `menus point BLACK 3` and `menus point WHITE 2` (sunglasses are his own, from the game). Three pictures are enough.
+- Too dark or too bright: `menus light 2` or `menus light 0.5` changes it at once. Report the number that looks right.
+- Look for: missing or white eyes, a hole between head and jacket, bent arms, somebody hidden by a rock.
 
 ## Part 2: character, one PC
 6. `console host alone`: must still work with the new menus (it presses the game's own buttons).
