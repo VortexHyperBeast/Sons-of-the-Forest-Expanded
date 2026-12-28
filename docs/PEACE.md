@@ -34,5 +34,5 @@ Bringing back their dead, gestures, a horn as an item to craft. War is declared 
 - Place, size and colours of the cloth; is `HDRP/Lit` in the game (otherwise pink)?
 - Does food dropped by a guest count? Does it have a `PickUp` with physics on the host?
 - Do guards walk to the players and stay with them, without jerking?
-- Does H do something in the game itself? Is the horn heard from where it was blown?
+- H is free in the game (from a list of its keys on the web). Is the horn heard from where it was blown?
 - Is the cloth on a player's arms in the right place, and does it stay out of the own view?
