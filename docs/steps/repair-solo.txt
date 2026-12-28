@@ -56,8 +56,7 @@ hours 9
 until 180 repair whole 5
 core repair status
 core cost
-# PART 5: every piece of the house is hit, to find the logs the game itself cannot repair. Whole without errors is what counts,
-# "base straight" may FAIL here: it names the logs that stay crooked
+# PART 5: every piece of the house is hit, also the floors, whose planks the game's own repair puts on wrong places. Whole and straight after 8 hours
 core costreset
 core repair count
 base remember

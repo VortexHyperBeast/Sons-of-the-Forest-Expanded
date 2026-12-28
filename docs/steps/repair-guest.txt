@@ -4,8 +4,8 @@ until 300 expect repair1
 goto partner
 wait 6
 base remember
-until 300 expect repair2
+until 400 expect repair2
 base bent
-until 400 expect repair3
+until 500 expect repair3
 base straight
 core cost

@@ -1,4 +1,6 @@
+using System.Reflection;
 using Construction;
+using HarmonyLib;
 using Sons.Environment;
 using TheForest.Utils;
 using UnityEngine;
@@ -7,21 +9,22 @@ namespace ExpandedCore;
 
 /// <summary>
 /// Damaged pieces of a base repair themselves by the game's clock, sleeping included. The host does it with the function of the game's repair tool,
-/// so guests see it, crooked logs get straight again and the game saves the health itself. What was destroyed stays gone.
+/// so guests see it and the game saves the health itself. What was destroyed stays gone.
+/// That function moves planks of a floor to the nearest place of its pattern, which is the neighbour's for one that was pushed far. So the places are
+/// remembered before a hit bends a piece (<see cref="PieceShapes"/>) and set again once it is whole, also after a player's repair tool.
 /// What counts as a base and when a piece is due is in <see cref="RepairPlan"/>.
 /// </summary>
 internal sealed class Repairs : IFeature
 {
     private const string DataName = "repairs";
+    private const string ShapesName = "repair shapes";
     private const float PassEvery = 10f;
     private const float StepEvery = 0.05f; // Every step goes to the guests.
     private const float Whole = 0.0005f;
-    private const float FarthestMove = 1f; // Metres. More is no crooked log but a wrong place.
-    private const float FarthestTurn = 30f;
 
     public static readonly Type[] GameTypes =
     {
-        typeof(StructureDestructionManager), typeof(Structure), typeof(StructureInfo), typeof(TimeOfDayHolder), typeof(TimeOfDay), typeof(BeamStructure), typeof(StructureElement), typeof(ElementProfile),
+        typeof(StructureDestructionManager), typeof(Structure), typeof(StructureInfo), typeof(TimeOfDayHolder), typeof(TimeOfDay), typeof(RuntimeStructureDatabase),
         typeof(Il2CppSystem.Collections.Generic.Dictionary<Structure, StructureInfo>), typeof(Il2CppSystem.Collections.Generic.Dictionary<Structure, StructureInfo>.Enumerator), typeof(Il2CppSystem.Collections.Generic.KeyValuePair<Structure, StructureInfo>),
     };
 
@@ -40,6 +43,7 @@ internal sealed class Repairs : IFeature
     private static readonly List<Piece> Waiting = new();
     private static StructureDestructionManager _damage;
     private static RepairPlan _plan = new();
+    private static PieceShapes _shapes = new();
     private static WorldData _readFrom;
     private static double _lastHours;
     private static float _nextPass;
@@ -52,6 +56,7 @@ internal sealed class Repairs : IFeature
     private static int _finished;
     private static int _blocked;
     private static int _mended;
+    private static int _straightened;
 
     public string Name => "repairs";
     public float Rest => Due.Count > 0 ? 0f : 0.1f;
@@ -65,6 +70,14 @@ internal sealed class Repairs : IFeature
             var time = TimeOfDayHolder.GetTimeOfDay();
             return time.Days * 24d + time.Hours + time.Minutes / 60d + time.Seconds / 3600d;
         }
+    }
+
+    public static void Patch(HarmonyLib.Harmony harmony)
+    {
+        // The game calls it right before it bends a piece and right after a piece is whole. Not its TryRepair: that one throws, which must not go through a patch.
+        harmony.Patch(AccessTools.Method(typeof(StructureDestructionManager), nameof(StructureDestructionManager.SyncDistortedStructure)) ?? throw new MissingMethodException("SyncDistortedStructure"),
+            postfix: new HarmonyMethod(typeof(Repairs).GetMethod(nameof(AfterBentOrWhole), BindingFlags.NonPublic | BindingFlags.Static)));
+        Worlds.Saving += SaveShapes;
     }
 
     public bool Prepare()
@@ -84,6 +97,7 @@ internal sealed class Repairs : IFeature
         Waiting.Clear();
         Refused.Clear();
         _plan = new RepairPlan();
+        _shapes = new PieceShapes();
         _readFrom = null;
         _damage = null;
         _nextPass = 0f;
@@ -100,6 +114,7 @@ internal sealed class Repairs : IFeature
             _readFrom = Worlds.Data;
             Refused.Clear();
             _plan = RepairPlan.Load(_readFrom.Parts.GetValueOrDefault(DataName));
+            _shapes.Load(_readFrom.Parts.GetValueOrDefault(ShapesName));
             _lastHours = Hours;
         }
 
@@ -129,6 +144,15 @@ internal sealed class Repairs : IFeature
             _ = _damage.GetIl2CppType().Name;
             _ = _damage._structureHealth.Count;
             _ = Damaged(true).Count;
+            try
+            {
+                _damage._distortedStructures.Remove(null);
+                StructureDestructionManager.TryRepair(null, out _);
+            }
+            catch (Exception)
+            {
+                // The first error of the game costs 60 ms. Here nobody notices.
+            }
         }
 
         var plan = new RepairPlan();
@@ -186,7 +210,7 @@ internal sealed class Repairs : IFeature
             if (structure == null || IsBase(structure) != ofBase)
                 continue;
             // Two with the same number would be a fault of the game; one of them is enough.
-            var key = RepairPlan.Key(structure.TypeID, structure.InstanceID);
+            var key = KeyOf(structure);
             if (keys.Add(key))
                 found.Add(new Piece { Key = key, Structure = structure, Info = pair.Value });
         }
@@ -265,43 +289,92 @@ internal sealed class Repairs : IFeature
     private static bool Finish(Piece piece)
     {
         _mended++;
-        if (StructureDestructionManager.IsDistorted(piece.Structure))
-        {
-            try
-            {
-                CoreLog.Info($"repairs: {Describe(piece)}: {Straighten(piece.Structure)}");
-            }
-            catch (Exception e)
-            {
-                CoreLog.Info($"repairs: {Describe(piece)} stays crooked: {e.Message.Split('\n')[0].Trim()}");
-            }
-
-            StructureDestructionManager.SyncDistortedStructure(piece.Structure, false);
-        }
-
         _damage._structureHealth.Remove(piece.Structure);
-        _damage._distortedStructures.Remove(piece.Structure);
+        if (_damage._distortedStructures.Remove(piece.Structure))
+            StructureDestructionManager.SyncDistortedStructure(piece.Structure, false);
         return true;
     }
 
-    /// <summary>Puts a log that leans on the ground back where the game itself would put it.</summary>
-    private static string Straighten(Structure structure)
+    private static void AfterBentOrWhole(Structure s, bool isDamaged)
     {
-        var beam = structure.TryCast<BeamStructure>();
-        var element = beam == null ? null : beam.GetFirstElement();
-        if (element == null)
-            return "stays crooked, no log that leans";
-        if (!beam.TryLookupLeaningElementPosition(element.Profile.Prefab, out var place, out var turn, out _))
-            return "stays crooked, the game knows no place for it";
-        var log = element.transform;
-        var (move, angle) = (Vector3.Distance(log.position, place), Quaternion.Angle(log.rotation, turn));
-        var text = FormattableString.Invariant($"{move:0.00} m and {angle:0} degrees away from its place");
-        if (move > FarthestMove || angle > FarthestTurn)
-            return $"stays crooked, {text} is too far";
-        log.SetPositionAndRotation(place, turn);
-        RuntimeStructureDatabase.EditedStructureElements(structure, false);
-        return $"straight again, was {text}";
+        if (BoltNetwork.isClient || s == null)
+            return;
+        try
+        {
+            if (!IsBase(s))
+                return;
+            if (isDamaged)
+            {
+                // The game does the same next: far away several logs are drawn as one.
+                CombinedLodUtils.ImmediateRollbackToRegularElements(s);
+                _shapes.Remember(KeyOf(s), PartsOf(s));
+            }
+            else
+            {
+                Straighten(s);
+            }
+        }
+        catch (Exception e)
+        {
+            CoreLog.Fail($"repairs: the shape of a piece: {e.Message.Split('\n')[0].Trim()}");
+        }
     }
+
+    private static void Straighten(Structure structure)
+    {
+        var now = PartsOf(structure);
+        var before = _shapes.Take(KeyOf(structure), now);
+        if (before == null)
+            return;
+        var moved = 0;
+        for (var i = 0; i < now.Count; i++)
+        {
+            if (PieceShapes.Same(now[i], before[i]))
+                continue;
+            var (place, turn) = before[i];
+            structure.ElementRoot.GetChild(i).SetPositionAndRotation(new Vector3(place.X, place.Y, place.Z), new Quaternion(turn.X, turn.Y, turn.Z, turn.W));
+            moved++;
+        }
+
+        if (moved == 0)
+            return;
+        _straightened++;
+        RuntimeStructureDatabase.EditedStructureElements(structure, false); // This also tells the guests.
+        CoreLog.Info($"repairs: {structure.GetIl2CppType().Name} {structure.InstanceID}: {moved} of {now.Count} part(s) were not back at their old place, now they are");
+    }
+
+    private static List<PieceShapes.Part> PartsOf(Structure structure)
+    {
+        var root = structure.ElementRoot;
+        var parts = new List<PieceShapes.Part>();
+        for (var i = 0; i < root.childCount; i++)
+        {
+            var part = root.GetChild(i);
+            var (place, turn) = (part.position, part.rotation);
+            parts.Add(new PieceShapes.Part(new System.Numerics.Vector3(place.x, place.y, place.z), new System.Numerics.Quaternion(turn.x, turn.y, turn.z, turn.w)));
+        }
+
+        return parts;
+    }
+
+    private static void SaveShapes()
+    {
+        if (_readFrom != Worlds.Data || _damage == null)
+            return; // What is in there has not been read yet.
+        var bent = new HashSet<long>();
+        foreach (var structure in _damage._distortedStructures)
+        {
+            if (structure != null)
+                bent.Add(KeyOf(structure));
+        }
+
+        if (_shapes.Count > 0 && bent.Count > 0)
+            Worlds.Data.Parts[ShapesName] = _shapes.Save(bent.Contains);
+        else
+            Worlds.Data.Parts.Remove(ShapesName);
+    }
+
+    private static long KeyOf(Structure structure) => RepairPlan.Key(structure.TypeID, structure.InstanceID);
 
     /// <summary>With what it is connected to, to find out why the game fails.</summary>
     private static string Describe(Piece piece)
@@ -347,7 +420,7 @@ internal sealed class Repairs : IFeature
 
     // ---- tests ----
 
-    private static void ForgetCounts() => (_steps, _finished, _blocked, _mended, _failedStepNoted) = (0, 0, 0, 0, false);
+    private static void ForgetCounts() => (_steps, _finished, _blocked, _mended, _straightened, _failedStepNoted) = (0, 0, 0, 0, 0, false);
 
     internal static string Test(string text)
     {
@@ -359,7 +432,7 @@ internal sealed class Repairs : IFeature
         var number = words.Length > 1 && int.TryParse(words[1], out var n) ? n : 1;
         var own = Damaged(true).Where(p => p.Missing > 0.001f).ToList();
         var others = Damaged(false).Where(p => p.Missing > 0.001f).ToList();
-        var state = FormattableString.Invariant($"{own.Count} damaged piece(s) of a base, most missing {(own.Count == 0 ? 0f : own.Max(p => p.Missing)):0.00}, {others.Count} other damaged thing(s); repairs {_steps}, made whole {_finished}, had to wait {_blocked}, finished without the game's function {_mended}; clock {Hours:0.00} h, {(Settings.Repairs.Value ? $"on, {Settings.RepairHours.Value} h" : "off")}");
+        var state = FormattableString.Invariant($"{own.Count} damaged piece(s) of a base, most missing {(own.Count == 0 ? 0f : own.Max(p => p.Missing)):0.00}, {others.Count} other damaged thing(s); repairs {_steps}, made whole {_finished}, had to wait {_blocked}, finished without the game's function {_mended}, put straight {_straightened}; clock {Hours:0.00} h, {(Settings.Repairs.Value ? $"on, {Settings.RepairHours.Value} h" : "off")}");
         switch (words.FirstOrDefault())
         {
             case "status":

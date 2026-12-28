@@ -13,12 +13,13 @@ build base
 core note repair1
 wait 25
 base remember
-base hit 3
+# All, because of the floors: about 2 minutes
+base hit all
   base bent
 core note repair2
 wait 45
 hours 9
-until 120 repair whole 3
+until 240 repair whole 5
 base straight
 core note repair3
 core repair status
