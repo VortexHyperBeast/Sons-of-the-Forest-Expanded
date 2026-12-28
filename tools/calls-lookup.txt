@@ -1,7 +1,9 @@
-# Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-# "callers <regex>" prints which methods call them
-Construction\.ConstructionManager\.StagedModuleInfo::.*
-Construction\.ConstructionManager::(ActivateModule|StageModule|Endnight.*LastUpdate)
-callers Construction\.ConstructionManager::(ActivateModule|StageModule)
-Construction\.CookingFireNew::(OnInteractWithFire|GrabStay|SetAlight|Sons_Interfaces.*)
-Sons\.Gameplay\.Cooking\.CookingPot::(Activate|get_HasWater|get_HasLiquid)
+fields Construction\.Structure::(SetupCulling|RemoveFromCulling|OnElementsChanged|OnElementsChangedClient|OnPostLoad|Awake|Start|OnEnable|OnInit.*|Init.*)
+fields TheForest\.Utils\.CullingGrid::(Register|TryGetCell|TryGetCellForTransform|Update|TryUpdateActiveRange)
+fields TheForest\.Utils\.CullingGrid\.Cell::ApplyCulledState
+fields Sons\.Crafting\.Structures\.ScrewStructureBase`1::(OnEnable|OnStructureParentAssigned)
+fields Construction\.BeamStructure::(OnElementsChanged|OnElementsChangedClient)
+Construction\.RuntimeStructureDatabase::(RegisterStructure|Get.*|TryGet.*|InsertedStructureElement|ExecuteAction)
+callers Construction\.RuntimeStructureDatabase::(RegisterStructure|GetAll.*|InsertedStructureElement)
+callers Construction\.Structure::(OnElementsChanged|SetupCulling)
+callers UnityEngine\.Transform::SetParent

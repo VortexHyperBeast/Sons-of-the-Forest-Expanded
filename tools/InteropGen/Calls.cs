@@ -14,7 +14,7 @@ internal static class Calls
     private const string TypesWith = "implements ";
     private const string FieldsOf = "fields ";
 
-    /// <param name="lines">Regexes for "Namespace.Type::Method", "callers " in front prints who calls them instead, "implements " in front of a regex for an interface prints the types that have it, "fields " in front also prints which fields a method may touch and which numbers it compares with. Names are as in the game, so an async body is in "Type/&lt;Method&gt;d__1::MoveNext".</param>
+    /// <param name="lines">Regexes for "Namespace.Type::Method", "callers " in front prints who calls them instead, "implements " in front of a regex for an interface prints the types that have it, "fields " in front also prints which fields a method may touch, which numbers it compares with and where it branches to. Names are as in the game, so an async body is in "Type/&lt;Method&gt;d__1::MoveNext".</param>
     public static void Print(ApplicationAnalysisContext app, IReadOnlyCollection<string> lines)
     {
         PrintCalls(app, lines.Where(l => !l.StartsWith(CallersOf) && !l.StartsWith(TypesWith) && !l.StartsWith(FieldsOf)).Select(ToRegex).ToList());
@@ -100,6 +100,12 @@ internal static class Calls
                 lines++;
             }
 
+            if (withFields && instruction.IsJccShortOrNear)
+            {
+                Console.WriteLine($"API      {instruction.IP - start:x}: if {instruction.ConditionCode} on to {instruction.NearBranchTarget - start:x}");
+                lines++;
+            }
+
             if (instruction.IsIPRelativeMemoryOperand)
             {
                 var text = LiteralAt(instruction.IPRelativeMemoryAddress);
@@ -119,7 +125,7 @@ internal static class Calls
             var target = instruction.NearBranchTarget;
             if ((target < start || target >= end) && app.MethodsByAddress.TryGetValue(target, out var found) && found.Count > 0)
             {
-                Console.WriteLine($"API      {string.Join(" | ", found.Take(3).Select(NameOf))}{(numbers.Count > 0 ? "  [" + string.Join(" ", numbers) + "]" : "")}");
+                Console.WriteLine($"API      {(withFields ? $"{instruction.IP - start:x}: " : "")}{string.Join(" | ", found.Take(3).Select(NameOf))}{(numbers.Count > 0 ? "  [" + string.Join(" ", numbers) + "]" : "")}");
                 lines++;
             }
 
