@@ -70,7 +70,7 @@ internal sealed class CharacterLog : IFeature
     /// <summary>Call while the world loads.</summary>
     public static void Warm()
     {
-        foreach (var type in GameTypes.Concat(Rescue.GameTypes).Concat(Guns.GameTypes).Concat(LegShots.GameTypes).Concat(Virginia.GameTypes).Concat(Cannibals.GameTypes).Concat(Tribes.GameTypes).Concat(Repairs.GameTypes).Concat(Traps.GameTypes).Concat(Carts.GameTypes).Concat(KnightV.GameTypes).Concat(Logs.GameTypes).Concat(Goggles.GameTypes).Concat(Torch.GameTypes).Concat(PlacedTorches.GameTypes))
+        foreach (var type in GameTypes.Concat(Rescue.GameTypes).Concat(Guns.GameTypes).Concat(LegShots.GameTypes).Concat(Virginia.GameTypes).Concat(Cannibals.GameTypes).Concat(Tribes.GameTypes).Concat(Repairs.GameTypes).Concat(Traps.GameTypes).Concat(Carts.GameTypes).Concat(KnightV.GameTypes).Concat(Logs.GameTypes).Concat(Goggles.GameTypes).Concat(Torch.GameTypes).Concat(PlacedTorches.GameTypes).Concat(KnightBag.GameTypes))
             RuntimeHelpers.RunClassConstructor(type.TypeHandle);
         KillWatch.Warm();
     }

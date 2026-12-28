@@ -43,6 +43,7 @@ public static class Settings
     public static ConfigEntry<bool> LeftTorch;
     public static KeybindConfigEntry TorchKey;
     public static ConfigEntry<bool> PlacedTorches;
+    public static ConfigEntry<bool> KnightBag;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
@@ -67,6 +68,7 @@ public static class Settings
         }
     }
     internal static bool PlacedTorchesOn => Shared("placedTorches", PlacedTorches);
+    internal static bool KnightBagOn => Shared("knightBag", KnightBag);
 
     internal static void Init()
     {
@@ -148,6 +150,8 @@ public static class Settings
             "You can also choose the torch in the inventory. The lighter's key puts it away too.");
         PlacedTorches = category.CreateEntry("placed_torches", true, "Placed torches burn forever",
             "Host: standing torches never burn down and the rain does not put them out. Campfires stay as they are.");
+        KnightBag = category.CreateEntry("knight_v_in_inventory", true, "Carry the Knight V in the inventory",
+            "Host: with the Knight V in your hands, E (A on a gamepad) puts it into your inventory. Click it there to take it out. When you switch it off, whoever has one stored gets it back into their hands.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
@@ -156,7 +160,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value}");
 
     private static readonly string[] Powers = { "AsInTheGame", "Stronger", "MuchStronger" };
 

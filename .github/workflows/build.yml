@@ -76,6 +76,7 @@ jobs:
           ./TEST-CORE.md
           ./TEST-FLASHLIGHT.md
           ./TEST-GOGGLES.md
+          ./TEST-KNIGHTBAG.md
           ./TEST-KNIGHTV.md
           ./TEST-LOGS.md
           ./TEST-MAP.md
@@ -102,6 +103,10 @@ jobs:
           ./goggles-host.txt
           ./goggles-solo.txt
           ./guns-solo.txt
+          ./knightbag-guest.txt
+          ./knightbag-host.txt
+          ./knightbag-reload.txt
+          ./knightbag-solo.txt
           ./knightv-guest.txt
           ./knightv-host.txt
           ./knightv-solo.txt

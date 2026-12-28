@@ -58,6 +58,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `flashlight` | both | takes the flashlight in the hand (gives one if needed) and checks that it shines. `core flashlight old/new/status/others/measure/frames`: game or mod light, its values, frame times |
 | `torch`, `torch right`, `torch with modern axe`, `torch bag`, `torch swim` | both | the burning torch is in the left hand: taken out by our key, taken out as from the inventory, with something in the right hand, after the inventory was open, after deep water |
 | `torch build standing`, `torch build wall` | host | that torch stands near the player |
+| `knightbag give`, `store`, `take`, `drop`, `count 1`, `clear` (also `second`, `key`, `open`, `close`, `drain`, `charge`) | each player for themselves | the Knight V in the hand, the inventory and on the ground within 25 m: every step checks that none was lost or doubled. `store` = as the key, `key` = the real key E (the game must be the front window), `take` = opens the inventory and clicks it |
 | `wear` | both | this player puts on the strongest armour, up to 10 pieces |
 | `virginia gun pistol`, `virginia gun shotgun` | host | she has it |
 | `virginia knock` | host | more damage than she can take; she must not be dead |

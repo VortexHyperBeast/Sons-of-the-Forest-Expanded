@@ -64,6 +64,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             Features.Add(new Goggles());
             Features.Add(new Torch());
             Features.Add(new PlacedTorches());
+            Features.Add(new KnightBag());
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
             Settings.MapKey.Notify(MapMarks.OpenFromKey);

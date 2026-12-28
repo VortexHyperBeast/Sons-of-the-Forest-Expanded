@@ -47,6 +47,11 @@
     <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gui.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Multiplayer.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.Addressables.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.ResourceManager.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.TextRenderingModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gameplay.GameSetup.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Endnight.dll" Private="false" />
     <Reference Include="$(Refs)/Game/bolt.dll" Private="false" />
@@ -60,8 +65,6 @@
     <Reference Include="$(Refs)/Game/UnityEngine.AnimationModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.UI.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/UnityEngine.UIModule.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/UnityEngine.TextRenderingModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.InputLegacyModule.dll" Private="false" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>

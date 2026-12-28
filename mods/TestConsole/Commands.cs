@@ -93,6 +93,8 @@ internal static class Commands
                 return World.Flashlight();
             case "torch":
                 return Torches.Run(rest);
+            case "knightbag":
+                return KnightBag.Run(rest);
             case "wear":
                 return Wear.Best();
             case "build":
