@@ -11,6 +11,8 @@ core costreset
 core kidnap off
 core scouts off
 core kelvin on
+# Virginia may have a gun from an earlier part, and shoots everybody within seconds
+core virginia order quiet
 core kelvin watch
 core kelvin courage 30
 # PART 1: the slow first aid. Alone nobody can be on the ground, so somebody is pretended 12 m in front of him
@@ -18,12 +20,13 @@ follow kelvin
   core kelvin status
   core kelvin patient
     until 20 kelvin aids helps
-    wait 3
+    until 6 kelvin helpsits
     picture kelvin-helps at Robby
     until 30 kelvin aided 1
   core kelvin last
 # PART 2: enemies are near and he is brave: he pulls them away first
 follow kelvin
+  core kelvin watch
   core kelvin courage 80
   spawn MaleCannibal 2
   enemies near
@@ -31,15 +34,21 @@ follow kelvin
     until 15 kelvin aids drags
     picture kelvin-pulls at Robby
     until 30 kelvin pulled 1
-    until 60 kelvin aided 2
+    until 30 kelvin aids helps
+    enemies clear
+    until 45 kelvin aided 1
   core kelvin calm
   core kelvin last
+enemies clear
 # PART 3: he is not brave: enemies next to the one on the ground stop him
 follow kelvin
+  core kelvin watch
   core kelvin courage 40
-  enemies angry
   core kelvin patient away
-    until 40 kelvin broken 1
+    until 15 kelvin aids helps
+    spawn MaleCannibal 2
+      enemies angry
+      until 30 kelvin broken 1
   core kelvin nopatient
   core kelvin last
 enemies clear
@@ -81,6 +90,7 @@ follow kelvin
     core kelvin window press close
 # PART 6: a base: he spares the trees at its walls, and looks after it when he has nothing to do
 build base
+  follow kelvin
   core kelvin trees
   core kelvin jobs idle
   until 60 kelvin jobs routine
@@ -90,6 +100,7 @@ core kelvin saved
 core kelvin status
 core cost
 enemies clear
+core virginia order ends
 core kidnap on
 core scouts on
 core cannibals level off

@@ -212,6 +212,13 @@ internal static class VirginiaOrder
                 return Press() ? "PASS she was told" : $"FAIL nobody heard it: order {Describe()}, hands free {HandsFree}, she is {(Her() == null ? "not here" : "here")}";
             case "hold" or "free":
                 return $"{(Known == (words[1] == "hold") ? "PASS" : "FAIL")} order {Describe()}";
+            case "quiet" or "ends":
+                // For tests of others: from any distance, without the prompt.
+                if (BoltNetwork.isClient)
+                    return "FAIL only the host";
+                _changedAt = float.NegativeInfinity;
+                Give(words[1] == "quiet");
+                return $"{(Holds == (words[1] == "quiet") ? "PASS" : "FAIL")} order {Describe()}";
             case "look":
                 _stareUntil = Time.realtimeSinceStartup + 6f;
                 return Her() == null ? "FAIL she is not near a player" : "PASS looks at her for 6 s";
@@ -229,7 +236,7 @@ internal static class VirginiaOrder
 
                 return $"PASS sent, order before {before}";
             default:
-                return "FAIL core virginia order press, hold, free, look, prompt, garbage";
+                return "FAIL core virginia order press, hold, free, quiet, ends, look, prompt, garbage";
         }
     }
 

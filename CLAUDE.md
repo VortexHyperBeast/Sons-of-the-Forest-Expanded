@@ -84,6 +84,10 @@ New feature: a class that is an `IFeature`, added in `CoreMod.AddParts` with its
 - `StructureDestructionManager._structureHealth` only has pieces that were hit; all others are whole (read).
 - `SaveGameManager.Save` never throws: whether a save was written shows only in the file (read). A guest's save is `CoopSaveUtils.SavePlayerData()`.
 - Unit tests run on .NET 8, the mod on .NET 6: newer helpers such as `char.IsAsciiLetterOrDigit` pass the tests and fail the build.
+- `VailActor.PerformAction` refuses a group of lower priority than what he does now (read). Kelvin's "Wait For Interaction" (a player next to him) is VeryHigh, like an explosion, so `Cannibals.Busy` is wrong for him: use `Kelvin.Hindered`.
+- What makes him sit at once is `AddImmediateStimuli(new RestNowStimuli())`, as the game's order to take a break does (read). His orders put a controller override on him.
+- Somebody spawned about 70 m away has no body yet and stands still until `WorldSimActor.SetDestination` (round of test-run296).
+- Virginia keeps her gun and shoots every test cannibal within seconds: `core virginia order quiet` at the start of a step file with cannibals, `core virginia order ends` at its end.
 - A test never needs a second player for a revive: `core kelvin patient` pretends one.
 
 ## State

@@ -29,10 +29,10 @@ internal sealed class Kidnapping : IFeature
     private static int _kidnapperId;
     private static float _kidnapperHealth, _began, _orderedAt;
     private static bool _pulls;
-    private static Vector3 _goal;
     private static Vector3 _camp;
     private static bool _forced;
     private static bool _listens;
+    private static string _failed = "-";
 
     private float _nextLook, _nextKeep, _nextMap;
     private float _aloneSince = -1f, _besideSince = -1f;
@@ -51,6 +51,13 @@ internal sealed class Kidnapping : IFeature
     {
         if (!Session.Ready || !LocalPlayer.IsInWorld)
             return false;
+        if (!BoltNetwork.isClient && Tribes.Book != null)
+        {
+            // The first look costs compiling.
+            var here = LocalPlayer.Transform.position;
+            _ = (Taker(here).Actor, KidnapRules.Camp(CampsOf(Tribes.Book.TribeAt(here.x, here.z)).Select(c => Vector3.Distance(c, here)).ToList()));
+        }
+
         _ = (new Captive().ToString(), Captive.PlaceOf("1,2"), KidnapRules.Camp(new[] { 1f, 200f }));
         return true;
     }
@@ -152,12 +159,10 @@ internal sealed class Kidnapping : IFeature
             _aloneSince = now;
         if (!_forced && (_rolled || now - _aloneSince < KidnapRules.LeftAloneFor || Tribes.Hours < _captive.NextAt))
             return;
-        var taker = Tribes.NearPeople.Where(p => p.Tribe >= 0 && !p.Actor.IsDead() && !Peace.IsAtPeace(p.Tribe) && !Peace.IsCalm(p.Actor) && !Tribes.RunsHome(p.Actor) && !Creatures.Holds(p.Actor) && !Cannibals.Busy(p.Actor))
-            .Select(p => (p.Actor, p.Id, p.Tribe, Distance: Vector3.Distance(p.Actor.transform.position, place)))
-            .Where(p => p.Distance < KidnapRules.KidnapperWithin * (_forced ? 2.5f : 1f)).OrderBy(p => p.Distance).FirstOrDefault();
+        var taker = Taker(place);
         if (taker.Actor == null)
             return;
-        var camps = Tribes.Camps.Where(c => c.Tribe == taker.Tribe).Select(c => c.Place).ToList();
+        var camps = CampsOf(taker.Tribe);
         var camp = KidnapRules.Camp(camps.Select(c => Vector3.Distance(c, place)).ToList());
         _rolled = true;
         if (camp < 0 || (!_forced && !Tribes.ByChance(KidnapRules.Chance(Tribes.HatredOf(taker.Tribe)))))
@@ -169,6 +174,13 @@ internal sealed class Kidnapping : IFeature
         _forced = false;
         Begin(taker.Actor, taker.Id, taker.Tribe, camps[camp], now);
     }
+
+    private static (VailActor Actor, int Id, int Tribe, float Distance) Taker(Vector3 place) =>
+        Tribes.NearPeople.Where(p => p.Tribe >= 0 && !p.Actor.IsDead() && !Peace.IsAtPeace(p.Tribe) && !Peace.IsCalm(p.Actor) && !Tribes.RunsHome(p.Actor) && !Creatures.Holds(p.Actor) && !Cannibals.Busy(p.Actor))
+            .Select(p => (p.Actor, p.Id, p.Tribe, Distance: Vector3.Distance(p.Actor.transform.position, place)))
+            .Where(p => p.Distance < KidnapRules.KidnapperWithin * (_forced ? 2.5f : 1f)).OrderBy(p => p.Distance).FirstOrDefault();
+
+    private static List<Vector3> CampsOf(int tribe) => Tribes.Camps.Where(c => c.Tribe == tribe).Select(c => c.Place).ToList();
 
     private static void Begin(VailActor taker, int id, int tribe, Vector3 camp, float now)
     {
@@ -184,13 +196,13 @@ internal sealed class Kidnapping : IFeature
     {
         if (Kelvin.Body is not { } him || him == null || !Kelvin.Falls.Down)
         {
-            Escapes(null);
+            Escapes(null, "he is not down any more");
             return;
         }
 
         if (!Wild.HasBody(_kidnapper, _kidnapperId) || _kidnapper.IsDead() || _kidnapper.IsDying())
         {
-            Escapes(_pulls ? "The one who pulled Kelvin away is dead. Help Kelvin up." : null);
+            Escapes(_pulls ? "The one who pulled Kelvin away is dead. Help Kelvin up." : null, "the kidnapper is dead or gone");
             return;
         }
 
@@ -199,7 +211,7 @@ internal sealed class Kidnapping : IFeature
         var lost = (_kidnapperHealth - _kidnapper.GetHealth()) / Math.Max(1f, _kidnapper.GetMaxHealth());
         if (KidnapRules.LetsGo(lost, player))
         {
-            Escapes(_pulls ? "Kelvin was dropped. Help him up." : null);
+            Escapes(_pulls ? "Kelvin was dropped. Help him up." : null, FormattableString.Invariant($"the kidnapper lost {lost * 100f:0} % of his health, nearest player {player:0} m"));
             return;
         }
 
@@ -214,7 +226,7 @@ internal sealed class Kidnapping : IFeature
             }
             else if (now - _began > LongestApproach)
             {
-                Escapes(null);
+                Escapes(null, "the kidnapper did not get to him in time");
             }
             else if (!Cannibals.Busy(_kidnapper) && (now - _orderedAt > 3f || !(_kidnapper._hasPath || _kidnapper._waitingForPath) && now - _orderedAt > 1f))
             {
@@ -285,8 +297,10 @@ internal sealed class Kidnapping : IFeature
     }
 
     /// <summary>He was dropped, or nobody got him at all.</summary>
-    private static void Escapes(string news)
+    private static void Escapes(string news, string why)
     {
+        Kelvin.Note($"not kidnapped: {why}");
+        _failed = why;
         LetGo();
         var before = _captive.NextAt;
         _captive.Free(Tribes.Hours);
@@ -462,7 +476,7 @@ internal sealed class Kidnapping : IFeature
     {
         if (BoltNetwork.isClient)
             return $"INFO {(Captive.PlaceOf(Session.State.Get(PlaceName)) is { } seen ? $"held at {seen.X:0} {seen.Z:0}" : "free")}, on the map {MapLayer.Shown.ContainsKey(MapKey)}";
-        var state = FormattableString.Invariant($"{_captive.State}{(_captive.State == Captivity.Dragged ? _pulls ? $", pulled, player {PlayerFrom(_kidnapper == null ? Vector3.zero : _kidnapper.transform.position):0} m" : ", somebody comes" : "")}, tribe {_captive.Tribe}, camp {_captive.X:0} {_captive.Z:0}, since {(Tribes.Book == null ? 0f : Tribes.Hours - _captive.Since):0.0} h, guarded {_captive.Guarded}, on the map {MapLayer.Shown.ContainsKey(MapKey)}, his state {(Kelvin.Body is { } him && him != null ? him.GetState()?._name : "no body")}");
+        var state = FormattableString.Invariant($"{_captive.State}{(_captive.State == Captivity.Dragged ? _pulls ? $", pulled, player {PlayerFrom(_kidnapper == null ? Vector3.zero : _kidnapper.transform.position):0} m" : ", somebody comes" : "")}, tribe {_captive.Tribe}, camp {_captive.X:0} {_captive.Z:0}, since {(Tribes.Book == null ? 0f : Tribes.Hours - _captive.Since):0.0} h, guarded {_captive.Guarded}, on the map {MapLayer.Shown.ContainsKey(MapKey)}, his state {(Kelvin.Body is { } him && him != null ? him.GetState()?._name : "no body")}, last failed because: {_failed}");
         switch (text)
         {
             case "":

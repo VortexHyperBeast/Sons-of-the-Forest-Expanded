@@ -10,6 +10,8 @@ core cannibals level smart
 enemies clear
 core costreset
 core kelvin on
+# Virginia may have a gun from an earlier part, and shoots everybody within seconds
+core virginia order quiet
 core kelvin watch
 core kelvin courage 80
 follow kelvin
@@ -52,5 +54,6 @@ follow kelvin
       wait 30
 core cost
 enemies clear
+core virginia order ends
 core cannibals level off
 core bears on

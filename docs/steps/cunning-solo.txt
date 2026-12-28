@@ -14,6 +14,8 @@ enemies clear
 goto apart
 core peace make hostile
 core costreset
+# Virginia may have a gun from an earlier part, and shoots everybody within seconds
+core virginia order quiet
 core hunters watch
 # PART 1: the player is suddenly gone: they look where they saw them last
 core hunters forget
@@ -54,7 +56,7 @@ enemies clear
 build base
   core scouts on
   core scouts now
-    until 30 scouts looks
+    until 60 scouts looks
     picture scout at MaleCannibal
     until 150 scouts walls
     core scouts leave
@@ -68,6 +70,7 @@ build base
 core cost
 enemies clear
 core hunters forget
+core virginia order ends
 core kidnap on
 core trade on
 core cannibals level off

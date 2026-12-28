@@ -44,10 +44,12 @@ core virginia last
 enemies clear
 # She feels enemies who are after somebody before they are here
 follow virginia
+  core virginia order quiet
   spawn MaleCannibal 1
     enemies angry
     core virginia faraway
     until 6 virginia uneasy
+core virginia order ends
 enemies clear
 # She goes down and gets up
 follow virginia
