@@ -43,6 +43,9 @@ public static class BearRules
     public const float ChargeFrom = 6f;
     public const float ScaresWithin = 22f;
     public const float ReplacedAfterHours = 96f;
+    public const float SwipeRises = 0.45f; // Of the way up when it roars.
+    public const int HidesLeast = 4;
+    public const int HidesMost = 6;
     private const float LosesAt = 48f;
     private const float Patience = 25f;
 
@@ -82,7 +85,7 @@ public static class BearRules
     public static float Rises(BearAct act, float seconds) => act switch
     {
         BearAct.Roars => Smooth(seconds / 0.7f) * (1f - Smooth((seconds - RoarSeconds + 0.6f) / 0.6f)),
-        BearAct.Swipes => 0.45f * Smooth(seconds / 0.25f) * (1f - Smooth((seconds - 0.45f) / 0.45f)),
+        BearAct.Swipes => SwipeRises * Smooth(seconds / 0.25f) * (1f - Smooth((seconds - 0.45f) / 0.45f)),
         _ => 0f,
     };
 
