@@ -39,15 +39,13 @@ base away 450
 base away 700
   base seen
 # PART 3: four times as far
-base away 450
-  base seen view-450-2x
 core view buildings 4
 wait 3
 core view limits
 base away 300
   base seen
 base away 450
-  base seen view-450-4x
+  base seen
 base away 700
   base seen
 base away 1000

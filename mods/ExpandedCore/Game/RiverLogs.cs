@@ -17,8 +17,11 @@ internal sealed class RiverLogs : IFeature
     private const int LogId = 78;
     private const int ChecksPerFrame = 12;
     private const int MostAtOnce = 24;
+    private const float LookEvery = 0.3f;
+    private const float LookAhead = 3f;
+    private const float LookAside = 2.5f;
 
-    public static readonly Type[] GameTypes = { typeof(FloatController), typeof(Sons.Physics.WaterLevelSensor), typeof(PickUp), typeof(BoltEntity), typeof(Rigidbody), typeof(Sons.Items.Core.ItemData) };
+    public static readonly Type[] GameTypes = { typeof(FloatController), typeof(Sons.Physics.WaterLevelSensor), typeof(PickUp), typeof(BoltEntity), typeof(Rigidbody), typeof(Sons.Items.Core.ItemData), typeof(Endnight.Environment.TerrainUtilities) };
 
     private sealed class Floating
     {
@@ -36,6 +39,9 @@ internal sealed class RiverLogs : IFeature
         public Vector3 From;
         public float Since;
         public float Highest;
+        public float Pace; // Speed over about a second, so that a bump does not count.
+        public float Best;
+        public float NextLook;
     }
 
     private static readonly SafeMode Safe = new();
@@ -44,6 +50,9 @@ internal sealed class RiverLogs : IFeature
     private static readonly List<Floating> Swimming = new();
     private static bool _patched;
     private static int _cursor;
+    private static readonly List<string> Ended = new(); // Only tests: trips that are over, and why.
+    private static float _bestEnded;
+    private static float _furthestEnded;
     private static bool _watching; // Only tests: logs are followed also when the rivers are as in the game.
 
     public string Name => "river logs";
@@ -98,6 +107,7 @@ internal sealed class RiverLogs : IFeature
         Safe.Reset();
         _cursor = 0;
         _watching = false;
+        ForgetTrips();
     }
 
     public void Update(float now)
@@ -109,8 +119,14 @@ internal sealed class RiverLogs : IFeature
             Check(wanted > 0f || _watching, now);
         for (var i = Swimming.Count - 1; i >= 0; i--)
         {
-            if (wanted <= 0f && !_watching || !Move(Swimming[i], wanted, now))
-                Swimming.RemoveAt(i);
+            if (wanted > 0f || _watching)
+            {
+                if (Move(Swimming[i], wanted, now) is not { } why)
+                    continue;
+                Over(Swimming[i], why);
+            }
+
+            Swimming.RemoveAt(i);
         }
     }
 
@@ -144,7 +160,7 @@ internal sealed class RiverLogs : IFeature
         floating.Rules = new RiverRules();
         floating.Last = floating.Since = now;
         floating.InRiver = false;
-        floating.Highest = 0f;
+        floating.Highest = floating.Pace = floating.Best = floating.NextLook = 0f;
         Swimming.Add(floating);
     }
 
@@ -169,24 +185,28 @@ internal sealed class RiverLogs : IFeature
         return name != null && name.StartsWith("Log", StringComparison.OrdinalIgnoreCase) && !name.Contains("sled", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <returns>False when it is no longer a log of ours in a river.</returns>
-    private static bool Move(Floating log, float wanted, float now)
+    /// <returns>Null while it is on its way, else why it is no longer a log of ours in a river.</returns>
+    private static string Move(Floating log, float wanted, float now)
     {
-        if (log.Body == null || !log.Body.isActiveAndEnabled || log.Physics == null || log.Water == null || log.Water.InOcean || log.Physics.isKinematic)
-            return false;
+        if (log.Body == null || !log.Body.isActiveAndEnabled || log.Physics == null || log.Water == null)
+            return "taken away";
+        if (log.Water.InOcean)
+            return "in the sea";
+        if (log.Physics.isKinematic)
+            return "held still by the game";
         if (!log.InRiver && log.PickUp.TryGetBoltEntity(out var entity) && entity != null && entity.isAttached && !entity.isOwner)
-            return false;
+            return "moved by another PC";
         // For a moment out of the water: it is still the same trip.
         if (!log.Body._isInWater)
-            return now - log.Last < 1f;
+            return now - log.Last < 1f ? null : "out of the water";
         var seconds = now - log.Last;
         log.Last = now;
         if (seconds <= 0f)
-            return true;
+            return null;
         var flow = log.Water.CachedWaterSurfaceVelocity;
         var normal = log.Water.CachedWaterNormal;
         if (!log.Rules.Flow(flow.x, flow.z, normal.x, normal.z, seconds))
-            return true;
+            return null;
         if (!log.InRiver)
         {
             log.InRiver = true;
@@ -196,14 +216,49 @@ internal sealed class RiverLogs : IFeature
 
         var speed = log.Physics.velocity;
         log.Highest = Math.Max(log.Highest, speed.y);
-        if (log.Rules.Steer(speed.x, speed.y, speed.z, wanted, log.Physics.drag, seconds) is { } next)
+        log.Pace += (Flat(speed) - log.Pace) * Math.Min(1f, seconds);
+        log.Best = Math.Max(log.Best, log.Pace);
+        if (wanted <= 0f)
+            return null;
+        var place = log.Physics.position;
+        var surface = log.Water.CachedWaterHeight;
+        if (now >= log.NextLook)
+        {
+            log.NextLook = now + LookEvery;
+            var way = new Vector3(log.Rules.DirectionX, 0f, log.Rules.DirectionZ);
+            var right = new Vector3(way.z, 0f, -way.x) * LookAside;
+            var ahead = place + way * LookAhead;
+            log.Rules.Look(Depth(ahead - right, surface), Depth(ahead, surface), Depth(ahead + right, surface), LookEvery);
+        }
+
+        if (log.Rules.Steer(speed.x, speed.y, speed.z, wanted, log.Physics.drag, seconds, surface - place.y) is { } next)
             log.Physics.velocity = new Vector3(next.X, next.Y, next.Z);
-        return true;
+        return null;
+    }
+
+    private static float Depth(Vector3 place, float surface) => surface - Endnight.Environment.TerrainUtilities.GetTerrainHeight(place);
+
+    private static void Over(Floating log, string why)
+    {
+        if (!log.InRiver || !_watching)
+            return;
+        var far = log.Physics == null ? 0f : Flat(log.Physics.position - log.From);
+        _bestEnded = Math.Max(_bestEnded, log.Best);
+        _furthestEnded = Math.Max(_furthestEnded, far);
+        if (Ended.Count < 6)
+            Ended.Add(FormattableString.Invariant($"one trip over after {log.Last - log.Since:0} s and {far:0} m, best {log.Best:0.0} m/s: {why}"));
+    }
+
+    private static void ForgetTrips()
+    {
+        Ended.Clear();
+        _bestEnded = _furthestEnded = 0f;
+        Swimming.Clear(); // Those still in the water are found again and begin anew.
     }
 
     // ---- tests ----
 
-    /// <summary>"off", "fast", "faster", "status", "moves 1.5".</summary>
+    /// <summary>"off", "fast", "faster", "status", "moves 1.5" (one log was that fast for about a second), "went 12" (one came that far).</summary>
     public static string Test(string text)
     {
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -213,6 +268,7 @@ internal sealed class RiverLogs : IFeature
             if (BoltNetwork.isClient)
                 return "FAIL the host's setting counts";
             Settings.RiverLogs.Value = speed.ToString();
+            ForgetTrips();
             return $"PASS logs in rivers: {speed}";
         }
 
@@ -224,17 +280,21 @@ internal sealed class RiverLogs : IFeature
 
         if (first == "status")
             return $"INFO patched {_patched}, {Settings.RiverSpeed}, {All.Count} things that can float, {All.Count(f => f.Body != null && f.Body._isInWater)} in water; {Describe()}";
-        if (first != "moves" || words.Length < 2 || !float.TryParse(words[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var least))
-            return "FAIL core river off, fast, faster, watch, status, moves 1.5";
-        var good = Swimming.Any(l => l.InRiver && l.Physics != null && Flat(l.Physics.velocity) >= least);
+        if (first is not ("moves" or "went") || words.Length < 2 || !float.TryParse(words[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var least))
+            return "FAIL core river off, fast, faster, watch, status, moves 1.5, went 12";
+        var logs = Swimming.Where(l => l.InRiver && l.Physics != null).ToList();
+        var good = first == "moves"
+            ? _bestEnded >= least || logs.Any(l => l.Best >= least)
+            : _furthestEnded >= least || logs.Any(l => Flat(l.Physics.position - l.From) >= least);
         return $"{(good ? "PASS" : "FAIL")} {Describe()}";
     }
 
     private static string Describe()
     {
         var logs = Swimming.Where(l => l.InRiver && l.Physics != null).ToList();
-        return logs.Count == 0 ? "no log of this PC in a river" : string.Join("; ", logs.Take(6).Select(l => FormattableString.Invariant(
-            $"log at {Flat(l.Physics.velocity):0.0} m/s, {Flat(l.Physics.position - l.From):0} m from its start in {l.Last - l.Since:0} s, height {l.Physics.position.y - l.From.y:0.0} m, fastest up {l.Highest:0.0} m/s{(l.Rules.Jammed ? ", lies against something" : "")}")));
+        var now = logs.Count == 0 ? new[] { "no log of this PC in a river" } : logs.Take(6).Select(l => FormattableString.Invariant(
+            $"log at {Flat(l.Physics.velocity):0.0} m/s, best {l.Best:0.0}, {Flat(l.Physics.position - l.From):0} m from its start in {l.Last - l.Since:0} s, height {l.Physics.position.y - l.From.y:0.0} m, {l.Water.CachedWaterHeight - l.Physics.position.y:0.0} m under the surface, water {Depth(l.Physics.position, l.Water.CachedWaterHeight):0.0} m deep, fastest up {l.Highest:0.0} m/s{(l.Rules.Jammed ? ", lies against something" : "")}"));
+        return string.Join("; ", now.Concat(Ended));
     }
 
     private static float Flat(Vector3 way) => MathF.Sqrt(way.x * way.x + way.z * way.z);

@@ -10,6 +10,15 @@ public enum RiverSpeed { Off, Fast, Faster }
 public sealed class RiverRules
 {
     private const float Pull = 2.5f; // Metres per second, per second.
+    private const float PullOff = 9f; // For a slow one: less is eaten up by the friction of a log that touches the ground.
+    private const float Slow = 1f;
+    private const float FloatsAt = 0.25f; // So far may its middle be under the surface.
+    private const float MostLift = 0.5f;
+    private const float EnoughWater = 0.7f;
+    private const float Underground = -3f; // In a cave the height of the land says nothing.
+    private const float AroundShallow = 0.7f; // Radians.
+    private const float AroundRock = 0.9f;
+    private const float AroundRockFor = 1.5f;
     private const float MostUp = 0.6f; // A log that bobs is fine, one that jumps lands on the bank.
     private const float SidewaysFade = 1.5f; // Per second.
     private const float TurnTime = 0.6f; // The surface is made of flat pieces, so its direction jumps.
@@ -18,7 +27,7 @@ public sealed class RiverRules
     private const float LeastFlow = 0.05f;
     private const float Moving = 0.4f;
     private const float JammedAfter = 2.5f;
-    private const float FirstRest = 4f;
+    private const float FirstRest = 2f;
     private const float LongestRest = 30f;
     private const float LongestStep = 0.25f;
 
@@ -26,6 +35,9 @@ public sealed class RiverRules
     private float _restLeft;
     private float _rest = FirstRest;
     private float _flatFor = float.MaxValue;
+    private float _turn; // Around shallow water.
+    private float _aside; // Around what it lay against, first on one side and then on the other.
+    private float _side = 1f;
 
     public float DirectionX { get; private set; }
     public float DirectionZ { get; private set; }
@@ -68,20 +80,36 @@ public sealed class RiverRules
         return true;
     }
 
+    /// <summary>Metres of water a little further on: to the left, straight on, to the right. Turns to the deeper side before the log runs aground, also in a bend.</summary>
+    public void Look(float left, float ahead, float right, float seconds)
+    {
+        var goal = 0f;
+        if (ahead is > Underground and < EnoughWater && Math.Max(left, right) > ahead + 0.15f)
+            goal = right > left ? AroundShallow : -AroundShallow;
+        _turn += (goal - _turn) * Math.Min(1f, seconds / TurnTime);
+    }
+
+    /// <param name="below">How far the middle of the log is under the surface: one that lies on the ground is lifted a little.</param>
     /// <param name="drag">What the game's water takes away, it is given back.</param>
     /// <returns>The new speed, or null when the log should be left to the game.</returns>
-    public (float X, float Y, float Z)? Steer(float x, float y, float z, float wanted, float drag, float seconds)
+    public (float X, float Y, float Z)? Steer(float x, float y, float z, float wanted, float drag, float seconds, float below = 0f)
     {
         seconds = Math.Min(seconds, LongestStep);
         if (wanted <= 0f || seconds <= 0f)
             return null;
-        var along = x * DirectionX + z * DirectionZ;
+        // To the right is clockwise from above.
+        var (sin, cos) = MathF.SinCos(_aside > 0f ? _side * AroundRock : _turn);
+        var (toX, toZ) = (DirectionX * cos + DirectionZ * sin, DirectionZ * cos - DirectionX * sin);
+        var along = x * toX + z * toZ;
         if (_restLeft > 0f)
         {
             _restLeft -= seconds;
+            if (_restLeft <= 0f)
+                (_side, _aside) = (-_side, AroundRockFor);
             return y > MostUp ? (x, MostUp, z) : null;
         }
 
+        _aside -= seconds;
         if (along > Moving)
         {
             _slowFor = 0f;
@@ -95,11 +123,14 @@ public sealed class RiverRules
             return null;
         }
 
-        var (sideX, sideZ) = (x - along * DirectionX, z - along * DirectionZ);
+        var (sideX, sideZ) = (x - along * toX, z - along * toZ);
         var fade = Math.Max(0f, 1f - SidewaysFade * seconds);
         // Faster than wanted, in a steep place: only back to it, slowly.
-        along = along > wanted ? Math.Max(wanted, along - Pull * seconds) : Math.Min(wanted, along + (Pull + Math.Max(0f, drag) * wanted) * seconds);
-        return (along * DirectionX + sideX * fade, Math.Min(y, MostUp), along * DirectionZ + sideZ * fade);
+        var pull = along < Slow ? PullOff : Pull;
+        along = along > wanted ? Math.Max(wanted, along - Pull * seconds) : Math.Min(wanted, along + (pull + Math.Max(0f, drag) * wanted) * seconds);
+        if (below > FloatsAt)
+            y = Math.Max(y, Math.Min(MostLift, (below - FloatsAt) * 1.5f));
+        return (along * toX + sideX * fade, Math.Min(y, MostUp), along * toZ + sideZ * fade);
     }
 
     private static float Length(float x, float z) => MathF.Sqrt(x * x + z * z);
