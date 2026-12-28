@@ -1,16 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-.*Resin3dPrinter.*::.*
-.*PrintedItem.*::.*
-.*BlueprintBook.*::.*
-.*StructureCraftingSystem::.*
-.*DiscoverableBlueprintsAchievement.*::.*
-.*CheckIfDiscoveredBlueprintOwned::.*
-callers .*StructureRecipe::get_.*
-callers .*BlueprintBookController::.*
-callers PrintedItemBlueprint::.*
-Resin3dPrinterLaptopState_Meta::.*
-Resin3dPrinterState_Meta::.*
-Resin3dPrinterSetRecipeIdEvent(_Meta)?::.*
-Resin3dPrinter/<PreparePrinter>.*::MoveNext
-Sons\.Gameplay\.PickUp::(Collect|MainEffect|ClearOut|DestroyThroughBolt|TryGetBoltEntity|Awake|GrabEnter)
+Sons.Ai.Vail.VailActor::(IsValidStimuli|ShouldIgnoreStimuli|IsEnemy.*|CanAttack.*|IsInCombatAwareState|OnImpactServer|SetCurrentState|GetBoneTransform|CanSeeCached|SetActiveStimuli)
+Sons.Ai.Vail.CannibalVillage::.*
+Sons.Ai.Vail.VailWorldEvents::(CreateSearchParty|SpawnSearchParty)
+callers .*VailWorldSimulation::SpawnActor
