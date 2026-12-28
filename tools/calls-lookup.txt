@@ -1,6 +1,15 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-.*PlayerRespawnMP::.*
-.*PlayerStats::(KillPlayer|CheckDeath|Fell|FallDownDead|DeadBackpack|.*Respawn.*|.*Dying.*|.*Die.*)
-TheForest.Items.Inventory.PlayerInventory::GetMaxAmountOf$
-.*PlayerPointsOfInterest::.*
+PlayerStats/<.*(Respawn|Death|Dying).*>.*::MoveNext
+PlayerStats::(FinalizeKillPlayer|StartDeathRoutine|FallDownDead|Update|GetUp.*|WakeUp.*|.*Revive.*|.*Heal.*)
+Sons.Multiplayer.MultiplayerRespawnTimer::.*
+Sons.Multiplayer.RevivePlayerInteraction::.*
+Sons.Gameplay.DroppedBagUiMarker::.*
+Vitals::(TriggerDeath|TriggerKnockedOut|SetFullHealth|HealedMp|.*Revive.*|SetHealth|ApplyDamage|SetStrength.*|.*Strength.*)
+callers Sons.Items.Core.ItemData::(get_)?DropsOnDeath
+callers Sons.Items.Core.ItemData::(get_)?MaxAmount
+callers TheForest.Items.Inventory.PlayerInventory::GetMaxAmountOf
+callers Sons.Gameplay.DroppedBagUiMarker::.*
+callers Vitals::TriggerDeath
+fields Sons.Multiplayer.MultiplayerRespawnTimer::(Init|Update)
+fields PlayerStats::FinalizeKillPlayer
