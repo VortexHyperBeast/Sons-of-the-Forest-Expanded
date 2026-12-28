@@ -241,7 +241,14 @@ internal static class Walks
 
     // ---- tests ----
 
-    public static string Test() => $"INFO walks begun {Begun}, led by us {Taken}, arrived {Arrived}, now {(All.Count == 0 ? "nobody" : string.Join(" | ", All.Values.Select(w => FormattableString.Invariant($"{w.Feature} {w.Actor.TypeId} {w.Id}, {(Wild.HasBody(w.Actor, w.Id) ? Flat(w.Actor.transform.position, w.To) : -1f):0} m to go, {(w.Ours ? w.Way == null ? "asks for a way" : "led by us" : "by the game")}")))}";
+    public static string Test() => $"INFO walks begun {Begun}, led by us {Taken}, arrived {Arrived}, now {(All.Count == 0 ? "nobody" : string.Join(" | ", All.Values.Select(Describe)))}";
+
+    private static string Describe(Walk walk)
+    {
+        var left = Wild.HasBody(walk.Actor, walk.Id) ? Flat(walk.Actor.transform.position, walk.To) : -1f;
+        var how = !walk.Ours ? "by the game" : walk.Way == null ? "asks for a way" : "led by us";
+        return FormattableString.Invariant($"{walk.Feature} {walk.Id}, {left:0} m to go, {how}");
+    }
 
     private static float Flat(Vector3 a, Vector3 b)
     {
