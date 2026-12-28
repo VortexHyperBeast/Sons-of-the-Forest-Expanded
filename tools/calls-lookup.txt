@@ -1,6 +1,16 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.Gameplay\.GrabBag\.GrabBagController::(Open|Close|Toggle.*)
-TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction::.*
-Sons\.Inventory\.ItemInstanceManager::(TryAddItem|TryAddItems|GetAllItemsOfType|GetItemCount|AddItems)
-callers Sons\.Input\.InputSystem::GetNewInputAction
+Construction\.ConstructionManager::(Update|LateUpdate|ActivateModule|.*[Ss]tage.*|OnItem.*|Set.*Active.*|Is.*|Can.*|Awake|OnEnable|Start|.*Held.*)
+callers Construction\.ConstructionManager::(set__staged|ActivateModule|.*Stage.*)
+Sons\.Crafting\.Structures\.StructureCraftingNode::(FinishAddingIngredient|TryAddIngredient|.*Consume.*|.*FoundLink.*|.*OnAdd.*)
+callers Sons\.Crafting\.Structures\.StructureCraftingNode::(TryAddIngredient|FinishAddingIngredient)
+callers Sons\.Gameplay\.GrabBag\.GrabBagController::(Open|Close|Initialize|OpenCooking)
+Sons\.Gameplay\.Cooking\.CookingSurface::.*InteractionReceiver
+callers Sons\.Gameplay\.Cooking\.CookingSurface::OpenInteractionReceiver
+.*BlueprintBookController::(Initialize|Close.*|OnDisable|PutAway|Update)
+TheForest\.Items\.Inventory\.PlayerInventory::CloseBook
+Sons\.Save\.SaveGameManager::(Save|.*Write.*|.*Async.*|.*Serialize.*|SaveInternal|.*Screenshot.*|GetData)
+callers Sons\.Save\.SaveGameManager::Save
+TheForest\.Utils\.LocalPlayer::get_IsInMidAction
+callers TheForest\.Utils\.LocalPlayer::set_IsInMidAction
+callers TheForest\.Utils\.LocalPlayer::SetCurrentView

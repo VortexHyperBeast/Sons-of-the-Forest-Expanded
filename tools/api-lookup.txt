@@ -1,6 +1,10 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Input\.InputSystem
-Sons\.Gameplay\.GrabBag\.GrabBagController
-TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction
-Sons\.Inventory\.ItemInstanceManager
+Construction\.ConstructionManager
+Construction\.ConstructionInput
+Sons\.Gameplay\.HeldControllerBase
+.*BlueprintBookController
+Sons\.Save\.SaveGameManager
+Sons\.Crafting\.Structures\.StructureCraftingNode
+Sons\.Crafting\.Structures\.StructureCraftingNode/CraftingIngredientLink
+Sons\.Gameplay\.Cooking\.CookingSurface
