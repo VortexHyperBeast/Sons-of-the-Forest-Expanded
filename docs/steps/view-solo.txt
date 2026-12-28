@@ -48,6 +48,9 @@ base away 700
   wait 6
   core view seen
 # PART 3: four times as far
+base away 450
+  wait 6
+  picture view-450-2x
 core view buildings 4
 wait 3
 core view limits
@@ -66,6 +69,7 @@ base away 1000
 core view further
 core cost
 # PART 4: frames next to the house, then with the island further away too
+framelimit off
 base away 25
 wait 11
 core view fps
@@ -83,3 +87,4 @@ core view buildings 2
 wait 11
 core view fps
 core cost
+framelimit on

@@ -11,16 +11,18 @@ wait 20
 core flashlight frames
 core costreset
 flashlight
-# The game's light: take a picture now (30 s)
+# The game's light
 core flashlight old
-wait 30
+wait 2
+picture flashlight-game
 core flashlight status
 core flashlight measure
 wait 20
 core flashlight frames
-# The mod's light: take a picture now (30 s)
+# The mod's light
 core flashlight new
-wait 30
+wait 2
+picture flashlight-ours
 core flashlight status
 core flashlight measure
 wait 20

@@ -13,7 +13,8 @@ until 15 map device 0
   core map open
     wait 2
     core map screen
-    wait 15
+    wait 1
+    picture map-big
     core map zoom 1
     wait 10
     core map close
@@ -25,7 +26,8 @@ core map line red 0 0 200 0 200 200
 core map count 3
 until 10 map device 1
 core map status
-wait 15
+wait 1
+picture map-in-hand
 # PART 3: with the same buttons and clicks as a player
 core map open
   core map zoom 4 0 0
@@ -60,7 +62,8 @@ core map open
   core map drag 50 60 -20 120
   until 5 map has -20;120
   core map screen
-  wait 15
+  wait 1
+  picture map-markings
   core map tool erase
   wait 1
   core map click -20 120
@@ -89,7 +92,8 @@ until 60 map device 0
 wait 10
 core map open
   until 30 map screen
-  wait 15
+  wait 5
+  picture map-full
   core map zoom 2 0 0
   wait 5
   core map close

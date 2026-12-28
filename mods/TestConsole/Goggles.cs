@@ -66,6 +66,27 @@ internal static class Goggles
         yield return Step.Wait(1.5f);
     }
 
+    /// <summary>Looks at the nearest character of this type while the picture is taken.</summary>
+    public static IEnumerable<Step> PictureOf(string name, string type)
+    {
+        World.RequireWorld();
+        var target = Sons.Ai.Vail.VailActorManager.GetActiveActors()
+            .Where(a => a != null && a.TypeId.ToString().Contains(type, StringComparison.OrdinalIgnoreCase))
+            .MinBy(a => Vector3.Distance(a.transform.position, LocalPlayer.Transform.position)) ?? throw new CommandFailed($"no {type} near");
+        ConsoleLog.Info(FormattableString.Invariant($"{target.TypeId} is {Vector3.Distance(target.transform.position, LocalPlayer.Transform.position):0} m away"));
+        var until = Time.realtimeSinceStartup + 0.7f;
+        bool Look()
+        {
+            if (target != null)
+                LocalPlayer.MainCamTr.LookAt(target.transform.position + Vector3.up);
+            return Time.realtimeSinceStartup > until;
+        }
+
+        yield return Step.WaitUpTo(2f, Look);
+        foreach (var step in Picture(name))
+            yield return step;
+    }
+
     /// <summary>A picture of the whole screen, taken by the game itself.</summary>
     public static IEnumerable<Step> Picture(string name)
     {

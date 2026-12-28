@@ -27,6 +27,9 @@ internal static class GyroPage
     /// <summary>The page in the book right now, for tests.</summary>
     public static string LastBook { get; private set; } = "the book was not opened yet";
 
+    /// <summary>For a picture of it: the book opens on this page the next time.</summary>
+    public static bool OpenOnOurs { get; set; }
+
     public static Texture2D Picture
     {
         get
@@ -71,6 +74,9 @@ internal static class GyroPage
 
         // Without the mod, or in another world, the page that was open last may not exist.
         var state = TheForest.Utils.LocalPlayer.GameObject.GetComponentInChildren<Sons.Player.PlayerState>();
+        if (state != null && OpenOnOurs && Gyros.Known)
+            state.Set(PageKey, pages.Count - 1);
+        OpenOnOurs = false;
         if (state != null && state.Get(PageKey, 0) >= pages.Count)
             state.Set(PageKey, 0);
         var table = LocalizationTools.ItemsTable;

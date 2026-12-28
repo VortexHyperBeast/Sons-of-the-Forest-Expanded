@@ -9,8 +9,8 @@ core tribes off
 core printers status
 until 90 core printers ready
 core printers page closed
-core printers place
-# (the line above must FAIL with "the page is closed")
+# An exclamation mark: this one has to fail, with "the page is closed"
+! core printers place
 # PART 2: print the blueprint on a printer in a bunker: 100 ml, one minute
 core costreset
 core printers goto bunker
@@ -54,6 +54,7 @@ core printers place
     wait 4
     core printers plans 0
     until 20 core printers homes 2
+    picture printer-home
     core printers power off
     core printers linked 0
     core printers wire

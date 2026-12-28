@@ -13,11 +13,13 @@ core bears here 45
   until 20 bears near
   until 10 bears look
   core bears status
-core bears show roars
-wait 3
 # PART 2: somebody close: it warns, attacks, charges, and its paw hits (god mode keeps the player alive)
 core bears here 18
   until 20 bears near
+  picture bear-near at Moose
+  core bears show roars
+  wait 0.6
+  picture bear-roars at Moose
   until 30 bears roared
   until 30 bears attacks
   until 60 bears swiped
@@ -42,6 +44,8 @@ core bears here 20
   core bears kill
     until 10 bears died
     core bears look
+    wait 3
+    picture bear-dead at Moose
 core bears status
 core cost
 # PART 5: a zipline, cannibals ride it
@@ -53,6 +57,7 @@ zipline 36
   core ziplines watch
   spawn MaleCannibal 3
     until 60 ziplines rode
+    picture zipline-rider at MaleCannibal
     until 40 ziplines arrived
     until 60 ziplines riding
       core ziplines hit

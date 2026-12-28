@@ -1,0 +1,13 @@
+# One PC alone, new world (console host alone): console run basics-solo.txt
+# Is everything there? If this fails, look here first
+god on
+time day
+core parts
+core ready
+core status
+core logcheck
+menus errors
+wait 5
+core costreset
+wait 20
+core cost

@@ -1,0 +1,33 @@
+# The combined round on one PC: console round (docs/TEST-SOLO.md)
+# step file | features it tests, by their names in off.txt. After a crash these are left out and the round goes on
+# "title" = in the main menu, "new world" = the parts below begin in a fresh one
+title
+menus-title | menus
+new world
+basics-solo |
+menus-solo | menus
+retest-solo | guns, cannibals, tribes
+virginia-solo | virginia
+solar-solo | solar panel sound
+knightbag-solo | knight v in the inventory
+knightv-solo | knight v
+logs-solo | logs
+dive-solo | diving gear
+map-solo | map
+flashlight-solo | flashlight
+torch-solo | torch, placed torches
+goggles-solo | goggles
+new world
+carts-solo | carts, logs
+gyro-solo | gyrocopter
+printer-solo | printers
+repair-solo | repairs
+traps-solo | traps, repairs
+river-solo | river logs
+new world
+creatures-solo | bears, ziplines, old mutants
+new world
+ice-solo | ice
+new world
+view-solo | view distance
+items-solo | items

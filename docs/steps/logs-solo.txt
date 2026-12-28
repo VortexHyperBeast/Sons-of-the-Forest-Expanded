@@ -68,6 +68,10 @@ core logs room 4
 # PART 6: for a picture, from here on all four are drawn
 logs pick 2
 core logs show on
-wait 5
+wait 3
+picture logs-four
+core logs show off
+wait 2
+picture logs-two
 core logs status
 core cost

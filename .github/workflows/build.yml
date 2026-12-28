@@ -108,11 +108,13 @@ jobs:
           ./TEST-ROUND6.md
           ./TEST-ROUND7.md
           ./TEST-SOLAR.md
+          ./TEST-SOLO.md
           ./TEST-TORCH.md
           ./TEST-TRAPS.md
           ./TEST-VIEW-RIVER.md
           ./THIRD-PARTY-NOTICES.md
           ./ally.ps1
+          ./basics-solo.txt
           ./carts-guest.txt
           ./carts-host.txt
           ./carts-solo.txt
@@ -171,6 +173,7 @@ jobs:
           ./round7-solo.txt
           ./solar-guest.txt
           ./solar-solo.txt
+          ./solo-round.txt
           ./torch-guest.txt
           ./torch-host.txt
           ./torch-reload.txt
@@ -180,6 +183,7 @@ jobs:
           ./traps-host.txt
           ./traps-solo.txt
           ./view-solo.txt
+          ./virginia-solo.txt
           F
           (cd player && zip -qr ../ExpandedCore.zip .)
           (cd test && zip -qr ../ExpandedTest.zip .)

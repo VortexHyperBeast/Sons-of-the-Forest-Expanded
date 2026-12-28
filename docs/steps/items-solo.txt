@@ -1,10 +1,11 @@
 # One PC alone, new world (console host alone): console run items-solo.txt
-# VSync and any frame rate cap OFF first, or every frame time reads the same. Do not move or turn the player.
+# Do not move or turn the player, or the frame times cannot be compared.
 # PART 1: the game's own limits
 god on
 time day
 core ready
 core items status
+framelimit off
 core items limit Game
 items clear
 wait 20
@@ -56,3 +57,6 @@ items scatter Fish 30 near
 items scatter Bone 50 near
 wait 10
 items count
+items clear
+core items limit 2x
+framelimit on

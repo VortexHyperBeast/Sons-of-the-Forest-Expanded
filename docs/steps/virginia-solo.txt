@@ -1,0 +1,26 @@
+# One PC alone, new world (console host alone): console run virginia-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core cannibals level off
+enemies clear
+goto apart
+core virginia watch
+core costreset
+# One fight: does she aim at the enemy?
+follow virginia
+  virginia gun pistol
+    spawn MaleCannibal 2
+      until 90 virginia kills 2
+core virginia aims
+core virginia last
+enemies clear
+# She goes down and gets up
+follow virginia
+  virginia knock
+    until 4 virginia lies
+core virginia status
+virginia help
+until 20 virginia up
+core cost

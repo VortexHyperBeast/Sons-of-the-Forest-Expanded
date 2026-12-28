@@ -1,0 +1,39 @@
+# Combined solo round: every feature, one PC
+
+Console commands only. The script starts the game, opens private new worlds (never an old save), runs every part, and goes on by itself after a crash. About 2.5 hours, nobody has to watch. `console X` = `powershell -ExecutionPolicy Bypass -File console.ps1 X`, `ally X` the same with `ally.ps1`.
+
+1. Game closed. Unzip `ExpandedTest.zip` into a new folder. `console install`, then `ally check`: all PASS, old saves unchanged. If not, stop and report.
+2. `console round new` in a process of its own that keeps running (a round lasts longer than most time limits). Do not touch the game meanwhile.
+3. To look in between: `UserData/ExpandedTestConsole/round-report.txt` in the game folder has one line per finished part.
+4. If a pause is needed or the script was ended: end the script, close the game, later `console round` (without `new`). It goes on with the part that was cut off, in a new world.
+5. The end is the line `ROUND done`. Close the game, `ally check`: old saves unchanged. If they changed, report that before anything else.
+6. Send `UserData/ExpandedTestConsole/round.zip` (report, logs, small pictures) and the last `ally check`. Nothing else is needed, no pictures by hand.
+
+## What the lines mean
+- `OK`, `BAD`: the part ran to its end; the lines under it are what failed. Go on, do not repeat it.
+- `CRASH`: the game closed or stopped answering. The feature of that part is switched off (`UserData/ExpandedCore/off.txt`; the menus: `Mods/ExpandedMenus.dll.off`), the rest goes on in a new world.
+- `LEFT OUT`: needs a feature that was switched off after a crash.
+- `NO WORLD`: a new world did not open twice. From then on every part starts the game with only its own features, which shows whose fault it is; this takes longer.
+- Two `NO WORLD` for `basics-solo` and more after it: the game does not start with the mod at all. Stop, send `round.zip` or the logs.
+
+## If the round itself does not work
+One part by hand: `console host alone`, then `console run carts-solo.txt` (the names are in `solo-round.txt`). To leave a feature out: its name as a line in `UserData/ExpandedCore/off.txt`, game started again. `console do "core parts"` lists the names.
+
+## The pictures, and what to look for
+| Picture | Right when |
+|---|---|
+| `bear-*` | a bear with fur, on the ground, legs moving, not a stretched or white shape |
+| `zipline-rider` | the cannibal hangs at the rope |
+| `gyro-page` | the page lies in the book like the others |
+| `gyro-outline`, `-half`, `-built` | outline, parts in their places, nothing floating |
+| `gyro-pilot`, `-passenger`, `-flying` | the player sits in the seat, hands near the stick |
+| `carts-*` | crates and logs lie on the cart, not in it or beside it |
+| `printer-home` | the printer stands on the floor |
+| `map-*` | island, symbols and text are sharp and in the right place |
+| `flashlight-*`, goggles `1-` to `11-` | brighter and wider; edge round, colours as in `TEST-GOGGLES.md` |
+| `torch-*` | the torch is in the left fist and burns |
+| `logs-*` | nothing floats at the shoulder |
+| `view-450-2x` | the building is still there at 450 m |
+
+## Not in this round
+Saving and loading again, gamepad and mouse by hand, co-op, the gyrocopter's blueprint at its real place, how anything sounds. Co-op comes after the faults of this round are fixed.

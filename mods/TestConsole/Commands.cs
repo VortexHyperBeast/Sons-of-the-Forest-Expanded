@@ -116,7 +116,7 @@ internal static class Commands
             case "goggles":
                 return Goggles.Run(rest);
             case "picture":
-                return Goggles.Picture(rest.FirstOrDefault());
+                return rest.Length == 3 && rest[1] == "at" ? Goggles.PictureOf(rest[0], rest[2]) : Goggles.Picture(rest.FirstOrDefault());
             case "until":
                 return rest.Length > 1 && World.TryNumber(rest[0], out var most) && most is > 0 and <= 1200 ? Until(most, string.Join(' ', rest.Skip(1))) : throw new CommandFailed("until 600 expect ready");
             case "core":
@@ -137,6 +137,8 @@ internal static class Commands
                 return Wait(World.TryNumber(rest.FirstOrDefault(), out var seconds) && seconds is > 0 and <= 1200 ? seconds : throw new CommandFailed("wait 60, up to 1200 seconds"));
             case "items":
                 return LooseItems.Run(rest);
+            case "framelimit":
+                return Do(() => Frames.Limit(ParseSwitch(rest)));
             case "frames" when rest.Length > 1:
                 return Goggles.Frames(rest);
             case "frames":

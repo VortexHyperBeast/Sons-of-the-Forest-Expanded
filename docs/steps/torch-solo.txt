@@ -9,8 +9,9 @@ core costreset
 # PART 1: the torch in the left hand, made once
 give torch 1
 torch
-  # The torch in the left hand, right hand empty: take a picture now (20 s)
-  wait 20
+  # The torch in the left hand, right hand empty
+  wait 2
+  picture torch-left
 core torch status
 core torch owned 1
 # As from the inventory: it must not stay in the right hand
@@ -21,8 +22,9 @@ torch right
 core torch owned 1
 # With a weapon in the right hand
 torch with modern axe
-  # Axe right, torch left: take a picture now (20 s)
-  wait 20
+  # Axe right, torch left
+  wait 2
+  picture torch-axe
 torch with pistol
 torch bag
 torch swim
@@ -59,8 +61,9 @@ torch build standing
 torch build wall
   wait 5
   core torch placed walls
-  # Both kinds of torches at night: take a picture now (20 s)
-  wait 20
+  # Both kinds of torches at night
+  wait 2
+  picture torch-placed
   core torch placed walls
 core cost
 core torch status

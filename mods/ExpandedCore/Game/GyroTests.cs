@@ -54,6 +54,9 @@ internal sealed partial class Gyros
                 return Check(Known, GyroPage.LastBook);
             case "unknown":
                 return Check(!Known, GyroPage.LastBook);
+            case "openbook":
+                GyroPage.OpenOnOurs = true;
+                return "PASS the book opens on the page of the gyrocopter the next time";
             case "book":
                 return Check(GyroPage.LastBook.Contains("is the last"), GyroPage.LastBook);
             case "place":
