@@ -25,6 +25,8 @@ internal static class Commands
                 return FastJoin.Invite(Accounts.ReadPartner(allowFile));
             case "title":
                 return FastJoin.ToTitle();
+            case "free":
+                return Freeing.Run();
             case "skip":
                 return Intro.Skip();
             case "status":

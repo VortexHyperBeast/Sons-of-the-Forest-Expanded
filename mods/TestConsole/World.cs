@@ -6,6 +6,7 @@ using Sons.Items.Core;
 using Sons.Multiplayer;
 using Sons.Settings;
 using TheForest;
+using TheForest.Items.Inventory;
 using TheForest.Utils;
 using UnityEngine;
 
@@ -14,6 +15,9 @@ namespace ExpandedTestConsole;
 /// <summary>Cheats inside a running test game. Each one checks afterwards that it really happened.</summary>
 internal static class World
 {
+    /// <summary>console.ps1 looks for this text and then tries "free".</summary>
+    private const string NotInWorld = "the player is not in a world (or in a menu or cutscene)";
+
     private const float CheckTime = 5f;
     private const float ClockTolerance = 0.1f; // Hours. The clock goes on while the command waits.
     private const float NearPlayer = 80f;
@@ -38,7 +42,7 @@ internal static class World
         var role = !BoltNetwork.isRunning ? (CoopLobbyManager.IsInLobby() ? $"in a lobby, {Lobby.Members().Count} of {CoopLobbyManager.ActiveMemberLimit()}" : "no network game") : BoltNetwork.isServer ? $"host, {ConnectedGuests()} guest(s)" : "guest";
         if (LocalPlayer._instance == null)
             return $"{role}, not in a world. {Menu.Describe()}";
-        return $"{role}, {(Intro.Playing() is { } scene ? $"in cutscene {scene.name}" : LocalPlayer.IsInWorld ? "in the world" : "in a menu or cutscene")}, at {Format(Position)}, " +
+        return $"{role}, {(Intro.Playing() is { } scene ? $"in cutscene {scene.name}" : LocalPlayer.IsInWorld ? "in the world" : $"in a menu or cutscene, view {LocalPlayer.CurrentView}")}, at {Format(Position)}, " +
                $"clock {Clock()}, god mode {(Cheats.GodModeEnabled ? "on" : "off")}, health {LocalPlayer.Vitals.GetHealth():0}";
     }
 
@@ -321,7 +325,15 @@ internal static class World
     public static void RequireWorld()
     {
         if (LocalPlayer._instance == null || !LocalPlayer.IsInWorld)
-            throw new CommandFailed("the player is not in a world (or in a menu or cutscene)");
+            throw new CommandFailed(NotInWorld);
+    }
+
+    /// <summary>In the world, but the inventory or the food bag may be open: for the game that is not "in the world".</summary>
+    public static void RequirePlaying()
+    {
+        if (LocalPlayer._instance == null || LocalPlayer.CurrentView is not (PlayerInventory.PlayerViews.World or PlayerInventory.PlayerViews.Inventory
+                or PlayerInventory.PlayerViews.ClosingInventory or PlayerInventory.PlayerViews.GrabBag))
+            throw new CommandFailed(NotInWorld);
     }
 
     public static void RequireHost()

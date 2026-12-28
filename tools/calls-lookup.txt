@@ -1,9 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-(.*\.)?CutsceneTrigger::.*
-callers (.*\.)?CutsceneTrigger::.*
-callers TheForest\.Utils\.LocalPlayer::SetCurrentView
-TheForest\.Utils\.LocalPlayer::SetCurrentView
-callers TheForest\.Items\.Inventory\.PlayerInventory::CloseBook
-callers Sons\.Cutscenes\.PlayerDeathCutsceneBase::(ClearTiedUpState|SetTiedUpState|CompletedWakeup)
-Sons\.Input\.InputSystem::GetNewInputAction
+Sons\.Gameplay\.GrabBag\.GrabBagController::(Open|Close|Toggle.*)
+TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction::.*
+Sons\.Inventory\.ItemInstanceManager::(TryAddItem|TryAddItems|GetAllItemsOfType|GetItemCount|AddItems)
+callers Sons\.Input\.InputSystem::GetNewInputAction

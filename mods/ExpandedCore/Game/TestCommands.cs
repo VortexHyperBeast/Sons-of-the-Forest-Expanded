@@ -42,6 +42,7 @@ public static class TestCommands
             "anger" => Anger(),
             "format" => Format(),
             "box" => ShowBox(),
+            "windows" => PlayerView.Test(rest),
             "block" => Block(),
             "version" => SetVersion(rest),
             "rescue" => RescueOf(rest),

@@ -95,7 +95,9 @@ internal static class Goggles
     /// <summary>A picture of the whole screen, taken by the game itself.</summary>
     public static IEnumerable<Step> Picture(string name)
     {
-        World.RequireWorld();
+        // Also of the inventory, the book and scenes.
+        if (LocalPlayer._instance == null)
+            throw new CommandFailed("there is no world");
         if (string.IsNullOrEmpty(name) || name.Any(c => !char.IsLetterOrDigit(c) && c != '-'))
             throw new CommandFailed("picture NAME, with letters, digits and - only");
         Directory.CreateDirectory(_folder);

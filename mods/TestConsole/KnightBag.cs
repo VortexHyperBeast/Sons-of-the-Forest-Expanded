@@ -25,7 +25,7 @@ internal static class KnightBag
 
     public static IEnumerable<Step> Run(string[] words)
     {
-        World.RequireWorld();
+        World.RequirePlaying();
         return words.FirstOrDefault() switch
         {
             "give" => Give(),

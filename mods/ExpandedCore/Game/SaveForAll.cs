@@ -99,7 +99,7 @@ internal sealed class SaveForAll : IFeature
     /// <summary>Why this player should not be saved right now, null when nothing speaks against it. The words come after a name: "Anna (is down)".</summary>
     private static string Problem()
     {
-        if (!LocalPlayer.IsInWorld)
+        if (PlayerView.IsLoading)
             return "is still loading";
         if (CutsceneManager._instance != null && CutsceneManager.IsCutscenePlaying())
             return "is in a cutscene";
@@ -108,7 +108,7 @@ internal sealed class SaveForAll : IFeature
         // What lies on the crafting mat is not in the bag and would not be saved.
         if (LocalPlayer.IsInInventory)
             return "has the inventory open";
-        return LocalPlayer.IsInMidAction || StorageCraft.IsWaiting ? "is busy" : null;
+        return !LocalPlayer.IsInWorld || LocalPlayer.IsInMidAction || StorageCraft.IsWaiting ? "is busy" : null;
     }
 
     // ---- host ----

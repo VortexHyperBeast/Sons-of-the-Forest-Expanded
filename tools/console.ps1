@@ -112,10 +112,15 @@ function Assert-Installed {
 function Invoke-Steps([string]$File) {
     $steps = @(Get-Content -LiteralPath $File | ForEach-Object { $_.TrimEnd() } | Where-Object { $_ -and -not $_.TrimStart().StartsWith('#') })
     $result = @{ Total = $steps.Count; Bad = @(); Why = @(); Skipped = 0; Dead = '' }
-    $broken = $false; $silent = 0
+    $broken = $false; $silent = 0; $stuck = $false; $hopeless = $false
     foreach ($line in $steps) {
         $step = $line.Trim()
-        if ($line -eq $step) { $broken = $false }
+        if ($line -eq $step) {
+            $broken = $false
+            # A window or scene that stayed open spoils no more than its own block. What "free" cannot end is not tried again and again.
+            if ($stuck -and -not $hopeless) { $hopeless = -not (Send-GameCommand 'free' 200) }
+            $stuck = $false
+        }
         if ($broken) { Write-Host "SKIP $step"; $result.Skipped++; continue }
         $wanted = -not $step.StartsWith('!')
         $step = $step.TrimStart('!', ' ')
@@ -127,6 +132,7 @@ function Invoke-Steps([string]$File) {
         if ($silent -ge 2) { $result.Dead = 'hangs' }
         if ($good -ne $wanted -or $result.Dead) {
             $result.Bad += $step; $broken = $true
+            if ($script:LastFail -match 'not in a world|no world|, in a world') { $stuck = $true }
             $result.Why += $(if ($good) { "${step}: passed, but it had to fail" } else { $script:LastFail })
         }
         if ($result.Dead) { break }
@@ -225,6 +231,11 @@ function Invoke-Round([bool]$Again) {
             if (-not $ready) { Write-Host 'once more, with the game started again'; Stop-Game; $ready = Open-World }
             $place = 'world'; $wantNew = $false
         }
+        # What the last part left open must not spoil this one: a window, a scene, the player on the ground.
+        elseif (-not (Send-GameCommand 'free' 200)) {
+            Add-Report "STUCK before ${part}: $script:LastFail. It gets a new world"
+            Stop-Game; $ready = Open-World
+        }
         if (-not $ready) {
             $last = @(Get-CoreLines | Select-Object -Last 8 | ForEach-Object { "    $_" })
             Stop-Game; $place = 'unknown'
@@ -238,6 +249,9 @@ function Invoke-Round([bool]$Again) {
             Invoke-Round $false
             return
         }
+
+        # Virginia keeps her gun from part to part and would shoot the cannibals of the others. No matter if she is not there.
+        if ($where -eq 'world') { $null = Send-GameCommand "core virginia order $(if ($features -contains 'virginia') { 'ends' } else { 'quiet' })" 60 }
 
         Write-Host "=== $part"
         $before = (Get-CoreLines).Count

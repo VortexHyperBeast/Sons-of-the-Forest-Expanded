@@ -20,7 +20,7 @@ internal static class Storing
 
     public static IEnumerable<Step> Run(string[] words)
     {
-        World.RequireWorld();
+        World.RequirePlaying();
         if (words.FirstOrDefault() is "craft" && words.Length > 1)
             return Craft(string.Join(' ', words.Skip(1)));
         var item = words.Length > 1 && int.TryParse(words[1], out var id) ? id : 0;

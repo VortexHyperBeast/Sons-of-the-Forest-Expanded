@@ -19,7 +19,8 @@ core gyro spot
       wait 3
       picture gyro-page
       core gyro book
-      hold Stick
+free
+hold Stick
 # PART 2: building site
 core gyro place
   wait 2

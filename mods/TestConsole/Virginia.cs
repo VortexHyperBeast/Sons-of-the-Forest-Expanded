@@ -97,5 +97,5 @@ internal static class Virginia
 
     private static float Distance(VailActor her) => UnityEngine.Vector3.Distance(her.transform.position, LocalPlayer.Transform.position);
 
-    private static bool IsDown(BoltEntity player) => player != null && player.isAttached && player.GetState<IPlayerState>().Dying == 1;
+    internal static bool IsDown(BoltEntity player) => player != null && player.isAttached && player.GetState<IPlayerState>().Dying == 1;
 }

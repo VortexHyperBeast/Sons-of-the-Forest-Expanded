@@ -230,8 +230,8 @@ internal sealed class KinderDeaths : IFeature
         private static void Prefix(PlayerRetrieveDroppedInventoryAction __instance, out (List<ItemInstance> Items, GameObject Bag)? __state)
         {
             __state = null;
-            // While a world loads the bag is only put back where it was.
-            if (!__instance._isInventoryDropped || __instance._loadInventoryFromSave || !LocalPlayer.IsInWorld || !Session.Ready || Settings.DeathLoss == DeathLoss.AsInTheGame || __instance._itemInstanceManager == null)
+            // While a world loads the bag is only put back where it was. In the scene after dying the player is not "in the world" for the game.
+            if (!__instance._isInventoryDropped || __instance._loadInventoryFromSave || PlayerView.IsLoading || !Session.Ready || Settings.DeathLoss == DeathLoss.AsInTheGame || __instance._itemInstanceManager == null)
                 return;
             var old = new List<ItemInstance>();
             foreach (var kind in ItemDatabaseManager.Items)

@@ -55,9 +55,14 @@ $player = Start-Job -ArgumentList $game -ScriptBlock {
             if ($text -eq 'crash') { Set-Content "$data/closed" ''; continue }
             # A feature that keeps the game from opening a world, as long as it is on.
             if ($text -eq 'host alone' -and (Test-Path "$data/poison") -and -not (@(Get-Content "$game/UserData/ExpandedCore/off.txt" -ErrorAction SilentlyContinue) -match '^all but')) { $text = 'bad world' }
-            $result = if ($text -like 'bad*') { 'FAIL' } else { 'PASS' }
+            # A window that stays open: everything fails until "free", or for good.
+            $why = ''
+            if ($text -like 'host*' -or ($text -eq 'free' -and "$(Get-Content "$data/open" -ErrorAction SilentlyContinue)" -ne 'open for good')) { Remove-Item "$data/open" -ErrorAction SilentlyContinue }
+            elseif ((Test-Path "$data/open") -and $text -notlike 'core*' -and $text -ne 'title') { $why = ': the player is not in a world (or in a menu or cutscene)' }
+            if ($text -like 'open*') { Set-Content "$data/open" $text }
+            $result = if ($text -like 'bad*' -or $why) { 'FAIL' } else { 'PASS' }
             Add-Line "2026-01-01 00:00:00 INFO #$($file.BaseName) start: $text"
-            Add-Line "2026-01-01 00:00:00 $result #$($file.BaseName) $text"
+            Add-Line "2026-01-01 00:00:00 $result #$($file.BaseName) $text$why"
         }
         Start-Sleep -Milliseconds 100
     }
@@ -87,6 +92,10 @@ try {
     Set-Content "$package/batch-round.txt" 'new world', 'five | bears'
     Test-Step '^(?!.*=== two)(?s).*OK five.*ROUND done: 1 parts OK, 0 with failures' 'round', 'batch', '-NoStart', '-Seconds', '20'
     Test-Step '^(?!.*=== )(?s).*ROUND done: 1 parts OK' 'round', '-NoStart', '-Seconds', '20'
+    # A window that stays open spoils one block, and one that cannot be closed costs a new world.
+    Set-Content "$package/batch-round.txt" 'new world', 'six |', 'seven | virginia'
+    Set-Content "$package/six.txt" 'open window', '  time day', 'god on', 'open for good'; Set-Content "$package/seven.txt" 'god on'
+    Test-Step '(?s)virginia order quiet.*BAD six: 2 of 4 steps, 1 failed, 0 skipped.*STUCK before seven.*virginia order ends.*OK seven' 'round', 'batch', '-NoStart', '-Seconds', '20'
     # No world with all features: every part runs with its own ones only.
     Set-Content "$game/UserData/ExpandedTestConsole/poison" ''
     Test-Step '(?s)NO WORLD at two.*BAD two.*CRASH.*three.*OK four.*OK five' 'round', 'new', '-NoStart', '-Seconds', '20'

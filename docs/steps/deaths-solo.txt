@@ -45,10 +45,12 @@ core deaths die
     until 5 deaths time
     picture deaths-down
     core deaths wake
-      until 150 deaths awake
+      free
+      until 20 deaths awake
       core deaths mine 356 1
       core deaths mine 392 0
       core deaths bag yes
+free
 god on
 core deaths status
 core cost

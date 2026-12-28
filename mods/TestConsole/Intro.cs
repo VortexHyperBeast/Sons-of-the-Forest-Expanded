@@ -58,7 +58,7 @@ internal static class Intro
     }
 
     /// <summary>The game's own skip first. What does not react to it is taken to its own ending.</summary>
-    private static void Try(Cutscene scene, int attempt)
+    internal static void Try(Cutscene scene, int attempt)
     {
         var opening = scene.TryCast<OpeningCutscene>();
         var crash = scene.TryCast<CrashCutsceneBase>();

@@ -1,7 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-(.*[/.])?CutsceneTrigger(/.*)?
-(.*[/.])?DyingState
-.*[/.]PlayerDeathCutsceneBase
-DeathCutsceneType
-.*[/.]BlueprintBook.*Controller
+Sons\.Input\.InputSystem
+Sons\.Gameplay\.GrabBag\.GrabBagController
+TheForest\.Player\.Actions\.PlayerRetrieveDroppedInventoryAction
+Sons\.Inventory\.ItemInstanceManager
