@@ -1,7 +1,6 @@
-Construction\.Structure
-Construction\.StructureElement
-Construction\.RuntimeStructureDatabase
-Construction\.StructureManager
-Sons\.Crafting\.Structures\.IScrewStructure
-names .*Construction.*(Database|Manager|Registry|Culling|Lod).*
-names Construction\..*Structure
+# Game types to print in the build log when the commit message has [api]
+# "names <regex>" prints only the type names
+.*[/.]CookingIngredient
+Construction\.ConstructionManager/(StagedModuleInfo|ActiveModuleInfo)
+Construction\.IConstructionModule
+Construction\.ConstructionInput

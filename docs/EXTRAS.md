@@ -40,7 +40,7 @@ Read only the section you need. Bears, old mutants, ziplines: `CREATURES.md`. "R
 - Flashlight: only cone, range and `lightDimmer` change, the game sets the intensity itself.
 - Goggles: slot `Eyes`, battery item 527, `NightVisionGoggles.Activate`. Thermal: `DrawRenderersCustomPass` with a `MaterialPropertyBlock` per body, must run `BeforePostProcess`. N switches; the map uses N too, so the goggles ignore it while the GPS is in the hand.
 - A wall torch cannot go out; a standing one is a `CookingFireNew`, its fuel falls in `FuelController.UpdateDrain`. The torch in the left hand is the game's lighter, hidden and dressed.
-- Three things hide a far piece of a building: `CullingGrid`, its `LODGroup`, `CullDistanceManager`. Trees and rocks: `...PerQuality` of `LodManager.Instance`.
+- Three things hide a far piece of a building: `CullingGrid`, its `LODGroup`, `CullDistanceManager`. The grid skips pieces whose transform has a parent (`Structure.SetupCulling`), so all pieces are taken from `RuntimeStructureDatabase._structureLists` (by kind, with holes) and `ScrewStructureManager._structures`; test-run296 knew 0 of 53 pieces. Trees and rocks: `...PerQuality` of `LodManager.Instance`.
 - Logs in water: `FloatController` and its `WaterLevelSensor`; only the PC that owns the Bolt entity moves a log.
 
 ## GPS, windows, prompts (read)

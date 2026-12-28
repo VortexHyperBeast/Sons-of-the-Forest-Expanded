@@ -72,7 +72,8 @@ internal static class Buildings
             "hit" => words.Skip(1).FirstOrDefault() == "all" ? Hit(int.MaxValue) : Hit(number),
             "hurt" => Hurt(number),
             "away" => Away(number),
-            _ => throw new CommandFailed("base remember, base hit 3, base hurt 10, base bent, base straight, base away 200"),
+            "seen" => Seen(words.Length > 1 ? words[1] : null),
+            _ => throw new CommandFailed("base remember, base hit 3, base hurt 10, base bent, base straight, base away 200, base seen (and a name for a picture)"),
         };
     }
 
@@ -133,16 +134,57 @@ internal static class Buildings
         yield break;
     }
 
-    /// <summary>So many metres away from the remembered building, on the side from which this player looks at it without turning.</summary>
+    /// <summary>So many metres away from the remembered building, if possible where no hill is in between.</summary>
     private static IEnumerable<Step> Away(int metres)
     {
         if (Remembered.Count == 0)
             throw new CommandFailed("base remember first");
-        var look = LocalPlayer.MainCamTr.forward;
-        look.y = 0f;
-        var place = _middle - look.normalized * metres;
+        var places = Enumerable.Range(0, 24).Select(i => OnGround(_middle + Quaternion.Euler(0f, i * 15f, 0f) * Vector3.forward * metres)).ToList();
+        var hidden = places.Select(Hidden).ToList();
+        var best = hidden.IndexOf(hidden.Min());
+        ConsoleLog.Info(hidden[best] <= 0f ? "free view of the building" : $"a hill is in between, at least {hidden[best]:0} m too high");
+        return World.GoTo(places[best]);
+    }
+
+    private static Vector3 OnGround(Vector3 place)
+    {
         place.y = Math.Max(Endnight.Environment.TerrainUtilities.GetTerrainHeight(place), WaterUtilities.GetSeaLevel()) + 1f;
-        return World.GoTo(place);
+        return place;
+    }
+
+    /// <summary>How far the ground rises over the line from the eyes to the building.</summary>
+    private static float Hidden(Vector3 from)
+    {
+        var (eyes, target) = (from + Vector3.up, _middle + Vector3.up * 2f);
+        var most = 0f;
+        for (var i = 1; i < 60; i++)
+        {
+            var point = Vector3.Lerp(eyes, target, i / 60f);
+            most = Math.Max(most, Endnight.Environment.TerrainUtilities.GetTerrainHeight(point) - point.y);
+        }
+
+        return most;
+    }
+
+    /// <summary>Looks at the building for a few seconds and asks the core meanwhile what the camera draws. With a name it takes a picture too.</summary>
+    private static IEnumerable<Step> Seen(string picture)
+    {
+        if (Remembered.Count == 0)
+            throw new CommandFailed("base remember first");
+        var until = Time.realtimeSinceStartup + 6f;
+        yield return Step.WaitUpTo(8f, () =>
+        {
+            LocalPlayer.MainCamTr.LookAt(_middle + Vector3.up * 2f);
+            return Time.realtimeSinceStartup > until;
+        });
+        var answer = CoreCommands.Ask("view seen");
+        if (answer.StartsWith("FAIL"))
+            throw new CommandFailed(answer);
+        ConsoleLog.Info(answer);
+        if (picture == null)
+            yield break;
+        foreach (var step in Goggles.Picture(picture))
+            yield return step;
     }
 
     /// <summary>How far something moved or turned; a piece with other parts than before counts as 1.</summary>
