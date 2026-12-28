@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using HarmonyLib;
 using Sons.Cutscenes;
 using Sons.Gameplay.GameSetup;
@@ -19,6 +20,7 @@ internal sealed class SaveForAll : IFeature
     private const string TalkName = "save", SaidName = "save-said";
     private const string SaveFile = "SaveData.zip";
     private const float GoodMomentWithin = 60f, TryAgainAfter = 3f, WishAgainAfter = 30f, LookEvery = 0.5f;
+    private const float StandsFor = 0.7f, WaitsForRest = 20f, StepWithin = 0.15f, ReadFirst = 0.4f;
     private const int MostTries = 3;
     private const string PretendedGuest = "pretended";
 
@@ -33,6 +35,21 @@ internal sealed class SaveForAll : IFeature
         public string Told;
     }
 
+    /// <summary>On the host: a guest wants the world saved. The steps come one after the other, so that only the game's own writing takes a long frame.</summary>
+    private sealed class Wish
+    {
+        public string Who;
+        public float Since, Until, StoodSince, SaveAt;
+        public UnityEngine.Vector3 At;
+        public SaveGameType Type;
+        public string World;
+        public int Slot;
+        public bool Checked, Told;
+
+        /// <summary>The copy of the old save, made beside the game. Its text goes into the log afterwards.</summary>
+        public System.Threading.Tasks.Task<string> Copy;
+    }
+
     private static readonly Dictionary<string, string> Names = new();
     private static SharedSlots _slots;
     private static SaveRound _round;
@@ -44,7 +61,9 @@ internal sealed class SaveForAll : IFeature
     private static bool? _mySave;
     private static bool _saving;
     private static bool _guestSaved;
-    private static (string Who, float Until)? _wish;
+    private static Wish _wish;
+    private static (int Slot, long Length, DateTime Written)? _mine;
+    private static bool _writesShared;
     private static Task _task;
     private static int _doneNumber;
     private static bool _named;
@@ -56,6 +75,7 @@ internal sealed class SaveForAll : IFeature
 
     public string Name => "save for everyone";
     public float Rest => _worldSaved != null || _guestSaved ? 0f : 0.1f;
+    public double GameMs { get; private set; }
     public string Doing { get; private set; } = "";
 
     internal static void Init(string folder)
@@ -74,6 +94,7 @@ internal sealed class SaveForAll : IFeature
         _worldSaved = _mySave = null;
         _guestSaved = _named = false;
         _wish = null;
+        _mine = null;
         _task = null;
         _doneNumber = 0;
         _pretend = "";
@@ -82,9 +103,10 @@ internal sealed class SaveForAll : IFeature
 
     public void Update(float now)
     {
+        GameMs = 0;
         if (_worldSaved == null && !_guestSaved && now < _nextLook)
             return;
-        _nextLook = now + LookEvery;
+        _nextLook = now + (_wish == null ? LookEvery : 0.1f);
         if (!BoltNetwork.isRunning)
         {
             _worldSaved = null;
@@ -131,21 +153,10 @@ internal sealed class SaveForAll : IFeature
             }
         }
 
-        if (_wish is { } wish)
+        if (_wish != null && Fulfil(_wish, now) is { } refused)
         {
-            Doing = "saves for a guest";
-            var problem = Problem();
-            if (problem == null)
-            {
-                _wish = null;
-                if (SaveWorld() is { } refused)
-                    SayToAll($"The world was not saved: {refused}");
-            }
-            else if (now > wish.Until)
-            {
-                _wish = null;
-                SayToAll($"The world was not saved: the host {problem}");
-            }
+            _wish = null;
+            SayToAll($"The world was not saved: {refused}");
         }
 
         if (_round == null)
@@ -218,54 +229,141 @@ internal sealed class SaveForAll : IFeature
         if (!Settings.GuestSaves.Value)
             Session.Tell(who, SaidName, "Only you were saved. Ask the host to save the world.");
         else if (_round == null && _wish == null && now - _roundBegan >= WishAgainAfter)
-            _wish = (who, now + GoodMomentWithin);
+            _wish = new Wish { Who = who, Since = now, Until = now + GoodMomentWithin, StoodSince = now };
         else
             Session.Tell(who, SaidName, "Everybody was saved a moment ago.");
     }
 
-    /// <summary>The world, into the slot for shared saves. The host's own saves stay as they are.</summary>
-    /// <returns>Why it was not done, null when the game was told to save.</returns>
-    private static string SaveWorld()
+    /// <summary>The next step of saving the world into the slot for shared saves. The host's own saves stay as they are.</summary>
+    /// <returns>Why it is not done, null while it goes on and when the world is saved.</returns>
+    private string Fulfil(Wish wish, float now)
     {
-        var type = GameSetupManager.GetSaveGameType();
-        var world = GameSetupManager.GetGameId();
-        if (type != SaveGameType.Multiplayer || string.IsNullOrWhiteSpace(world) || !Sons.Save.GameState.TryGetInstance(out var state) || state == null)
-            return "this world cannot be saved";
-        var slot = _slots.Of(world);
-        if (slot > 0 && !IsOurs(type, slot, world))
-            slot = 0;
-        if (slot == 0)
+        if (wish.World == null)
         {
-            SaveGameManager.TryGetSaveGameIds(type, out var all);
-            if (all != null && all.Count >= SaveMenu.MaxNumberOfSaves)
-                return "the host has no free save slot";
-            slot = (int)SaveGameManager.GetNewRandomIndex(type);
-            if (slot <= 0 || HasFiles(SaveGameManager.GetSaveFolderForId(type, slot)))
-                return "no free save slot was found";
-            _slots.Set(world, slot);
-            CoreLog.Info("save for everyone: a new slot for the saves of guests");
-        }
-        else
-        {
-            Worlds.Backup(SaveGameManager.GetSaveFolderForId(type, slot), "saving for a guest");
+            Doing = "looks for the slot of shared saves";
+            return FindSlot(wish);
         }
 
+        if (!wish.Checked)
+        {
+            // Reading a save takes a while: a frame of its own, and only when somebody else has written there.
+            Doing = "looks into the slot of shared saves";
+            wish.Checked = true;
+            if (wish.Slot > 0 && !IsUntouched(wish.Type, wish.Slot) && !IsOurs(wish.Type, wish.Slot, wish.World))
+                wish.Slot = 0;
+            return null;
+        }
+
+        if (wish.Slot == 0)
+        {
+            Doing = "takes a new slot";
+            return NewSlot(wish);
+        }
+
+        if (wish.Copy == null)
+        {
+            Doing = "has the old save copied";
+            var (folder, wanted, time) = (SaveGameManager.GetSaveFolderForId(wish.Type, wish.Slot), Settings.Backups.Value, DateTime.UtcNow);
+            // Files only, nothing of the game is touched.
+            wish.Copy = System.Threading.Tasks.Task.Run(() =>
+            {
+                var copy = wanted ? Worlds.Backups.Make(folder, time) : null;
+                return copy == null ? "" : $"{Path.GetFileName(Path.GetDirectoryName(copy))}/{Path.GetFileName(copy)}";
+            });
+            return null;
+        }
+
+        Doing = "waits for a good moment to save";
+        var here = LocalPlayer.Transform == null ? default : LocalPlayer.Transform.position;
+        if (UnityEngine.Vector3.Distance(here, wish.At) > StepWithin)
+            (wish.At, wish.StoodSince) = (here, now);
+        if (Problem() is { } problem)
+        {
+            (wish.StoodSince, wish.Told) = (now, false);
+            return now > wish.Until ? $"the host {problem}" : null;
+        }
+
+        if (!wish.Copy.IsCompleted)
+            return null;
+        // The game stands still while it writes a world, as at every save. That is least in the way of a host who stands still too.
+        if (now - wish.StoodSince < StandsFor && now - wish.Since < WaitsForRest)
+            return null;
+        if (!wish.Told)
+        {
+            (wish.Told, wish.SaveAt) = (true, now + ReadFirst);
+            SonsTools.ShowMessage("Saving the world for everybody...", 3f);
+            return null;
+        }
+
+        if (now < wish.SaveAt)
+            return null;
+        Doing = "saves for a guest";
+        _wish = null;
+        if (wish.Copy.IsFaulted)
+            CoreLog.Fail($"backup: {wish.Copy.Exception?.GetBaseException().Message}");
+        else if (wish.Copy.Result != "")
+            CoreLog.Pass($"backup: {wish.Copy.Result} made before saving for a guest");
+        SaveWorld(wish);
+        return null;
+    }
+
+    private static string FindSlot(Wish wish)
+    {
+        (wish.Type, wish.World) = (GameSetupManager.GetSaveGameType(), GameSetupManager.GetGameId());
+        if (wish.Type != SaveGameType.Multiplayer || string.IsNullOrWhiteSpace(wish.World) || !Sons.Save.GameState.TryGetInstance(out var state) || state == null)
+            return "this world cannot be saved";
+        wish.Slot = _slots.Of(wish.World);
+        return null;
+    }
+
+    private static string NewSlot(Wish wish)
+    {
+        SaveGameManager.TryGetSaveGameIds(wish.Type, out var all);
+        if (all != null && all.Count >= SaveMenu.MaxNumberOfSaves)
+            return "the host has no free save slot";
+        var slot = (int)SaveGameManager.GetNewRandomIndex(wish.Type);
+        if (slot <= 0 || HasFiles(SaveGameManager.GetSaveFolderForId(wish.Type, slot)))
+            return "no free save slot was found";
+        _slots.Set(wish.World, wish.Slot = slot);
+        CoreLog.Info("save for everyone: a new slot for the saves of guests");
+        return null;
+    }
+
+    private void SaveWorld(Wish wish)
+    {
+        if (!Sons.Save.GameState.TryGetInstance(out var state) || state == null)
+            return;
         var own = state.GetGameName();
         if (string.IsNullOrEmpty(own))
             own = state.GenerateSaveGameName();
         var name = SharedSlots.NameFor(own);
+        var clock = new Stopwatch();
         try
         {
             state.SetGameName(name);
-            SaveGameManager.Save(type, name, slot);
+            // Without a copy of ours the game has to make its own.
+            _writesShared = Settings.Backups.Value && wish.Copy.IsCompletedSuccessfully;
+            clock.Start();
+            SaveGameManager.Save(wish.Type, name, wish.Slot);
         }
         finally
         {
+            GameMs = clock.Elapsed.TotalMilliseconds;
+            _writesShared = false;
             state.SetGameName(own);
         }
 
-        return null;
+        _mine = Stamp(wish.Type, wish.Slot);
     }
+
+    private static (int, long, DateTime)? Stamp(SaveGameType type, int slot)
+    {
+        var file = new FileInfo(Path.Combine(SaveGameManager.GetSaveFolderForId(type, slot), SaveFile));
+        return file.Exists ? (slot, file.Length, file.LastWriteTimeUtc) : null;
+    }
+
+    /// <summary>Still exactly what was saved there last in this session.</summary>
+    private static bool IsUntouched(SaveGameType type, int slot) => _mine != null && Stamp(type, slot) == _mine;
 
     /// <summary>Only a slot that holds this very world is written over.</summary>
     private static bool IsOurs(SaveGameType type, int slot, string world)
@@ -415,6 +513,13 @@ internal sealed class SaveForAll : IFeature
             CoreLog.Fail($"save for everyone: {e.Message}");
             return false;
         }
+    }
+
+    /// <summary>The game packs the old save into one more copy while everybody waits. For the slot of shared saves our own copy is made already, beside the game.</summary>
+    [HarmonyPatch(typeof(SaveGameManager), nameof(SaveGameManager.BackupPreviousSave))]
+    internal static class OldCopyPatch
+    {
+        private static bool Prefix() => !_writesShared;
     }
 
     /// <summary>A guest used a bed or a shelter to save. The game's own saving in between does not come this way.</summary>

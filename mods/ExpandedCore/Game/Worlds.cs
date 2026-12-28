@@ -91,7 +91,7 @@ internal sealed class Worlds : ICustomSaveable<WorldData>
         }
     }
 
-    internal static void Backup(string dir, string before = "loading")
+    private static void Backup(string dir)
     {
         if (!Settings.Backups.Value)
             return;
@@ -99,7 +99,7 @@ internal sealed class Worlds : ICustomSaveable<WorldData>
         {
             var copy = Backups.Make(dir, DateTime.UtcNow);
             if (copy != null)
-                CoreLog.Pass($"backup: {Path.GetFileName(Path.GetDirectoryName(copy))}/{Path.GetFileName(copy)} made before {before}");
+                CoreLog.Pass($"backup: {Path.GetFileName(Path.GetDirectoryName(copy))}/{Path.GetFileName(copy)} made before loading");
         }
         catch (Exception e)
         {

@@ -44,7 +44,8 @@ One part by hand: `console host alone`, then `console run carts-solo.txt` (the n
 | `team-*`, `ping-map`, `catchup-offer`, `deaths-*` | small row at the top left, pin and bag on the map, one line at the bottom, see `TEST-TEAM.md` |
 | `bear-*` | a bear with fur, on the ground, legs moving, not a stretched or white shape |
 | `zipline-rider` | the cannibal hangs at the rope |
-| `gyro-page` | the page lies in the book like the others |
+| `gyro-page` | the page lies in the book like the others, nothing cut off at the right edge |
+| `gyro-outline-book` | the book is gone, the outline of a gyrocopter stands ahead |
 | `gyro-outline`, `-half`, `-built` | outline, parts in their places, nothing floating |
 | `gyro-pilot`, `-passenger`, `-flying` | the player sits in the seat, hands near the stick |
 | `carts-*` | crates and logs lie on the cart, not in it or beside it |

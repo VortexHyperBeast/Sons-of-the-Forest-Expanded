@@ -1,5 +1,6 @@
 using Construction;
 using HarmonyLib;
+using Sons.Crafting.Structures;
 using Sons.Environment;
 using TheForest.Utils;
 using TheForest.World;
@@ -15,11 +16,11 @@ namespace ExpandedCore;
 internal sealed class PlacedTorches : IFeature
 {
     private const string StandingName = "StandingFire";
-    private const string WallName = "WallTorch";
+    private const string WallName = "WallTorchStructure";
     private const int MostParents = 8;
     private const float Near = 40f;
 
-    public static readonly Type[] GameTypes = { typeof(CookingFireNew), typeof(CookingFireNew.FuelController), typeof(WeatherSystem), typeof(StructureElement) };
+    public static readonly Type[] GameTypes = { typeof(CookingFireNew), typeof(CookingFireNew.FuelController), typeof(WeatherSystem), typeof(ScrewStructure) };
 
     private sealed class Known
     {
@@ -133,7 +134,7 @@ internal sealed class PlacedTorches : IFeature
     private static List<GameObject> Walls()
     {
         var me = LocalPlayer.Transform.position;
-        return UnityEngine.Object.FindObjectsOfType<StructureElement>().Where(e => e.name.StartsWith(WallName) && Vector3.Distance(e.transform.position, me) < Near)
+        return UnityEngine.Object.FindObjectsOfType<ScrewStructure>().Where(e => e.name.StartsWith(WallName) && !e.name.Contains("Node") && Vector3.Distance(e.transform.position, me) < Near)
             .Select(e => e.gameObject).ToList();
     }
 

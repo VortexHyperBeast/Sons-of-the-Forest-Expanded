@@ -61,7 +61,7 @@ internal static class GyroBlueprint
 
         if (_sheet == null)
         {
-            _sheet = GyroModel.Sheet(GyroPage.Picture, 0.42f, 0.6f);
+            _sheet = MakeSheet();
             _sheet.transform.SetPositionAndRotation(spot.Position, Quaternion.Euler(0f, spot.Yaw, 0f));
         }
 
@@ -71,6 +71,16 @@ internal static class GyroBlueprint
         GyroHud.Say("Blueprint: Gyrocopter");
         if (GameInput.InputMapping.@default.Take.WasPressedThisFrame())
             Gyros.Ask(GyroBook.AskFound());
+    }
+
+    private static GameObject MakeSheet() => GyroModel.Sheet(GyroPage.Picture, 0.42f, 0.6f);
+
+    /// <summary>The first sheet costs 50 ms (measured), so that happens while loading.</summary>
+    public static void Warm()
+    {
+        var sheet = MakeSheet();
+        sheet.SetActive(false);
+        Object.Destroy(sheet);
     }
 
     public static void Remove()

@@ -98,7 +98,15 @@ internal sealed class KnightBag : IFeature
     {
         var view = LocalPlayer.CurrentView;
         if (view == PlayerInventory.PlayerViews.Inventory)
-            KnightShelf.Settle();
+        {
+            if (Stored > 0)
+                KnightShelf.Watch(now);
+        }
+        else
+        {
+            KnightShelf.Closed();
+        }
+
         if (view != PlayerInventory.PlayerViews.World || !LocalPlayer.IsInWorld)
         {
             Say(KnightBagRules.Answer.Hidden, now);
@@ -266,9 +274,10 @@ internal sealed class KnightBag : IFeature
             "full" => $"{(_answer == KnightBagRules.Answer.Full && StorePrompt.Visible ? "PASS" : "FAIL")} {Describe()}",
             "hidden" => $"{(_answer == KnightBagRules.Answer.Hidden && !StorePrompt.Visible ? "PASS" : "FAIL")} {Describe()}",
             "press" => Press(),
+            "seen" => KnightShelf.SeenNow(),
             "click" => KnightShelf.Click(),
             "reload" => CheckLoading(),
-            _ => "FAIL core knightbag status, on, off, stored 1, held, offered, full, hidden, press, click, reload",
+            _ => "FAIL core knightbag status, on, off, stored 1, held, offered, full, hidden, press, seen, click, reload",
         };
     }
 

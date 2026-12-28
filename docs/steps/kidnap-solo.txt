@@ -61,8 +61,8 @@ follow kelvin
       core kelvin beside
       until 12 kelvin up
 core kidnap status
+core walks status
 core kelvin last
-core walks
 core cost
 enemies clear
 core virginia order ends

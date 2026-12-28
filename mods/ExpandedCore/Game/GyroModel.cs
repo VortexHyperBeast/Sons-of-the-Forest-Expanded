@@ -244,12 +244,14 @@ internal sealed class GyroModel
     /// <summary>One flat sheet with a picture on both sides, for the blueprint.</summary>
     public static GameObject Sheet(Texture2D picture, float width, float height)
     {
+        // The book shows only this part of a page's square picture.
+        const float left = 0.05f, right = 0.65f;
         var (x, z) = (width / 2f, height / 2f);
         var mesh = new Mesh();
         var corners = new[] { new Vector3(-x, 0f, -z), new Vector3(-x, 0f, z), new Vector3(x, 0f, z), new Vector3(x, 0f, -z) };
         mesh.vertices = corners.Concat(corners).ToArray();
         mesh.normals = Enumerable.Repeat(Vector3.up, 4).Concat(Enumerable.Repeat(Vector3.down, 4)).ToArray();
-        mesh.uv = Enumerable.Repeat(new[] { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f) }, 2).SelectMany(uv => uv).ToArray();
+        mesh.uv = Enumerable.Repeat(new[] { new Vector2(left, 0f), new Vector2(left, 1f), new Vector2(right, 1f), new Vector2(right, 0f) }, 2).SelectMany(uv => uv).ToArray();
         mesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 6, 5, 4, 7, 6, 4 };
         mesh.RecalculateBounds();
         var material = Make("HDRP/Lit", Color.white);

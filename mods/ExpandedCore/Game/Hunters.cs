@@ -15,7 +15,8 @@ internal sealed class Hunters : IFeature
     private const float LooksEvery = 0.5f;
     private const float KeepsFor = 15f; // Seconds somebody who left the fight may still go to look.
     private const float Near = 45f;
-    private const float LongestWay = 9f;
+    private const float LongestWay = 12f;
+    private const float ToldAgain = 1.5f;
     private const float DetourFor = 3.5f;
     private const float HidesAgain = 14f;
     private const int HidingAtOnce = 2;
@@ -38,7 +39,7 @@ internal sealed class Hunters : IFeature
         public Queue<Vector3> Points = new();
         public Vector3 To;
         public float Until;
-        public float WalksSince;
+        public float WalksSince, ToldAt;
         public float ThereSince = -1f;
         public bool Over;
     }
@@ -214,7 +215,13 @@ internal sealed class Hunters : IFeature
         }
 
         (errand.To, errand.WalksSince, errand.ThereSince) = (to, now, -1f);
-        Creatures.Walk(errand.Actor, to, errand.Kind == Kind.Searches ? 3.5f : 5.5f, 1f, "hunters");
+        Goes(errand, now);
+    }
+
+    private static void Goes(Errand errand, float now)
+    {
+        errand.ToldAt = now;
+        Creatures.Walk(errand.Actor, errand.To, errand.Kind == Kind.Searches ? 3.5f : 5.5f, 1f, "hunters");
     }
 
     /// <summary>He is led, but whoever sees a player or hears something goes for it.</summary>
@@ -267,6 +274,8 @@ internal sealed class Hunters : IFeature
                 (errand.ThereSince, Count.Points) = (now, Count.Points + (errand.Kind == Kind.Searches ? 1 : 0));
             else if (now - errand.WalksSince > LongestWay)
                 Next(errand, now);
+            else if (now - errand.ToldAt > ToldAgain && Creatures.Stands(actor))
+                Goes(errand, now); // The second and third time his way is looked for differently.
             return;
         }
 

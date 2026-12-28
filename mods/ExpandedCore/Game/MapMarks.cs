@@ -347,7 +347,7 @@ internal sealed class MapMarks : IFeature
                 return Check(bad == 0 && again.Marks.Values.SequenceEqual(Book.Marks.Values), $"{again.Marks.Count} of {Book.Marks.Count} can be read back from the world, {Worlds.Data.Parts.GetValueOrDefault(DataName)?.Length ?? 0} letters");
             case "device":
                 var (all, near) = MapDevice.Drawn();
-                return Check(all == marks.Count && near >= Whole(rest[0]), $"{(all < 0 ? "no GPS in the hand, or not finished" : $"{all} of {marks.Count} on the GPS, {near} near")}; {MapDevice.Describe()}");
+                return Check(all == MapLayer.Shown.Count && near >= Whole(rest[0]), $"{(all < 0 ? "no GPS in the hand, or not finished" : $"{all} of {MapLayer.Shown.Count} on the GPS, {near} near")}; {MapDevice.Describe()}");
             case "open":
                 if (MapDevice.AnyOn is not { } gps)
                     return "FAIL no GPS is on";

@@ -26,7 +26,7 @@ internal static class Commands
             case "title":
                 return FastJoin.ToTitle();
             case "free":
-                return Freeing.Run();
+                return Freeing.Run(rest.FirstOrDefault() == "scene");
             case "skip":
                 return Intro.Skip();
             case "status":

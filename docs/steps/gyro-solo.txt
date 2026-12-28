@@ -19,6 +19,14 @@ core gyro spot
       wait 3
       picture gyro-page
       core gyro book
+# The way a player goes: a click on the drawing puts the book away and shows the outline
+      core gyro choose
+        until 10 gyro outline
+        picture gyro-outline-book
+# Once more, and the book is closed without choosing
+free
+hold Blueprint Book
+  wait 3
 free
 hold Stick
 # PART 2: building site

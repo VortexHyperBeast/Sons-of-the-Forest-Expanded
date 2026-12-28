@@ -204,7 +204,7 @@ internal static class KelvinRevive
 
     private static void WalkTo(VailActor actor, Vector3 to, float speed, float stopAt, float now)
     {
-        var walks = Creatures.IsOnHisWay(actor);
+        var walks = !Creatures.Stands(actor);
         if (_orderedAt > 0f && Vector3.Distance(_goal, to) < 1f && (walks || now - _orderedAt < WalksAgain))
             return;
         (_orderedAt, _goal) = (now, to);

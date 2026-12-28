@@ -21,7 +21,8 @@ public sealed class CostMeter
     public void Begin(long already = 0) => _start = Stopwatch.GetTimestamp() - already;
 
     /// <summary>True if this was the longest so far.</summary>
-    public bool End() => Add(Stopwatch.GetTimestamp() - _start);
+    /// <param name="others">Ms in between that do not count.</param>
+    public bool End(double others = 0) => Add(Math.Max(0, Stopwatch.GetTimestamp() - _start - (long)(others / MsPerTick)));
 
     public bool Add(long ticks)
     {

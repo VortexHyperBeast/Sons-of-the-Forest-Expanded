@@ -1,5 +1,12 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-# "callers <regex>" prints which methods call them, "fields <regex>" also which fields and branches
-fields Sons\.Ai\.Vail\.VailActor::(ClearPath|SetPositionAndRotation|OnPathFound|MoveToTarget|HasReachedTarget)
-fields Pathfinding\.Seeker::(StartPath|StartPathInternal|IsDone|CancelCurrentPathRequest|OnPathComplete|PostProcess|RunModifiers)
-callers Sons\.Ai\.Vail\.VailActor::(CancelFindPath|SetSnapToTarget|InterruptCurrentAction|OnNavMeshPathFound)
+# "callers <regex>" prints which methods call them
+TheForest\.Items\.Inventory\.PlayerInventory::(ToggleInventoryCallback|Open|ToggleLeftHandItem|IsInventoryToggleBlocked|ToggleBook)
+Construction\.CookingFireNew::(GrabEnter|GrabExit|OnInteractWithFire)
+Sons\.Gameplay\.Cooking\.CookingSurface::(SetFocused|SetActive)
+Sons\.Gameplay\.GrabBag\.GrabBagController::Open
+Sons\.Gameplay\.GrabBag\.GiveItemsController::.*
+Sons\.Gameplay\.GrabBag\.GiveItemsController\..*::MoveNext
+Construction\.ConstructionManager\.NonPredictedTargetsLookup::.*
+Construction\.ConstructionManager\.ItemManager::LookupHeld
+Construction\.PhysicsCaster::.*
+Construction\.ConstructionManager\.PlayerInfo::.*

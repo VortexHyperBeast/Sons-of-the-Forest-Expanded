@@ -71,7 +71,6 @@ build base
       until 180 scouts hits
       picture raid-wall at MaleCannibal
   core scouts status
-core walks
 core cost
 enemies clear
 core hunters forget

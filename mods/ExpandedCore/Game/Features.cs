@@ -16,6 +16,10 @@ internal interface IFeature
     /// <summary>Of the time that <see cref="TakeHooked"/> gave last: ms in which the thread did not run. Asked after a long frame only.</summary>
     double HookWaited => 0;
 
+    /// <summary>Of the last <see cref="Update"/>: ms of work that is the game's own and would take as long without the mod, such as writing the world.
+    /// It is shown apart and does not count as the feature's.</summary>
+    double GameMs => 0;
+
     /// <summary>Not a part of the mod: its time is shown, but does not count.</summary>
     bool ForTests => false;
 
@@ -51,6 +55,8 @@ internal sealed class Features
         public bool Prepared;
         public string Worst = "";
         public Turns Turns;
+        public int GameTimes;
+        public double GameWorst;
     }
 
     private readonly List<Entry> _entries = new();
@@ -97,13 +103,30 @@ internal sealed class Features
                 Failed(entry, now, e);
             }
 
-            var longest = entry.Cost.End();
+            var game = entry.Feature.GameMs;
+            if (game > 0)
+            {
+                entry.GameTimes++;
+                entry.GameWorst = Math.Max(entry.GameWorst, game);
+            }
+
+            var longest = entry.Cost.End(game);
             var ms = entry.Cost.LastMs;
             if (ms < LongMs)
             {
                 entry.Cost.Own(ms);
                 if (longest)
                     entry.Worst = entry.Feature.Doing;
+                continue;
+            }
+
+            if (game > 0)
+            {
+                // What was waiting and what was work cannot be told apart from the game's part any more.
+                entry.Cost.Own(ms);
+                if (longest)
+                    entry.Worst = entry.Feature.Doing;
+                CoreLog.Info(FormattableString.Invariant($"{entry.Feature.Name}: {entry.Feature.Doing} {ms:0.0} ms, besides the game's own {game:0} ms"));
                 continue;
             }
 
@@ -165,6 +188,7 @@ internal sealed class Features
         {
             entry.Cost.Reset();
             entry.Worst = "";
+            (entry.GameTimes, entry.GameWorst) = (0, 0);
         }
     }
 
@@ -175,6 +199,8 @@ internal sealed class Features
         foreach (var e in _entries)
         {
             text.Append(FormattableString.Invariant($"{e.Feature.Name}: {e.Cost.Average:0.000} ms per frame, longest {e.Cost.Worst:0.00} ms{(e.Worst == "" ? "" : $" ({e.Worst})")}, longest of its own {e.Cost.WorstOwn:0.00} ms, {e.Cost.Frames} frames, {e.Errors} errors"));
+            if (e.GameTimes > 0)
+                text.Append(FormattableString.Invariant($", besides that {e.GameTimes} x the game's own work, longest {e.GameWorst:0} ms"));
             text.AppendLine(e.Safe.Off && !e.Vital ? ", SWITCHED OFF" : "");
         }
 

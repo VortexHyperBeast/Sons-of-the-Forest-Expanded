@@ -1,3 +1,5 @@
+using Sons.Ai.Vail;
+using TheForest.Utils;
 using UnityEngine;
 using Numerics = System.Numerics;
 
@@ -19,12 +21,23 @@ internal sealed class GyroSolid : IGyroWorld
         {
             if (_mask != 0)
                 return _mask;
-            var player = TheForest.Utils.LocalPlayer.GameObject.layer;
-            var mask = 0;
+            // The player's object itself lies on a layer that collides with nothing (first round in the game), the capsule in it is what bumps into things.
+            var body = LocalPlayer.Rigidbody;
+            var own = 0;
+            foreach (var capsule in LocalPlayer.GameObject.GetComponentsInChildren<CapsuleCollider>(true))
+            {
+                if (!capsule.isTrigger && capsule.attachedRigidbody == body)
+                    own |= 1 << capsule.gameObject.layer;
+            }
+
+            int mask = ProjectSettings.StandableLayerMask();
             for (var layer = 0; layer < 32; layer++)
             {
-                if (layer != player && !UnityEngine.Physics.GetIgnoreLayerCollision(player, layer))
-                    mask |= 1 << layer;
+                for (var mine = 0; mine < 32; mine++)
+                {
+                    if ((own & 1 << mine) != 0 && !UnityEngine.Physics.GetIgnoreLayerCollision(mine, layer))
+                        mask |= 1 << layer;
+                }
             }
 
             foreach (var name in new[] { "Player", "PlayerNet", "PickUp", "Character", "Enemy", "Ragdoll", "Water" })
@@ -36,6 +49,15 @@ internal sealed class GyroSolid : IGyroWorld
 
             return _mask = mask;
         }
+    }
+
+    /// <summary>For tests: null when a ray finds what the player stands on.</summary>
+    public static string Problem()
+    {
+        if (Mask == 0)
+            return "it would fly through everything";
+        var from = LocalPlayer.Transform.position + Vector3.up;
+        return UnityEngine.Physics.Raycast(from, Vector3.down, 4f, Mask, QueryTriggerInteraction.Ignore) ? null : "it does not feel the ground under the player";
     }
 
     public static string Layers() => string.Join(", ", Enumerable.Range(0, 32).Where(i => (Mask & 1 << i) != 0).Select(LayerMask.LayerToName));
@@ -76,8 +98,9 @@ internal sealed class GyroSolid : IGyroWorld
         return true;
     }
 
+    /// <summary>The ground does not count, its slope is checked apart.</summary>
     public static bool HasRoom(Vector3 at, Quaternion turn) =>
-        !UnityEngine.Physics.CheckBox(at + Vector3.up * 1.6f, new Vector3(1.2f, 1.1f, 2.2f), turn, Mask, QueryTriggerInteraction.Ignore);
+        !UnityEngine.Physics.CheckBox(at + Vector3.up * 1.6f, new Vector3(1.2f, 1.1f, 2.2f), turn, Mask & ~LayerMask.GetMask("Terrain"), QueryTriggerInteraction.Ignore);
 }
 
 internal static class GyroConvert

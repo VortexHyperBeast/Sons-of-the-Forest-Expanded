@@ -141,7 +141,7 @@ internal static class Traders
             state.NextWalk = now + WalkEvery;
             // Who is on his way goes on, unless the player went somewhere else.
             var goal = Wild.WayTo(state.Place, player);
-            var walks = Creatures.IsOnHisWay(body);
+            var walks = !Creatures.Stands(body);
             if (!walks || state.Goal is not { } old || Vector3.Distance(old, goal) > 2f)
                 Creatures.Walk(body, goal, Walks, Comes - 1f, Us);
             state.Goal = goal;

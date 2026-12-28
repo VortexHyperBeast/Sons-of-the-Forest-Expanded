@@ -46,6 +46,20 @@ internal static class GyroPage
         }
     }
 
+    /// <summary>For tests: a click on the drawing in the open book.</summary>
+    public static string Choose()
+    {
+        var book = Object.FindObjectOfType<BlueprintBookController>();
+        if (book == null || book._blueprintBookLayoutItems == null || book._blueprintBookLayoutItems.Count == 0)
+            return "FAIL the book is not open";
+        var pages = book._pages._pages;
+        var open = book._currentPageIndex;
+        if (open < 0 || open >= pages.Count || !IsOurs(pages[open]._topRecipe))
+            return $"FAIL page {open} of {pages.Count} is open, not ours";
+        book.OnInteractWithLayout(book._blueprintBookLayoutItems[0]);
+        return "PASS clicked on it";
+    }
+
     private static bool IsOurs(StructureRecipe recipe) => recipe != null && _recipe != null && recipe.Pointer == _recipe.Pointer;
 
     private static void PutIn(BlueprintBookController book)

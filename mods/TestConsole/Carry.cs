@@ -2,6 +2,7 @@ using Sons.Crafting.Structures;
 using Sons.Gameplay;
 using Sons.Inventory;
 using TheForest.Items.Special;
+using TheForest.Player.Actions;
 using TheForest.Utils;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -208,7 +209,7 @@ internal static class Carry
         var recipes = new List<StructureRecipe>();
         foreach (var recipe in system._recipeDatabase.Recipes)
         {
-            if (recipe != null && !recipe.IsTreeStructure)
+            if (recipe != null && !recipe.IsTreeStructure && !recipe.UseFreeFormStructure)
                 recipes.Add(recipe);
         }
 
@@ -235,8 +236,10 @@ internal static class Carry
         ConsoleLog.Info($"blueprint {chosen.name}, wants {chosen.RequiredCount(LogId)} logs");
     }
 
+    /// <summary>The build key while looking at the blueprint. The game plays an animation for each log and only then builds it in.</summary>
     private static IEnumerable<Step> Build(int count)
     {
+        var (action, system) = (UnityEngine.Object.FindObjectOfType<PlayerStructureCraftingAction>() ?? throw new CommandFailed("the game's building action was not found"), Crafting());
         for (var i = 0; i < count; i++)
         {
             yield return Free();
@@ -244,11 +247,14 @@ internal static class Carry
             var (before, added) = (Carried(), node.CountAddedIngredients());
             if (before == 0)
                 throw new CommandFailed("the player carries no log");
-            node.TryAddIngredient(LogId, 1, true);
+            system.SetActiveStructureNode(node);
+            action.OnAddIngredientToStructureAction(new InputAction.CallbackContext());
             yield return Step.Until($"{before - 1} logs on the shoulder", OneLog, () => Carried() == before - 1);
             yield return Step.Until($"{added + 1} pieces in the blueprint", OneLog, () => node == null || node.CountAddedIngredients() == added + 1);
             yield return Step.Wait(1f);
         }
+
+        system.SetActiveStructureNode(null);
 
         ConsoleLog.Info(Totals());
     }

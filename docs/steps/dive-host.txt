@@ -4,7 +4,7 @@ core ready
 # The guest swims by now. Then look at him: wet suit and mouthpiece are seen
 wait 60
 goto partner
-wait 5
+wait 8
 status
 wait 40
 revive

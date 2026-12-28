@@ -227,9 +227,9 @@ internal sealed class Kidnapping : IFeature
             }
             else if (now - _began > LongestApproach)
             {
-                Escapes(null, FormattableString.Invariant($"the kidnapper did not get to him in time, {Vector3.Distance(place, body):0} m left, {Creatures.Way(_kidnapper)}"));
+                Escapes(null, FormattableString.Invariant($"the kidnapper did not get to him in time, {Vector3.Distance(place, body):0} m left, {Creatures.WhyNot(_kidnapper)}"));
             }
-            else if (!Cannibals.Busy(_kidnapper) && (now - _orderedAt > 3f || !Creatures.IsOnHisWay(_kidnapper) && now - _orderedAt > 1f))
+            else if (!Cannibals.Busy(_kidnapper) && (now - _orderedAt > 3f || Creatures.Stands(_kidnapper) && now - _orderedAt > 1f))
             {
                 _orderedAt = now;
                 Creatures.Walk(_kidnapper, body, 5f, 1.4f, "kidnapping");
@@ -244,7 +244,7 @@ internal sealed class Kidnapping : IFeature
             return;
         }
 
-        if (Cannibals.Busy(_kidnapper) || (now - _orderedAt < 4f && Creatures.IsOnHisWay(_kidnapper)) || now - _orderedAt < 1f)
+        if (Cannibals.Busy(_kidnapper) || (now - _orderedAt < 4f && !Creatures.Stands(_kidnapper)) || now - _orderedAt < 1f)
             return;
         _orderedAt = now;
         Creatures.Walk(_kidnapper, WayFrom(place), PullSpeed, 1.5f, "kidnapping");

@@ -109,6 +109,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         }, () => Settings.TorchKey.Notify(Torch.Switch));
         Parts.Add("placed torches", () => new PlacedTorches(), PlacedTorches.Patch);
         Parts.Add("knight v in the inventory", () => new KnightBag(), patches: new[] { typeof(KnightBag) });
+        Parts.Add("hands", () => new Hands());
         Parts.Add("diving gear", () => new DiveGear(), patches: new[] { typeof(DiveGear) });
         Parts.Add("ice", () => new Ice(), Ice.Patch);
         Parts.Add("solar panel sound", () => new SolarSound(), SolarSound.Patch);

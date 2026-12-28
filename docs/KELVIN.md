@@ -31,11 +31,10 @@ Kelvin cannot die by default, and Virginia only when a player hits her 4 times w
 ## Not built
 Jobs with conditions ("when the storage is empty"), marked danger areas of their own (the tree symbol only spares trees), allies who search for a kidnapped Kelvin, climbing cannibals.
 
-## Being led (`Game/Walks.cs`, `Logic/PathWalk.cs`)
-In test-run352 nobody whose own mind was stopped got anywhere with `Creatures.Walk`: he soon had no way any more. Why is not known. The game still goes first; after 1.2 s without 0.4 m he follows a way of our own (same map of walkable ground, the game's walking animation). `core walks` counts it, and `walks:` lines in `core.log` say what the game thought.
+## Being led
+In test-run352 nobody whose own mind was stopped got anywhere with `Creatures.Walk`. For calm cannibals the cause is known by reading (their ways go along the paths of the island and end too far from our goal), for Kelvin it is not. Everything here tells him again while he stands: the second try may end anywhere, the third uses a way of our own.
 
 ## Only a run can tell
-- Do the feet of somebody we lead fit his speed, on slopes and floors too? Pictures of `kelvin-pulls` and `kidnap-pulls` show it a little.
 - Does `DoRevive` on the host wake a guest? Does the pulled player slide smoothly, also up a slope?
 - Does he sit still for 20 s, or does the game make him stand up?
 - Does a body in the state `Dying` follow `SetPositionAndRotation` every frame without shaking?

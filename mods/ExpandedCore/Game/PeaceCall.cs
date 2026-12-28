@@ -282,7 +282,7 @@ internal static class PeaceCall
             if (Led.TryAdd(id, body.Pointer))
                 Creatures.Hold(body, (actor, group, _) => MayStop(id, actor, group));
             var goal = Wild.WayTo(place, player);
-            if (Goals.TryGetValue(id, out var old) && Vector3.Distance(old, goal) < 6f && Creatures.IsOnHisWay(body))
+            if (Goals.TryGetValue(id, out var old) && Vector3.Distance(old, goal) < 6f && !Creatures.Stands(body))
                 continue;
             Goals[id] = goal;
             NextWalk[id] = now + 3f;

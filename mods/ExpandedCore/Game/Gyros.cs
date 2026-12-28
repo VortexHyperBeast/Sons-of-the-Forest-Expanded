@@ -152,7 +152,7 @@ internal sealed partial class Gyros : IFeature
             var knew = Known;
             var good = GyroBook.TryReadBlueprint(value, out var found, out var at, out var yaw);
             (Known, Spot) = (good && found, good ? (at.ToUnity(), yaw) : null);
-            if (Known && !knew && LocalPlayer.IsInWorld && Time.realtimeSinceStartup > _inWorldSince + 10f)
+            if (Known && !knew && IsThere && Time.realtimeSinceStartup > _inWorldSince + 10f)
                 SonsTools.ShowMessage("Gyrocopter blueprint found! It is the last page of your building book.", 10f);
         }
         else if (name.StartsWith(BackName))
@@ -174,7 +174,7 @@ internal sealed partial class Gyros : IFeature
     private static void TakeBack(string value)
     {
         var parts = value.Split(';');
-        if (parts.Length != 2 || !LocalPlayer.IsInWorld || parts[0] != MyNet)
+        if (parts.Length != 2 || !IsThere || parts[0] != MyNet)
             return;
         foreach (var item in parts[1].Split(','))
         {
@@ -371,15 +371,23 @@ internal sealed partial class Gyros : IFeature
         GyroModel.Warm();
         GyroSound.Register();
         GyroHud.Build();
-        _ = GyroPage.Picture;
+        if (!Known)
+            GyroBlueprint.Warm();
         return true;
     }
+
+    /// <summary>
+    /// The world goes on for everybody while this player has the book, the inventory or a food bag open, for which <see cref="LocalPlayer.IsInWorld"/> is
+    /// false: the host still answers its guests, and what flies keeps flying.
+    /// </summary>
+    private static bool IsThere => LocalPlayer._instance != null && LocalPlayer.Transform != null && !PlayerView.IsLoading;
 
     public void Update(float now)
     {
         _doing = "";
-        if (!LocalPlayer.IsInWorld)
+        if (!IsThere)
             return;
+        var walks = LocalPlayer.IsInWorld;
         if (Host && !BlockedLoad.Active)
             Keep(now);
         if (!Settings.GyrocopterOn)
@@ -391,13 +399,18 @@ internal sealed partial class Gyros : IFeature
 
         GyroSound.Register();
         _doing = "blueprint";
-        GyroBlueprint.Update(now);
+        if (walks)
+            GyroBlueprint.Update(now);
         _doing = "flies";
         foreach (var view in Views.Values)
             Move(view, now, Time.deltaTime);
         _doing = "rides";
         Ride(now);
-        if (GyroPlacer.Active)
+        if (!walks)
+        {
+            // The outline waits until the book is put away.
+        }
+        else if (GyroPlacer.Active)
         {
             _doing = "shows where to build";
             GyroPlacer.Update(now);

@@ -38,7 +38,7 @@ internal sealed class Scouts : IFeature
     private static Vector3 _base;
     private static List<(float X, float Z)> _round = new();
     private static (Vector3 Place, float Weakness)? _weakest;
-    private static float _began, _walksSince, _thereSince, _bodySeen, _health, _raidUntil, _sentAt;
+    private static float _began, _walksSince, _toldAt, _thereSince, _bodySeen, _health, _raidUntil, _sentAt;
     private static bool _spotted, _now, _leaves;
     private static string _last = "nobody came yet";
     private static int _walls, _hits;
@@ -258,7 +258,7 @@ internal sealed class Scouts : IFeature
                 return;
             }
 
-            if (Cannibals.Busy(_body) || (_walksSince > 0f && now - _walksSince < 5f && Creatures.IsOnHisWay(_body)))
+            if (Cannibals.Busy(_body) || (_walksSince > 0f && now - _walksSince < 5f && !Creatures.Stands(_body)))
                 return;
             _walksSince = now;
             Creatures.Walk(_body, WayOut(place, players), 5.5f, 2f, "scouts");
@@ -285,11 +285,17 @@ internal sealed class Scouts : IFeature
         {
             NextStop(now);
         }
+        else if (now - _toldAt > 2f && Creatures.Stands(_body) && Wild.Ground(new Vector3(x, 0f, z), 8f) is { } still)
+        {
+            // The second and third time his way is looked for differently.
+            _toldAt = now;
+            Creatures.Walk(_body, still, 3f, 1.5f, "scouts");
+        }
     }
 
     private static void NextStop(float now)
     {
-        (_thereSince, _walksSince) = (-1f, now);
+        (_thereSince, _walksSince, _toldAt) = (-1f, now, now);
         while (++_stop < _round.Count)
         {
             var (x, z) = _round[_stop];
