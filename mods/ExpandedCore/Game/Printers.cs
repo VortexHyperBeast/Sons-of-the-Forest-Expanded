@@ -32,6 +32,7 @@ internal sealed class Printers : IFeature
     private static string _doing = "";
 
     public string Name => "printers";
+    public float Rest => HomePrinters.IsInReach ? 0f : 0.1f;
     public string Doing => _doing;
 
     /// <summary>True when everything can be printed and built in this world.</summary>

@@ -25,6 +25,7 @@ internal sealed class SolarSound : IFeature
     private static SolarHum _hum = SolarVolume.Default;
 
     public string Name => "solar panel sound";
+    public float Rest => 0.1f;
 
     public void Update(float now)
     {

@@ -34,6 +34,7 @@ internal sealed class PlacedTorches : IFeature
     private static bool _on;
 
     public string Name => "placed torches";
+    public float Rest => 0.1f;
 
     public string Doing => "";
 

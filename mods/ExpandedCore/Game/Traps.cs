@@ -42,6 +42,7 @@ internal sealed class Traps : IFeature
     private static string _lastNight = "nobody slept yet";
 
     public string Name => "traps";
+    public float Rest => _slept >= 0 || Fresh.Count > 0 || Found.Count > 0 ? 0f : 0.1f;
 
     public string Doing { get; private set; } = "";
 

@@ -36,6 +36,7 @@ internal sealed class KnightBag : IFeature
     private int _before;
 
     public string Name => "knight v in the inventory";
+    public float Rest => _pressed || _answer == KnightBagRules.Answer.Offer ? 0f : 0.1f;
 
     public string Doing { get; private set; } = "";
 

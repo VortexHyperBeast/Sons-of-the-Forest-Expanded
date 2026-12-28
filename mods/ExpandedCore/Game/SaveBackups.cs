@@ -23,6 +23,7 @@ internal sealed class SaveBackups : IFeature
     private float _nextLook;
 
     public string Name => "save backups";
+    float IFeature.Rest => 0.1f;
     public string Doing { get; private set; } = "";
 
     public void Reset()

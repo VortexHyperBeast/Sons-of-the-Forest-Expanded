@@ -30,6 +30,7 @@ internal sealed class Mutants : IFeature
     private float _nextLook;
 
     public string Name => "old mutants";
+    public float Rest => 0.1f;
     public string Doing { get; private set; } = "";
     private static bool Decides => Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld && Settings.Mutants.Value;
 

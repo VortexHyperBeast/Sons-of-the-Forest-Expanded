@@ -93,6 +93,7 @@ internal sealed class Rescue : IFeature
     public static bool Explaining { get; set; }
 
     public string Name => "rescue";
+    public float Rest => 0.1f;
 
     public string Doing { get; private set; } = "";
 

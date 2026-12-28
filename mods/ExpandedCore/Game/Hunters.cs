@@ -65,6 +65,7 @@ internal sealed class Hunters : IFeature
     private float _nextLook;
 
     public string Name => "hunters";
+    public float Rest => 0.1f;
     public string Doing { get; private set; } = "";
     private static bool Usable => !Safe.Off && Cannibals.Level != Cunning.Off && Session.Ready && !BoltNetwork.isClient;
 

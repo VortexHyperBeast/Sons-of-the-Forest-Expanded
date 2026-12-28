@@ -115,6 +115,7 @@ internal sealed class Logs : IFeature
     private static int _usualMost;
 
     public string Name => "logs";
+    public float Rest => 0.1f;
 
     public string Doing { get; private set; } = "";
 

@@ -50,6 +50,10 @@ internal sealed partial class Gyros : IFeature
     private static bool _lateFailed;
 
     /// <summary>One gyrocopter as this PC shows it.</summary>
+    /// <summary>One is near, moves or has somebody in it.</summary>
+    private static bool _awake = true;
+    private const float CalmFrom = 80f;
+
     private sealed class View
     {
         public Gyro Data;
@@ -75,6 +79,7 @@ internal sealed partial class Gyros : IFeature
     }
 
     public string Name => "gyrocopter";
+    public float Rest => _awake || GyroRide.Riding || GyroPlacer.Active || GyroBlueprint.IsShown ? 0f : 0.1f;
     public string Doing => _doing;
 
     /// <summary>Everybody can build it.</summary>
@@ -199,6 +204,20 @@ internal sealed partial class Gyros : IFeature
     }
 
     // ---- the host ----
+
+    private static bool IsAwake()
+    {
+        if (Views.Count == 0)
+            return false;
+        var me = LocalPlayer.Transform.position;
+        foreach (var view in Views.Values)
+        {
+            if (view.Data.Moving || view.Falling || view.Mine || !view.Data.Empty || (view.Position - me).sqrMagnitude < CalmFrom * CalmFrom)
+                return true;
+        }
+
+        return false;
+    }
 
     private static void Keep(float now)
     {
@@ -366,6 +385,7 @@ internal sealed partial class Gyros : IFeature
         if (!Settings.GyrocopterOn)
         {
             SwitchedOff();
+            _awake = false;
             return;
         }
 
@@ -389,6 +409,7 @@ internal sealed partial class Gyros : IFeature
         }
 
         GyroHud.Update();
+        _awake = IsAwake();
         _doing = "";
     }
 

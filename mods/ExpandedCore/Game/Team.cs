@@ -37,6 +37,7 @@ internal sealed class Team : IFeature
     private float _nextLook;
 
     public string Name => "team";
+    public float Rest => TeamPanel.Rows > 0 ? 0f : 0.1f;
     public string Doing { get; private set; } = "";
 
     /// <summary>The others, without this player.</summary>

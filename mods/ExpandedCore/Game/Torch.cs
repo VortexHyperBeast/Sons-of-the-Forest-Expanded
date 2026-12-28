@@ -57,6 +57,7 @@ internal sealed class Torch : IFeature
     private static string _doing = "";
 
     public string Name => "torch";
+    public float Rest => _want || _mine != null ? 0f : 0.1f;
 
     public string Doing => _doing;
 

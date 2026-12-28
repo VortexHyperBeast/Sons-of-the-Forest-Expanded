@@ -29,6 +29,8 @@ internal static class GyroBlueprint
     /// <summary>Where the last chainsaw was seen, for tests.</summary>
     public static Vector3? ChainsawSeen { get; private set; }
 
+    public static bool IsShown => _sheet is not null;
+
     public static void Update(float now)
     {
         if (Gyros.Known)

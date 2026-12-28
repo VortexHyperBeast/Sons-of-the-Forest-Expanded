@@ -80,6 +80,7 @@ internal sealed class Bears : IFeature
     private static List<BearRecord> _records;
     private static WorldData _readFrom;
     private static readonly List<Bear> Here = new();
+    private static bool _homesTurn;
     private static readonly List<Blow> Blows = new();
     private static readonly Dictionary<string, int> Seen = new(); // Guests: the last number of each bear.
     private static readonly Dictionary<int, float> Told = new(); // Cannibals.
@@ -94,6 +95,7 @@ internal sealed class Bears : IFeature
     private bool _wasOn;
 
     public string Name => Us;
+    float IFeature.Rest => Here.Count > 0 ? 0f : 0.1f;
     public string Doing { get; private set; } = "";
     private static bool InGame => Session.Ready && LocalPlayer.IsInWorld;
     private static bool Decides => InGame && !BoltNetwork.isClient && Creatures.Patched && Settings.Bears.Value;
@@ -231,8 +233,15 @@ internal sealed class Bears : IFeature
         if (!world.ShouldSpawnEnemies && _records.All(r => r.Id == 0))
             return;
         // One new home at each look: finding ground costs time.
-        if (_records.Count < BearRules.Most)
+        // And not together with the search for a place to stand, but by turns, because there may be no home to be found.
+        _homesTurn = !_homesTurn && _records.Count < BearRules.Most;
+        if (_homesTurn)
+        {
             FindHome(players);
+            return;
+        }
+
+        var searched = false;
         foreach (var record in _records)
         {
             var home = new Vector3(record.X, 0f, record.Z);
@@ -246,8 +255,16 @@ internal sealed class Bears : IFeature
                     Write();
                 }
 
-                if (record.Id != 0 || winter || !world.ShouldSpawnEnemies || hours < record.BackAt || players.Any(p => Flat(p, home) < BearRules.FromPlayers) || Wild.Ground(home, 15f) is not { } place)
+                if (record.Id != 0 || winter || !world.ShouldSpawnEnemies || hours < record.BackAt || players.Any(p => Flat(p, home) < BearRules.FromPlayers) || searched || now < record.LookAgain)
                     continue;
+                searched = true;
+                if (Wild.Ground(home, 15f) is not { } place)
+                {
+                    record.LookAgain = now + 10f;
+                    continue;
+                }
+
+
                 data = Wild.Spawn(VailActorTypeId.Moose, place);
                 if (data == null)
                     return;
@@ -714,6 +731,9 @@ internal sealed class Bears : IFeature
     /// <summary>After the animations of this frame.</summary>
     private static void AfterMoves()
     {
+        // In every frame, so first what costs nothing. Only guests hear news.
+        if (Here.Count == 0 && Blows.Count == 0 && !BearBody.Any && !BoltNetwork.isClient)
+            return;
         if (!InGame || Time.timeScale == 0f)
             return;
         var now = Time.realtimeSinceStartup;

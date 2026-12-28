@@ -30,6 +30,7 @@ internal sealed class Ice : IFeature
     private float _next, _since = -1f;
 
     public string Name => "ice";
+    public float Rest => 0.1f;
     public string Doing { get; private set; } = "";
 
     public static void Patch(HarmonyLib.Harmony harmony)

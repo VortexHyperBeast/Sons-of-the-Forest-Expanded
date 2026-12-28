@@ -19,6 +19,7 @@ internal sealed class KnightV : IFeature
     private float _next;
 
     public string Name => "knight v";
+    public float Rest => 0.1f;
 
     public void Update(float now)
     {

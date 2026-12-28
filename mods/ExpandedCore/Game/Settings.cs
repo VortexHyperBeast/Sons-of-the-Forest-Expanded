@@ -140,7 +140,8 @@ public static class Settings
     internal static bool KnightBagOn => Shared("knightBag", KnightBag);
 
     /// <summary>A guest moves the logs that he threw himself, so he has to know the host's choice.</summary>
-    internal static RiverSpeed RiverSpeed => Enum.TryParse<RiverSpeed>(BoltNetwork.isClient ? SharedText("riverLogs") : RiverLogs.Value, out var speed) ? speed : RiverSpeed.Off;
+    private static readonly Remembered<RiverSpeed> RiverSpeeds = new(text => Enum.TryParse<RiverSpeed>(text, out var speed) ? speed : RiverSpeed.Off);
+    internal static RiverSpeed RiverSpeed => RiverSpeeds.Of(BoltNetwork.isClient ? SharedText("riverLogs") : RiverLogs.Value);
     internal static bool PrintersOn => Shared("printers", HomePrinters);
 
     internal static void Init()
@@ -349,8 +350,27 @@ public static class Settings
 
     private static float PowerOf(string name) => name == Powers[2] ? 1.6f : name == Powers[1] ? 1.3f : 1f;
 
-    private static string SharedText(string name) =>
-        Session.State.Get(SharedName)?.Split(';').FirstOrDefault(p => p.StartsWith($"{name}="))?[(name.Length + 1)..];
+    private static readonly Dictionary<string, string> FromHost = new();
+    private static string _readFrom;
+
+    /// <summary>Asked many times in a frame, so it is taken apart only when the host sent something new.</summary>
+    private static string SharedText(string name)
+    {
+        var text = Session.State.Get(SharedName);
+        if (!ReferenceEquals(text, _readFrom))
+        {
+            _readFrom = text;
+            FromHost.Clear();
+            foreach (var part in (text ?? "").Split(';'))
+            {
+                var at = part.IndexOf('=');
+                if (at > 0)
+                    FromHost[part[..at]] = part[(at + 1)..];
+            }
+        }
+
+        return FromHost.GetValueOrDefault(name);
+    }
 
     /// <summary>Without the host's word: the least, as in the game.</summary>
     private static int Shared(string name, ConfigEntry<int> own, int least, int most) =>

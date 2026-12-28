@@ -54,6 +54,7 @@ internal sealed class Goggles : IFeature
     private static int _switches;
 
     public string Name => "goggles";
+    public float Rest => _on ? 0f : 0.1f;
 
     public string Doing { get; private set; } = "";
 
