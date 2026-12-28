@@ -1,7 +1,9 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Construction;
 using HarmonyLib;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using Sons.Crafting.Structures;
 using Sons.Inventory;
 using Sons.Lodding;
 using TheForest.Utils;
@@ -15,6 +17,7 @@ namespace ExpandedCore;
 /// a grid switches off all pieces outside a circle around the player (<see cref="CullingGrid"/>), each piece disappears when it is small
 /// on the screen (its LODGroup), and the camera leaves out whole layers beyond a distance (<see cref="CullDistanceManager"/>).
 /// The things on shelves and in holders have a distance of their own (<see cref="StructureStorageLods"/>).
+/// The grid never hears of a piece that hangs below another object, so all pieces are looked for in the game's own lists (<see cref="LookThrough"/>).
 /// Trees, rocks and bushes go by the numbers of <see cref="LodManager"/>.
 /// </summary>
 internal sealed class ViewDistance : IFeature
@@ -23,11 +26,13 @@ internal sealed class ViewDistance : IFeature
     private const float LookEvery = 0.5f;
     private const int StepsAtRest = 4;
     private const int StepsAfterChange = 60; // About 0.1 ms per frame, a base of 3000 pieces takes a second.
+    private const int StructuresAfterChange = 5;
     private const float MarkAround = 40f;
 
     public static readonly Type[] GameTypes =
     {
         typeof(CullingGrid), typeof(LODGroup), typeof(LOD), typeof(CullDistanceManager), typeof(CullDistanceSettings), typeof(LayerCullDistanceSetting), typeof(LodManager), typeof(StructureStorageLods),
+        typeof(RuntimeStructureDatabase), typeof(Structure), typeof(Renderer), typeof(ScrewStructureManager), typeof(IScrewStructure),
     };
 
     /// <summary>One built piece, or the contents of one shelf.</summary>
@@ -38,7 +43,6 @@ internal sealed class ViewDistance : IFeature
         public float Usual; // The game's value.
         public float UsualActive;
         public int Times = 1;
-        public bool Gone;
         public bool LayerKnown;
 
         public bool Destroyed => Piece == null && Storage == null;
@@ -70,7 +74,14 @@ internal sealed class ViewDistance : IFeature
     private static readonly List<Thing> All = new();
     private static readonly Dictionary<IntPtr, (LayerCullDistanceSetting Setting, float Usual)> Layers = new();
     private static readonly List<(Il2CppStructArray<float> Numbers, float[] Usual)> WorldNumbers = new();
+    private static readonly List<LODGroup> Found = new();
     private static bool _patched;
+    private static int _type; // Where the search through the game's lists is: the kind of piece (-1 = finished blueprints) and its place in the list.
+    private static int _place;
+    private static int _toLookThrough;
+    private static int _built;
+    private static int _told; // Pieces the grid was told about, and those only the search found.
+    private static int _searched;
     private static int _buildings = 1; // As set right now.
     private static int _world = 1;
     private static int _layerMask; // Layers of built pieces.
@@ -84,7 +95,7 @@ internal sealed class ViewDistance : IFeature
     private static float _nextLook;
 
     // For tests.
-    private static readonly List<Thing> Marked = new();
+    private static readonly List<Structure> Marked = new();
     private static readonly Dictionary<int, float> SeenUpTo = new();
     private static Vector3 _mark;
     private static float _frames;
@@ -103,7 +114,6 @@ internal sealed class ViewDistance : IFeature
         {
             HarmonyMethod Mine(string name) => new(typeof(ViewDistance).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
             harmony.Patch(AccessTools.Method(typeof(CullingGrid), nameof(CullingGrid.Register)), postfix: Mine(nameof(AfterRegister)));
-            harmony.Patch(AccessTools.Method(typeof(CullingGrid), nameof(CullingGrid.Unregister)), prefix: Mine(nameof(BeforeUnregister)));
             harmony.Patch(AccessTools.Method(typeof(StructureStorageLods), nameof(StructureStorageLods.Activate)), postfix: Mine(nameof(AfterStorage)));
             _patched = true;
         }
@@ -122,22 +132,8 @@ internal sealed class ViewDistance : IFeature
             return;
         try
         {
-            Add(lg.Pointer, new Thing { Piece = lg });
-        }
-        catch (Exception e)
-        {
-            Failed(e);
-        }
-    }
-
-    private static void BeforeUnregister(LODGroup lg)
-    {
-        if (lg is null || !Known.Remove(lg.Pointer, out var thing))
-            return;
-        thing.Gone = true; // The list lets go of it on its next round.
-        try
-        {
-            thing.Set(1);
+            if (Add(lg.Pointer, new Thing { Piece = lg }))
+                _told++;
         }
         catch (Exception e)
         {
@@ -159,13 +155,125 @@ internal sealed class ViewDistance : IFeature
         }
     }
 
-    private static void Add(IntPtr key, Thing thing)
+    /// <summary>True if it is new.</summary>
+    private static bool Add(IntPtr key, Thing thing)
     {
         if (Known.ContainsKey(key))
-            return;
+            return false;
         thing.Set(_buildings);
         Known[key] = thing;
         All.Add(thing);
+        return true;
+    }
+
+    // ---- what the game does not tell ----
+
+    /// <summary>The next few pieces in the game's lists. It goes round and round, because a wall gets other pictures when it is finished or repaired.</summary>
+    private static void LookThrough(int steps)
+    {
+        if (!RuntimeStructureDatabase.TryGetInstance(out var database) || database == null || database._structureLists == null)
+            return;
+        var lists = database._structureLists;
+        var kinds = 0;
+        while (steps > 0)
+        {
+            if (_type < 0)
+            {
+                var finished = ScrewStructureManager.TryGetInstance(out var manager) && manager != null ? manager._structures : null;
+                if (finished == null || _place >= finished.Count)
+                {
+                    (_type, _place) = (0, 0);
+                    continue;
+                }
+
+                Look(finished[_place++]);
+                Step();
+                continue;
+            }
+
+            if (_type >= lists.Length)
+            {
+                (_type, _place) = (-1, 0);
+                if (kinds > 0)
+                    return; // Once around is enough for one frame.
+                kinds++;
+                continue;
+            }
+
+            var list = lists[_type];
+            if (list == null || _place >= list.Count)
+            {
+                (_type, _place) = (_type + 1, 0);
+                if (list == null || list.Count == 0)
+                    continue; // Asking for an empty list is cheap.
+            }
+            else
+            {
+                Look(list[_place++]);
+            }
+
+            Step();
+        }
+
+        void Step()
+        {
+            steps--;
+            if (_toLookThrough > 0)
+                _toLookThrough--;
+        }
+    }
+
+    private static void Look(Structure structure)
+    {
+        if (structure == null)
+            return; // The place of one that was destroyed.
+        Found.Clear();
+        foreach (var piece in structure.GetComponentsInChildren<LODGroup>(true))
+            Found.Add(piece);
+        AddFound();
+        if (Found.Count == 0)
+            NoteLayer(structure.GetComponentInChildren<Renderer>(true));
+    }
+
+    private static void Look(IScrewStructure finished)
+    {
+        var thing = finished?.TryCast<MonoBehaviour>();
+        if (thing == null)
+            return;
+        Found.Clear();
+        // Only its own picture: what lies on a shelf has a distance of its own.
+        var piece = thing.GetComponentInChildren<LODGroup>(true);
+        if (piece != null)
+            Found.Add(piece);
+        AddFound();
+        if (Found.Count == 0)
+            NoteLayer(thing.GetComponentInChildren<Renderer>(true));
+    }
+
+    private static void AddFound()
+    {
+        foreach (var piece in Found)
+        {
+            if (Add(piece.Pointer, new Thing { Piece = piece }))
+                _searched++;
+        }
+    }
+
+    private static void NoteLayer(Renderer picture)
+    {
+        if (picture != null)
+            _layerMask |= 1 << picture.gameObject.layer;
+    }
+
+    /// <summary>How many places the game's lists have. New pieces make it go through all of them again, quickly.</summary>
+    private static int CountBuilt()
+    {
+        var count = ScrewStructureManager.TryGetInstance(out var manager) && manager != null && manager._structures != null ? manager._structures.Count : 0;
+        if (!RuntimeStructureDatabase.TryGetInstance(out var database) || database == null || database._structureLists == null)
+            return count;
+        foreach (var list in database._structureLists)
+            count += list?.Count ?? 0;
+        return count;
     }
 
     private static void Failed(Exception e)
@@ -197,15 +305,27 @@ internal sealed class ViewDistance : IFeature
                 _left--;
             Visit(_cursor);
         }
+
+        if (_buildings == 1 || Safe.Off)
+            return; // As in the game: nothing to look for.
+        Doing = "looking for pieces";
+        try
+        {
+            LookThrough(_toLookThrough > 0 ? StructuresAfterChange : 1);
+        }
+        catch (Exception e)
+        {
+            _place++; // Not the same one again.
+            Failed(e);
+        }
     }
 
     private static void Visit(int index)
     {
         var thing = All[index];
-        if (thing.Gone || thing.Destroyed)
+        if (thing.Destroyed)
         {
-            if (!thing.Gone)
-                Forget(thing);
+            Forget(thing);
             All[index] = All[^1];
             All.RemoveAt(All.Count - 1);
             return;
@@ -216,9 +336,7 @@ internal sealed class ViewDistance : IFeature
         if (thing.LayerKnown)
             return;
         thing.LayerKnown = true;
-        var picture = thing.Piece.GetComponentInChildren<Renderer>(true);
-        if (picture != null)
-            _layerMask |= 1 << picture.gameObject.layer;
+        NoteLayer(thing.Piece.GetComponentInChildren<Renderer>(true));
     }
 
     private static void Forget(Thing thing)
@@ -241,6 +359,14 @@ internal sealed class ViewDistance : IFeature
         {
             _buildings = buildings;
             _left = All.Count;
+            _built = 0;
+        }
+
+        if (_buildings > 1)
+        {
+            var built = CountBuilt();
+            if (built != _built)
+                (_built, _toLookThrough) = (built, built + 100); // The kinds without a piece count a little.
         }
 
         if (world != _world && FindWorldNumbers())
@@ -374,6 +500,7 @@ internal sealed class ViewDistance : IFeature
     public void Reset()
     {
         (_buildings, _world, _layerMask, _layersDone, _cursor, _left, _nextLook) = (1, 1, 0, 0, 0, 0, 0f);
+        (_type, _place, _toLookThrough, _built, _told, _searched) = (0, 0, 0, 0, 0, 0);
         ScaleWorld();
         foreach (var (setting, usual) in Layers.Values)
         {
@@ -385,6 +512,7 @@ internal sealed class ViewDistance : IFeature
         Layers.Clear();
         Known.Clear();
         All.Clear();
+        Found.Clear();
         Marked.Clear();
         SeenUpTo.Clear();
         Safe.Reset();
@@ -434,30 +562,48 @@ internal sealed class ViewDistance : IFeature
         }
     }
 
+    /// <summary>Watches the pieces themselves and not their pictures: the game may swap those when nobody looks.</summary>
     private static string Mark()
     {
         var me = LocalPlayer.Transform.position;
         Marked.Clear();
         SeenUpTo.Clear();
-        Marked.AddRange(All.Where(t => !t.Gone && t.Piece != null && Vector3.Distance(t.Piece.transform.position, me) < MarkAround));
+        if (!RuntimeStructureDatabase.TryGetInstance(out var database) || database == null)
+            return "FAIL the game's list of buildings was not found";
+        foreach (var list in database._structureLists)
+        {
+            for (var i = 0; list != null && i < list.Count; i++)
+            {
+                var structure = list[i];
+                if (structure != null && Vector3.Distance(structure.transform.position, me) < MarkAround)
+                    Marked.Add(structure);
+            }
+        }
+
         if (Marked.Count == 0)
-            return $"FAIL nothing built within {MarkAround:0} m, {All.Count} pieces known, patched {_patched}";
-        _mark = Marked.Aggregate(Vector3.zero, (sum, t) => sum + t.Piece.transform.position) / Marked.Count;
-        return $"PASS {Marked.Count} pieces are watched, {All.Count(t => t.Storage != null)} shelves and holders known";
+            return $"FAIL nothing built within {MarkAround:0} m, {CountBuilt()} in the game's lists, patched {_patched}";
+        _mark = Marked.Aggregate(Vector3.zero, (sum, s) => sum + s.transform.position) / Marked.Count;
+        var below = Marked.Where(s => s.transform.parent != null).ToList();
+        var bare = Marked.Count(s => Pictures(s).Length == 0);
+        return $"PASS {Marked.Count} pieces are watched, {below.Count} hang below another object{(below.Count == 0 ? "" : $" ({string.Join(", ", below.Select(s => s.transform.parent.name).Distinct().Take(3))})")}, {bare} have no steps of detail; {Counts()}";
     }
+
+    private static string Counts() => $"{_told} told by the grid, {_searched} found by looking, {All.Count} known now, {All.Count(t => t.Times == _buildings)} of them at {_buildings}x";
+
+    private static LODGroup[] Pictures(Structure structure) => structure.GetComponentsInChildren<LODGroup>(true).ToArray();
 
     /// <summary>What the camera really draws right now. The player has to look at it.</summary>
     private static string Seen()
     {
-        var pieces = Marked.Where(t => !t.Gone && t.Piece != null).ToList();
+        var pieces = Marked.Where(s => s != null).ToList();
         if (pieces.Count == 0)
             return "FAIL core view mark first, next to a building";
-        var drawn = pieces.Count(t => t.Piece.GetComponentsInChildren<Renderer>().Any(r => r.isVisible));
-        var off = pieces.Count(t => CullingGrid.IsCellCulled(t.Piece.transform.position));
+        var drawn = pieces.Count(s => s.GetComponentsInChildren<Renderer>().Any(r => r.isVisible));
+        var off = pieces.Count(s => CullingGrid.IsCellCulled(s.transform.position));
         var away = Vector3.Distance(LocalPlayer.Transform.position, _mark);
         if (drawn * 2 >= pieces.Count)
             SeenUpTo[_buildings] = Math.Max(SeenUpTo.GetValueOrDefault(_buildings), away);
-        return FormattableString.Invariant($"INFO at {_buildings}x from {away:0} m: {drawn} of {pieces.Count} pieces are drawn, {off} switched off by the grid; {_lastFrames}");
+        return FormattableString.Invariant($"INFO at {_buildings}x from {away:0} m: {drawn} of {pieces.Count} pieces are drawn, {off} are in cells the grid switches off; {Counts()}; {_lastFrames}");
     }
 
     private static string Further()
@@ -476,9 +622,11 @@ internal sealed class ViewDistance : IFeature
         var bias = QualitySettings.lodBias;
         var sizes = new List<float>();
         var layers = new List<string>();
-        foreach (var piece in Marked.Where(t => !t.Gone && t.Piece != null).Select(t => t.Piece).Take(60))
+        foreach (var piece in Marked.Where(s => s != null).SelectMany(Pictures).Take(60))
         {
             var steps = piece.GetLODs();
+            if (steps.Length == 0)
+                continue;
             var last = steps[steps.Length - 1].screenRelativeTransitionHeight;
             sizes.Add(last <= 0f ? float.MaxValue : piece.size * piece.transform.lossyScale.y * bias / (2f * tangent * last));
             var picture = piece.GetComponentInChildren<Renderer>(true);
@@ -487,8 +635,8 @@ internal sealed class ViewDistance : IFeature
         }
 
         if (sizes.Count == 0)
-            return "FAIL core view mark first, next to a building";
+            return Marked.Count == 0 ? "FAIL core view mark first, next to a building" : "FAIL the marked pieces have no steps of detail";
         sizes.Sort();
-        return FormattableString.Invariant($"INFO at {_buildings}x: circle of the grid {(_grid == null ? 0f : _grid._onRadius):0} (usual {_usualRadius:0}), pieces too small beyond {sizes[0]:0} to {sizes[^1]:0} m (half of them {sizes[sizes.Count / 2]:0}), layers {string.Join(", ", layers.Distinct())} (0 = no limit), camera up to {camera.farClipPlane:0} m, detail factor {bias:0.##}, world numbers {string.Join(" ", LodManager.Instance.RangeMultiplierPerQuality.ToArray().Select(n => n.ToString("0.##")))}");
+        return FormattableString.Invariant($"INFO at {_buildings}x: circle of the grid {(_grid == null ? 0f : _grid._onRadius):0} (usual {_usualRadius:0}), pieces too small beyond {sizes[0]:0} to {sizes[^1]:0} m (half of them {sizes[sizes.Count / 2]:0}), layers {string.Join(", ", layers.Distinct())} (0 = no limit), {Counts()}, camera up to {camera.farClipPlane:0} m, detail factor {bias:0.##}, world numbers {string.Join(" ", LodManager.Instance.RangeMultiplierPerQuality.ToArray().Select(n => n.ToString("0.##")))}");
     }
 }

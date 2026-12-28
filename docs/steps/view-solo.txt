@@ -16,56 +16,42 @@ build base
   core view limits
 # PART 1: as in the game. From where is the house still drawn? "seen" only tells
 base away 100
-  wait 6
-  core view seen
+  base seen
 base away 200
-  wait 6
-  core view seen
+  base seen
 base away 300
-  wait 6
-  core view seen
+  base seen
 base away 450
-  wait 6
-  core view seen
+  base seen
 base away 700
-  wait 6
-  core view seen
+  base seen
 # PART 2: twice as far
 core costreset
 core view buildings 2
 wait 3
 core view limits
 base away 200
-  wait 6
-  core view seen
+  base seen
 base away 300
-  wait 6
-  core view seen
+  base seen
 base away 450
-  wait 6
-  core view seen
+  base seen
 base away 700
-  wait 6
-  core view seen
+  base seen
 # PART 3: four times as far
 base away 450
-  wait 6
-  picture view-450-2x
+  base seen view-450-2x
 core view buildings 4
 wait 3
 core view limits
 base away 300
-  wait 6
-  core view seen
+  base seen
 base away 450
-  wait 6
-  core view seen
+  base seen view-450-4x
 base away 700
-  wait 6
-  core view seen
+  base seen
 base away 1000
-  wait 6
-  core view seen
+  base seen
 core view further
 core cost
 # PART 4: frames next to the house, then with the island further away too
