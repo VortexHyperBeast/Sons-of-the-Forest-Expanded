@@ -33,6 +33,10 @@ Read only the section you need. Bears, old mutants, ziplines: `CREATURES.md`. "R
 - Knight V = item 630. `_alwaysDropOnUnequip` drops it, `_canNotBeStored` and `SanityCheckItems` remove it after loading and from a dead player's backpack. Only the local player rides (`PlayerKnightVAction`); the limits are in `KnightVControlDefinition`. A stored one is lost when the mod is taken out.
 - New things in the inventory: `ItemTools.ItemBuilder(prefab, item, true).AddInventoryItem()`, with a collider and the layer `Inventory`.
 - Our ids in worlds, **never change**: printers' items 8390 to 8392, recipe, prefab and print 8390740 to 8390751; cargo cart recipe 78141, prefab 78140.
+- What only goes into the arms (logs) is what `HeldOnlyItemController.GetControlledItem` knows, NOT `ItemData._canNotBeStored`: a log given to the player lay in the arms and 0 were counted in the bag (round of test-run296). Ask `CartItems.InArms`. `Lift` counts at once (read).
+- A `GenericInteraction` (the game's "E") can be focused without showing anything; `_interactGui` active = the player sees it. Switched off (`enabled`) it shows nothing and hears no key (read).
+- Cannibals have none of the usual bone names (seen); `Cloth.Hittable` finds a body part by its `DamageNode` ("BodyCollision", "leftArmCollision").
+- State of the carts: in the round of test-run296 making and finding carts, sticks in and out, the pile of a destroyed cart and saving worked. Fixed after it, **not run again**: logs, the "E" at the crates (now in their middle, the game's own rests while it is there), crates hanging above the golf cart's roof. Never run: the window, towing. Traders never walked to the player there, cause not proven: they now go to walkable ground next to the player, `core trade status` says what they do.
 - `LogSledController` switches its log storage on again whenever a player lets go (`TryDisconnectCleanup`). A cargo cart without the mod is a normal log sled, its things are gone.
 - Diving gear: rebreather item 444, on while `FpCharacter._isAnimControllerSwimming`; taken off before every save.
 

@@ -14,6 +14,11 @@ until 15 carts golf
   core carts look golf
   wait 1
   picture carts-golf-empty
+  core carts use
+    wait 1
+    core carts window
+    core carts press close
+    wait 1
 # PART 2: things from the bag into it and back
 give Stick 10
 core carts bag
@@ -33,6 +38,13 @@ core carts give 78 1
   core carts look golf
   wait 1
   picture carts-golf-logs
+  # Out again: exactly one, and one less in the cart
+  core carts take golf 78 1
+  until 5 carts has golf 78 1
+  wait 1
+  core carts has golf 78 1
+  core carts put golf 78 1
+  until 5 carts has golf 78 2
 # PART 4: a cargo cart, as if it had been built
 core carts make
 until 10 carts count 1
@@ -81,7 +93,8 @@ until 10 carts count 1
         core carts free cargo
         until 5 carts pulled 1
 # PART 7: a destroyed cart leaves its things on the ground
-core carts take golf 392 2
+core carts empty cargo
+give Stick 2
 wait 1
 core carts put cargo 392 1
 until 5 carts has cargo 392 1

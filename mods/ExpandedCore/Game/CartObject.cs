@@ -9,6 +9,7 @@ namespace ExpandedCore;
 internal sealed class CartObject
 {
     private CartLooks _looks;
+    private readonly List<GenericInteraction> _quiet = new();
     private bool _crates;
 
     public Transform Root { get; private init; }
@@ -67,29 +68,47 @@ internal sealed class CartObject
         return false;
     }
 
-    /// <summary>The game offers something itself right now, such as a seat: that goes first.</summary>
-    public bool GameOffers
+    /// <summary>What the game offers here itself: seats and pushing, or the handles of the sled.</summary>
+    private IEnumerable<GenericInteraction> GamePrompts()
     {
-        get
+        if (Sled != null && Sled._mainInteraction != null)
+            yield return Sled._mainInteraction;
+        if (Golf == null)
+            yield break;
+        foreach (var seat in Golf._playerInteractions)
         {
-            if (Sled != null)
-                return Sled._mainInteraction != null && Sled._mainInteraction.InteractionFocused;
-            if (Golf == null)
-                return false;
-            foreach (var seat in Golf._playerInteractions)
-            {
-                if (seat != null && seat.InteractionFocused)
-                    return true;
-            }
-
-            foreach (var shove in Golf._shoveInteractions)
-            {
-                if (shove != null && shove.InteractionFocused)
-                    return true;
-            }
-
-            return false;
+            if (seat != null)
+                yield return seat;
         }
+
+        foreach (var shove in Golf._shoveInteractions)
+        {
+            if (shove != null)
+                yield return shove;
+        }
+    }
+
+    /// <summary>The game shows its own button right now, such as for a seat, or would show it if ours were not there.</summary>
+    public bool GameOffers => GamePrompts().Any(p => p.InteractionFocused && (_quiet.Count > 0 || p._interactGui == null || p._interactGui.activeInHierarchy));
+
+    /// <summary>While our button is there the game's rest: both hear the same key, and nobody wants to sit down when they open a crate.</summary>
+    public void Quiet(bool on)
+    {
+        if (on)
+        {
+            foreach (var prompt in GamePrompts().Where(p => p.enabled))
+            {
+                prompt.enabled = false;
+                if (_quiet.All(q => q.Pointer != prompt.Pointer))
+                    _quiet.Add(prompt);
+            }
+
+            return;
+        }
+
+        foreach (var prompt in _quiet.Where(p => p != null))
+            prompt.enabled = true;
+        _quiet.Clear();
     }
 
     /// <summary>The sled gets crates instead of its own places for logs. The game switches them on again whenever somebody lets go of it.</summary>
@@ -127,6 +146,7 @@ internal sealed class CartObject
         }
 
         Draw(null);
+        Quiet(false);
         UseCrates(false);
         Id = 0;
         Pulled = null;

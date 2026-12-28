@@ -7,13 +7,16 @@ namespace ExpandedCore;
 /// <summary>The game's own "E" at the crates a player looks at.</summary>
 internal static class CartPrompt
 {
-    private const float Reach = 2.6f;
+    private const float Reach = 3.2f; // From the eyes to the middle of the crates.
     private const float Around = 5f;
     private const float Looking = 0.8f;
+    private const float Straight = 0.93f; // Where the game offers something too, one has to look at the crates themselves.
+    private const float InFront = 0.45f; // Outside the wood, not inside it.
     private const float NearEvery = 0.25f;
 
     private static readonly List<CartObject> Close = new();
     private static GameObject _prompt;
+    private static CartObject _quiet;
     private static float _nextNear;
 
     public static bool IsNear => Close.Count > 0;
@@ -51,7 +54,7 @@ internal static class CartPrompt
                 continue;
             var way = cart.PromptAt - camera.position;
             var straight = Vector3.Dot(way.normalized, camera.forward);
-            if (way.magnitude > Reach || straight < most || cart.HasMe || cart.GameOffers)
+            if (way.magnitude > Reach || straight < most || cart.HasMe || (straight < Straight && cart.GameOffers))
                 continue;
             (best, most) = (cart, straight);
         }
@@ -68,8 +71,27 @@ internal static class CartPrompt
         return Carts.Put(cart.Id, held, 1) > 0 ? "PASS put one in" : "FAIL it did not go in";
     }
 
+    /// <summary>For the tests: why there is no button.</summary>
+    public static string Describe()
+    {
+        var (camera, me) = (LocalPlayer.MainCamTr, LocalPlayer.Transform.position);
+        var controls = Sons.Input.InputSystem.InputMapping.@default.enabled ? "" : ", the player's controls rest";
+        if (Carts.Here.Where(o => o.Id != 0 && o.Alive).MinBy(o => Vector3.Distance(o.PromptAt, me)) is not { } cart)
+            return $"no cart here{controls}";
+        var way = cart.PromptAt - camera.position;
+        return FormattableString.Invariant($"{cart.Kind} {cart.Id}: {way.magnitude:0.0} m from the eyes, looks {Vector3.Dot(way.normalized, camera.forward):0.00} at it, the game offers {cart.GameOffers}, drives {cart.HasMe}, crates {cart.Layout != null}{controls}");
+    }
+
     private static void Show(CartObject cart)
     {
+        if (_quiet != cart)
+        {
+            LetGameSpeak();
+            _quiet = cart;
+        }
+
+        // Again and again: the game switches seats on when somebody gets up.
+        cart?.Quiet(true);
         if (cart == null)
         {
             if (_prompt != null && _prompt.activeSelf)
@@ -83,15 +105,24 @@ internal static class CartPrompt
             SonsUiTools.CreateLinkUi(_prompt.transform, "screen.use", Reach + 1f);
         }
 
-        _prompt.transform.position = cart.PromptAt;
+        var way = LocalPlayer.MainCamTr.position - cart.PromptAt;
+        _prompt.transform.position = cart.PromptAt + way.normalized * Mathf.Min(InFront, way.magnitude * 0.4f);
         if (!_prompt.activeSelf)
             _prompt.SetActive(true);
+    }
+
+    private static void LetGameSpeak()
+    {
+        if (_quiet is { Alive: true })
+            _quiet.Quiet(false);
     }
 
     public static void Reset()
     {
         Close.Clear();
         At = null;
+        LetGameSpeak();
+        _quiet = null;
         if (_prompt != null)
             UnityEngine.Object.Destroy(_prompt);
         _prompt = null;

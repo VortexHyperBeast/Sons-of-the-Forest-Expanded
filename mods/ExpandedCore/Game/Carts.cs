@@ -431,6 +431,9 @@ internal sealed class Carts : IFeature
 
         if (parts[0] == "take" && int.TryParse(parts.ElementAtOrDefault(1), NumberStyles.None, CultureInfo.InvariantCulture, out var from) && Book.Carts.TryGetValue(from, out var cart) && cart.Kind == CartKind.Pile)
             Gone[from] = cart.Place;
+        // Nobody can bring back what the game does not have.
+        if (parts is ["back", _, _, _] && Cart.GoodKey(parts[2]) && CartItems.Find(Cart.ItemOf(parts[2])) == null)
+            return;
         var on = _readFrom != null && Settings.CartsOn;
         var answer = CartTalk.Do(Book, request, (kind, item) => on ? CartItems.MostOf(kind, item) : 0, Near);
         if (answer.Text != null || answer.Key != null)
@@ -554,7 +557,7 @@ internal sealed class Carts : IFeature
             _stare = null;
     }
 
-    private const string Usage = "carts status, list, bag, give ITEM N, put ID ITEM N, take ID ITEM N, has ID ITEM N, count N, make, makegolf, drive ID SECONDS, golf, go ID, look ID, use, window, open ID, close, press NAME, all NAME, hitch ID, free ID, pulled N, wreck ID, special, saved, garbage, dump, power";
+    private const string Usage = "carts status, list, bag, give ITEM N, put ID ITEM N, take ID ITEM N, has ID ITEM N, empty ID, count N, make, makegolf, drive ID SECONDS, golf, go ID, look ID, use, window, open ID, close, press NAME, all NAME, hitch ID, free ID, pulled N, wreck ID, special, saved, garbage, dump, power";
 
     public static string Test(string text)
     {
@@ -597,6 +600,13 @@ internal sealed class Carts : IFeature
             case "has":
                 var count = Shown.GetValueOrDefault(IdOf(rest[0]))?.CountOf(ItemOf(rest[1])) ?? -1;
                 return Check(count == CartItems.Number(rest[2]), $"{count} in it, {CartItems.CountOf(ItemOf(rest[1]))} carried");
+            case "empty":
+                var full = Shown.GetValueOrDefault(IdOf(rest[0]));
+                if (full == null || BoltNetwork.isClient)
+                    return "FAIL only the host, and only a cart";
+                foreach (var (key, there) in full.Things.ToList())
+                    Book.Take(full.Id, key, there);
+                return Check(full.Total == 0, $"{full.Total} left in it");
             case "count":
                 return Check(Shown.Values.Count(c => c.Kind != CartKind.Golf) == CartItems.Number(rest[0]), $"{Shown.Values.Count(c => c.Kind == CartKind.Cargo)} cargo cart(s), {Shown.Values.Count(c => c.Kind == CartKind.Pile)} pile(s)");
             case "make":
@@ -610,7 +620,7 @@ internal sealed class Carts : IFeature
                 return Check(golf?.Layout != null, golf == null ? "no golf cart here" : FormattableString.Invariant($"golf cart {golf.Id}, {Vector3.Distance(golf.Root.position, here.position):0} m away, crates {golf.Layout}"));
             case "go":
                 var goal = ObjectOf(IdOf(rest[0])) ?? throw new FormatException();
-                var beside = goal.Kind == CartKind.Golf ? (goal.PromptAt - goal.Root.position) * 1.7f : goal.Root.right * 1.8f;
+                var beside = goal.Kind == CartKind.Golf && goal.Layout is { } golfAt ? goal.Root.TransformVector(golfAt.Rear) * 1.3f : goal.Root.right * 1.8f;
                 PlayerTeleportUtil.GotoPosition(goal.Root.position + new Vector3(beside.x, 0.6f, beside.z));
                 return "PASS there";
             case "look":
@@ -618,7 +628,7 @@ internal sealed class Carts : IFeature
                 (_stare, _stareUntil) = (seen, Time.time + StareTime);
                 return "PASS looks at it";
             case "use":
-                return CartPrompt.At == null ? "FAIL no prompt right now" : CartPrompt.Use(CartPrompt.At);
+                return CartPrompt.At == null ? $"FAIL no prompt right now: {CartPrompt.Describe()}" : CartPrompt.Use(CartPrompt.At);
             case "window":
                 return $"{(CartScreen.IsOpen ? "PASS" : "FAIL")} {CartScreen.Describe()}";
             case "open":
@@ -703,7 +713,7 @@ internal sealed class Carts : IFeature
     private static string Garbage()
     {
         var before = string.Join('\n', Shown.Values.Select(c => c.ForGuests()));
-        foreach (var request in new[] { "", "put", "put|1", "put|1|x|1", "put|1|78|-5", "put|1|999999|1", "put|99999|392|1", "take|1|392|0", "take|99999|392|1", "hitch|1|1", "hitch|1|99999", "free|99999", "back|99999|392|1", new string('x', 1500) })
+        foreach (var request in new[] { "", "put", "put|1", "put|1|x|1", "put|1|78|-5", "put|1|999999|1", "back|1|999999|1", "put|99999|392|1", "take|1|392|0", "take|99999|392|1", "hitch|1|1", "hitch|1|99999", "free|99999", "back|99999|392|1", new string('x', 1500) })
             Ask(request);
         return Check(string.Join('\n', Shown.Values.Select(c => c.ForGuests())) == before, "nothing changed at once; on a guest look again after a second");
     }
@@ -711,7 +721,7 @@ internal sealed class Carts : IFeature
     /// <summary>For finding out why crates are in the wrong place.</summary>
     private static string Dump()
     {
-        foreach (var thing in Objects.Where(o => o.Alive).Take(6))
+        foreach (var thing in Objects.Where(o => o.Alive).GroupBy(o => o.Kind).Select(g => g.MinBy(o => Vector3.Distance(o.Root.position, LocalPlayer.Transform.position))))
         {
             CoreLog.Info($"carts dump: {thing.Kind} {thing.Id}, space {CartLooks.Measure(thing.Root)}, crates {thing.Layout}");
             foreach (var renderer in thing.Root.GetComponentsInChildren<MeshRenderer>(true).Take(60))

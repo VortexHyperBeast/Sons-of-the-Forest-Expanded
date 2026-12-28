@@ -118,8 +118,8 @@ internal static class Cloth
         var bands = new List<GameObject>();
         foreach (var left in new[] { true, false })
         {
-            var upper = Bone(animator, left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm, left ? "LeftArm" : "RightArm");
-            var lower = Bone(animator, left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm, left ? "LeftForeArm" : "RightForeArm");
+            var upper = Bone(animator, left ? HumanBodyBones.LeftUpperArm : HumanBodyBones.RightUpperArm, left ? "LeftArm" : "RightArm") ?? Hittable(body, left ? "leftArmCollision" : "rightArmCollision");
+            var lower = Bone(animator, left ? HumanBodyBones.LeftLowerArm : HumanBodyBones.RightLowerArm, left ? "LeftForeArm" : "RightForeArm") ?? Hittable(body, left ? "leftLowerArmCollision" : "rightLowerArmCollision");
             if (upper == null || lower == null)
                 continue;
             var band = new GameObject("ExpandedCloth") { layer = layer ?? upper.gameObject.layer };
@@ -161,6 +161,13 @@ internal static class Cloth
 
         return null;
     }
+
+    /// <summary>
+    /// The people have no names for their bones that we know (seen in the game: none of the usual ones is there), but the parts one can hit have, and those move with the bones.
+    /// </summary>
+    /// <param name="part">As in the game: "BodyCollision", "leftArmCollision", "leftLowerArmCollision".</param>
+    internal static Transform Hittable(Component body, string part) =>
+        body.GetComponentsInChildren<Sons.Weapon.DamageNode>(true).FirstOrDefault(n => n != null && n.gameObject.name.Equals(part, StringComparison.OrdinalIgnoreCase))?.transform;
 
     private static Mesh MeshOf()
     {

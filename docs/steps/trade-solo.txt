@@ -33,14 +33,20 @@ until 60 trade ready
   wait 2
   picture trade-sack at MaleCannibal
 # PART 3: the prompt and the window
+# If he does not come by himself (part 2 says so), the player goes to him: the window is tested anyway
+core trade go
 core trade stare
   until 20 trade prompt
   core trade use
+    wait 1
     core trade window
+    core trade press close
+    until 5 trade nowindow
 core trade stare off
 core trade give 437 3
 core trade give 433 4
 until 60 trade ready
+  core trade go
   core trade open
     wait 1
     # Tape for food alone: they refuse, nothing leaves the bag
@@ -73,13 +79,16 @@ core trade ask
 core trade ask 433:1 419:99
 core trade ask 433:1 390:1
 core trade ask 419:1 392:1
-core trade stock 419 3
+# Nothing more than what part 3 bought
+core trade deals 1
+  core trade stock 419 3
 core trade saved
 # PART 5: allies sell rare things, and a hint shows a hidden place of the game's map
 core peace make allied
 core trade hidden
 core trade give 592 3
 until 60 trade ready
+  core trade go
   core trade open
     wait 1
     core trade press mine 592
@@ -96,6 +105,8 @@ core peace unwatch
 core trade home
 enemies clear
 until 20 trade none
+# Away from the camp, where other people live
+goto apart
 core peace make friendly
 core trade visit
   core trade icons

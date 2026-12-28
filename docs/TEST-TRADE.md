@@ -1,6 +1,6 @@
 # Trading with tribes (step 8)
 
-One PC, a new world: `console host alone`, then `console run trade-solo.txt` (about 10 minutes; part of `console round`). In co-op only when that works: `trade-host.txt` and `trade-guest.txt` together. Nothing of it has run in the game yet.
+One PC, a new world: `console host alone`, then `console run trade-solo.txt` (about 10 minutes; part of `console round`). In co-op only when that works: `trade-host.txt` and `trade-guest.txt` together. In its first round (test-run296) the trader never came nearer than 8 m, so the window closed at once: it closes further than 6.5 m from him. If part 2 fails again, send the text of that FAIL: it says where he wants to go and what he does. The window is tested anyway (`core trade go`).
 
 | Part | Right when |
 |---|---|
