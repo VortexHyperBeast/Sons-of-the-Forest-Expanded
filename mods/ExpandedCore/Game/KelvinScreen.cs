@@ -2,7 +2,6 @@ using TheForest.Utils;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
-using InputState = Sons.Input.InputState;
 using InputSystem = Sons.Input.InputSystem;
 
 namespace ExpandedCore;

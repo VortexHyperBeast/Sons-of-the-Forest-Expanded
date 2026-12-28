@@ -1,6 +1,7 @@
 using Construction;
 using Endnight.Utilities;
 using Sons.Ai.Vail;
+using Sons.Characters;
 using Sons.Environment;
 using TheForest.Utils;
 using UnityEngine;
