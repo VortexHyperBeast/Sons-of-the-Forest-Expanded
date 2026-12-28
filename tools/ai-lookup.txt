@@ -1,2 +1,3 @@
-^(MaleCannibal|FemaleCannibal|FatMale|Heavy)
-Combat|LeaveCombat|Stalking|World
+^(MuddyVail)
+Sleeping
+MooseActor|ArmsyActor|CreepyVirginia

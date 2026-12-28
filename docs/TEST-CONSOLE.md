@@ -60,6 +60,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `torch build standing`, `torch build wall` | host | that torch stands near the player |
 | `knightbag give`, `store`, `take`, `drop`, `count 1`, `clear` (also `second`, `key`, `open`, `close`, `drain`, `charge`) | each player for themselves | the Knight V in the hand, the inventory and on the ground within 25 m: every step checks that none was lost or doubled. `store` = as the key, `key` = the real key E (the game must be the front window), `take` = opens the inventory and clicks it |
 | `wear` | both | this player puts on the strongest armour, up to 10 pieces |
+| `zipline 36` | host | puts up a zipline of 36 m near the player, from the higher side to the lower one |
 | `virginia gun pistol`, `virginia gun shotgun` | host | she has it |
 | `virginia knock` | host | more damage than she can take; she must not be dead |
 | `virginia help` | both | stands next to her for 8 s |

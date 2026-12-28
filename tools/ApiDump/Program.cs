@@ -11,6 +11,8 @@ const string MembersOnly = "members ";
 var patterns = lines.Where(l => !l.StartsWith(NamesOnly) && !l.StartsWith(MembersOnly)).Select(ToRegex).ToList();
 var memberPatterns = lines.Where(l => l.StartsWith(MembersOnly)).Select(l => ToRegex(l.Substring(MembersOnly.Length))).ToList();
 var namePatterns = lines.Where(l => l.StartsWith(NamesOnly)).Select(l => ToRegex(l.Substring(NamesOnly.Length))).ToList();
+// With what is in the list, otherwise a caller cannot be written.
+static string Name(TypeReference type) => type is GenericInstanceType full ? $"{type.Name}<{string.Join(", ", full.GenericArguments.Select(Name))}>" : type.Name;
 static Regex ToRegex(string line) => new("^(" + line + ")$");
 
 foreach (var file in Directory.GetFiles(args[0], "*.dll").OrderBy(f => f))
@@ -33,8 +35,8 @@ foreach (var file in Directory.GetFiles(args[0], "*.dll").OrderBy(f => f))
         foreach (var f in type.Fields.Where(f => type.IsValueType && !f.Name.StartsWith("Native")))
             Console.WriteLine($"API    field {f.FieldType.Name} {f.Name}");
         foreach (var p in type.Properties)
-            Console.WriteLine($"API    prop {p.PropertyType.Name} {p.Name}");
+            Console.WriteLine($"API    prop {Name(p.PropertyType)} {p.Name}");
         foreach (var m in type.Methods.Where(m => !m.IsGetter && !m.IsSetter && !(m.IsConstructor && m.IsStatic)))
-            Console.WriteLine($"API    {(m.IsStatic ? "static " : "")}{m.ReturnType.Name} {m.Name}({string.Join(", ", m.Parameters.Select(a => a.ParameterType.Name + " " + a.Name))})");
+            Console.WriteLine($"API    {(m.IsStatic ? "static " : "")}{Name(m.ReturnType)} {m.Name}({string.Join(", ", m.Parameters.Select(a => Name(a.ParameterType) + " " + a.Name))})");
     }
 }

@@ -8,6 +8,7 @@
   <ItemGroup>
     <!-- Only the plain logic: everything else needs the game. -->
     <Compile Include="../../mods/ExpandedCore/Logic/*.cs" LinkBase="Logic" />
+    <None Include="../../mods/ExpandedCore/Bear/bear.bin" Link="bear.bin" CopyToOutputDirectory="Always" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />

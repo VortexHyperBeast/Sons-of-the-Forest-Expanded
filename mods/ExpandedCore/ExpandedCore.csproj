@@ -22,6 +22,7 @@
     <Reference Include="$(Refs)/Game/Il2Cppmscorlib.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Il2CppSystem.Core.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Atmosphere.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Ai.Vail.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Ai.Utilities.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Animation.Mae.dll" Private="false" />
@@ -38,7 +39,6 @@
     <Reference Include="$(Refs)/Game/Drawing.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Construction.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Construction.Utils.dll" Private="false" />
-    <Reference Include="$(Refs)/Game/Sons.Atmosphere.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.FMOD.dll" Private="false" />
     <Reference Include="$(Refs)/Game/FMOD.Unity.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Interfaces.dll" Private="false" />
@@ -65,6 +65,7 @@
     <Reference Include="$(Refs)/Game/UnityEngine.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.AnimationModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.ImageConversionModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.UI.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.InputLegacyModule.dll" Private="false" />
@@ -72,8 +73,8 @@
     <Reference Include="$(Refs)/Game/Sons.VFX.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.Localization.dll" Private="false" />
     <EmbeddedResource Include="Resources/*.png" />
-    <Reference Include="$(Refs)/Game/UnityEngine.ImageConversionModule.dll" Private="false" />
     <EmbeddedResource Include="gyro-page.png" LogicalName="ExpandedCore.gyro-page.png" />
+    <EmbeddedResource Include="Bear/*" LogicalName="Bear.%(Filename)%(Extension)" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>
 </Project>

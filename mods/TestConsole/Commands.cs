@@ -95,6 +95,8 @@ internal static class Commands
                 return Torches.Run(rest);
             case "knightbag":
                 return KnightBag.Run(rest);
+            case "zipline":
+                return Rope.Put(rest.Length == 0 ? 36f : World.TryNumber(rest[0], out var length) && length is >= 15 and <= 150 ? length : throw new CommandFailed("zipline 36, 15 to 150 m"));
             case "wear":
                 return Wear.Best();
             case "build":

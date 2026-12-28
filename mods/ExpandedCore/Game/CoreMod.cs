@@ -47,6 +47,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             SolarSound.Patch(HarmonyInstance);
             ViewDistance.Patch(HarmonyInstance);
             RiverLogs.Patch(HarmonyInstance);
+            Creatures.Patch(HarmonyInstance);
             Session.Init(folder, Manifest.Version);
             Printers.Init();
             Characters = new CharacterLog(Path.Combine(folder, "characters"));
@@ -79,12 +80,16 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             Features.Add(new Printers());
             Gyros.Init(folder);
             Features.Add(new Gyros());
+            Features.Add(new Mutants());
+            Features.Add(new Ziplines());
+            Features.Add(new Bears());
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
             Settings.MapKey.Notify(MapMarks.OpenFromKey);
             Settings.GoggleKey.Notify(Goggles.SwitchKey);
             Settings.TorchKey.Notify(Torch.Switch);
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();
+            BearBody.Read();
             CompileAhead();
             LongFrameProbe.Calibrate();
             LoadedCode.Watch();
@@ -114,6 +119,9 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             CartBlueprint.AddToGame();
         }
 
+            BearBody.LoadAhead();
+        }
+
         CoreLog.Info($"scene {sonsScene}, the mod took {clock.ElapsedMilliseconds} ms");
     }
 
@@ -121,6 +129,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
     {
         BlockedLoad.AtTitle();
         Features.Reset();
+        Creatures.Reset();
         Worlds.Reset();
     }
 

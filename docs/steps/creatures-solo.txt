@@ -1,0 +1,77 @@
+# One PC alone, new world (console host alone): console run creatures-solo.txt, about 20 minutes
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+day 5
+time day
+core ready
+enemies clear
+goto apart
+core costreset
+# PART 1: a bear comes, looks like a bear and warns
+until 60 bears homes
+core bears here 45
+  until 20 bears near
+  until 10 bears look
+  core bears status
+core bears show roars
+wait 3
+# PART 2: somebody close: it warns, attacks, charges, and its paw hits (god mode keeps the player alive)
+core bears here 18
+  until 20 bears near
+  until 30 bears roared
+  until 30 bears attacks
+  until 60 bears swiped
+  until 60 bears hitme
+  core bears status
+# PART 3: small cannibals run from it, a group and a big one may fight
+core bears here 25
+  until 20 bears near
+  spawn MaleCannibal
+    until 40 bears fled
+enemies clear
+core bears here 25
+  until 20 bears near
+  spawn heavy 2
+    until 60 bears fought
+    until 60 bears hitcannibal
+    core bears status
+enemies clear
+# PART 4: a dead bear stays a bear and gives its hides
+core bears here 20
+  until 20 bears near
+  core bears kill
+    until 10 bears died
+    core bears look
+core bears status
+core cost
+# PART 5: a zipline, cannibals ride it
+core bears off
+goto apart
+enemies clear
+zipline 36
+  until 10 ziplines ropes
+  core ziplines watch
+  spawn MaleCannibal 3
+    until 60 ziplines rode
+    until 40 ziplines arrived
+    until 60 ziplines riding
+      core ziplines hit
+      until 5 ziplines fell
+  core ziplines unwatch
+core ziplines status
+core cost
+enemies clear
+core bears on
+# PART 6: old mutants: nobody before day 21, then one at night
+core mutants armour
+day 15
+core mutants due
+wait 20
+core mutants none
+day 22
+time night
+core mutants due
+until 60 mutants came
+core mutants status
+core cost
+core status

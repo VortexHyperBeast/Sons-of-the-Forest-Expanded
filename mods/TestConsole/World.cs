@@ -316,7 +316,7 @@ internal static class World
     public static bool TryNumber(string text, out float number) =>
         float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number);
 
-    private static Vector3 Position => LocalPlayer.Transform.position;
+    public static Vector3 Position => LocalPlayer.Transform.position;
 
     public static void RequireWorld()
     {
