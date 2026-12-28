@@ -1,12 +1,13 @@
 # Save for everyone, craft, cook and build from nearby storage (step 10)
 
-**Nothing here has run in the game.** "Read" = read in the game's calls. Test: `TEST-SAVE-STORAGE.md`. Names in `off.txt`: `save for everyone`, `craft from storage`.
+**Works in the game on one PC** (round of test-run352): the shared slot, "2/2 saved" and who is missing with a pretended guest, crafting, the line that offers, a blueprint, fetching four logs. Changed after it and **not run again**: how a guest's wish is saved. Never run: free building, the pot, two PCs. "Read" = read in the game's calls. Test: `TEST-SAVE-STORAGE.md`. Names in `off.txt`: `save for everyone`, `craft from storage`.
 
 ## Save for everyone (`SaveForAll.cs`, rules `Logic/SaveRound.cs`)
 - The host saves in the game's own way: the mod sees it and asks every guest to save too. Everybody reads "3/3 saved", or who is not saved and why.
 - A guest who is loading, in a cutscene, on the ground, in the inventory or busy waits for a better moment, up to 60 s. Three tries, 15 s later the host asks once more. No answer for 90 s = not saved. Whoever leaves does not hold up the others.
 - Saved means that `SaveData.zip` was really written: the game only notes its errors in its log and says nothing.
 - A guest who saves (bed, shelter) gets the host's world saved as well, and with it everybody. **This never goes over a save of the host**: each world gets one slot of its own, its name ends in "(shared)", and the number is remembered in `UserData/ExpandedCore/shared-saves.txt`. It is only written over when it holds this very world and has that name, after a backup. No free slot = it says so and saves nothing. At most once in 30 s.
+- While the game writes a world it stands still, as at every save (one PC, about 0.4 s: 0.25 s of work, the rest waiting for disk and picture). For a guest's wish everything of ours happens before, beside the game (copy of the old save) or in frames of its own (looking into the slot, once per session). The host is saved when standing still for 0.7 s, after 20 s in any case, and reads "Saving the world for everybody..." just before. The game's own copy of the old save (`BackupPreviousSave`, packs it once more) is left out there, only if ours was made. The console writes what the rest is made of ("the game wrote a world in ...", `SaveTimes.cs`).
 - Host settings: `save_for_everyone`, `guests_save_world` (both on).
 
 ## Craft from nearby storage (`StorageCraft.cs`, `StorageBenches.cs`, `StorageBuild.cs`, `StoragePrompt.cs`, `Stores.cs`, rules `Logic/StorageRules.cs`)

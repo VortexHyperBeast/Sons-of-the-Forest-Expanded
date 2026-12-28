@@ -65,7 +65,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `virginia knock` | host | more damage than she can take; she must not be dead |
 | `virginia hit 4` | host | this player hits her 4 times, as with an axe; what it does depends on whether she is on the ground |
 | `virginia help` | both | stands next to her for 8 s |
-| `free` | both | closes whatever is open (our windows, inventory, food bag, building book), gives up when on the ground, cuts the rope after a death, skips cutscenes, up to 150 s; PASS = the player can move. The script sends it by itself after "not in a world" and between the parts of a round |
+| `free` | both | closes whatever is open (our windows, inventory, food bag, building book), gives up when on the ground, cuts the rope after a death, skips cutscenes, frees busy hands (by force after about 40 s, the log says so), up to 100 s; `free scene` right after a death waits for its scene first; PASS = the player can move. The script sends it by itself after "not in a world" and between the parts of a round |
 | `down` | both | god mode off, this player goes to the ground; only with a partner in the game |
 | `revived` | both | waits up to 3 minutes until this player is helped up at the same place, then god mode on |
 | `revive` | both | helps up the partner next to this player |
@@ -94,7 +94,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `store open`, `store close`, `store mat 415 1`, `store craft Torch` | both | the inventory; things from the bag onto the mat; what the cog does |
 | `store empty 392`, `store fill 392` | both | none of it in the bag, or as many as fit |
 | `store plan 392 6`, `store hold 10`, `store built 392 4` | host plans, both use | a blueprint that wants at least 6; the build key held at the nearest one; the number of pieces in it |
-| `store place` | both | looks at the ground and builds in what is in the hand, by the game's free building |
+| `store place` | both | looks at up to 24 places on the ground and builds in what is in the hand, by the game's free building; if none will do it says what the game sees |
 | `store shelf`, `store pot`, `store cook`, `store cooked`, `store leave` | host | a shelf for anything; pot with water on the nearest fire and the food bag open; one thing of a recipe in the pot, the other on the shelf; starts cooking; closes the bag |
 | `store far`, `store back` | both | 60 to 100 m away from the shelf and back |
 | `goggles on`, `goggles off` | both | gives, puts on or takes off the game's night vision goggles, with batteries |
