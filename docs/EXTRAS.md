@@ -53,7 +53,7 @@ Read only the section you need. Bears, old mutants, ziplines: `CREATURES.md`. "R
 - Prompts: `UiManager.FindElement("screen.take")`; its icon changes to the gamepad's button by itself. `LinkUiElement.LinkUiElements` with `IsActive` = what the game offers now.
 
 ## Gyrocopter
-Host decides about materials and seats, the pilot's PC flies. Blueprint beside the chainsaw (item 394, Entertainment bunker), found within 25 m; if somebody owns the chainsaw, at the entrance. Guesses to check: height of the seat (`core gyro feet`), shaders, book page, PickUp layer.
+Host decides about materials and seats, the pilot's PC flies. Blueprint beside the chainsaw (item 394, Entertainment bunker), found within 25 m; if somebody owns the chainsaw, at the entrance. Guesses to check: height of the seat (`core gyro feet`), shaders, PickUp layer. The book shows only x 0.06 to 0.64 of a page's square picture (measured), its own texts lie at the top (down to 0.19) and from 0.93 on. With the building book in the hand the view is `GrabBag`, and it is put away with `StashLeftHandItem` + `StashRightHandItem` (read). `LocalPlayer.GameObject`'s layer collides with nothing (measured): ask the capsule's. All of it after the first round is built, **not run in the game yet**.
 
 ## Printers
 Pages are per player and only come by printing, also in creative mode. A broken bunker printer comes back when all players are over 60 m away. Rebuilt ones have a `_printerName` of their own and skip the game's load.

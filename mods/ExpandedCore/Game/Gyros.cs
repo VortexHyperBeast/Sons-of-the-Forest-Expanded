@@ -371,7 +371,8 @@ internal sealed partial class Gyros : IFeature
         GyroModel.Warm();
         GyroSound.Register();
         GyroHud.Build();
-        _ = GyroPage.Picture;
+        if (!Known)
+            GyroBlueprint.Warm();
         return true;
     }
 

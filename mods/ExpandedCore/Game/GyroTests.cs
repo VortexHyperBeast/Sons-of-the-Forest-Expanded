@@ -44,7 +44,8 @@ internal sealed partial class Gyros
                 var spot = Spot is { } s ? $"at {s.Position.x:0.0} {s.Position.y:0.0} {s.Position.z:0.0}" : "nowhere yet";
                 return $"INFO blueprint {(Known ? "found" : "not found")}, {spot}; {Views.Count} gyrocopter(s); {(view == null ? "" : Describe(view))}; {GyroRide.Describe()}; text: {GyroHud.Shown.Replace('\n', '/')}";
             case "solid":
-                return $"INFO flies against: {GyroSolid.Layers()}";
+                var through = GyroSolid.Problem();
+                return Check(through == null, $"{through ?? "good"}, flies against: {GyroSolid.Layers()}");
             case "chainsaw":
                 return GyroBlueprint.ChainsawSeen is { } saw ? $"PASS the chainsaw lies at {saw.x:0.0} {saw.y:0.0} {saw.z:0.0}" : "FAIL no chainsaw was seen near";
             case "spot":
