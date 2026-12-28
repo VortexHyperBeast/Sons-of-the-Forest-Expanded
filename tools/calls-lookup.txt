@@ -1,5 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons.Inventory.StructureStorage::Awake$
-callers Sons.Inventory.StructureStorage::Awake$
-Sons.Inventory.InWorldLayoutItemGroup::RefreshItems$
+.*PlayerRespawnMP::.*
+.*PlayerStats::(KillPlayer|CheckDeath|Fell|FallDownDead|DeadBackpack|.*Respawn.*|.*Dying.*|.*Die.*)
+TheForest.Items.Inventory.PlayerInventory::GetMaxAmountOf$
+.*PlayerPointsOfInterest::.*

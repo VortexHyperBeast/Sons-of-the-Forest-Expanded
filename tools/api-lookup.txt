@@ -1,3 +1,13 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Inventory\.InWorldLayoutItemGroup
+names (Sons|TheForest|Endnight)\..*(Respawn|Death|Dead|Dying|Downed|Revive|KnockedDown|Backpack|BackPack).*
+names .*(PlayerStats|Vitals|LootContainer|PickupsContainer|PlayerBag|DroppedBag|Tombstone).*
+names (Sons|TheForest)\..*(PlayerName|PlayerList|ScoreBoard|Scoreboard|PlayerOverlay|TeamMate|Teammate|PlayerLocator).*
+members .*(BleedOut|Respawn|KilledPlayer|DropAllItems|DropBackpack|DeadBackpack|ReviveTime|BackPack).*
+members (GetMaxAmountOf|MaxAmount|_maxAmount|GetAmountMax|GetMaxAmount)
+TheForest.Utils.LocalPlayer
+Sons.Gameplay.GPS.PlayerPointsOfInterest|.*\.PlayerPointsOfInterest
+.*\.IPlayerState
+.*\.ItemData
+.*\.(Vitals|PlayerVitals)
+.*\.PlayerRespawnMP
