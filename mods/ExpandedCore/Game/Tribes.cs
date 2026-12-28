@@ -313,11 +313,16 @@ internal sealed class Tribes : IFeature
     internal static IEnumerable<(VailActor Actor, int Id, int Tribe)> NearPeople => Members.Values.Where(HasBody).Select(m => (m.Actor, m.Id, m.Tribe));
     internal static IEnumerable<(Vector3 Place, int Tribe)> Camps => Villages.Select(v => (v.Place, _book.TribeAt(v.Place.x, v.Place.z)));
     /// <summary>The tribe of the nearest village, as for everybody who lives here: close to a border the middle of another tribe can be nearer.</summary>
+    internal static int TribeHere(float x, float z) => TribeHere(new Vector3(x, 0f, z));
+    /// <summary>Seen from above, because a camp is remembered without its height.</summary>
+    private static Vector3 HomeNear(Vector3 place) => Villages.Count == 0 ? place : Villages.MinBy(v => Flat(v.Place, place)).Place;
+    private static float Flat(Vector3 a, Vector3 b) => Tactics.Distance(a.x, a.z, b.x, b.z);
+
     internal static int TribeHere(Vector3 place)
     {
         if (_book == null)
             return -1;
-        var home = Villages.Count == 0 ? place : Villages.MinBy(v => Vector3.Distance(v.Place, place)).Place;
+        var home = HomeNear(place);
         return _book.TribeAt(home.x, home.z);
     }
 
@@ -563,7 +568,7 @@ internal sealed class Tribes : IFeature
     private static Member Make(VailActor actor)
     {
         var place = actor.transform.position;
-        var home = Villages.Count == 0 ? place : Villages.FirstOrDefault(v => v.Family != 0 && v.Family == actor.FamilyId, Villages.MinBy(v => Vector3.Distance(v.Place, place))).Place;
+        var home = Villages.Count == 0 ? place : Villages.FirstOrDefault(v => v.Family != 0 && v.Family == actor.FamilyId, Villages.MinBy(v => Flat(v.Place, place))).Place;
         var member = new Member
         {
             Id = actor.UniqueId, Name = $"{actor.TypeId} {actor.UniqueId}", HomeIs = home, Tribe = Peace.TribeOf(actor.UniqueId) ?? _book?.TribeAt(home.x, home.z) ?? -1, Brute = GunRules.IsBig(actor.TypeId.ToString()),
@@ -579,7 +584,7 @@ internal sealed class Tribes : IFeature
         if (member.HomeIs == Vector3.zero)
         {
             // Read from the world.
-            member.HomeIs = Villages.Count == 0 ? member.Position : Villages.MinBy(v => Vector3.Distance(v.Place, member.Position)).Place;
+            member.HomeIs = HomeNear(member.Position);
             member.Brute = GunRules.IsBig(actor.TypeId.ToString());
         }
 

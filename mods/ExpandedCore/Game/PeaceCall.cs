@@ -321,7 +321,7 @@ internal static class PeaceCall
 
     // ---- a camp asks for help ----
 
-    private static List<Vector3> CampsOf(PeaceBook book) => book.Camps.Where(c => Tribes.Book.TribeAt(c.X, c.Z) == book.Ally).Select(c => Wild.Ground(new Vector3(c.X, 0f, c.Z), 25f)).Where(p => p != null).Select(p => p.Value).ToList();
+    private static List<Vector3> CampsOf(PeaceBook book) => book.Camps.Where(c => Tribes.TribeHere(c.X, c.Z) == book.Ally).Select(c => Wild.Ground(new Vector3(c.X, 0f, c.Z), 25f)).Where(p => p != null).Select(p => p.Value).ToList();
 
     private static void MayAsk(PeaceBook book)
     {

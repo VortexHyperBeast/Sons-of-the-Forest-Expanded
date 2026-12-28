@@ -203,7 +203,7 @@ internal static class TradeScreen
         Limit(Mine.Laid, mine.ToDictionary(t => t.Item, t => t.Count));
         Limit(Theirs.Laid, _offer.Goods);
         Mine.Things = Rest(mine.OrderByDescending(t => TradeGoods.Want(t.Item).Worth), Mine.Laid);
-        Theirs.Things = Rest(TradeGoods.Goods.Where(g => _offer.Goods.ContainsKey(g.Item)).Select(g => (g.Item, _offer.Goods[g.Item])), Theirs.Laid);
+        Theirs.Things = Rest(TradeGoods.Goods.Where(g => _offer.Goods.ContainsKey(g.Item)).OrderByDescending(g => g.From).Select(g => (g.Item, _offer.Goods[g.Item])), Theirs.Laid);
         var deal = Laid;
         var allied = _offer.Bond == Bond.Allied;
         ItemWindow.SetText(_title, _offer.Name);
@@ -268,6 +268,15 @@ internal static class TradeScreen
         var slots = words[0] switch { "mine" => Mine.Slots, "theirs" => Theirs.Slots, "mydown" => Mine.Down, "theirdown" => Theirs.Down, _ => null };
         if (slots == null || words.Length < 2)
             return _window.Press(what, null, all);
+        // Further down in the list: the wheel would bring it up.
+        var side = words[0] == "mine" ? Mine : Theirs;
+        var item = Trading.ItemOf(words[1]);
+        if (words[0] is "mine" or "theirs" && side.Things.FindIndex(t => t.Item == item) is var at and >= 0)
+        {
+            side.Row = Mathf.Clamp(side.Row, at / Columns - Rows + 1, at / Columns);
+            Fill();
+        }
+
         var slot = words[1] == "hint" ? slots.FirstOrDefault(s => s.Item == TradeGoods.Hint) : ItemWindow.Find(slots, words[1]);
         return slot == null ? $"FAIL no \"{what}\" in the window" : _window.Press(what, slot, all);
     }
