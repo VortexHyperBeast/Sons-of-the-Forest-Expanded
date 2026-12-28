@@ -6,7 +6,7 @@ public class BearMotionTests
 {
     private const float Frame = 1f / 60f;
 
-    private static (BearMotion Motion, Vector3[] Rest) Make(Func<float, float, float> ground = null)
+    private static (BearMotion Motion, Vector3[] Joints) Make(Func<float, float, float> ground = null)
     {
         using var file = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "bear.bin"));
         var shape = BearShape.Read(file);

@@ -4,7 +4,7 @@ const [,,dir,scene,out,every,eye]=process.argv;
 (async()=>{
   const type={'.js':'text/javascript','.html':'text/html'};
   const server=http.createServer((q,r)=>{const f=q.url==='/'?path.join(__dirname,'page.html'):path.join(dir,q.url);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':type[path.extname(f)]||(q.url==='/'?'text/html':'application/octet-stream')});r.end(fs.readFileSync(f))}).listen(0);
-  const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:640,height:400}});
+  const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:960,height:600}});
   p.on('pageerror',e=>console.log(e.message));
   await p.goto(`http://localhost:${server.address().port}/`);await p.waitForFunction('window.ok',{timeout:60000});
   if(scene==='hill')await p.evaluate('hill()');
