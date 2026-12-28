@@ -1,5 +1,6 @@
 using TheForest.Items.Inventory;
 using TheForest.Utils;
+using UnityEngine;
 
 namespace ExpandedCore;
 
@@ -26,5 +27,25 @@ internal static class PlayerView
         TradeScreen.CloseNow();
         KelvinScreen.CloseNow();
         return "PASS closed";
+    }
+
+    private static Vector3 _staredAt;
+    private static int _staredIn = -10;
+
+    /// <summary>A test looks at something, called in every frame. Only the camera turns, which is enough for our buttons: they ask it in the same frame.</summary>
+    public static void Stare(Vector3 place)
+    {
+        (_staredAt, _staredIn) = (place, Time.frameCount);
+        LocalPlayer.MainCamTr.LookAt(place);
+    }
+
+    /// <summary>For a picture the player's own look has to turn as well: the game undoes the camera's before it draws.</summary>
+    public static string Turn()
+    {
+        var way = _staredAt - LocalPlayer.MainCamTr.position;
+        if (Time.frameCount - _staredIn > 1 || way.sqrMagnitude < 0.01f)
+            return "INFO no test looks at anything";
+        LocalPlayer.SetLookRotation(Quaternion.LookRotation(way), false, false);
+        return "PASS turned";
     }
 }

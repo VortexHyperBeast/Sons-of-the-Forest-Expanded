@@ -552,7 +552,7 @@ internal sealed class Carts : IFeature
         if (_stare == null)
             return;
         if (_stare.Alive && Time.time < _stareUntil && LocalPlayer.IsInWorld)
-            LocalPlayer.MainCamTr.LookAt(_stare.PromptAt);
+            PlayerView.Stare(_stare.PromptAt);
         else
             _stare = null;
     }

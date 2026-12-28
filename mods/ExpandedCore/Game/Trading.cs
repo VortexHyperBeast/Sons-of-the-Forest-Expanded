@@ -343,7 +343,7 @@ internal sealed class Trading : IFeature
     private static void Stare()
     {
         if (_staring && TraderLook.News.Select(n => TraderLook.PlaceOf(n.Id)).FirstOrDefault(p => p != null) is { } place)
-            LocalPlayer.MainCamTr.LookAt(place);
+            PlayerView.Stare(place);
     }
 
     public static string Test(string text)

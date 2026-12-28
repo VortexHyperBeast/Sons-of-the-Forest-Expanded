@@ -112,6 +112,17 @@ internal static class Goggles
             throw new CommandFailed("there is no world");
         if (string.IsNullOrEmpty(name) || name.Any(c => !char.IsLetterOrDigit(c) && c != '-'))
             throw new CommandFailed("picture NAME, with letters, digits and - only");
+        // A test that stares at something shall have it in the picture.
+        if (meanwhile == null && CoreCommands.Installed && CoreCommands.Ask("turn").StartsWith("PASS"))
+        {
+            meanwhile = () => CoreCommands.Ask("turn");
+            yield return Step.WaitUpTo(0.7f, () =>
+            {
+                meanwhile();
+                return false;
+            });
+        }
+
         Directory.CreateDirectory(_folder);
         var file = Path.Combine(_folder, $"{name}.png");
         File.Delete(file);
