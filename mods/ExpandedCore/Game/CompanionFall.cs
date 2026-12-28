@@ -174,6 +174,25 @@ internal sealed class CompanionFall
         _upSince = -1f;
     }
 
+    /// <summary>For tests: on the feet, healthy and as if there had been no fall today, so that one part of a test does not spoil the next.</summary>
+    public bool Restore(VailActor actor, float now)
+    {
+        if (!FindHealth(actor, now))
+            return false;
+        if (_fall.Down || actor.IsDying())
+        {
+            _upSince = now;
+            actor.Revive();
+        }
+
+        _fall.Reset();
+        _fell = _saved = _revived = _told = Weak = false;
+        SetMax(1f);
+        _health.SetCurrentValue(_health._max);
+        _who.Save(_fall.ToString());
+        return true;
+    }
+
     private void SetMax(float factor)
     {
         if (_who.FullHealth <= 0f)

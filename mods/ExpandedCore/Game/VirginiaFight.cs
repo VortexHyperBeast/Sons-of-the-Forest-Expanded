@@ -53,6 +53,7 @@ internal sealed class VirginiaFight
         public int Pistol;
         public int Shotgun;
         public int WrongGun;
+        public int Both;
         public int Reloads;
         public int WhileLoading; // Shots of her own mind, stopped.
         public float WorstBody;
@@ -60,7 +61,7 @@ internal sealed class VirginiaFight
 
         public void Reset()
         {
-            Shots = Direct = Hits = Kills = Held = Aimed = Spared = Refused = Pistol = Shotgun = WrongGun = Reloads = WhileLoading = 0;
+            Shots = Direct = Hits = Kills = Held = Aimed = Spared = Refused = Pistol = Shotgun = WrongGun = Both = Reloads = WhileLoading = 0;
             WorstBody = WorstBarrel = 0f;
         }
 
@@ -117,10 +118,10 @@ internal sealed class VirginiaFight
     private float _raisedAt;
     private bool _mayFire;
     private float _liking;
-    private int _aimPistol;
-    private int _firePistol;
-    private int _aimShotgun;
-    private int _fireShotgun;
+    private static int _aimPistol;
+    private static int _firePistol;
+    private static int _aimShotgun;
+    private static int _fireShotgun;
 
     /// <summary>For tests: the time between her shots.</summary>
     public static ShotPace Pace { get; } = new();
@@ -798,6 +799,8 @@ internal sealed class VirginiaFight
             Count.Shotgun++;
         else
             Count.Pistol++;
+        if (_her.GetAnimator() is { } animator && animator != null && animator.GetBool(shotgun ? _aimPistol : _aimShotgun))
+            Count.Both++;
         if (target?.Actor == null)
             return;
         var away = Vector3.Distance(target.Actor.transform.position, _her.transform.position);

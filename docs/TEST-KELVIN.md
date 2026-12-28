@@ -36,6 +36,7 @@ One PC, a new world: `console host alone`, then `console run kelvin-solo.txt` (8
 - `virginia pace`: the time between her shots; PASS when the middle is at most 0.9 s at one enemy (pistol) and 1.3 s until the first shot at the next one. The shotgun is only shown.
 - `virginia slow` after `virginia trust new`: PASS when somebody who does not know the players is as slow as before (at least 0.95 s and 2 s); `virginia liked`: her real trust is full after `follow virginia`; `trust real` ends the test's value.
 - `virginia reloads`: PASS when she reloaded at least once; "shots stopped while she reloaded" should stay near 0. `virginia tally` shows her kills next to all others. By hand: does the reload look right, does a guest see the gun go down?
+- `virginia fit`: tests only: up, healthy, no falls today. Before every part that needs her in a fight.
 - `virginia guns`: PASS when she used both guns, the shotgun near and the pistol far.
 - `virginia-death-solo` (last part of the first world): enemies and falls never kill her, nor do a few hits or hits in a fight; 4 hits of a player on the ground do. By hand: hit her with an axe on the ground, a message warns after the first hit; save, load: she is still dead. Then the same as a guest.
 - Co-op: `virginia-host.txt` and `virginia-guest.txt` together: the guest tells her to hold, the host lets her shoot, both see the same order.

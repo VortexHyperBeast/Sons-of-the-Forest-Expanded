@@ -521,7 +521,7 @@ internal sealed class Virginia : IFeature
             case "tally":
                 return $"INFO killed since \"watch\": {VirginiaFight.Count.Kills} by her, {_deathsByPlayers} counted for players, {_deaths} in all";
             case "uneasy":
-                return $"{(_warnings > 0 ? "PASS" : "FAIL")} warnings before enemies were here: {_warnings}";
+                return $"{(_warnings > 0 ? "PASS" : "FAIL")} warnings before enemies were here: {_warnings}, she is {Falls.Describe()}";
             case "guarded":
                 return $"{(VirginiaGuard.Served > 0 ? "PASS" : "FAIL")} players she stood guard for until they were no longer on the ground: {VirginiaGuard.Served}";
         }
@@ -538,7 +538,7 @@ internal sealed class Virginia : IFeature
             case "groups":
                 return VirginiaFight.Groups(Body);
             case "kills" when words.Length == 2 && int.TryParse(words[1], out var wanted):
-                return $"{(count.Kills >= wanted ? "PASS" : "FAIL")} {count.Kills} of {wanted} killed by her, {count}";
+                return $"{(count.Kills >= wanted ? "PASS" : "FAIL")} {count.Kills} of {wanted} killed by her, {Falls.Describe()}, {count}";
             case "aims":
                 return $"{(count.Shots > 0 && count.Aimed * 10 >= count.Shots * 8 ? "PASS" : "FAIL")} {count}";
             case "holds":
@@ -546,6 +546,8 @@ internal sealed class Virginia : IFeature
                 return $"{(VirginiaOrder.Holds && count.Shots == 0 && count.Spared > 0 ? "PASS" : "FAIL")} order {VirginiaOrder.Describe()}, {count.Spared} s with an enemy she would have shot at, {count.Refused} shots of her own mind stopped, {count}";
             case "pace":
                 return $"{(VirginiaFight.Pace.IsFast(0.9f, 1.3f) ? "PASS" : "FAIL")} {VirginiaFight.Pace}";
+            case "fit":
+                return $"{(Falls.Restore(Body, Time.realtimeSinceStartup) ? "PASS" : "FAIL")} health {Body.GetHealth():0} of {Body.GetMaxHealth():0}, {Falls.Describe()}";
             case "slow":
                 return $"{(VirginiaFight.Pace.IsSlow(0.95f, 2f) ? "PASS" : "FAIL")} {VirginiaFight.Pace}";
             case "liked":
@@ -553,7 +555,7 @@ internal sealed class Virginia : IFeature
             case "reloads":
                 return $"{(count.Reloads > 0 ? "PASS" : "FAIL")} {count}, {count.WhileLoading} shots stopped while she reloaded";
             case "guns":
-                return $"{(count.Pistol > 0 && count.Shotgun > 0 && count.WrongGun == 0 ? "PASS" : "FAIL")} pistol {count.Pistol}, shotgun {count.Shotgun}, at the wrong distance {count.WrongGun}, has {VirginiaFight.Carries(Body)}";
+                return $"{(count.Pistol > 0 && count.Shotgun > 0 && count.WrongGun == 0 && count.Both == 0 ? "PASS" : "FAIL")} pistol {count.Pistol}, shotgun {count.Shotgun}, at the wrong distance {count.WrongGun}, both guns raised at once {count.Both}, has {VirginiaFight.Carries(Body)}";
             case "dead":
                 return $"{(Body.IsDead() && Sons.Save.GameState.IsVirginiaDead() ? "PASS" : "FAIL")} dead {Body.IsDead()}, the world knows it: {Sons.Save.GameState.IsVirginiaDead()}, state {Body.GetState()?._name}";
             case "alive":
@@ -567,7 +569,7 @@ internal sealed class Virginia : IFeature
             case "guards":
                 return $"{(VirginiaGuard.InPlace ? "PASS" : "FAIL")} {VirginiaGuard.Seen}";
             default:
-                return "FAIL core virginia status, on, off, watch, last, groups, kills 2, aims, pace, slow, trust new, liked, reloads, tally, guns, near, dead, alive, quiet, holds, order press, down, lies, up, guards, guarded";
+                return "FAIL core virginia status, on, off, watch, fit, last, groups, kills 2, aims, pace, slow, trust new, liked, reloads, tally, guns, near, dead, alive, quiet, holds, order press, down, lies, up, guards, guarded";
         }
     }
 
