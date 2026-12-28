@@ -26,7 +26,7 @@ internal static class KnightBag
     public static IEnumerable<Step> Run(string[] words)
     {
         World.RequirePlaying();
-        return words.FirstOrDefault() switch
+        var steps = words.FirstOrDefault() switch
         {
             "give" => Give(),
             "second" => Second(),
@@ -42,6 +42,8 @@ internal static class KnightBag
             "clear" => Clear(),
             _ => throw new CommandFailed(Usage),
         };
+        // An inventory left open by a failed step must not spoil the next ones.
+        return words[0] is "open" or "close" or "take" or "count" or "charge" || InWorld ? steps : View(false).Concat(steps);
     }
 
     private static IEnumerable<Step> Give()
@@ -101,7 +103,18 @@ internal static class KnightBag
         var before = Total();
         foreach (var step in View(true))
             yield return step;
-        CoreCommands.Run("knightbag click");
+        // The mod may have to wake or make its place first.
+        yield return Step.WaitUpTo(Wait, () => CoreCommands.Ask("knightbag seen").StartsWith("PASS"));
+        yield return Step.Wait(0.5f);
+        var clicked = CoreCommands.Ask("knightbag click");
+        if (!clicked.StartsWith("PASS"))
+        {
+            foreach (var step in View(false))
+                yield return step;
+            throw new CommandFailed($"{clicked}; {Describe()}");
+        }
+
+        ConsoleLog.Info(clicked);
         yield return Step.Until("it in the hand and the inventory closed", Wait, () => Holding && InWorld);
         yield return Step.Wait(2f);
         if (Stored != 0)
