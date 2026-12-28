@@ -1,3 +1,4 @@
+using Sons.Cutscenes;
 using Sons.Items.Core;
 using TheForest.Items.Inventory;
 using TheForest.Utils;
@@ -23,11 +24,15 @@ internal sealed class Hands : IFeature
         if (now < _next || !Session.Ready || LocalPlayer._instance == null || LocalPlayer.FpCharacter == null || LocalPlayer.Inventory == null)
             return;
         _next = now + CheckEvery;
-        var busy = LocalPlayer.IsInMidAction && LocalPlayer.CurrentView == PlayerInventory.PlayerViews.World && !Virginia.IsDying(LocalPlayer.GameObject);
+        var busy = LocalPlayer.IsInMidAction && LocalPlayer.CurrentView == PlayerInventory.PlayerViews.World && !Virginia.IsDying(LocalPlayer.GameObject)
+                   && !(CutsceneManager._instance != null && CutsceneManager.IsCutscenePlaying());
         switch (Watch.Step(now, busy, busy ? Waiting() : 0, DiveGear.Swimming, busy && Held))
         {
             case HandsWatch.Verdict.Remarkable:
                 CoreLog.Info($"hands: the player is busy for {HandsWatch.Remarkable:0} s: {Describe()}");
+                break;
+            case HandsWatch.Verdict.Stuck when IsCaptured:
+                CoreLog.Info($"hands: busy because the player is tied up: {Describe()}");
                 break;
             case HandsWatch.Verdict.Stuck:
                 CoreLog.Info($"hands: stuck, set free: {Describe()}");
@@ -41,6 +46,21 @@ internal sealed class Hands : IFeature
     {
         Watch.Reset();
         _next = 0f;
+    }
+
+    /// <summary>After dying: the game takes the knife in hand by itself there, and cutting the rope must not be interrupted. Slow, so only asked in need.</summary>
+    private static bool IsCaptured
+    {
+        get
+        {
+            foreach (var scene in UnityEngine.Object.FindObjectsOfType<PlayerDeathCutsceneBase>())
+            {
+                if (scene != null && !scene._isCoopPlayerProxy)
+                    return true;
+            }
+
+            return false;
+        }
     }
 
     private static bool Held => GyroRide.Riding || LocalPlayer.FpCharacter.Sitting || LocalPlayer.FpCharacter.Locked || LocalPlayer.FpCharacter.MovementLocked;

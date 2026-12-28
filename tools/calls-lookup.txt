@@ -1,19 +1,12 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Construction\.ConstructionManager::(Endnight_Animation.*|.*LastUpdate|ResetAll|BeginPlaceAction|PlaceActionCompleted|EnablePlacePrompt)
-Construction\.ConstructionManager\.(StagedModuleInfo|ActiveModuleInfo|ModuleStateManager)::.*
-callers Construction\.ConstructionManager\.(StagedModuleInfo|ActiveModuleInfo)::.*
-Construction\.ConstructionManager\.ItemManager::(get_Held.*|.*Refresh.*|Update.*|GrabHeld.*)
-callers .*GrabBagInteraction.*::.*
-.*GrabBagInteraction.*::.*
-callers .*::(Open|Use|Toggle|Equip)GrabBag.*
-.*::(Open|Use|Toggle|Equip)GrabBag.*
-Sons\.Gameplay\.GrabBag\.GrabBagController::(Initialize|Open|OpenCooking|Close|PutAway)
-callers Sons\.Gameplay\.Cooking\.CookingSurface::(SetFocused|SetActive|IsValid)
-Sons\.Crafting\.Structures\.SimplePlacementAction::.*
-Sons\.Crafting\.Structures\.SimplePlacementAction\..*::MoveNext
-TheForest\.Player\.Actions\.PlayerStructureCraftingAction::OnAddIngredientToStructureAction
-Sons\.Crafting\.Structures\.StructureCraftingNode\.CraftingIngredientLink::(TryAddIngredient|LastAddedTransform|AddIngredients)
-FirstPersonCharacter::(get_IsInMidAction|SetIsInMidAction)
-Sons\.Save\.SaveGameManager::(CaptureFromCamera|BackupPreviousSave|ClearOldSaveFiles|CreateGameNameFile)
-callers Sons\.Save\.SaveGameManager::TriggerQuick.*
+TheForest\.Items\.Inventory\.PlayerInventory::(ToggleInventoryCallback|Open|ToggleLeftHandItem|IsInventoryToggleBlocked|ToggleBook)
+Construction\.CookingFireNew::(GrabEnter|GrabExit|OnInteractWithFire)
+Sons\.Gameplay\.Cooking\.CookingSurface::(SetFocused|SetActive)
+Sons\.Gameplay\.GrabBag\.GrabBagController::Open
+Sons\.Gameplay\.GrabBag\.GiveItemsController::.*
+Sons\.Gameplay\.GrabBag\.GiveItemsController\..*::MoveNext
+Construction\.ConstructionManager\.NonPredictedTargetsLookup::.*
+Construction\.ConstructionManager\.ItemManager::LookupHeld
+Construction\.PhysicsCaster::.*
+Construction\.ConstructionManager\.PlayerInfo::.*

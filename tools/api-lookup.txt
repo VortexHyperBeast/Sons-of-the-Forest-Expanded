@@ -1,10 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Construction\.ConstructionManager/(StagedModuleInfo|ActiveModuleInfo|ModuleState.*|ItemManager)
-Construction\.IConstructionModule
-Sons\.Gameplay\.GrabBag\..*
-TheForest\.Items\.Inventory\.PlayerInventory
-Sons\.Crafting\.Structures\.SimplePlacementAction
-Sons\.Crafting\.Structures\.StructureCraftingNodeIngredient
-Sons\.Cutscenes\.PlayerDeathCutsceneBase/.*Outro.*
-FirstPersonCharacter
+Construction\.CookingFireNew
+Construction\.ConstructionManager/(NonPredictedTargetsLookup|PlayerInfo)
+Construction\.TargetInfo
+Sons\.Save\.GameStateData
