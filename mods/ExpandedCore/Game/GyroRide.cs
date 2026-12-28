@@ -15,7 +15,7 @@ internal static class GyroRide
     private const int BodyLayer = 4, SpineLayer = 6;
     private const float MovedByGame = 12f;
 
-    private static Il2CppReferenceArray<LayerBehaviourActivator> _layers;
+    private static Il2CppReferenceArray<ILayerBehaviourActivator> _layers;
     private static Il2CppSystem.Action _onDeath;
     private static Vector2 _lookRange;
     private static Vector3 _put;
@@ -126,12 +126,12 @@ internal static class GyroRide
 
     private static string Pose(int seat) => seat == Gyro.Pilot ? "DrivingGolfCart" : "PassengerGolfCart";
 
-    private static Il2CppReferenceArray<LayerBehaviourActivator> Layers(int seat)
+    private static Il2CppReferenceArray<ILayerBehaviourActivator> Layers(int seat)
     {
         const float speed = 5f;
-        var body = new LayerBehaviourActivator("ExpandedGyroBody", BodyLayer, true, speed);
+        var body = new LayerBehaviourActivator("ExpandedGyroBody", BodyLayer, true, speed).Cast<ILayerBehaviourActivator>();
         return seat == Gyro.Pilot
-            ? new[] { body, new LayerBehaviourActivator("ExpandedGyroSpine", SpineLayer, true, speed) }
+            ? new[] { body, new LayerBehaviourActivator("ExpandedGyroSpine", SpineLayer, true, speed).Cast<ILayerBehaviourActivator>() }
             : new[] { body };
     }
 }

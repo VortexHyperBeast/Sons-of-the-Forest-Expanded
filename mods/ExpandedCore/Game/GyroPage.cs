@@ -35,8 +35,9 @@ internal static class GyroPage
             if (_picture != null)
                 return _picture;
             using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("ExpandedCore.gyro-page.png") ?? throw new InvalidOperationException("the page picture is missing");
-            var bytes = new byte[stream.Length];
-            stream.ReadExactly(bytes);
+            using var copy = new MemoryStream();
+            stream.CopyTo(copy);
+            var bytes = copy.ToArray();
             _picture = new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "ExpandedGyroPage", hideFlags = HideFlags.DontUnloadUnusedAsset };
             ImageConversion.LoadImage(_picture, bytes);
             return _picture;
@@ -67,8 +68,9 @@ internal static class GyroPage
         }
 
         // Without the mod, or in another world, the page that was open last may not exist.
-        if (PlayerState._instance != null && PlayerState._instance.Get(PageKey, 0) >= pages.Count)
-            PlayerState._instance.Set(PageKey, 0);
+        var state = TheForest.Utils.LocalPlayer.GameObject.GetComponentInChildren<PlayerState>();
+        if (state != null && state.Get(PageKey, 0) >= pages.Count)
+            state.Set(PageKey, 0);
         var table = LocalizationTools.ItemsTable;
         if (table != null && table.GetEntry(TextKey) == null)
             table.AddEntry(TextKey, "Gyrocopter");
@@ -115,7 +117,7 @@ internal static class GyroPage
         /// <summary>The number of the open page is kept in the world. Ours must not be: without the mod the book has one page less.</summary>
         private static void Postfix(BlueprintBookController __instance)
         {
-            var state = PlayerState._instance;
+            var state = __instance._playerData;
             if (state == null || _recipe == null || __instance._pages == null)
                 return;
             var pages = __instance._pages._pages;
