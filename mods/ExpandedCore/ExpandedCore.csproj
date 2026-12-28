@@ -43,6 +43,7 @@
     <Reference Include="$(Refs)/Game/Sons.Interfaces.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.RenderPipelines.HighDefinition.Runtime.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/Sons.Lodding.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.StatSystem.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Save.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Gui.dll" Private="false" />

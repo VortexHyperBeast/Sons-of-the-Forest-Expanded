@@ -44,6 +44,9 @@ public static class Settings
     public static KeybindConfigEntry TorchKey;
     public static ConfigEntry<bool> PlacedTorches;
     public static ConfigEntry<bool> KnightBag;
+    public static ConfigEntry<int> BuildingDistance;
+    public static ConfigEntry<int> WorldDistance;
+    public static ConfigEntry<string> RiverLogs;
     public static ConfigEntry<bool> CharacterLog;
     public static ConfigEntry<bool> DiveRebreather;
     public static ConfigEntry<bool> DiveSuit;
@@ -88,6 +91,9 @@ public static class Settings
     }
     internal static bool PlacedTorchesOn => Shared("placedTorches", PlacedTorches);
     internal static bool KnightBagOn => Shared("knightBag", KnightBag);
+
+    /// <summary>A guest moves the logs that he threw himself, so he has to know the host's choice.</summary>
+    internal static RiverSpeed RiverSpeed => Enum.TryParse<RiverSpeed>(BoltNetwork.isClient ? SharedText("riverLogs") : RiverLogs.Value, out var speed) ? speed : RiverSpeed.Off;
 
     internal static void Init()
     {
@@ -176,6 +182,15 @@ public static class Settings
         SolarSound = category.CreateEntry("solar_panel_sound", nameof(SolarHum.Quieter30), "Solar panel sound",
             "For you alone: how much quieter the hum of solar panels is, in decibels. No other sound changes. AsInGame: off.");
         SolarSound.SetOptions(Enum.GetNames<SolarHum>());
+        BuildingDistance = category.CreateEntry("building_distance", 2, "See buildings from further away",
+            "For you alone: how many times further away you still see what players built, with the things on shelves and in holders. 1: as in the game. Higher costs frames near large bases.");
+        BuildingDistance.SetRange(1, ViewDistance.Most);
+        WorldDistance = category.CreateEntry("world_distance", 1, "See trees and rocks from further away",
+            "For you alone: how many times further away trees, bushes, rocks and other things of the island keep their full look. 1: as in the game. This costs far more frames than buildings.");
+        WorldDistance.SetRange(1, ViewDistance.Most);
+        RiverLogs = category.CreateEntry("river_logs", nameof(ExpandedCore.RiverSpeed.Fast), "Faster logs in rivers",
+            "Host: rivers carry logs at a walking pace (Fast) or a running pace (Faster), and they no longer jump out of the water. Off: as in the game.");
+        RiverLogs.SetOptions(Enum.GetNames<RiverSpeed>());
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         DiveRebreather = category.CreateEntry("dive_rebreather", true, "Rebreather when swimming",
@@ -201,7 +216,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value}");
 
     private static readonly string[] Powers = { "AsInTheGame", "Stronger", "MuchStronger" };
 
@@ -214,7 +229,9 @@ public static class Settings
     {
         if (!BoltNetwork.isClient)
             return own.Value;
-        var text = Session.State.Get(SharedName);
-        return text != null && text.Split(';').Contains($"{name}={true}");
+        return SharedText(name) == $"{true}";
     }
+
+    private static string SharedText(string name) =>
+        Session.State.Get(SharedName)?.Split(';').FirstOrDefault(part => part.StartsWith(name + "="))?[(name.Length + 1)..];
 }

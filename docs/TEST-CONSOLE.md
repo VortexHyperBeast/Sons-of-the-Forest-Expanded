@@ -70,6 +70,8 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `base remember`, `base bent 2`, `base straight` | both | remembers the shape of all pieces within 40 m; later at least 2 are crooked, or all are as they were (waits up to 30 s) |
 | `base hit 3` | host | real damage to the 3 nearest whole pieces, by the game's own test command, until 40 % of their health is gone |
 | `base hurt 10` | host | everything built within 40 m has 10 % health, only the number |
+| `base away 200` | both | goes 200 m away from the remembered building, on the side from which this player looks at it |
+| `river`, `river log 2` | both | goes into the nearest flowing water; drops logs in front of this player |
 | `hours 4` | host | the clock goes on by 4 hours at once |
 | `trap place spring` | host | builds that trap, 8 to 25 m away; kinds: animal, spring, mace, spin, grind, bone, swatter, uber, spear, radio |
 | `trap trigger mace`, `trap hand mace` | host, both | the nearest one goes off with nobody in it; is reset as by hand |

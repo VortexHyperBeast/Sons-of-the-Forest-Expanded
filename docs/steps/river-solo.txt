@@ -1,0 +1,38 @@
+# One PC alone, new world (console host alone): console run river-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core cannibals level off
+core tribes off
+enemies clear
+# PART 1: as in the game, to compare
+core river off
+core river watch
+river
+  river log 2
+  wait 10
+  core river status
+  wait 10
+  core river status
+# PART 2: fast, about 3 m/s
+core costreset
+core river fast
+river
+  river log 2
+    until 20 river moves 2
+  wait 10
+  core river status
+  wait 10
+  core river status
+# PART 3: faster, about 5 m/s
+core river faster
+river
+  river log 2
+    until 20 river moves 3.5
+  wait 10
+  core river status
+  wait 10
+  core river status
+core river fast
+core cost
