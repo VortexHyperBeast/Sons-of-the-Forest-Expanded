@@ -96,7 +96,7 @@ internal static class Freeing
 
                 return "closes the food bag";
             case PlayerInventory.PlayerViews.Hidden when Bag.LeftHandItem != null || Bag.RightHandItem != null:
-                Bag.CloseBook();
+                Bag.CloseBook(default);
                 return "closes the book";
             default:
                 return $"waits, view {LocalPlayer.CurrentView}, busy {LocalPlayer.IsInMidAction}";

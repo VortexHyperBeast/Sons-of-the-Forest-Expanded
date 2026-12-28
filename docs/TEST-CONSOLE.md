@@ -64,6 +64,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `virginia gun pistol`, `virginia gun shotgun` | host | she has it |
 | `virginia knock` | host | more damage than she can take; she must not be dead |
 | `virginia help` | both | stands next to her for 8 s |
+| `free` | both | closes whatever is open (our windows, inventory, food bag, building book), gives up when on the ground, cuts the rope after a death, skips cutscenes, up to 150 s; PASS = the player can move. The script sends it by itself after "not in a world" and between the parts of a round |
 | `down` | both | god mode off, this player goes to the ground; only with a partner in the game |
 | `revived` | both | waits up to 3 minutes until this player is helped up at the same place, then god mode on |
 | `revive` | both | helps up the partner next to this player |

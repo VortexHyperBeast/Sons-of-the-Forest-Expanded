@@ -227,38 +227,59 @@ internal sealed class KinderDeaths : IFeature
     [HarmonyPatch(typeof(PlayerRetrieveDroppedInventoryAction), nameof(PlayerRetrieveDroppedInventoryAction.SpawnAndFillDroppedInventoryBag), typeof(Vector3), typeof(Vector3))]
     internal static class SecondBagPatch
     {
-        private static void Prefix(PlayerRetrieveDroppedInventoryAction __instance, out (List<ItemInstance> Items, GameObject Bag)? __state)
+        /// <summary>What one kind of thing was like before: what the old bag held, and how many the player had.</summary>
+        private readonly record struct Before(int Id, string Name, int InBag, int WithPlayer, List<ItemInstance> Things);
+
+        private static void Prefix(PlayerRetrieveDroppedInventoryAction __instance, out (List<Before> Kinds, GameObject Bag)? __state)
         {
             __state = null;
             // While a world loads the bag is only put back where it was. In the scene after dying the player is not "in the world" for the game.
             if (!__instance._isInventoryDropped || __instance._loadInventoryFromSave || PlayerView.IsLoading || !Session.Ready || Settings.DeathLoss == DeathLoss.AsInTheGame || __instance._itemInstanceManager == null)
                 return;
-            var old = new List<ItemInstance>();
+            var old = new List<Before>();
             foreach (var kind in ItemDatabaseManager.Items)
             {
-                if (kind == null || __instance._itemInstanceManager.GetItemCount(kind._id) == 0)
+                var count = kind == null ? 0 : __instance._itemInstanceManager.GetItemCount(kind._id);
+                if (count == 0)
                     continue;
+                var things = new List<ItemInstance>();
                 foreach (var item in __instance._itemInstanceManager.GetAllItemsOfType(kind._id))
-                    old.Add(item);
+                    things.Add(item);
+                old.Add(new Before(kind._id, kind._name, count, LocalPlayer.Inventory.AmountOf(kind._id), things));
             }
 
             __state = (old, __instance._pickupObject);
         }
 
-        private static void Postfix(PlayerRetrieveDroppedInventoryAction __instance, (List<ItemInstance> Items, GameObject Bag)? __state)
+        private static void Postfix(PlayerRetrieveDroppedInventoryAction __instance, (List<Before> Kinds, GameObject Bag)? __state)
         {
             if (__state is not var (old, bag))
                 return;
             _merged = 0;
-            foreach (var item in old)
+            var manager = __instance._itemInstanceManager;
+            foreach (var kind in old)
             {
-                if (item != null && __instance._itemInstanceManager.TryAddItem(item, true))
-                    _merged++;
+                // Counted, not simply added: 5 old and 3 new sticks once made 10.
+                var added = Math.Max(0, kind.WithPlayer - LocalPlayer.Inventory.AmountOf(kind.Id));
+                var wanted = kind.InBag + added;
+                var before = manager.GetItemCount(kind.Id);
+                foreach (var item in kind.Things)
+                {
+                    if (item != null && manager.GetItemCount(kind.Id) < wanted)
+                        manager.TryAddItem(item, true);
+                }
+
+                var now = manager.GetItemCount(kind.Id);
+                if (now < wanted && manager.TryAddItems(kind.Id, wanted - now, true))
+                    now = manager.GetItemCount(kind.Id);
+                _merged += Math.Min(now, wanted) - added;
+                if (now != wanted)
+                    CoreLog.Info($"kinder deaths: {kind.Name}: {kind.InBag} old and {added} new, {before} after the game was done, {now} now");
             }
 
             if (bag != null && __instance._pickupObject != null && bag != __instance._pickupObject)
                 UnityEngine.Object.Destroy(bag);
-            CoreLog.Info($"kinder deaths: {_merged} of {old.Count} things of the old backpack are in the new one");
+            CoreLog.Info($"kinder deaths: {_merged} of {old.Sum(kind => kind.InBag)} things of the old backpack are in the new one");
         }
     }
 

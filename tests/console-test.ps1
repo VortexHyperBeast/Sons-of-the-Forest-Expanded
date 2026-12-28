@@ -95,7 +95,7 @@ try {
     # A window that stays open spoils one block, and one that cannot be closed costs a new world.
     Set-Content "$package/batch-round.txt" 'new world', 'six |', 'seven | virginia'
     Set-Content "$package/six.txt" 'open window', '  time day', 'god on', 'open for good'; Set-Content "$package/seven.txt" 'god on'
-    Test-Step '(?s)virginia order quiet.*BAD six: 2 of 4 steps, 1 failed, 0 skipped.*STUCK before seven.*virginia order ends.*OK seven' 'round', 'batch', '-NoStart', '-Seconds', '20'
+    Test-Step '(?s)virginia order quiet.*BAD six: 3 of 4 steps, 1 failed, 0 skipped.*STUCK before seven.*virginia order ends.*OK seven' 'round', 'batch', '-NoStart', '-Seconds', '20'
     # No world with all features: every part runs with its own ones only.
     Set-Content "$game/UserData/ExpandedTestConsole/poison" ''
     Test-Step '(?s)NO WORLD at two.*BAD two.*CRASH.*three.*OK four.*OK five' 'round', 'new', '-NoStart', '-Seconds', '20'

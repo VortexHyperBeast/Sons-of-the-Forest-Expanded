@@ -17,9 +17,12 @@ Batch of 2026-12-28: `retest-solo` (part 3: calls for help), `virginia-solo` ("h
 ## What the lines mean
 - `OK`, `BAD`: the part ran to its end; the lines under it are what failed. Go on, do not repeat it.
 - `CRASH`: the game closed or stopped answering. The feature of that part is switched off (`UserData/ExpandedCore/off.txt`; the menus: `Mods/ExpandedMenus.dll.off`), the rest goes on in a new world.
+- `STUCK before X`: the player could not be freed from a window or scene, X began in a new world. Its cause is in the part before X.
 - `LEFT OUT`: needs a feature that was switched off after a crash.
 - `NO WORLD`: a new world did not open twice. From then on every part starts the game with only its own features, which shows whose fault it is; this takes longer.
 - Two `NO WORLD` for `basics-solo` and more after it: the game does not start with the mod at all. Stop, send `round.zip` or the logs.
+
+Before every part the script sends `free` (same world) and lets Virginia hold her fire, so that she does not shoot the test cannibals; parts that test her get `core virginia order ends`.
 
 ## If the round itself does not work
 One part by hand: `console host alone`, then `console run carts-solo.txt` (the names are in `solo-round.txt`). To leave a feature out: its name as a line in `UserData/ExpandedCore/off.txt`, game started again. `console do "core parts"` lists the names.

@@ -26,6 +26,7 @@ core deaths drop
   core deaths mine 392 0
   core deaths holds 392 5
   give 392 3
+  core deaths mine 392 3
   core deaths drop
   wait 3
   core deaths holds 392 8
