@@ -172,8 +172,11 @@ internal sealed class Ice : IFeature
                 return PlaceFire(catcher == null ? here + LocalPlayer.Transform.forward * 3f : catcher.transform.position + LocalPlayer.Transform.right * 2f);
             case "light":
             case "out":
+                if (catcher != null)
+                    fire = Fires.Values.Where(f => f != null && (f.transform.position - catcher.transform.position).magnitude <= IceRules.FireRange)
+                        .OrderBy(f => (f.transform.position - catcher.transform.position).sqrMagnitude).FirstOrDefault();
                 if (fire == null)
-                    return "FAIL ice: no fire";
+                    return "FAIL ice: no fire by the collector";
                 if (what == "light")
                     fire.SetAlight();
                 else
@@ -205,21 +208,16 @@ internal sealed class Ice : IFeature
         return $"FAIL ice: the game has no building plan for {what}";
     }
 
-    /// <summary>A campfire is no building plan in the game: then a copy of the game's own fire stands there, seen by this PC only.</summary>
+    /// <summary>A campfire is no building plan. Kelvin's way of building one makes a real one, which the guests see too.</summary>
     private static string PlaceFire(Vector3 at)
     {
-        var built = Place(at, c => c.GetComponentInChildren<CookingFireNew>(true) != null, "a fire");
-        if (built.StartsWith("PASS"))
-            return built;
-        foreach (var fire in Resources.FindObjectsOfTypeAll<CookingFireNew>())
-        {
-            if (fire == null || fire.gameObject.scene.IsValid())
-                continue;
-            var copy = UnityEngine.Object.Instantiate(fire.transform.root.gameObject, OnGround(at), Quaternion.identity);
-            copy.SetActive(true);
-            return $"PASS ice: put a fire there ({fire.transform.root.name}, only on this PC)";
-        }
-
-        return "FAIL ice: no fire to copy, light one by hand next to the collector";
+        if (BoltNetwork.isClient)
+            return "FAIL ice: only the host can do this";
+        var builder = UnityEngine.Object.FindObjectOfType<ConstructionVailActions>();
+        if (builder == null)
+            return "FAIL ice: no builder for a campfire, light one by hand next to the collector";
+        builder.Sons_Ai_Vail_IConstructionVailActions_BuildFire(OnGround(at), Quaternion.identity);
+        // It takes a moment to stand: "ice light" says when it does.
+        return "PASS ice: asked the game to build a campfire";
     }
 }
