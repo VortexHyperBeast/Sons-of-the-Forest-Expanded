@@ -71,6 +71,7 @@ jobs:
           ./Mods/ExpandedTestConsole.dll
           ./Mods/ExpandedTestConsole.pdb
           ./Mods/ExpandedTestConsole/manifest.json
+          ./TEST-CARTS.md
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
           ./TEST-MAP.md
@@ -81,6 +82,9 @@ jobs:
           ./TEST-ROUND7.md
           ./TEST-TRAPS.md
           ./ally.ps1
+          ./carts-guest.txt
+          ./carts-host.txt
+          ./carts-solo.txt
           ./console-check.txt
           ./console.ps1
           ./core-host-1.txt

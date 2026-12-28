@@ -51,8 +51,9 @@ public static class TestCommands
             "repair" => Repairs.Test(rest),
             "traps" => Traps.Test(rest),
             "map" => MapMarks.Test(rest),
+            "carts" => Carts.Test(rest),
             "allow" => SetAllow(rest),
-            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, cannibals status, tribes status, repair status, traps status, map status, allow on, allow off",
+            _ => "FAIL core status, ready, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, cannibals status, tribes status, repair status, traps status, map status, carts status, allow on, allow off",
         };
     }
 
