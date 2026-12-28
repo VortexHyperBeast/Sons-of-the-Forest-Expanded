@@ -1,0 +1,108 @@
+# One PC alone, new world (console host alone): console run map-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core map on
+core map clear
+core costreset
+# PART 1: the riskiest first. The GPS in the hand, and its map big on the screen
+hold GPS Tracker
+until 15 map device 0
+  core map dump
+  core map open
+    wait 2
+    core map screen
+    wait 15
+    core map zoom 1
+    wait 10
+    core map close
+    wait 2
+# PART 2: markings by command, on the GPS in the hand
+core map here house orange Home
+core map words yellow 100 100 Test text
+core map line red 0 0 200 0 200 200
+core map count 3
+until 10 map device 1
+core map status
+wait 15
+# PART 3: with the same buttons and clicks as a player
+core map open
+  core map zoom 4 0 0
+  wait 1
+  core map tool symbol
+  wait 1
+  core map pick skull red
+  wait 1
+  core map click 50 60
+  until 5 map count 4
+  core map has 50;60
+  core map tool pen
+  wait 1
+  core map drag -100 -100 100 -60
+  until 5 map count 5
+  core map tool text
+  wait 1
+  core map click -80 80
+  wait 1
+  core map type Meet here
+  until 5 map has Meet here
+  core map click 50 60
+  wait 1
+  core map type Danger
+  until 5 map has Danger
+  core map click -40 -10
+  wait 1
+  core map key quick Loot
+  until 5 map has Loot
+  core map tool move
+  wait 1
+  core map drag 50 60 -20 120
+  until 5 map has -20;120
+  core map screen
+  wait 15
+  core map tool erase
+  wait 1
+  core map click -20 120
+  until 5 map count 6
+  core map undo
+  until 5 map count 7
+  core map has Danger
+  core map close
+# PART 4: changing by command
+core map symbol star cyan 300 300 Change me
+core map color last purple
+core map label last Changed
+core map move last 310 320
+core map has 310;320
+core map has Changed
+core map delete last
+core map count 7
+core map garbage
+core map saved
+core map list
+# PART 5: a full map, and the cost
+core costreset
+core map flood 300
+core map count 200
+until 60 map device 0
+wait 10
+core map open
+  until 30 map screen
+  wait 15
+  core map zoom 2 0 0
+  wait 5
+  core map close
+wait 2
+core map saved
+core cost
+core costreset
+wait 10
+core cost
+core map clear
+core map count 0
+# Left in the world for the look after loading it again
+core map here flag green Still here
+core map words white 0 0 After loading
+core map count 2
+core map saved

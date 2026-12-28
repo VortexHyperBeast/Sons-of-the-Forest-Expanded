@@ -16,6 +16,12 @@ public sealed class SharedState
     /// <summary>On everybody: a value is new.</summary>
     public event Action<string, string> Changed;
 
+    /// <summary>On the host: a value is gone, and the guests have to forget it.</summary>
+    public event Action<string> Dropped;
+
+    /// <summary>On everybody: a value is gone. Null as the name: all of them.</summary>
+    public event Action<string> Removed;
+
     public IReadOnlyDictionary<string, string> Values => _values;
 
     public string Get(string name) => _values.TryGetValue(name, out var value) ? value : null;
@@ -37,7 +43,27 @@ public sealed class SharedState
         return true;
     }
 
-    public void Clear() => _values.Clear();
+    /// <summary>Only for the host. For things that come and go, so that nobody gets a list of what is gone.</summary>
+    public void Remove(string name)
+    {
+        if (Drop(name))
+            Dropped?.Invoke(name);
+    }
+
+    /// <summary>The host said that a value is gone. False if it was not known.</summary>
+    public bool Drop(string name)
+    {
+        if (!_values.Remove(name))
+            return false;
+        Removed?.Invoke(name);
+        return true;
+    }
+
+    public void Clear()
+    {
+        _values.Clear();
+        Removed?.Invoke(null);
+    }
 
     public static byte[] Pack(params string[] texts)
     {

@@ -135,6 +135,23 @@ internal static class World
     /// <summary>By the last spawn command, for "track new".</summary>
     public static List<int> LastSpawned { get; private set; } = new();
 
+    /// <summary>Takes something into the hand, and gives it to the player first if it is missing.</summary>
+    public static IEnumerable<Step> Hold(string item)
+    {
+        RequireWorld();
+        var data = FindItem(item);
+        if (Amount(data._id) < 1)
+        {
+            foreach (var step in Give(data._id.ToString(), 1))
+                yield return step;
+        }
+
+        if (!LocalPlayer.Inventory.TryEquip(data._id, false, false, false))
+            throw new CommandFailed($"the game does not let the player hold {data.Name} now");
+        yield return Step.Wait(2f);
+        ConsoleLog.Info($"{data.Name} ({data._id}) taken into the hand");
+    }
+
     public static IEnumerable<Step> Spawn(string name, int count)
     {
         RequireHost();

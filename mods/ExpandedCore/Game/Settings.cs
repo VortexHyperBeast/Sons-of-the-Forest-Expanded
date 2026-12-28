@@ -21,10 +21,13 @@ public static class Settings
     public static ConfigEntry<int> RepairHours;
     public static ConfigEntry<bool> Traps;
     public static ConfigEntry<int> TrapDistance;
+    public static ConfigEntry<bool> MapMarks;
+    public static KeybindConfigEntry MapKey;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
     internal static bool CharacterLogOn => Shared("characterLog", CharacterLog);
+    internal static bool MapMarksShared => Shared("mapMarks", MapMarks);
     internal static bool GunsOn => Shared("guns", Guns);
 
     internal static void Init()
@@ -59,6 +62,10 @@ public static class Settings
         TrapDistance = category.CreateEntry("trap_distance", TrapRound.UsualDistance, "Distance to the traps",
             "Host: how far from a sleeping player a trap may be, in metres.");
         TrapDistance.SetRange(TrapRound.LeastDistance, TrapRound.MostDistance);
+        MapMarks = category.CreateEntry("map_marks", true, "Markings on the GPS map",
+            "Hold the zoom button of the GPS to open its map big. Place symbols, write and draw on it; everybody in the game sees it, and it stays in the world. The host's setting counts for new markings.");
+        MapKey = category.CreateKeybindEntry("map_key", EInputKey.n, "Open the big map",
+            "With the GPS in your hand. Holding the zoom button of the GPS does the same, also on a gamepad.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
@@ -67,7 +74,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value}");
 
     private static bool Shared(string name, ConfigEntry<bool> own)
     {

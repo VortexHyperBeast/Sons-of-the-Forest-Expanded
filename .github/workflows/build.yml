@@ -73,6 +73,7 @@ jobs:
           ./Mods/ExpandedTestConsole/manifest.json
           ./TEST-CONSOLE.md
           ./TEST-CORE.md
+          ./TEST-MAP.md
           ./TEST-PROOF.md
           ./TEST-REPAIR.md
           ./TEST-RETEST.md
@@ -86,6 +87,9 @@ jobs:
           ./core-host-2.txt
           ./core-retest.txt
           ./guns-solo.txt
+          ./map-guest.txt
+          ./map-host.txt
+          ./map-solo.txt
           ./repair-guest.txt
           ./repair-host.txt
           ./repair-solo.txt
