@@ -1,3 +1,10 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-.*ItemTools/Identifiers
+names .*(Robby|Revive|Respawn|Downed|DeadPlayer|PlayerDown|Captive|Capture|Rope|Cage|TiedUp|Restrain|Storage|Structure.*Stimuli|Destruct).*
+Sons\.Gameplay\.(Robby|RobbyOrderManager|PlayerRobbyInteraction|RobbyOrderData|ReviveVailActor)
+Sons\.Gameplay\.Robby/.*
+.*(PlayerRevive|RevivePlayer|ReviveTrigger|RespawnDeadTrigger|DeadPlayer|DownedPlayer|PlayerDown).*
+Sons\.Multiplayer\.MultiplayerRespawnTimer
+Sons\.Ai\.Vail\.(IRobbyCallbacks|State|VailActor|WorldSimActor|VailWorldEvents|VailWorldEventData)
+Sons\.Ai\.Vail\.StimuliTypes\..*
+IPlayerState
