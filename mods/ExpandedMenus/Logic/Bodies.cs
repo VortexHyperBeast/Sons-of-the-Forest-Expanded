@@ -17,6 +17,9 @@ public static class Bodies
 
     public static string Head(int number) => number >= 0 && number < Heads.Length ? Heads[number] : null;
 
+    /// <summary>More light for dark skin, as a photographer does, else nothing of the face is to be seen in the dark cave.</summary>
+    public static float Light(int number) => Looks.Name(number).StartsWith("Black", StringComparison.Ordinal) ? 1.8f : 1;
+
     /// <summary>The nearest bone above this one ("Hips/Spine/Neck") that is there too, null for none.</summary>
     public static string Above(string path, ICollection<string> there)
     {
