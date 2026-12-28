@@ -62,7 +62,10 @@ internal static class GyroPage
         }
         else if (at < 0)
         {
-            Make(pages[0]);
+            var pattern = pages[0];
+            for (var i = 1; i < pages.Count && pattern._topRecipe == null; i++)
+                pattern = pages[i];
+            Make(pattern);
             pages.Add(_page);
         }
 

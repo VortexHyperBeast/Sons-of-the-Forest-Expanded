@@ -33,6 +33,7 @@ internal sealed partial class Gyros : IFeature
     private const float CheckFloorEvery = 3f;
     private const float FloorKnownWithin = 60f;
     private const float WorldLoadedAfter = 25f;
+    private const float NotYet = 1e9f;
 
     private static readonly GyroBook Book = new();
     private static readonly GyroWire Wire = new();
@@ -42,7 +43,7 @@ internal sealed partial class Gyros : IFeature
 
     private static WorldData _readFrom;
     private static bool _changed;
-    private static float _inWorldSince;
+    private static float _inWorldSince = NotYet;
     private static float _nextRiders, _nextFloor;
     private static int _backs;
     private static string _doing = "";
@@ -159,6 +160,8 @@ internal sealed partial class Gyros : IFeature
             view.Data = gyro;
             if (!view.Mine)
                 view.Health = gyro.Health;
+            else if (!gyro.Moving && view.Flight.Resting && gyro.Health > view.Flight.Health)
+                view.Flight.Health = gyro.Health; // A friend repaired it while the pilot sat in it.
         }
     }
 
@@ -365,7 +368,6 @@ internal sealed partial class Gyros : IFeature
             return;
         }
 
-        GyroHud.Sign(null);
         GyroSound.Register();
         _doing = "blueprint";
         GyroBlueprint.Update(now);
@@ -446,13 +448,14 @@ internal sealed partial class Gyros : IFeature
             view.Flight.Take(last ? view.Buffer.Last.Pose : view.Pose, last ? view.Buffer.Last.Velocity : view.Velocity);
             view.Flight.Health = view.Health;
             (view.Mine, view.RestsToSend, view.NextSend) = (true, RestMessages, 0f);
-            // Touches the ground once, so that it knows whether it stands.
             view.Model.SetSolidNow(false);
         }
 
         var flight = view.Flight;
         var piloted = view == _ridden;
         view.Solid.LookAtWater(view.Position);
+        if (!piloted)
+            flight.Power = 0f; // Nobody holds the lever: it rolls out, or glides down.
         if (piloted || !flight.Resting)
             flight.Update(piloted ? Controls(now) : default, seconds);
         (view.Pose, view.Velocity, view.Health) = (flight.Pose, flight.Velocity, flight.Health);
@@ -557,6 +560,7 @@ internal sealed partial class Gyros : IFeature
         Asked.Clear();
         Returned.Clear();
         _changed = _lateFailed = false;
+        _inWorldSince = NotYet;
         _test = null;
     }
 }

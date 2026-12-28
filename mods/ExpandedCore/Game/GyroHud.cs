@@ -17,6 +17,7 @@ internal static class GyroHud
     private static string _wanted = "";
     private static bool _namesForPad;
     private static GameObject _sign;
+    private static Vector3? _signAt;
 
     /// <summary>What the lines say right now, for tests.</summary>
     public static string Shown => _shown;
@@ -53,16 +54,8 @@ internal static class GyroHud
     /// <summary>For this frame. Without it the lines go away.</summary>
     public static void Say(string text) => _wanted = text;
 
-    /// <summary>The sign with the button for "take" at this place, or none.</summary>
-    public static void Sign(Vector3? at)
-    {
-        if (_sign == null)
-            return;
-        if (at is { } place)
-            _sign.transform.position = place;
-        if (_sign.activeSelf != at.HasValue)
-            _sign.SetActive(at.HasValue);
-    }
+    /// <summary>The sign with the button for "take" at this place, for this frame.</summary>
+    public static void Sign(Vector3 at) => _signAt = at;
 
     public static void Update()
     {
@@ -76,13 +69,22 @@ internal static class GyroHud
             _panel.SetActive(_shown != "");
         }
 
+        if (_sign != null)
+        {
+            if (_signAt is { } place)
+                _sign.transform.position = place;
+            if (_sign.activeSelf != _signAt.HasValue)
+                _sign.SetActive(_signAt.HasValue);
+        }
+
         _wanted = "";
+        _signAt = null;
     }
 
     public static void Hide()
     {
         _wanted = "";
-        Sign(null);
+        _signAt = null;
         Update();
     }
 

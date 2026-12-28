@@ -1,13 +1,14 @@
 using System.Globalization;
 using TheForest.Utils;
 using UnityEngine;
+using Numerics = System.Numerics;
 
 namespace ExpandedCore;
 
 /// <summary>Checks for the test console: "core gyro ...".</summary>
 internal sealed partial class Gyros
 {
-    private const string Usage = "gyro on, off, status, solid, chainsaw, spot, find, known, unknown, book, place, give, add N, add all, has PERCENT, built, sit fly, sit ride, riding, getoff, clean, fly POWER NOSE TURN SECONDS, flying, landed, higher N, faster N, condition LEAST MOST, damage N, repair, saved, down, count N, feet X Y Z, sound, garbage";
+    private const string Usage = "gyro on, off, status, solid, chainsaw, spot, find, known, unknown, book, place, give, add N, add all, has PERCENT, built, sit fly, sit ride, riding, getoff, clean, fly POWER NOSE TURN SECONDS, flying, landed, lift N, taken fly, taken ride, taken none, higher N, faster N, condition LEAST MOST, damage N, repair, saved, down, count N, feet X Y Z, sound, garbage";
 
     public static string Test(string text)
     {
@@ -100,6 +101,14 @@ internal sealed partial class Gyros
                 return Check(view.Moves && Height(view) > 2f, Describe(view));
             case "landed":
                 return Check(!view.Moves, Describe(view));
+            case "lift":
+                if (!view.Mine || !GyroRide.Riding)
+                    return "FAIL not on the pilot's seat";
+                // Not every place has room for a run-up.
+                view.Flight.Take(view.Pose with { Position = view.Pose.Position + Numerics.Vector3.UnitY * Number(rest[0]), Nose = 0f, Bank = 0f, Power = 0.6f, Rotor = 1f }, GyroFlight.Axes(view.Pose.Yaw, 0f, 0f).Forward * 24f);
+                return "PASS in the air";
+            case "taken":
+                return Check(rest[0] == "none" ? view.Data.Empty : view.Data.Seats[rest[0] == "ride" ? 1 : 0] != null, Describe(view));
             case "higher":
                 return Check(Height(view) > Number(rest[0]), Describe(view));
             case "faster":

@@ -19,6 +19,8 @@ internal sealed class GyroModel
     private readonly List<Collider> _solid = new();
     private MeshRenderer[] _outlines = Array.Empty<MeshRenderer>();
     private bool _isSolid;
+    private Vector3 _at = new(float.MaxValue, 0f, 0f);
+    private Quaternion _turn;
     private float _progress = -1f;
     private float _angle;
 
@@ -52,7 +54,14 @@ internal sealed class GyroModel
             box.enabled = solid;
     }
 
-    public void Place(Vector3 position, Quaternion turn) => _root.transform.SetPositionAndRotation(position, turn);
+    public void Place(Vector3 position, Quaternion turn)
+    {
+        // Most of them just stand there.
+        if (position == _at && turn == _turn)
+            return;
+        (_at, _turn) = (position, turn);
+        _root.transform.SetPositionAndRotation(position, turn);
+    }
 
     public void Spin(float rotor, float power, float seconds)
     {
