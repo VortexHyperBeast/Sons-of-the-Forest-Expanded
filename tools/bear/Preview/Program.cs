@@ -1,23 +1,25 @@
-// Lets the bear act a short scene without the game: Preview <bear.bin> <scene> <output.json>. page.html draws the result.
+// Lets the bear act a short scene without the game: Preview <folder Bear of the mod> <scene> <output.json>. page.html draws the result.
 using System.Globalization;
 using System.Numerics;
 using System.Text;
 using ExpandedCore;
 
 const float Rate = 60f;
-const float Scale = BearRules.Scale;
-using var file = File.OpenRead(args[0]);
-var shape = BearShape.Read(file);
-Vector3 At(float[] all, int i) => new(all[i * 3], all[i * 3 + 1], all[i * 3 + 2]);
+const float Scale = BearLook.Scale;
+using var file = File.OpenRead(Path.Combine(args[0], "bear-moves.bin"));
+var moves = BearMoves.Read(file);
+using var model = File.OpenRead(Path.Combine(args[0], "grizzly.bin"));
+var stretch = BearShape.Read(model).Stretch;
+var feet = new[] { "LFLegDigit11", "RFLegDigit11", "LBLegDigit11", "RBLegDigit11" }.Select(n => Array.IndexOf(moves.Bones, n)).ToArray();
 var hilly = args[1] == "hill";
 float Ground(float x, float z) => hilly ? 0.32f * z * (z > 0f ? 1f : 0f) : 0f;
-var motion = new BearMotion(Enumerable.Range(0, shape.Bones.Length).Select(i => At(shape.Joints, i)).ToArray(), Enumerable.Range(0, 4).Select(i => At(shape.Toes, i)).ToArray(), Ground);
+var motion = new BearMotion(moves, Ground, Scale);
 
-var seconds = args[1] switch { "walk" => 6f, "run" => 5f, "attack" => 9f, "turn" => 7f, "hill" => 6f, "rest" => 9f, "die" => 4f, _ => 8f };
+var seconds = args[1] switch { "walk" => 6f, "run" => 9f, "attack" => 11.5f, "turn" => 7f, "hill" => 6f, "rest" => 24f, "die" => 4f, _ => 8f };
 var (place, yaw, speed) = (Vector3.Zero, 0f, 0f);
 var text = new StringBuilder("[");
-var worst = 0f;
-var before = motion.Feet.ToList();
+var (slid, stood) = (0f, 0);
+var before = new Vector3[4];
 for (var i = 0; i < seconds * Rate; i++)
 {
     var t = i / Rate;
@@ -26,38 +28,39 @@ for (var i = 0; i < seconds * Rate; i++)
     switch (args[1])
     {
         case "walk" or "hill": goal = 1.2f; break;
-        case "run": goal = t < 1f ? 1.2f : t < 2f ? 2.6f : 8f; break;
+        case "run": goal = t < 2f ? 1f : t < 3.5f ? 3.6f : t < 6.5f ? 8f : 0.9f; turn = t is > 5f and < 6f ? 1.2f : 0f; break;
         case "turn": goal = t is > 1f and < 5f ? 1.3f : 0f; turn = t < 5f ? 0.9f : 0f; break;
-        case "rest": posture = t is > 0.5f and < 3.5f ? BearPosture.Eats : t > 4.5f ? BearPosture.Lies : BearPosture.Up; break;
+        case "rest": posture = t is > 1f and < 8f ? BearPosture.Eats : t is > 9f and < 17f ? BearPosture.Lies : BearPosture.Up; break;
         case "die": goal = t < 1f ? 1.5f : 0f; posture = t > 1.4f ? BearPosture.Dead : BearPosture.Up; Do(BearAct.Flinches, 0.6f, 0.7f); break;
         case "attack":
             looks = new Vector3(0f, 1.6f, 14f);
             Do(BearAct.Roars, 0.6f, BearRules.RoarSeconds);
-            goal = t is > 3.6f and < 5.4f ? 5.5f : 0f;
-            Do(BearAct.Swipes, 6.2f, BearRules.SwipeSeconds);
-            Do(BearAct.Swipes, 7.7f, BearRules.SwipeSeconds);
+            goal = t is > 4.4f and < 6.6f ? 7f : 0f;
+            Do(BearAct.Swipes, 6.3f, BearRules.SwipeSeconds);
+            Do(BearAct.Swipes, 8.2f, BearRules.SwipeSeconds);
+            Do(BearAct.Swipes, 9.9f, BearRules.SwipeSeconds);
             break;
     }
 
     speed += Math.Clamp(goal - speed, -6f / Rate, 4f / Rate);
     yaw += turn / Rate;
-    place += new Vector3(MathF.Sin(yaw), 0f, MathF.Cos(yaw)) * speed / Scale / Rate;
+    place += new Vector3(MathF.Sin(yaw), 0f, MathF.Cos(yaw)) * speed / Rate;
     place.Y = Ground(place.X, place.Z);
-    motion.Step(new BearFrame { Place = place, Yaw = yaw, Act = act, ActSeconds = since, Side = t > 7f ? -1 : 1, Posture = posture, LooksAt = looks }, 1f / Rate);
-    var feet = motion.Feet.ToList();
+    motion.Step(new BearFrame { Place = place, Yaw = yaw, Act = act, ActSeconds = since, Side = t > 9.4f ? 1 : -1, Posture = posture, LooksAt = looks }, 1f / Rate);
+    // A foot that is on the ground should stay where it is.
     for (var f = 0; f < 4; f++)
     {
-        var slid = i > 0 && feet[f].Down && before[f].Down ? Vector3.Distance(feet[f].Toes, before[f].Toes) : 0f;
-        if (slid > 0.01f)
-            Console.WriteLine(FormattableString.Invariant($"foot {f} slid {slid:0.00} at {t:0.00} s"));
-        worst = Math.Max(worst, slid);
+        var toes = place + Vector3.Transform(motion.Places[feet[f]] * new Vector3(stretch[0], stretch[1], stretch[2]) * Scale, motion.Stands);
+        if (i > 30 && toes.Y - place.Y < 0.06f && before[f].Y - place.Y < 0.06f)
+            (slid, stood) = (slid + new Vector2(toes.X - before[f].X, toes.Z - before[f].Z).Length(), stood + 1);
+        before[f] = toes;
     }
 
-    before = feet;
     text.Append(i == 0 ? "[" : ",[");
-    text.AppendJoin(',', Enumerable.Range(0, BearMotion.Count).SelectMany(b => new[] { motion.Places[b].X, motion.Places[b].Y, motion.Places[b].Z, motion.Turns[b].X, motion.Turns[b].Y, motion.Turns[b].Z, motion.Turns[b].W }).Select(v => v.ToString("0.####", CultureInfo.InvariantCulture)));
+    text.Append(FormattableString.Invariant($"{place.X},{place.Y},{place.Z},{motion.Stands.X},{motion.Stands.Y},{motion.Stands.Z},{motion.Stands.W},"));
+    text.AppendJoin(',', Enumerable.Range(0, moves.Bones.Length).SelectMany(b => new[] { motion.Places[b].X, motion.Places[b].Y, motion.Places[b].Z, motion.Turns[b].X, motion.Turns[b].Y, motion.Turns[b].Z, motion.Turns[b].W }).Select(v => v.ToString("0.####", CultureInfo.InvariantCulture)));
     text.Append(']');
 }
 
 File.WriteAllText(args[2], text.Append(']').ToString());
-Console.WriteLine(FormattableString.Invariant($"{args[1]}: {seconds * Rate} frames, a standing foot moved at most {worst:0.0000}"));
+Console.WriteLine(FormattableString.Invariant($"{args[1]}: {seconds * Rate} frames, a foot on the ground slides {slid / Math.Max(1, stood) * Rate:0.00} metres a second"));

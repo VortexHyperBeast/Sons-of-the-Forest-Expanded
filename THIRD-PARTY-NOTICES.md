@@ -25,3 +25,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Bears
+
+The brown bears (`mods/ExpandedCore/Bear/grizzly*`, `mods/ExpandedCore/Bear/bear-moves.bin`) are made from "Realistic Animated Bear 3D Model" by WildMesh 3D (https://sketchfab.com/WildMesh_3D), https://sketchfab.com/3d-models/realistic-animated-bear-3d-model-bffc3c87d2d148ff8533e1cc8a11c9f1, licensed under Creative Commons Attribution 4.0 (CC BY 4.0, http://creativecommons.org/licenses/by/4.0/).
+
+Changed: converted to another file format, the pictures put together into one, finer relief of the fur, other fur colours and sizes, only some of the animations taken, and those blended and played at other speeds.
