@@ -1,0 +1,1190 @@
+using System.Diagnostics;
+using System.Reflection;
+using HarmonyLib;
+using Sons.Ai.Vail;
+using Sons.Characters;
+using Sons.StatSystem;
+using SonsSdk;
+using TheForest.Utils;
+using UnityEngine;
+
+namespace ExpandedCore;
+
+/// <summary>
+/// Players earn the respect of a tribe by mercy, patience, food and help, and lose it by killing. The more respect, the calmer its people:
+/// they warn, then leave the players alone, then are friends, and one tribe at a time can be an ally (<see cref="PeaceHelp"/>).
+/// The host decides everything. A peaceful one is kept calm in two ways: his anger stays low, and attacks on players are refused.
+/// Built on <see cref="Tribes"/>, which knows who is near and to which tribe he belongs. Numbers: <see cref="PeaceRules"/>, memory: <see cref="PeaceBook"/>.
+/// </summary>
+internal sealed class Peace : IFeature
+{
+    private const string DataName = "peace";
+    private const string CampsName = "peace-camps", CrowdsName = "peace-allies", GuardsName = "peace-guards", ClothsName = "peace-cloths";
+    private const float LookEvery = 1f;
+    private const float HelpEvery = 0.5f;
+    private const float TaskEvery = 0.5f;
+    private const float SaveEvery = 5f;
+    private const float NewsEvery = 7f;
+    private const float Meets = 30f;
+    private const float FindsCamp = 60f;
+    private const float InCamp = 25f;
+    private const float FoodNearCamp = 45f;
+    private const float FoodWithin = 8f;
+    private const float FoodAgain = 6f; // Hours.
+    private const float DeedAgain = 2f; // Hours.
+    private const float BacksOffAgain = 6f; // Hours.
+    private const float MeetingLasts = 10f;
+    private const float Provoked = 60f;
+    private const float Warned = 30f;
+    private const float Together = 40f;
+    private const float CalmAnger = 15f;
+    private const int EdibleItem = (int)Sons.Items.Core.Types.Edible;
+    private const int MostLines = 60;
+
+    /// <summary>Item and how many. Small things that a tribe has.</summary>
+    private static readonly (int Item, int Count)[][] Gifts =
+    {
+        new[] { ((int)ItemTools.Identifiers.DeerHide, 2) },
+        new[] { ((int)ItemTools.Identifiers.Feather, 6) },
+        new[] { ((int)ItemTools.Identifiers.Rope, 1), ((int)ItemTools.Identifiers.Cloth, 2) },
+        new[] { ((int)ItemTools.Identifiers.Bone, 5), ((int)ItemTools.Identifiers.Skull, 1) },
+    };
+
+    /// <summary>One of a tribe that is not hostile.</summary>
+    internal sealed class Kept
+    {
+        public VailActor Actor;
+        public int Id;
+        public string Name;
+        public int Tribe;
+        public Bond Bond;
+        public Stat Fear;
+        public Stat Anger;
+        public Vector3 Position;
+        public float WarnedUntil = -1f;
+        public float CloseSince = -1f;
+        public float CalmedAt;
+        public int Round;
+        // For PeaceHelp.
+        public bool Helps;
+        public VailActor Target;
+        public float OrderedAt;
+        public float RestUntil;
+        public bool Hurt;
+    }
+
+    private sealed class Beaten
+    {
+        public int Tribe;
+        public float At;
+        public float Least = 1f;
+        public Vector3 Place;
+    }
+
+    /// <summary>How the players and a tribe that attacks them get on right now.</summary>
+    private sealed class Encounter
+    {
+        public float Began = -1f;
+        public float Last = -1f;
+        public bool Hurt;
+        public float KilledAt = float.MinValue;
+        public float BlowAt = float.MinValue;
+        public int Hits;
+        public float HitsSince = float.MinValue; // Hours.
+        public float BackedOffAt = float.MinValue; // Hours.
+        public float SavedAt = float.MinValue, RivalAt = float.MinValue, FoodAt = float.MinValue; // Hours.
+        public Bond? Announced;
+        public bool Offered;
+    }
+
+    /// <summary>For tests.</summary>
+    internal sealed class Counts
+    {
+        public int Refused, Calmed, Warned, Spared, BackedOff, Food, Gifts, Guards, HelpOrders, HelpTook, HelpHits, Provoked, Forgiven, Kept;
+
+        public override string ToString() => $"attacks refused {Refused}, calmed {Calmed}, warned {Warned}, spared {Spared}, backed off {BackedOff}, food {Food}, gifts {Gifts}, guards sent {Guards}, " +
+                                             $"orders to help {HelpOrders} (game took {HelpTook}), blows of allies {HelpHits}, provoked {Provoked}, hits forgiven {Forgiven}, people at peace at most {Kept}";
+    }
+
+    private static readonly SafeMode Safe = new();
+    private static readonly Dictionary<IntPtr, Kept> People = new();
+    private static readonly Dictionary<int, int> TribeById = new();
+    private static readonly Dictionary<int, Beaten> Hurts = new();
+    private static readonly Dictionary<int, float> HitAt = new();
+    private static readonly HashSet<int> SparedToday = new();
+    private static readonly Dictionary<int, Encounter> Encounters = new();
+    private static readonly Dictionary<IntPtr, bool> Buildings = new();
+    private static readonly Queue<string> News = new();
+    private static readonly Queue<string> Lines = new();
+    private static readonly HashSet<int> KnownFood = new();
+    private static readonly List<(GameObject Thing, float At)> Taken = new();
+    private static readonly Dictionary<int, float> MeetingSince = new();
+    private static PeaceBook _book;
+    private static WorldData _readFrom;
+    private static bool _patched;
+    private static bool _changed;
+    private static int _sendGuards = -1;
+    private static long _hooked;
+    private static Vector3? _testCamp;
+
+    private float _nextLook, _nextHelp, _nextTask, _nextSave, _nextNews;
+    private int _task;
+    private int _round;
+    private int _sparedDay;
+    private readonly Dictionary<int, Vector3> _scannedAt = new();
+
+    public string Name => "peace";
+    public string Doing { get; private set; } = "";
+    internal static Counts Count { get; private set; } = new();
+    private static bool Watching { get; set; }
+    private static bool Usable => _patched && !Safe.Off && Settings.Peace.Value && Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld;
+    internal static IEnumerable<Kept> Allies => People.Values.Where(p => p.Bond == Bond.Allied);
+
+    public long TakeHooked()
+    {
+        var took = _hooked;
+        _hooked = 0;
+        return took;
+    }
+
+    public static void Patch(HarmonyLib.Harmony harmony)
+    {
+        HarmonyMethod Mine(string name) => new(typeof(Peace).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
+        MethodBase Of(Type type, string name) => AccessTools.Method(type, name) ?? throw new MissingMethodException(type.Name, name);
+        try
+        {
+            var gate = Mine(nameof(BeforeAction));
+            gate.priority = HarmonyLib.Priority.First;
+            harmony.Patch(Of(typeof(VailActor), nameof(VailActor.PerformAction)), gate);
+            harmony.Patch(Of(typeof(VailWorldSimulation), nameof(VailWorldSimulation.OnActorDied)), postfix: Mine(nameof(AfterDeath)));
+            harmony.Patch(Of(typeof(VailWorldEvents), nameof(VailWorldEvents.CreateSearchParty)), postfix: Mine(nameof(AfterParty)));
+            _patched = true;
+        }
+        catch (Exception e)
+        {
+            CoreLog.Fail($"peace: not possible: {e}");
+        }
+    }
+
+    // ---- what others ask ----
+
+    /// <summary>The tribe of somebody who is away from home, null for all others.</summary>
+    internal static int? TribeOf(int id) => _book?.TribeOf(id);
+
+    /// <summary>He belongs to a tribe that leaves the players alone, whatever he does right now.</summary>
+    internal static bool IsAtPeace(int tribe) => People.Count > 0 && Usable && _book != null && _book.BondOf(tribe, Tribes.Hours) >= Bond.Tolerated;
+
+    /// <summary>He does not fight players now, so nobody fights him and no other feature makes him attack.</summary>
+    internal static bool IsCalm(VailActor actor) => People.Count > 0 && Find(actor) is { } kept && !IsWarned(kept, Time.realtimeSinceStartup);
+
+    internal static bool HasAllies => People.Count > 0 && _book is { Ally: >= 0 };
+
+    /// <summary>The tribe whose cloth he wears.</summary>
+    internal static int? ClothOf(VailActor actor) => Find(actor) is { Bond: Bond.Allied } kept ? kept.Tribe : null;
+
+    private static Kept Find(VailActor actor) => People.TryGetValue(actor.Pointer, out var kept) && kept.Id == actor.UniqueId ? kept : null;
+
+    private static bool IsWarned(Kept kept, float now) => now < kept.WarnedUntil;
+
+    private static Encounter With(int tribe)
+    {
+        if (!Encounters.TryGetValue(tribe, out var encounter))
+            Encounters[tribe] = encounter = new Encounter();
+        return encounter;
+    }
+
+    // ---- every frame ----
+
+    public bool Prepare()
+    {
+        if (!Session.Ready || !LocalPlayer.IsInWorld)
+            return false;
+        Cloth.Prepare();
+        if (BoltNetwork.isClient || !Usable)
+            return true;
+        if (Tribes.Book == null)
+            return !Settings.Tribes.Value; // They are read a moment later.
+        Read();
+        foreach (var actor in VailActorManager.GetActiveActors())
+        {
+            if (actor == null || actor.IsDead() || actor.ClassId != VailActorClassId.Cannibal)
+                continue;
+            _ = (Make(actor, actor.UniqueId, 0), IsCalm(actor), Cannibals.MoveOf(actor, actor._activeThought), Wild.NetOf(actor));
+            break;
+        }
+
+        PeaceHelp.Prepare();
+        Publish();
+        return true;
+    }
+
+    public void Reset()
+    {
+        Safe.Reset();
+        People.Clear();
+        TribeById.Clear();
+        Hurts.Clear();
+        HitAt.Clear();
+        SparedToday.Clear();
+        Encounters.Clear();
+        Buildings.Clear();
+        News.Clear();
+        Lines.Clear();
+        KnownFood.Clear();
+        Taken.Clear();
+        MeetingSince.Clear();
+        _scannedAt.Clear();
+        _book = null;
+        _readFrom = null;
+        _changed = Watching = false;
+        _sendGuards = -1;
+        _testCamp = null;
+        _nextLook = _nextHelp = _nextTask = _nextSave = _nextNews = 0f;
+        _task = _round = _sparedDay = 0;
+        Count = new Counts();
+        PeaceHelp.Reset();
+        Cloth.Reset();
+        PeaceMap.Reset();
+    }
+
+    public void Update(float now)
+    {
+        if (!Session.Ready || !LocalPlayer.IsInWorld)
+            return;
+        Doing = "cloth and map";
+        Cloth.Update(now, Session.State.Get(ClothsName));
+        PeaceMap.Update(now, Session.State.Get(CampsName), Session.State.Get(CrowdsName), Session.State.Get(GuardsName));
+        if (BoltNetwork.isClient)
+            return;
+        if (!Usable || Tribes.Book == null)
+        {
+            if (People.Count > 0)
+            {
+                People.Clear();
+                Publish();
+            }
+
+            return;
+        }
+
+        if (Time.timeScale == 0f)
+            return;
+        if (_readFrom != Worlds.Data || _book == null)
+        {
+            Doing = "reading";
+            Read();
+        }
+        else if (now >= _nextLook)
+        {
+            _nextLook = now + LookEvery;
+            Doing = "who is near";
+            Look(now);
+        }
+        else if (now >= _nextHelp && HasAllies)
+        {
+            _nextHelp = now + HelpEvery;
+            Doing = "allies help";
+            PeaceHelp.Update(now);
+        }
+        else if (now >= _nextTask)
+        {
+            _nextTask = now + TaskEvery;
+            NextTask(now);
+        }
+        else if (_changed && now >= _nextSave)
+        {
+            _nextSave = now + SaveEvery;
+            Doing = "saving";
+            Write();
+        }
+    }
+
+    private void NextTask(float now)
+    {
+        _task = (_task + 1) % 6;
+        switch (_task)
+        {
+            case 0:
+                Doing = "camps and their meetings";
+                AtCamps(now);
+                break;
+            case 1:
+                Doing = "what tribes think";
+                Announce();
+                break;
+            case 2:
+                Doing = "food";
+                LookForFood(now);
+                break;
+            case 3:
+                Doing = "guards";
+                Guards();
+                break;
+            case 4:
+                Doing = "news";
+                if (News.Count > 0 && now >= _nextNews)
+                {
+                    _nextNews = now + NewsEvery;
+                    Tribes.Tell(News.Dequeue());
+                }
+
+                break;
+            default:
+                Doing = "tells the others";
+                Publish();
+                break;
+        }
+    }
+
+    private static void Read()
+    {
+        _readFrom = Worlds.Data;
+        People.Clear();
+        Encounters.Clear();
+        _book = new PeaceBook(Tribes.Book.Centres);
+        var text = Worlds.Data.Parts.GetValueOrDefault(DataName);
+        if (!_book.Load(text) && !string.IsNullOrEmpty(text))
+            CoreLog.Fail("peace: what the tribes think could not be read, they begin anew");
+        CoreLog.Info($"peace: {_book.Count} tribes, ally {(_book.Ally < 0 ? "none" : NameOf(_book.Ally))}, {_book.Camps.Count} camps found");
+    }
+
+    private static void Write()
+    {
+        _changed = false;
+        Worlds.Data.Parts[DataName] = _book.Save();
+    }
+
+    private static string NameOf(int tribe) => $"The tribe in the {Tribes.Book.NameOf(tribe)}";
+
+    private static void Say(string text)
+    {
+        if (News.Count < 6)
+            News.Enqueue(text);
+    }
+
+    // ---- who is near ----
+
+    private static Kept Make(VailActor actor, int id, int tribe) => new()
+    {
+        Actor = actor, Id = id, Tribe = tribe, Name = $"{actor.TypeId} {id}", Fear = Wild.StatOf(actor, "FearStat"), Anger = Wild.StatOf(actor, "AngerStat"), Position = actor.transform.position,
+    };
+
+    private void Look(float now)
+    {
+        var hours = Tribes.Hours;
+        var players = Tribes.PlayerPlaces;
+        _round++;
+        TribeById.Clear();
+        foreach (var (actor, id, tribe) in Tribes.Near)
+        {
+            if (tribe < 0 || actor.IsDead())
+                continue;
+            TribeById[id] = tribe;
+            var place = actor.transform.position;
+            var distance = players.Count == 0 ? float.MaxValue : players.Min(p => Vector3.Distance(p, place));
+            if (distance < Meets && _book.Meet(tribe, hours))
+                _changed = true;
+            var bond = _book.BondOf(tribe, hours);
+            var hunts = HuntsPlayer(actor);
+            var known = Find(actor);
+            if (bond == Bond.Hostile)
+            {
+                if (known != null)
+                    People.Remove(actor.Pointer);
+            }
+            else
+            {
+                if (known == null)
+                    People[actor.Pointer] = known = Make(actor, id, tribe);
+                (known.Bond, known.Tribe, known.Position, known.Round) = (bond, tribe, place, _round);
+                known.Hurt = actor.GetHealth() < actor.GetMaxHealth() * 0.3f;
+                Calm(known, distance, hunts, now);
+            }
+
+            if (hunts && (known == null || IsWarned(known, now)))
+                Threatened(tribe, now);
+            if (Hurts.TryGetValue(id, out var beaten))
+            {
+                beaten.Least = Math.Min(beaten.Least, actor.GetHealth() / Math.Max(1f, actor.GetMaxHealth()));
+                beaten.Place = place;
+            }
+        }
+
+        foreach (var gone in People.Where(p => p.Value.Round != _round).Select(p => p.Key).ToList())
+            People.Remove(gone);
+        Count.Kept = Math.Max(Count.Kept, People.Count);
+        LookForMercy(players, now, hours);
+    }
+
+    /// <summary>He is in a fight and has chosen a player.</summary>
+    private static bool HuntsPlayer(VailActor actor) =>
+        actor.IsInCombatAwareState() && actor._activeStimuli?.MonoStimuli is { } goal && goal != null && Tribes.IsPlayer(goal.Pointer);
+
+    private static void Calm(Kept kept, float distance, bool hunts, float now)
+    {
+        if (IsWarned(kept, now))
+        {
+            // Whoever walks away is not followed by a wary one.
+            if (kept.Bond == Bond.Wary && distance > Together)
+                kept.WarnedUntil = -1f;
+            return;
+        }
+
+        Cannibals.LetGo(kept.Actor);
+        if (kept.Bond == Bond.Wary)
+        {
+            if (distance > PeaceRules.TooClose + 3f || !hunts)
+            {
+                kept.CloseSince = -1f;
+            }
+            else if (distance < PeaceRules.TooClose)
+            {
+                if (kept.CloseSince < 0f)
+                    kept.CloseSince = now;
+                if (now - kept.CloseSince < PeaceRules.WarnsFor)
+                    return;
+                kept.WarnedUntil = now + Warned;
+                kept.CloseSince = -1f;
+                Count.Warned++;
+                Note($"{kept.Name} has warned long enough");
+            }
+
+            return;
+        }
+
+        if (kept.Helps)
+            return;
+        // In a fight with somebody else he needs his anger.
+        if (!hunts && kept.Actor.IsInCombatAwareState() && kept.Actor._activeStimuli?.MonoStimuli is { } other && other != null && other.ParentActor != null)
+            return;
+        if (kept.Anger is { } anger && anger._currentValue > CalmAnger)
+            anger._currentValue = CalmAnger;
+        if (kept.Fear is { } fear && fear._currentValue > 40f)
+            fear._currentValue = 40f;
+        if (!hunts || now - kept.CalmedAt < 2f || Cannibals.Busy(kept.Actor))
+            return;
+        kept.CalmedAt = now;
+        Count.Calmed++;
+        Orders.Told(kept.Actor, "peace", "calm down");
+        kept.Actor.InterruptCurrentAction(InterruptReason.LostStimuli);
+        kept.Actor.SetCurrentState(State.World, false);
+        Note($"{kept.Name} ({kept.Bond}) lets go of a player");
+    }
+
+    // ---- mercy and patience ----
+
+    private static void Threatened(int tribe, float now)
+    {
+        var encounter = With(tribe);
+        if (encounter.Began < 0f)
+            (encounter.Began, encounter.Hurt) = (now, false);
+        encounter.Last = now;
+    }
+
+    private void LookForMercy(IReadOnlyList<Vector3> players, float now, float hours)
+    {
+        foreach (var (tribe, encounter) in Encounters)
+        {
+            if (encounter.Began < 0f || now - encounter.Last < 20f)
+                continue;
+            var patient = PeaceRules.IsBackedOff(encounter.Last - encounter.Began, now - encounter.Last, encounter.Hurt);
+            encounter.Began = -1f;
+            if (!patient || hours - encounter.BackedOffAt < BacksOffAgain)
+                continue;
+            encounter.BackedOffAt = hours;
+            Count.BackedOff++;
+            Do(tribe, Deed.BackedOff, hours);
+        }
+
+        var day = (int)(hours / 24f);
+        if (day != _sparedDay)
+        {
+            _sparedDay = day;
+            SparedToday.Clear();
+            HitAt.Clear();
+        }
+
+        foreach (var (id, beaten) in Hurts.ToList())
+        {
+            var distance = players.Count == 0 ? 0f : players.Min(p => Vector3.Distance(p, beaten.Place));
+            if (PeaceRules.IsSpared(beaten.Least, now - beaten.At, now - With(beaten.Tribe).KilledAt, distance))
+            {
+                Hurts.Remove(id);
+                if (VailWorldSimulation.Instance().FindWorldActor(id) is not { } data || !data.IsLiving() || !SparedToday.Add(id))
+                    continue;
+                Count.Spared++;
+                Note($"{id} was beaten and may live");
+                Do(beaten.Tribe, Deed.Spared, hours);
+            }
+            else if (now - beaten.At > 120f)
+            {
+                Hurts.Remove(id);
+            }
+        }
+    }
+
+    private static void Do(int tribe, Deed deed, float hours)
+    {
+        var (before, after) = _book.Do(tribe, deed, hours);
+        _changed = true;
+        Note(FormattableString.Invariant($"{NameOf(tribe)}: {deed}, respect {_book.RespectOf(tribe, hours):0}, {before} to {after}, closed for {_book.ClosedFor(tribe, hours):0} h"));
+        if (after >= before)
+            return;
+        // At once, not at the next look.
+        foreach (var (body, kept) in People.Where(p => p.Value.Tribe == tribe).ToList())
+        {
+            kept.Bond = after;
+            kept.Helps = false;
+            if (after == Bond.Hostile)
+                People.Remove(body);
+        }
+    }
+
+    /// <summary>What changed since the last time, whatever the reason was. Time alone can do it too.</summary>
+    private static void Announce()
+    {
+        var hours = Tribes.Hours;
+        for (var tribe = 0; tribe < _book.Count; tribe++)
+        {
+            var encounter = With(tribe);
+            var bond = _book.BondOf(tribe, hours);
+            if (encounter.Announced is { } last && last != bond)
+            {
+                Say(NameOf(tribe) + (bond > last, bond) switch
+                {
+                    (true, Bond.Wary) => " respects you a little. They will warn you before they attack.",
+                    (true, Bond.Tolerated) => " leaves you alone, as long as you leave them alone.",
+                    (true, Bond.Friendly) => " is friendly now. They will not raid you.",
+                    (true, Bond.Allied) => " is your ally now. They wear a dark cloth and fight beside you.",
+                    (false, Bond.Hostile) => " is your enemy again.",
+                    (false, Bond.Allied) => " is your ally.",
+                    _ => " trusts you less now.",
+                });
+            }
+
+            encounter.Announced = bond;
+            var offers = _book.Offers(tribe, hours);
+            if (offers && !encounter.Offered)
+            {
+                Say($"{NameOf(tribe)} wants to be your ally. If you agree, more than half of you stand together in one of their camps for {MeetingLasts:0} seconds." +
+                    (_book.Ally < 0 ? "" : $" This ends the alliance with the {Tribes.Book.NameOf(_book.Ally)}."));
+            }
+
+            encounter.Offered = offers;
+        }
+    }
+
+    // ---- camps ----
+
+    private static IEnumerable<(Vector3 Place, int Tribe)> Camps()
+    {
+        if (_testCamp is { } test)
+            yield return (test, Tribes.Book.TribeAt(test.x, test.z));
+        foreach (var camp in Tribes.Camps)
+            yield return camp;
+    }
+
+    private static float Flat(Vector3 a, Vector3 b) => Tactics.Distance(a.x, a.z, b.x, b.z);
+
+    private static void AtCamps(float now)
+    {
+        var players = Tribes.PlayerPlaces;
+        var hours = Tribes.Hours;
+        var meetings = new HashSet<int>();
+        foreach (var (place, tribe) in Camps())
+        {
+            if (!players.Any(p => Vector3.Distance(p, place) < FindsCamp))
+                continue;
+            if (_book.Find(place.x, place.z))
+            {
+                _changed = true;
+                Note($"a camp of the {Tribes.Book.NameOf(tribe)} was found");
+            }
+
+            var there = players.Where(p => Flat(p, place) < InCamp && Math.Abs(p.y - place.y) < 15f).ToList();
+            if (there.Count == 0)
+                continue;
+            if (_book.GiftIsDue(tribe, hours))
+                Give(tribe, there[0], place, hours);
+            if (_book.Offers(tribe, hours) && PeaceRules.Agrees(there.Count, players.Count))
+                meetings.Add(tribe);
+        }
+
+        foreach (var over in MeetingSince.Keys.Where(t => !meetings.Contains(t)).ToList())
+            MeetingSince.Remove(over);
+        foreach (var tribe in meetings)
+        {
+            if (MeetingSince.TryAdd(tribe, now) || now - MeetingSince[tribe] < MeetingLasts)
+                continue;
+            MeetingSince.Remove(tribe);
+            var old = _book.Accept(tribe, hours);
+            _changed = true;
+            Note($"alliance with the {Tribes.Book.NameOf(tribe)}, before: {old}");
+            break;
+        }
+    }
+
+    private static void Give(int tribe, Vector3 player, Vector3 camp, float hours)
+    {
+        _book.Gave(tribe, hours);
+        _changed = true;
+        var way = camp - player;
+        way.y = 0f;
+        var place = player + (way.sqrMagnitude < 1f ? Vector3.forward : way.normalized) * 2f + Vector3.up * 1.5f;
+        var dropped = 0;
+        foreach (var (item, count) in Gifts[UnityEngine.Random.Range(0, Gifts.Length)])
+        {
+            var prefab = ItemTools.GetPickupPrefab(item);
+            for (var i = 0; i < count && prefab != null; i++, dropped++)
+                PrinterItems.Spawn(prefab.gameObject, place + new Vector3(UnityEngine.Random.Range(-0.4f, 0.4f), 0.1f * i, UnityEngine.Random.Range(-0.4f, 0.4f)), Quaternion.identity);
+        }
+
+        if (dropped == 0)
+        {
+            CoreLog.Fail("peace: the gift was not found in the game");
+            return;
+        }
+
+        Count.Gifts++;
+        Say($"{NameOf(tribe)} left a gift for you.");
+    }
+
+    // ---- food ----
+
+    /// <summary>Food that somebody drops close to a camp. What lay there before does not count.</summary>
+    private void LookForFood(float now)
+    {
+        for (var i = Taken.Count - 1; i >= 0; i--)
+        {
+            if (now < Taken[i].At)
+                continue;
+            if (Taken[i].Thing != null)
+                PrinterItems.Destroy(Taken[i].Thing);
+            Taken.RemoveAt(i);
+        }
+
+        var players = Tribes.PlayerPlaces;
+        var hours = Tribes.Hours;
+        for (var i = 0; i < players.Count; i++)
+        {
+            var place = players[i];
+            var camp = Camps().Where(c => Vector3.Distance(c.Place, place) < FoodNearCamp).OrderBy(c => Vector3.Distance(c.Place, place)).Select(c => (int?)c.Tribe).FirstOrDefault();
+            if (camp is not { } tribe)
+            {
+                _scannedAt.Remove(i);
+                continue;
+            }
+
+            Vector3? before = _scannedAt.TryGetValue(i, out var last) ? last : null;
+            _scannedAt[i] = place;
+            foreach (var found in Physics.OverlapSphere(place, FoodWithin, 1 << LayerMask.NameToLayer("PickUp"), QueryTriggerInteraction.Collide))
+            {
+                var pickUp = found.GetComponentInParent<Sons.Gameplay.PickUp>();
+                if (pickUp == null || !KnownFood.Add(pickUp.GetInstanceID()))
+                    continue;
+                // It was not there at the last look, and that place was looked at.
+                if (before is not { } old || Vector3.Distance(old, pickUp.transform.position) > FoodWithin - 1f || pickUp._infinite || !pickUp.IsDynamic())
+                    continue;
+                if (pickUp.GetItemData() is not { } item || item == null || ((int)item._type & EdibleItem) == 0)
+                    continue;
+                var thing = pickUp._destroyTarget != null ? pickUp._destroyTarget : pickUp.gameObject;
+                var encounter = With(tribe);
+                if (hours - encounter.FoodAt < FoodAgain)
+                    continue;
+                encounter.FoodAt = hours;
+                Taken.Add((thing, now + 60f));
+                Count.Food++;
+                Note($"food for the {Tribes.Book.NameOf(tribe)}: {item._name}");
+                Do(tribe, Deed.Food, hours);
+                Say($"{NameOf(tribe)} takes your food.");
+            }
+        }
+
+        if (KnownFood.Count > 3000)
+            KnownFood.Clear();
+    }
+
+    // ---- raids and guards ----
+
+    /// <summary>Asked before somebody of this tribe raids.</summary>
+    /// <returns>True: nobody comes. False: their rivals come instead, who are put into <paramref name="tribe"/>. Null: peace has nothing to say.</returns>
+    internal static bool? Raid(ref int tribe)
+    {
+        if (!Usable || _book == null || tribe < 0)
+            return null;
+        var hours = Tribes.Hours;
+        var bond = _book.BondOf(tribe, hours);
+        if (!Tribes.ByChance(PeaceRules.StaysHome(bond)))
+            return null;
+        var rival = _book.RivalOf(tribe);
+        if (bond < Bond.Friendly || rival < 0 || _book.BondOf(rival, hours) >= Bond.Tolerated || !Tribes.ByChance(PeaceRules.RivalComes))
+            return true;
+        tribe = rival;
+        return false;
+    }
+
+    /// <summary>A raid of this tribe is being made right now.</summary>
+    internal static void Comes(int tribe) => _raiders = tribe;
+
+    private static int _raiders = -1;
+
+    /// <summary>Raiders start at a camp near the players, which may be the camp of others.</summary>
+    private static void AfterParty(VailWorldEvents.RunningEvent evt)
+    {
+        var tribe = _raiders;
+        _raiders = -1;
+        if (tribe < 0 || !Usable || _book == null || evt?._actors == null)
+            return;
+        try
+        {
+            var hours = Tribes.Hours;
+            foreach (var actor in evt._actors)
+            {
+                if (actor != null)
+                    _book.Sent(actor.UniqueId, tribe, hours + 48f);
+            }
+
+            _changed = true;
+            if (_book.Ally >= 0 && _book.Ally != tribe && hours >= _book.NextGuards)
+                _sendGuards = tribe;
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+        }
+    }
+
+    private static void Guards()
+    {
+        var hours = Tribes.Hours;
+        var world = VailWorldSimulation.Instance();
+        foreach (var id in _book.Over(hours))
+        {
+            var data = world.FindWorldActor(id);
+            if (data != null && data.IsLiving())
+            {
+                if (VailActorManager.FindActiveActor(data) != null)
+                    continue; // Not before somebody's eyes.
+                world.RemoveActor(data);
+            }
+
+            _book.Forget(id);
+            _changed = true;
+        }
+
+        if (_sendGuards < 0)
+            return;
+        var from = _sendGuards;
+        _sendGuards = -1;
+        Send(from, hours);
+    }
+
+    private static int Send(int against, float hours)
+    {
+        var players = Wild.PlayersOutside();
+        if (_book.Ally < 0 || players.Count == 0)
+            return 0;
+        var player = players[UnityEngine.Random.Range(0, players.Count)];
+        var sent = 0;
+        for (var i = 0; i < 12 && sent < PeaceRules.Guards; i++)
+        {
+            if (Wild.OnRing(player, 70f, 110f) is not { } place)
+                continue;
+            var data = Wild.Spawn(VailActorTypeId.MaleCannibal, place);
+            if (data == null)
+                break;
+            data.SetDestination(player, false);
+            _book.Sent(data.UniqueId, _book.Ally, hours + PeaceRules.GuardsStay, true);
+            sent++;
+        }
+
+        if (sent == 0)
+            return 0;
+        _book.NextGuards = hours + PeaceRules.GuardsEvery;
+        _changed = true;
+        Count.Guards += sent;
+        Say($"Your allies warn you: {(against < 0 ? "enemies are" : $"the tribe in the {Tribes.Book.NameOf(against)} is")} on the way. Some of your allies come to help.");
+        return sent;
+    }
+
+    // ---- for every player ----
+
+    private static void Publish()
+    {
+        if (_book == null || Tribes.Book is not { } tribes)
+        {
+            foreach (var name in new[] { CampsName, CrowdsName, GuardsName, ClothsName })
+                Session.State.Set(name, "");
+            return;
+        }
+
+        var hours = Tribes.Hours;
+        var allies = Allies.Where(a => Wild.HasBody(a.Actor, a.Id)).ToList();
+        var crowd = allies.Select(a => (a.Position.x, a.Position.z, a.Hurt)).ToList();
+        if (Virginia.On && Virginia.Falls.Down && Virginia.Body is { } her && her != null)
+            crowd.Add((her.transform.position.x, her.transform.position.z, true));
+        // On their way: nobody sees them yet.
+        var guards = new List<(float, float, bool)>();
+        foreach (var id in _book.Guards.Where(id => allies.All(a => a.Id != id)))
+        {
+            if (VailWorldSimulation.Instance().FindWorldActor(id) is { } data && data.IsLiving())
+                guards.Add((data.Position().x, data.Position().z, false));
+        }
+
+        Session.State.Set(CampsName, PeaceNews.PackCamps(_book.Camps.Select(c => (c.X, c.Z, _book.BondOf(tribes.TribeAt(c.X, c.Z), hours)))));
+        Session.State.Set(CrowdsName, PeaceNews.PackCrowds(PeaceNews.Group(crowd)));
+        Session.State.Set(GuardsName, PeaceNews.PackCrowds(PeaceNews.Group(guards)));
+        Session.State.Set(ClothsName, BoltNetwork.isRunning ? PeaceNews.PackCloths(allies.Select(a => (Wild.NetOf(a.Actor), a.Tribe))) : "");
+    }
+
+    // ---- what the game and Tribes tell ----
+
+    /// <summary>Called when somebody begins something new. An attack on a player is refused while there is peace, and he goes on with what he did.</summary>
+    private static bool BeforeAction(VailActor __instance, Group group, IStimuli stimuli, Thought thought)
+    {
+        if (People.Count == 0 || group == null || thought == null || !People.TryGetValue(__instance.Pointer, out var kept))
+            return true;
+        var start = Stopwatch.GetTimestamp();
+        var may = true;
+        try
+        {
+            may = !Usable || kept.Id != __instance.UniqueId || May(kept, group, stimuli, thought);
+            if (!may)
+            {
+                Count.Refused++;
+                // Otherwise he asks again in every frame.
+                if (__instance._cooldowns is { } rests)
+                    rests[group] = Time.time + 4f;
+            }
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+        }
+
+        _hooked += Stopwatch.GetTimestamp() - start;
+        return may;
+    }
+
+    private static bool May(Kept kept, Group group, IStimuli stimuli, Thought thought)
+    {
+        if (Creatures.IsUrgent(group) || IsWarned(kept, Time.realtimeSinceStartup))
+            return true;
+        if (kept.Bond >= Bond.Tolerated && AgainstBuildings(thought))
+            return false;
+        return stimuli == null || !Tribes.IsPlayer(stimuli.Pointer) || PeaceRules.MayDo(kept.Bond, Cannibals.MoveOf(kept.Actor, thought), false);
+    }
+
+    private static bool AgainstBuildings(Thought thought)
+    {
+        if (Buildings.TryGetValue(thought.Pointer, out var against))
+            return against;
+        var sequence = thought.GetSequence();
+        return Buildings[thought.Pointer] = sequence != null && sequence.name.Contains("Structure", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>A player hit somebody, called before the damage is done.</summary>
+    internal static void Hurt(VailActor actor, string player)
+    {
+        if (!Usable || _book == null)
+            return;
+        var now = Time.realtimeSinceStartup;
+        var id = actor.UniqueId;
+        HitAt[id] = now;
+        var kept = Find(actor);
+        if (kept == null && !TribeById.ContainsKey(id))
+            return;
+        var tribe = kept?.Tribe ?? TribeById[id];
+        var encounter = With(tribe);
+        encounter.Hurt = true;
+        if (kept == null || IsWarned(kept, now) || kept.Bond == Bond.Wary)
+        {
+            if (!Hurts.TryGetValue(id, out var beaten))
+                Hurts[id] = beaten = new Beaten { Tribe = tribe, Place = actor.transform.position };
+            beaten.At = now;
+            if (kept is { Bond: Bond.Wary } && !IsWarned(kept, now))
+                Provoke(kept, now);
+            return;
+        }
+
+        // In the middle of a fight it happens.
+        if (kept.Helps || now - encounter.BlowAt < PeaceRules.OneBlow)
+        {
+            encounter.BlowAt = now;
+            return;
+        }
+
+        encounter.BlowAt = now;
+        var hours = Tribes.Hours;
+        if (hours - encounter.HitsSince > PeaceRules.ForgetsHits)
+            (encounter.Hits, encounter.HitsSince) = (0, hours);
+        if (++encounter.Hits <= PeaceRules.Forgives(kept.Bond))
+        {
+            Count.Forgiven++;
+            Note($"{kept.Name} was hit and forgives");
+            Say($"{NameOf(tribe)} does not strike back this time. Do not hit them again.");
+            return;
+        }
+
+        Do(tribe, Deed.HitFriend, hours);
+        Provoke(kept, now);
+    }
+
+    /// <summary>He and his friends close by fight now, as in the game.</summary>
+    private static void Provoke(Kept hit, float now)
+    {
+        Count.Provoked++;
+        Note($"{hit.Name} ({hit.Bond}) was provoked");
+        foreach (var kept in People.Values.Where(k => k.Tribe == hit.Tribe && Vector3.Distance(k.Position, hit.Position) < Together))
+        {
+            kept.WarnedUntil = now + Provoked;
+            kept.Helps = false;
+            if (kept.Anger is { } anger && anger._currentValue < 70f)
+                anger._currentValue = 70f;
+        }
+    }
+
+    /// <summary>Somebody came home and told what he saw.</summary>
+    internal static void Learned(int tribe, Story story)
+    {
+        if (Usable && _book != null && PeaceRules.Of(story) is { } deed)
+            Do(tribe, deed, Tribes.Hours);
+    }
+
+    private static void AfterDeath(WorldSimActor deadActor, bool killedByPlayer)
+    {
+        if (deadActor == null || !Usable || _book == null || Tribes.Book == null || deadActor.ClassId is not (VailActorClassId.Cannibal or VailActorClassId.Creepy))
+            return;
+        var start = Stopwatch.GetTimestamp();
+        try
+        {
+            Died(deadActor, killedByPlayer);
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+        }
+
+        _hooked += Stopwatch.GetTimestamp() - start;
+    }
+
+    private static void Died(WorldSimActor dead, bool byPlayer)
+    {
+        var (id, place, now, hours) = (dead.UniqueId, dead.Position(), Time.realtimeSinceStartup, Tribes.Hours);
+        Hurts.Remove(id);
+        if (dead.ClassId == VailActorClassId.Creepy)
+        {
+            if (!byPlayer)
+                return;
+            foreach (var tribe in TribesNear(place, 35f))
+                Once(tribe, Deed.Saved, hours, e => e.SavedAt, e => e.SavedAt = hours);
+            return;
+        }
+
+        var body = People.Where(p => p.Value.Id == id).Select(p => p.Key).FirstOrDefault();
+        var kept = body == IntPtr.Zero ? null : People[body];
+        if (kept == null && !TribeById.ContainsKey(id))
+            return;
+        var of = kept?.Tribe ?? TribeById[id];
+        if (kept != null)
+            People.Remove(body);
+        TribeById.Remove(id);
+        if (_book.TribeOf(id) != null)
+            _book.Forget(id);
+        if (!byPlayer)
+        {
+            if (kept is { Bond: Bond.Allied })
+                Say("One of your allies died.");
+            return;
+        }
+
+        var encounter = With(of);
+        encounter.KilledAt = now;
+        encounter.Hurt = true;
+        if (kept is { Bond: >= Bond.Tolerated })
+        {
+            // A trap, or a shot that went astray in a common fight, is no betrayal.
+            var meant = !kept.Helps && HitAt.TryGetValue(id, out var hit) && now - hit < 60f;
+            var deed = !meant ? Deed.HitFriend : IsWarned(kept, now) ? Deed.Killed : Deed.Betrayed;
+            Do(of, deed, hours);
+            if (deed == Deed.Betrayed)
+            {
+                Say($"You killed one of your friends. {NameOf(of)} will not forget it.");
+                Tribes.Hates(of, Tribes.KillerOf(id));
+            }
+        }
+
+        // The enemy of my enemy.
+        var rival = _book.RivalOf(of);
+        if (rival >= 0 && TribesNear(place, Together).Contains(rival))
+            Once(rival, Deed.FoughtRival, hours, e => e.RivalAt, e => e.RivalAt = hours);
+    }
+
+    private static HashSet<int> TribesNear(Vector3 place, float within) =>
+        Tribes.Near.Where(n => n.Tribe >= 0 && !n.Actor.IsDead() && Vector3.Distance(n.Actor.transform.position, place) < within).Select(n => n.Tribe).ToHashSet();
+
+    private static void Once(int tribe, Deed deed, float hours, Func<Encounter, float> last, Action<Encounter> set)
+    {
+        var encounter = With(tribe);
+        if (hours - last(encounter) < DeedAgain)
+            return;
+        set(encounter);
+        Do(tribe, deed, hours);
+    }
+
+    private static void Failed(Exception e)
+    {
+        CoreLog.Fail($"peace: {e}");
+        if (Safe.Error(Time.realtimeSinceStartup))
+            CoreLog.Fail("peace: too many errors, as in the game until the main menu");
+    }
+
+    // ---- tests ----
+
+    internal static void Note(string text)
+    {
+        if (!Watching)
+            return;
+        CoreLog.Info($"peace: {text}");
+        Lines.Enqueue(text);
+        if (Lines.Count > MostLines)
+            Lines.Dequeue();
+    }
+
+    public static string Test(string text)
+    {
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var what = words.FirstOrDefault() ?? "";
+        var number = words.Length > 1 && int.TryParse(words[1], out var n) ? n : 1;
+        string Check(bool good, string about = null) => $"{(good ? "PASS" : "FAIL")} {about ?? Count.ToString()}";
+        switch (what)
+        {
+            // These work on a guest too.
+            case "cloth":
+                return Check(Cloth.Count >= number, Cloth.Describe());
+            case "nocloth":
+                return Check(Cloth.Count == 0, Cloth.Describe());
+            case "icons":
+                PeaceMap.Show(Session.State.Get(CampsName), Session.State.Get(CrowdsName), Session.State.Get(GuardsName));
+                var part = words.ElementAtOrDefault(1) ?? "";
+                var shown = MapLayer.Shown.Keys.Where(k => k.StartsWith("tribe:")).ToList();
+                return Check(shown.Any(k => k.Contains(part)), $"{shown.Count} pictures of tribes: {string.Join(", ", shown.Take(8))}");
+            case "noicons":
+                PeaceMap.Show(Session.State.Get(CampsName), Session.State.Get(CrowdsName), Session.State.Get(GuardsName));
+                return Check(PeaceMap.Count == 0, $"{PeaceMap.Count} pictures of tribes");
+        }
+
+        if (BoltNetwork.isClient)
+            return "FAIL only the host knows";
+        if (what is "on" or "off")
+        {
+            Settings.Peace.Value = what == "on";
+            return $"PASS peace with tribes: {what}";
+        }
+
+        if (!Usable || _book == null || Tribes.Book is not { } tribes)
+            return $"FAIL peace is off: setting {Settings.Peace.Value}, tribes {Settings.Tribes.Value}, patched {_patched}, too many errors {Safe.Off}";
+        var hours = Tribes.Hours;
+        var me = LocalPlayer.Transform.position;
+        var here = tribes.TribeAt(me.x, me.z);
+        var state = FormattableString.Invariant($"here the {tribes.NameOf(here)}: {_book.BondOf(here, hours)}, respect {_book.RespectOf(here, hours):0}, closed for {_book.ClosedFor(here, hours):0} h, rival {_book.RivalOf(here)}, ally {_book.Ally}");
+        switch (what)
+        {
+            case "watch":
+                Watching = true;
+                Lines.Clear();
+                Count = new Counts();
+                return Check(_book.Count > 1, state);
+            case "unwatch":
+                Watching = false;
+                _testCamp = null;
+                return "PASS";
+            case "count":
+                Count = new Counts();
+                return "PASS counted from now on";
+            case "last":
+                return $"INFO {string.Join(" | ", Lines.TakeLast(6))}";
+            case "status":
+                var now = Time.realtimeSinceStartup;
+                return $"INFO {state}; {string.Join(", ", People.Values.Select(k => FormattableString.Invariant($"{k.Name} {k.Bond}{(k.Helps ? " helps" : "")}{(IsWarned(k, now) ? " fights" : "")} anger {k.Anger?._currentValue ?? -1f:0}")))}; {Count}";
+            case "make" when words.Length == 2 && Enum.TryParse<Bond>(words[1], true, out var bond) && Enum.IsDefined(bond):
+                _book.Force(here, bond switch { Bond.Hostile => 0f, Bond.Wary => 30f, Bond.Tolerated => 50f, Bond.Friendly => 70f, _ => 90f }, hours);
+                if (bond == Bond.Allied)
+                    _book.Accept(here, hours);
+                With(here).Hits = 0;
+                With(here).FoodAt = With(here).SavedAt = With(here).RivalAt = With(here).BackedOffAt = float.MinValue;
+                SparedToday.Clear();
+                _changed = true;
+                return Check(_book.BondOf(here, hours) == bond, $"the {tribes.NameOf(here)} is {_book.BondOf(here, hours)}");
+            case "offer":
+                _book.Force(here, 90f, hours);
+                return Check(_book.Offers(here, hours), state);
+            case "is" when words.Length == 2 && Enum.TryParse<Bond>(words[1], true, out var wanted):
+                return Check(_book.BondOf(here, hours) == wanted, state);
+            case "respect":
+                return Check(_book.RespectOf(here, hours) >= number, state);
+            case "camphere":
+                _testCamp = me;
+                return "PASS for this test a camp is here";
+            case "kept":
+                return Check(People.Values.Count >= number, $"{People.Values.Count} people at peace near the players");
+            case "quiet":
+                var hunters = Tribes.Near.Where(p => !p.Actor.IsDead() && Vector3.Distance(p.Actor.transform.position, me) < 60f).ToList();
+                return Check(hunters.Count > 0 && hunters.All(p => !HuntsPlayer(p.Actor)), $"{hunters.Count(p => HuntsPlayer(p.Actor))} of {hunters.Count} near go for a player; {Count}");
+            case "spared":
+                return Check(Count.Spared >= number);
+            case "backedoff":
+                return Check(Count.BackedOff >= number);
+            case "warned":
+                return Check(Count.Warned >= number);
+            case "food":
+                return Check(Count.Food >= number);
+            case "gift":
+                return Check(Count.Gifts >= number);
+            case "forgiven":
+                return Check(Count.Forgiven >= number);
+            case "provoked":
+                return Check(Count.Provoked >= number);
+            case "helped":
+                return Check(Count.HelpTook >= number);
+            case "hits":
+                return Check(Count.HelpHits >= number);
+            case "guards":
+                return Check(Count.Guards >= number);
+            case "send":
+                return Check(Send(-1, hours) > 0, state);
+            case "hit":
+                // As a player's hit on the nearest one at peace.
+                var near = People.Values.Where(k => Wild.HasBody(k.Actor, k.Id)).MinBy(k => Vector3.Distance(k.Position, me));
+                if (near == null)
+                    return "FAIL nobody at peace is near";
+                With(near.Tribe).BlowAt = float.MinValue;
+                Hurt(near.Actor, "host");
+                return $"PASS {near.Name} was hit";
+            case "enemy":
+                return Enemy(me, here, hours);
+            case "saved":
+                Write();
+                var saved = Worlds.Data.Parts[DataName];
+                var again = new PeaceBook(tribes.Centres);
+                return Check(again.Load(saved) && again.Save() == saved, $"{saved.Length} letters");
+            default:
+                return "FAIL core peace on, off, watch, unwatch, count, last, status, make hostile|wary|tolerated|friendly|allied, offer, is X, respect 10, camphere, kept 1, quiet, spared, backedoff, warned, food, gift, forgiven, provoked, helped, hits, guards, send, hit, enemy, cloth 1, nocloth, icons camp, noicons, saved";
+        }
+    }
+
+    /// <summary>The next spawned one belongs to the rivals: makes the furthest one near this player a stranger.</summary>
+    private static string Enemy(Vector3 me, int here, float hours)
+    {
+        var rival = _book.RivalOf(here);
+        var chosen = People.Values.Where(k => Wild.HasBody(k.Actor, k.Id) && k.Tribe == here).MaxBy(k => Vector3.Distance(k.Position, me));
+        if (rival < 0 || chosen == null)
+            return "FAIL nobody at peace is near, or no rival";
+        _book.Sent(chosen.Id, rival, hours + 1f);
+        Tribes.Joins(chosen.Id, rival);
+        People.Remove(chosen.Actor.Pointer);
+        if (chosen.Anger is { } anger)
+            anger._currentValue = 90f;
+        return $"PASS {chosen.Name} is of the {Tribes.Book.NameOf(rival)} now";
+    }
+}

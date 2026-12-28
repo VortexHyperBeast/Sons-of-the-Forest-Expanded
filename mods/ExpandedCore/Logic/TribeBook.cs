@@ -39,6 +39,7 @@ public sealed class TribeBook
 
     public int Count => _tribes.Count;
     public string NameOf(int tribe) => _tribes[tribe].Name;
+    public IReadOnlyList<(float X, float Z)> Centres => _tribes.Select(t => (t.X, t.Z)).ToList();
 
     /// <summary>The same villages always give the same tribes.</summary>
     public static TribeBook Make(IReadOnlyList<(float X, float Z)> villages)

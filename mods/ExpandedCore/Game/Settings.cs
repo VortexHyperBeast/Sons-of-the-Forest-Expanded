@@ -17,6 +17,10 @@ public static class Settings
     public static ConfigEntry<string> Cannibals;
     public static ConfigEntry<bool> Tribes;
     public static ConfigEntry<bool> TribeNews;
+    public static ConfigEntry<bool> Peace;
+    public static ConfigEntry<bool> MapCamps;
+    public static ConfigEntry<bool> MapAllies;
+    public static ConfigEntry<bool> MapHelp;
     public static ConfigEntry<bool> Repairs;
     public static ConfigEntry<int> RepairHours;
     public static ConfigEntry<bool> Traps;
@@ -124,6 +128,14 @@ public static class Settings
             "Host: cannibals get scared when they see a kill or strong armour. One may run home, and if you do not stop him his tribe hears of it. Tribes that are afraid raid less, tribes that also hate you come rarely but with more. Stories fade over some days. Off: as in the game.");
         TribeNews = category.CreateEntry("tribe_news", true, "News of the tribes",
             "For you alone: a short message when somebody runs home to warn his tribe, and what became of it.");
+        Peace = category.CreateEntry("peace", true, "Peace with tribes",
+            "Host: earn the respect of a tribe: beat them and let them live, back off, drop food near their camps, kill mutants close to them. First they warn you, then they leave you alone, become friends and at last allies who wear a dark cloth and fight beside you. Killing them ends it. Needs \"Tribes talk about you\".");
+        MapCamps = category.CreateEntry("map_camps", true, "Friendly camps on the map",
+            "For you alone: camps you found, blue for friends and green for allies. Enemies are never shown. Needs the markings on the GPS map.");
+        MapAllies = category.CreateEntry("map_allies", true, "Allies on the map",
+            "For you alone: a green hand for allies near a player, a horn for allies who are on their way to help.");
+        MapHelp = category.CreateEntry("map_help", true, "Hurt friends on the map",
+            "For you alone: a red cross where an ally or Virginia is badly hurt or down.");
         Repairs = category.CreateEntry("repairs", true, "Bases repair themselves",
             "Host: damaged foundations, walls, floors, roofs, stairs, doors and fences get whole again by themselves, slowly. Fires, tents and furniture do not. What was destroyed stays gone. The repair tool works as always.");
         RepairHours = category.CreateEntry("repair_hours", RepairPlan.UsualHours, "Hours until repaired",

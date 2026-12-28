@@ -388,7 +388,7 @@ internal sealed class VirginiaFight
 
     // ---- enemies ----
 
-    private static bool IsEnemy(VailActor actor) => actor.ClassId is VailActorClassId.Cannibal or VailActorClassId.Creepy && !actor.IsDead();
+    private static bool IsEnemy(VailActor actor) => actor.ClassId is VailActorClassId.Cannibal or VailActorClassId.Creepy && !actor.IsDead() && !Peace.IsCalm(actor);
 
     private void Look(VailActor her)
     {

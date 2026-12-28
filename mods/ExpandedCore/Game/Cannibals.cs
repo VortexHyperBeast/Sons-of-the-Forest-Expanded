@@ -292,7 +292,7 @@ internal sealed class Cannibals : IFeature
         {
             if (Members.Count >= MostFighters)
                 break;
-            if (actor == null || Members.ContainsKey(actor.Pointer) || actor.ClassId != VailActorClassId.Cannibal || !actor.IsInCombatAwareState() || actor.IsDead() || Tribes.RunsHome(actor))
+            if (actor == null || Members.ContainsKey(actor.Pointer) || actor.ClassId != VailActorClassId.Cannibal || !actor.IsInCombatAwareState() || actor.IsDead() || Tribes.RunsHome(actor) || Peace.IsCalm(actor))
                 continue;
             var place = actor.transform.position;
             if (Players.Any(p => Vector3.Distance(p.Position, place) < Seen))
@@ -477,7 +477,7 @@ internal sealed class Cannibals : IFeature
     private static bool AlwaysRetreat { get; set; }
 
     /// <summary>Being hit, falling or lying is never interrupted.</summary>
-    private static bool Busy(VailActor actor) => LegShots.IsFalling(actor) || actor.IsProne() || actor.IsDying() || actor.GetActiveGroup() is { } group && group != null && IsUrgent(group);
+    internal static bool Busy(VailActor actor) => LegShots.IsFalling(actor) || actor.IsProne() || actor.IsDying() || actor.GetActiveGroup() is { } group && group != null && IsUrgent(group);
 
     private static bool IsUrgent(Group group) => group._priorityValue?._id is "VeryHigh" or "Critical";
 
@@ -507,6 +507,9 @@ internal sealed class Cannibals : IFeature
             return false;
         return Do(actor, Furthest(ways), from);
     }
+
+    /// <summary>What an action of his means.</summary>
+    internal static Move MoveOf(VailActor actor, Thought thought) => thought == null ? Move.Other : MindOf(actor).Moves.GetValueOrDefault(thought.Pointer, Move.Other);
 
     /// <summary>He goes for somebody who is no player, such as a bear. Works whether this feature is on or not.</summary>
     internal static bool GoFor(VailActor actor, MonoBehaviourStimuli target, float distance)
@@ -598,7 +601,7 @@ internal sealed class Cannibals : IFeature
         var found = new List<(VailActor Actor, float Distance)>();
         foreach (var actor in VailActorManager.GetActiveActors())
         {
-            if (actor == null || actor.Pointer == caller.Pointer || actor.ClassId != VailActorClassId.Cannibal || actor.IsDead() || (int)actor.AreaMask != (int)caller.AreaMask || Tribes.RunsHome(actor))
+            if (actor == null || actor.Pointer == caller.Pointer || actor.ClassId != VailActorClassId.Cannibal || actor.IsDead() || (int)actor.AreaMask != (int)caller.AreaMask || Tribes.RunsHome(actor) || Peace.IsCalm(actor))
                 continue;
             var known = Members.GetValueOrDefault(actor.Pointer);
             if (known == null ? actor.GetState()?._name is not ("World" or "LeaveCombat" or "Stalking") : !rally || known.Role != Role.Free || known.Fear is { _currentValue: >= Panic } || known.Health < Tactics.RetreatBelow(Level) || Busy(actor))

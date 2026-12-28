@@ -1,0 +1,273 @@
+using ExpandedCore;
+using Xunit;
+
+public sealed class PeaceTests
+{
+    // 0 and 1 are neighbours, 2 and 3 too.
+    private static readonly (float, float)[] Places = { (0f, 0f), (100f, 0f), (1000f, 0f), (1200f, 0f) };
+
+    private static PeaceBook Book() => new(Places);
+
+    private static PeaceBook With(int tribe, float respect)
+    {
+        var book = Book();
+        book.Force(tribe, respect, 0f);
+        return book;
+    }
+
+    [Fact]
+    public void Everybody_begins_hostile_and_neighbours_are_rivals()
+    {
+        var book = Book();
+        Assert.All(Enumerable.Range(0, 4), t => Assert.Equal(Bond.Hostile, book.BondOf(t, 500f)));
+        Assert.Equal(new[] { 1, 0, 3, 2 }, Enumerable.Range(0, 4).Select(book.RivalOf));
+        Assert.Equal(-1, new PeaceBook(Places.Take(3).ToArray()).RivalOf(2));
+        Assert.Equal(Bond.Hostile, book.BondOf(-1, 0f));
+        Assert.Equal(-1, book.RivalOf(-1));
+        Assert.Equal(default, book.Do(9, Deed.Food, 0f));
+    }
+
+    [Fact]
+    public void Mercy_makes_friends_step_by_step()
+    {
+        var book = Book();
+        var bonds = Enumerable.Range(0, 6).Select(_ => book.Do(0, Deed.Spared, 1f).After).ToList();
+        Assert.Equal(new[] { Bond.Hostile, Bond.Wary, Bond.Tolerated, Bond.Tolerated, Bond.Friendly, Bond.Friendly }, bonds);
+        Assert.True(book.Offers(0, 1f));
+        Assert.Equal(Bond.Hostile, book.BondOf(2, 1f));
+    }
+
+    [Fact]
+    public void Being_left_alone_helps_slowly_and_never_makes_friends()
+    {
+        var book = Book();
+        Assert.Equal(0f, book.RespectOf(0, 1000f)); // They never met.
+        Assert.True(book.Meet(0, 0f));
+        Assert.False(book.Meet(0, 5f));
+        Assert.Equal(4f, book.RespectOf(0, 24f), 3);
+        Assert.Equal(PeaceRules.QuietEnds, book.RespectOf(0, 24f * 100f));
+        Assert.Equal(Bond.Tolerated, book.BondOf(0, 24f * 100f));
+        Assert.Equal(70f, With(0, 70f).RespectOf(0, 24f * 100f));
+    }
+
+    [Fact]
+    public void A_kill_closes_the_way_for_a_while_and_only_food_makes_it_shorter()
+    {
+        var book = With(0, 50f);
+        Assert.Equal((Bond.Tolerated, Bond.Hostile), book.Do(0, Deed.Killed, 10f));
+        book.Do(0, Deed.Spared, 11f);
+        Assert.Equal(25f, book.RespectOf(0, 11f), 3);
+        Assert.Equal(35f, book.ClosedFor(0, 11f), 3);
+        book.Do(0, Deed.Food, 11f);
+        Assert.Equal(27f, book.ClosedFor(0, 11f), 3);
+        // After that peace is possible again.
+        Assert.Equal(Bond.Wary, book.BondOf(0, 47f));
+        book.Do(0, Deed.Spared, 47f);
+        Assert.InRange(book.RespectOf(0, 47f), 39f, 41f);
+    }
+
+    [Fact]
+    public void Stories_decide_how_bad_it_is()
+    {
+        Assert.Null(PeaceRules.Of(new Story { Armour = 1f }));
+        Assert.Equal(Deed.Killed, PeaceRules.Of(new Story { Kills = 2 }));
+        Assert.Equal(Deed.Slaughter, PeaceRules.Of(new Story { Kills = 3 }));
+        Assert.Equal(Deed.Slaughter, PeaceRules.Of(new Story { Kills = 1, Cruel = 1 }));
+        Assert.Equal(Deed.Slaughter, PeaceRules.Of(new Story { Kills = 1, AtHome = 1 }));
+    }
+
+    [Fact]
+    public void Only_one_ally_and_the_rival_minds()
+    {
+        var book = With(0, 90f);
+        book.Force(1, 75f, 0f);
+        Assert.Equal(-1, book.Accept(0, 0f));
+        Assert.Equal((0, Bond.Allied), (book.Ally, book.BondOf(0, 0f)));
+        Assert.False(book.Offers(0, 0f));
+        Assert.Equal(45f, book.RespectOf(1, 0f));
+        Assert.Equal(Bond.Wary, book.BondOf(1, 0f)); // Not more while its rival is the ally.
+        book.Force(1, 100f, 0f);
+        Assert.False(book.Offers(1, 0f));
+
+        book.Force(2, 85f, 0f);
+        Assert.Equal(0, book.Accept(2, 0f));
+        Assert.Equal((2, Bond.Tolerated), (book.Ally, book.BondOf(0, 0f)));
+    }
+
+    [Fact]
+    public void Nobody_becomes_an_ally_without_an_offer()
+    {
+        var book = With(0, 79f);
+        book.Accept(0, 0f);
+        Assert.Equal(-1, book.Ally);
+    }
+
+    [Fact]
+    public void Killing_an_ally_ends_everything()
+    {
+        var book = With(0, 100f);
+        book.Accept(0, 0f);
+        Assert.Equal((Bond.Allied, Bond.Hostile), book.Do(0, Deed.Betrayed, 0f));
+        Assert.Equal((-1, 0f), (book.Ally, book.RespectOf(0, 0f)));
+        Assert.True(book.ClosedFor(0, 0f) > 100f);
+    }
+
+    [Fact]
+    public void Some_hits_do_not_end_an_alliance_at_once()
+    {
+        var book = With(0, 100f);
+        book.Accept(0, 0f);
+        Assert.Equal(Bond.Allied, book.Do(0, Deed.HitFriend, 0f).After);
+        Assert.Equal(Bond.Allied, book.Do(0, Deed.HitFriend, 0f).After);
+        Assert.Equal(Bond.Tolerated, book.Do(0, Deed.HitFriend, 0f).After);
+        Assert.Equal(-1, book.Ally);
+        Assert.True(PeaceRules.Forgives(Bond.Allied) > PeaceRules.Forgives(Bond.Friendly));
+    }
+
+    [Fact]
+    public void Peace_stops_attacks_but_not_defence()
+    {
+        foreach (var bond in new[] { Bond.Wary, Bond.Tolerated, Bond.Friendly, Bond.Allied })
+        {
+            foreach (var move in new[] { Move.Attack, Move.Charge, Move.Flank })
+            {
+                Assert.False(PeaceRules.MayDo(bond, move, false));
+                Assert.True(PeaceRules.MayDo(bond, move, true));
+            }
+
+            Assert.True(PeaceRules.MayDo(bond, Move.Flee, false));
+            Assert.True(PeaceRules.MayDo(bond, Move.Other, false));
+        }
+
+        Assert.True(PeaceRules.MayDo(Bond.Hostile, Move.Attack, false));
+        Assert.True(PeaceRules.MayDo(Bond.Wary, Move.Taunt, false));
+        Assert.False(PeaceRules.MayDo(Bond.Tolerated, Move.Taunt, false));
+    }
+
+    [Fact]
+    public void More_than_half_must_agree()
+    {
+        Assert.True(PeaceRules.Agrees(1, 1));
+        Assert.False(PeaceRules.Agrees(1, 2));
+        Assert.True(PeaceRules.Agrees(2, 3));
+        Assert.False(PeaceRules.Agrees(2, 4));
+        Assert.False(PeaceRules.Agrees(0, 0));
+    }
+
+    [Fact]
+    public void Mercy_and_patience_are_noticed()
+    {
+        Assert.True(PeaceRules.IsSpared(0.5f, 20f, 999f, 60f));
+        Assert.False(PeaceRules.IsSpared(0.5f, 20f, 999f, 10f)); // The fight may go on.
+        Assert.False(PeaceRules.IsSpared(0.9f, 60f, 999f, 60f));
+        Assert.False(PeaceRules.IsSpared(0.5f, 60f, 30f, 60f));
+        Assert.True(PeaceRules.IsBackedOff(10f, 25f, false));
+        Assert.False(PeaceRules.IsBackedOff(10f, 25f, true));
+        Assert.False(PeaceRules.IsBackedOff(2f, 25f, false));
+    }
+
+    [Fact]
+    public void Gifts_come_from_friends_now_and_then()
+    {
+        var book = With(0, 65f);
+        Assert.True(book.GiftIsDue(0, 1f));
+        book.Gave(0, 1f);
+        Assert.False(book.GiftIsDue(0, 40f));
+        Assert.True(book.GiftIsDue(0, 50f));
+        Assert.False(With(0, 50f).GiftIsDue(0, 1f));
+    }
+
+    [Fact]
+    public void The_world_keeps_everything()
+    {
+        var book = With(0, 90f);
+        book.Accept(0, 5f);
+        book.Do(2, Deed.Slaughter, 7f);
+        book.Gave(0, 5f);
+        book.NextGuards = 77.5f;
+        Assert.True(book.Find(10.5f, -20f));
+        Assert.False(book.Find(11f, -20f));
+        book.Sent(-55, 3, 99f, true);
+        book.Sent(66, 2, 50f);
+        var back = Book();
+        Assert.True(back.Load(book.Save()));
+        Assert.Equal(book.Save(), back.Save());
+        Assert.Equal((0, 77.5f, 3), (back.Ally, back.NextGuards, back.TribeOf(-55)));
+        Assert.Null(back.TribeOf(5));
+        Assert.Equal(2, back.TribeOf(66));
+        Assert.True(back.IsFound(10.5f, -20f));
+        Assert.Equal(book.ClosedFor(2, 8f), back.ClosedFor(2, 8f));
+        Assert.Equal(new[] { -55 }, back.Over(99f));
+        Assert.Equal(new[] { -55 }, back.Guards);
+        Assert.Null(back.TribeOf(66)); // Raiders are only forgotten.
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("1")]
+    [InlineData("2\nB|1|1|1|1|1")]
+    [InlineData("1\nB|x|1|1|1|1")]
+    [InlineData("1\nB|1|1")]
+    [InlineData("1\nB|1|1|1|1|1\nA|0|0")] // Another number of tribes.
+    [InlineData("1\nB|1|1|1|1|1\nB|1|1|1|1|1\nB|1|1|1|1|1\nB|1|1|1|1|1\nA|7|0")]
+    public void Damaged_text_changes_nothing(string text)
+    {
+        var book = With(1, 50f);
+        var before = book.Save();
+        Assert.False(book.Load(text));
+        Assert.Equal(before, book.Save());
+    }
+
+    [Fact]
+    public void People_close_together_are_one_picture()
+    {
+        var crowds = PeaceNews.Group(new[] { (0f, 0f, false), (10f, 5f, false), (12f, 0f, true), (300f, 0f, false) });
+        Assert.Equal(new[] { new Crowd(0, 0, 2, false), new Crowd(10, 0, 1, true), new Crowd(300, 0, 1, false) }, crowds);
+        Assert.Equal(crowds, PeaceNews.Crowds(PeaceNews.PackCrowds(crowds)));
+    }
+
+    [Fact]
+    public void Enemies_never_show_on_the_map()
+    {
+        var text = PeaceNews.PackCamps(new[] { (1f, 2f, Bond.Hostile), (3f, 4f, Bond.Wary), (5f, 6f, Bond.Tolerated), (7.4f, 8f, Bond.Friendly), (9f, 10f, Bond.Allied) });
+        Assert.Equal(new[] { (7, 8, false), (9, 10, true) }, PeaceNews.Camps(text));
+    }
+
+    [Fact]
+    public void Each_kind_of_picture_can_be_left_out()
+    {
+        var all = PeaceNews.Pictures("7,8,0;9,10,1", "0,0,2,0;10,0,1,1", "50,60,3,0", true, true, true, true);
+        Assert.Equal(5, all.Count);
+        Assert.All(all.Values, m => Assert.InRange(m.Shape, Symbols.ForPlayers, Symbols.Names.Count - 1));
+        Assert.Equal("2", all["tribe:ally:1"].Text);
+        Assert.Equal(2, PeaceNews.Pictures("7,8,0;9,10,1", "0,0,2,0;10,0,1,1", "50,60,3,0", true, false, false, true).Count);
+        Assert.Single(PeaceNews.Pictures("7,8,0;9,10,1", "0,0,2,0;10,0,1,1", "50,60,3,0", false, false, true, true));
+        // Only the one who is hurt pulses.
+        var dark = PeaceNews.Pictures("7,8,0;9,10,1", "0,0,2,0;10,0,1,1", "50,60,3,0", true, true, true, false);
+        Assert.Equal(new[] { "tribe:ally:2" }, all.Where(p => dark[p.Key] != p.Value).Select(p => p.Key));
+    }
+
+    [Theory]
+    [InlineData("a,b,1")]
+    [InlineData("99999,0,1")]
+    [InlineData("-2147483648,0,1")]
+    [InlineData(";;,,;1")]
+    [InlineData(null)]
+    public void Broken_news_show_nothing(string text)
+    {
+        Assert.Empty(PeaceNews.Camps(text));
+        Assert.Empty(PeaceNews.Crowds(text));
+        Assert.Empty(PeaceNews.Cloths(text));
+    }
+
+    [Fact]
+    public void Cloths_go_to_the_right_bodies_and_the_text_stays_short()
+    {
+        var text = PeaceNews.PackCloths(Enumerable.Range(0, 60).Select(i => ($"{ulong.MaxValue - (ulong)i:x}", i % 6)).Append(("", 1)));
+        var cloths = PeaceNews.Cloths(text);
+        Assert.Equal(PeaceNews.MostCloths, cloths.Count);
+        Assert.True(text.Length < 900);
+        Assert.True(PeaceNews.PackCamps(Enumerable.Range(0, 99).Select(i => (-1999f + i, -1999f, Bond.Allied))).Length < 900);
+    }
+}

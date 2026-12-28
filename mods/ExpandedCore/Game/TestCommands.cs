@@ -49,6 +49,7 @@ public static class TestCommands
             "virginia" => Virginia.Test(rest),
             "cannibals" => Cannibals.Test(rest),
             "tribes" => Tribes.Test(rest),
+            "peace" => Peace.Test(rest),
             "repair" => Repairs.Test(rest),
             "traps" => Traps.Test(rest),
             "map" => MapMarks.Test(rest),
@@ -71,7 +72,7 @@ public static class TestCommands
             "bears" => Bears.Test(rest),
             "allow" => SetAllow(rest),
             "items" => Items(rest),
-            _ => "FAIL core status, ready, parts, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, cannibals status, tribes status, repair status, traps status, map status, carts status, knightv status, logs status, flashlight status, goggles status, torch status, knightbag status, ice status, solar report, items status, items limit 3x, items rest off, printers status, gyro status, mutants status, ziplines status, bears status, allow on, allow off",
+            _ => "FAIL core status, ready, parts, log on, log off, logcheck, cost, costreset, report, note X, expect X, families, anger, format, box, block, version X, rescue kelvin, rescue forget kelvin, rescue look kelvin, rescue quiet kelvin, rescue watch on, guns watch, virginia status, cannibals status, tribes status, peace status, repair status, traps status, map status, carts status, knightv status, logs status, flashlight status, goggles status, torch status, knightbag status, ice status, solar report, items status, items limit 3x, items rest off, printers status, gyro status, mutants status, ziplines status, bears status, allow on, allow off",
         };
     }
 

@@ -236,6 +236,7 @@ internal sealed class ThermalView
     private static Warmth KindOf(VailActor actor) => actor.TypeId switch
     {
         VailActorTypeId.Robby or VailActorTypeId.Virginia => Warmth.Friend,
+        _ when Cloth.Wears(actor) => Warmth.Friend,
         _ => actor.ClassId is VailActorClassId.Cannibal or VailActorClassId.Creepy ? Warmth.Enemy : Warmth.Animal,
     };
 

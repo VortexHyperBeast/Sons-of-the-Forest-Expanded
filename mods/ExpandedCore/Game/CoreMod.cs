@@ -66,6 +66,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         Parts.Add("virginia", () => new Virginia(), Virginia.Patch);
         Parts.Add("cannibals", () => new Cannibals(), Cannibals.Patch);
         Parts.Add("tribes", () => new Tribes(), Tribes.Patch);
+        Parts.Add("peace", () => new Peace(), Peace.Patch);
         Parts.Add("repairs", () => new Repairs());
         Parts.Add("traps", () => new Traps(), Traps.Patch);
         Parts.Add("map", () => new MapMarks(), _ => MapMarks.Init(), () => Settings.MapKey.Notify(MapMarks.OpenFromKey), patches: new[] { typeof(MapDevice) });

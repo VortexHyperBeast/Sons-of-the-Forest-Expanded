@@ -150,8 +150,11 @@ internal sealed class Tribes : IFeature
     private static bool Watching { get; set; }
     /// <summary>For tests: whatever may happen by chance happens, the way home is short, and in a village they run too.</summary>
     private static bool Certain { get; set; }
+    private static (int Id, string Player) LastKiller;
+    /// <summary>Who raids right now, null when the raid did not ask <see cref="BeforeRaid"/>.</summary>
+    private static int? _raiding;
     private static bool Usable => _patched && !Safe.Off && Settings.Tribes.Value && Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld;
-    private static float Hours => VailWorldSimulation.Instance().TimeInHours;
+    internal static float Hours => VailWorldSimulation.Instance().TimeInHours;
 
     public long TakeHooked()
     {
@@ -239,6 +242,7 @@ internal sealed class Tribes : IFeature
         _armour = null;
         _shown = null;
         _changed = false;
+        _raiding = null;
         _nextRunner = _nextLook = _nextPlayers = _nextSave = _lastLook = _bestRating = 0f;
         Count = new Counts();
         Watching = Certain = false;
@@ -301,6 +305,43 @@ internal sealed class Tribes : IFeature
             Doing = "saving";
             Write();
         }
+    }
+
+    // ---- for Peace ----
+
+    /// <summary>Null while the tribes are off or not read yet.</summary>
+    internal static TribeBook Book => Usable && _readFrom == Worlds.Data ? _book : null;
+    internal static IEnumerable<(VailActor Actor, int Id, int Tribe)> Near => Members.Values.Where(HasBody).Select(m => (m.Actor, m.Id, m.Tribe));
+    internal static IEnumerable<(Vector3 Place, int Tribe)> Camps => Villages.Select(v => (v.Place, _book.TribeAt(v.Place.x, v.Place.z)));
+    internal static IReadOnlyList<Vector3> PlayerPlaces => Players.Where(p => p.Location != null).Select(p => p.Location.transform.position).ToList();
+    internal static bool ByChance(float chance) => Roll(chance);
+
+    /// <summary>The player who hit him last, null when nobody did.</summary>
+    internal static string KillerOf(int id) => LastKiller.Id == id ? LastKiller.Player : null;
+
+    internal static void Joins(int id, int tribe)
+    {
+        if (Members.TryGetValue(id, out var member))
+            member.Tribe = tribe;
+    }
+
+    internal static bool IsPlayer(IntPtr stimuli)
+    {
+        foreach (var player in Players)
+        {
+            if (player.Stimuli != null && player.Stimuli.Pointer == stimuli)
+                return true;
+        }
+
+        return false;
+    }
+
+    internal static void Hates(int tribe, string player)
+    {
+        if (player == null || tribe < 0 || _book == null)
+            return;
+        _book.Set(tribe, player, _book.Of(tribe, player, Hours) with { Hatred = 100f }, Hours);
+        _changed = true;
     }
 
     // ---- the world ----
@@ -510,7 +551,7 @@ internal sealed class Tribes : IFeature
         var home = Villages.Count == 0 ? place : Villages.FirstOrDefault(v => v.Family != 0 && v.Family == actor.FamilyId, Villages.MinBy(v => Vector3.Distance(v.Place, place))).Place;
         var member = new Member
         {
-            Id = actor.UniqueId, Name = $"{actor.TypeId} {actor.UniqueId}", HomeIs = home, Tribe = _book?.TribeAt(home.x, home.z) ?? -1, Brute = GunRules.IsBig(actor.TypeId.ToString()),
+            Id = actor.UniqueId, Name = $"{actor.TypeId} {actor.UniqueId}", HomeIs = home, Tribe = Peace.TribeOf(actor.UniqueId) ?? _book?.TribeAt(home.x, home.z) ?? -1, Brute = GunRules.IsBig(actor.TypeId.ToString()),
         };
         Embody(member, actor);
         return member;
@@ -559,6 +600,8 @@ internal sealed class Tribes : IFeature
     /// <summary>He knows what his tribe knows.</summary>
     private static void Remember(Member member)
     {
+        if (Peace.IsAtPeace(member.Tribe))
+            return;
         var opinion = GroupOpinion(member.Tribe);
         var fear = TribeRules.ScaredByStories(opinion.Fear, member.Nerves);
         var anger = TribeRules.AngryByStories(opinion.Hatred);
@@ -615,7 +658,7 @@ internal sealed class Tribes : IFeature
                 break;
         }
 
-        if (member.Way != Way.Stays || distance > SeesArmour || Cannibals.FetchesHelp(member.Actor))
+        if (member.Way != Way.Stays || distance > SeesArmour || Peace.IsAtPeace(member.Tribe) || Cannibals.FetchesHelp(member.Actor))
             return;
         foreach (var player in Players)
         {
@@ -669,6 +712,8 @@ internal sealed class Tribes : IFeature
                 continue;
             if (Vector3.Distance(member.Position, kill.Place) > Hears && !Sees(member, killer))
                 continue;
+            if (Peace.IsAtPeace(member.Tribe))
+                continue; // The players fight others, which does not scare friends.
             var story = StoryOf(member, killer.Key);
             story.Kills++;
             story.Cruel += kill.Cruel ? 1 : 0;
@@ -797,6 +842,7 @@ internal sealed class Tribes : IFeature
         foreach (var (player, story) in member.Stories)
         {
             var opinion = _book.Tell(member.Tribe, player, story, Hours);
+            Peace.Learned(member.Tribe, story);
             Note(FormattableString.Invariant($"{member.Name} told the {_book.NameOf(member.Tribe)}: {story.Kills} kills, {story.Cruel} cruel, {story.AtHome} at home, armour {story.Armour * 100f:0} %: fear {opinion.Fear:0}, hatred {opinion.Hatred:0}, {opinion.Mood}"));
         }
 
@@ -843,7 +889,10 @@ internal sealed class Tribes : IFeature
                 by = Players.FirstOrDefault(p => p.Stimuli != null && p.Stimuli.Pointer == sourceStimuli.Pointer) ?? NearestTo(sourceStimuli.transform.position);
             by ??= NearestTo(__instance.transform.position);
             if (by != null)
+            {
                 Hits[id] = new Hit(by.Key, Runners.Contains(id), Time.realtimeSinceStartup);
+                Peace.Hurt(__instance, by.Key);
+            }
         }
         catch (Exception e)
         {
@@ -881,6 +930,7 @@ internal sealed class Tribes : IFeature
             {
                 var place = deadActor.Position();
                 var hit = Hits.Remove(id, out var last) ? last : new Hit(NearestTo(place)?.Key, ran, 0f);
+                LastKiller = (id, hit.Player);
                 if (hit.Player != null)
                     Kills.Enqueue(new Kill(id, place, hit.Player, ran || hit.Fled));
             }
@@ -930,10 +980,15 @@ internal sealed class Tribes : IFeature
             if (!refused)
             {
                 var (tribe, opinion) = Raiders();
+                // Friends stay at home, but their rivals may come instead.
+                var peace = Peace.Raid(ref tribe);
+                if (peace == false)
+                    opinion = GroupOpinion(tribe);
                 var chance = TribeRules.StaysAway(opinion.Fear, opinion.Hatred);
-                refused = Roll(chance);
+                refused = peace ?? Roll(chance);
+                _raiding = tribe;
                 if (tribe >= 0)
-                    Note(FormattableString.Invariant($"raid \"{ev.name}\" by the {_book.NameOf(tribe)} ({opinion.Mood}): {chance * 100f:0} % to stay at home, {(refused ? "stays" : "comes")}"));
+                    Note(FormattableString.Invariant($"raid \"{ev.name}\" by the {_book.NameOf(tribe)} ({opinion.Mood}): {chance * 100f:0} % to stay at home for fear, peace says {peace}, {(refused ? "stays" : "comes")}"));
             }
 
             if (!refused)
@@ -967,8 +1022,10 @@ internal sealed class Tribes : IFeature
             var party = evt?._eventData?.TryCast<VailWorldEventData.SearchPartyEvent>();
             if (party == null || party.type != VailWorldEventData.TypeOfEvent.Cannibal)
                 return;
-            var (tribe, opinion) = Raiders();
+            var (tribe, opinion) = _raiding is { } known ? (known, GroupOpinion(known)) : Raiders();
+            _raiding = null;
             var least = TribeRules.RaidSize(party.spawnCount, opinion.Fear, opinion.Hatred);
+            Peace.Comes(tribe);
             if (tribe < 0 || least == party.spawnCount)
                 return;
             __state = (party, party.spawnCount, party.spawnCountMax);
@@ -993,7 +1050,7 @@ internal sealed class Tribes : IFeature
 
     // ---- news for every player ----
 
-    private static void Tell(string news)
+    internal static void Tell(string news)
     {
         CoreLog.Info($"tribes: {news}");
         // The number makes the same news new again.
