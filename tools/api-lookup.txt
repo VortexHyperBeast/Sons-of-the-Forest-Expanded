@@ -1,6 +1,6 @@
-# Game types to print in the build log when the commit message has [api]
-# "names <regex>" prints only the type names
-Construction\.CookingFireNew
-Construction\.ConstructionManager/(NonPredictedTargetsLookup|PlayerInfo)
-Construction\.TargetInfo
-Sons\.Save\.GameStateData
+Sons\.Gameplay\.Swimming\.FloatController
+Sons\.Physics\.WaterLevelSensor
+Sons\.Physics\.WaterUtilities
+.*RamSpline
+.*LakePolygon
+names .*(River|Ram|Lake|Water|Stream|Flow|Current).*
