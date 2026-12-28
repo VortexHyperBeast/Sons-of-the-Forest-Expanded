@@ -29,6 +29,12 @@ internal static class Storing
         {
             "open" => Open(true),
             "close" => Open(false),
+            "place" => StoringMore.Place(),
+            "shelf" => StoringMore.Shelf(),
+            "pot" => StoringMore.Pot(),
+            "cook" => StoringMore.Cook(),
+            "cooked" => StoringMore.Cooked(),
+            "leave" => StoringMore.Leave(),
             "far" => Far(),
             "back" => Back(),
             "hold" => Hold(words.Length > 1 && World.TryNumber(words[1], out var seconds) && seconds is > 0 and <= 60 ? seconds : 5f),
@@ -39,7 +45,7 @@ internal static class Storing
             "fill" when item > 0 => Fill(item),
             "plan" when item > 0 => Plan(item, number),
             "built" when item > 0 => Built(item, number),
-            _ => throw new CommandFailed("store holder ITEM, put ITEM N, open, close, mat ITEM N, craft NAME, empty ITEM, fill ITEM, plan ITEM N, hold 5, built ITEM N, far, back"),
+            _ => throw new CommandFailed("store holder ITEM, put ITEM N, open, close, mat ITEM N, craft NAME, empty ITEM, fill ITEM, plan ITEM N, hold 5, built ITEM N, place, shelf, pot, cook, cooked, leave, far, back"),
         };
     }
 

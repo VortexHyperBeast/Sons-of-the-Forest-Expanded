@@ -91,6 +91,8 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `store open`, `store close`, `store mat 415 1`, `store craft Torch` | both | the inventory; things from the bag onto the mat; what the cog does |
 | `store empty 392`, `store fill 392` | both | none of it in the bag, or as many as fit |
 | `store plan 392 6`, `store hold 10`, `store built 392 4` | host plans, both use | a blueprint that wants at least 6; the build key held at the nearest one; the number of pieces in it |
+| `store place` | both | looks at the ground and builds in what is in the hand, by the game's free building |
+| `store shelf`, `store pot`, `store cook`, `store cooked`, `store leave` | host | a shelf for anything; pot with water on the nearest fire and the food bag open; one thing of a recipe in the pot, the other on the shelf; starts cooking; closes the bag |
 | `store far`, `store back` | both | 60 to 100 m away from the shelf and back |
 | `goggles on`, `goggles off` | both | gives, puts on or takes off the game's night vision goggles, with batteries |
 | `picture NAME`, `picture NAME at MaleCannibal` | both | the game saves a picture of the screen in `UserData/ExpandedTestConsole/pictures`; `at` looks at the nearest character of this type first |

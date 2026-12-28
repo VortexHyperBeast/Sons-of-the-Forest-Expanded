@@ -159,11 +159,6 @@ internal sealed class PotBench : IBench
         }
     }
 
-    /// <summary>For tests: as if the player had opened the food bag at this fire.</summary>
-    internal static void OpenAt(CookingSurface fire) => _fire = fire;
-
-    internal static CookingSurface Fire => _fire;
-
     [HarmonyPatch(typeof(CookingSurface), nameof(CookingSurface.OpenInteractionReceiver))]
     internal static class OpenPatch
     {

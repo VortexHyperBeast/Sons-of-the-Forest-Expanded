@@ -55,6 +55,24 @@ public sealed class StorageTests
     public void Blueprints_get_what_fits(int remaining, int bag, int room, int storage, int fetched) =>
         Assert.Equal(fetched, StorageRules.ForBuilding(remaining, bag, room, storage));
 
+    [Theory]
+    [InlineData(true, 0, 4, 9, 4)]
+    [InlineData(true, 0, 4, 3, 3)]
+    [InlineData(true, 0, 0, 9, 0)]
+    [InlineData(false, 0, int.MaxValue, 50, StorageRules.NextPieces)]
+    [InlineData(false, 0, 2, 50, 2)]
+    [InlineData(false, 0, 9, 0, 0)]
+    public void Free_building_gets_an_armful(bool inArms, int bag, int room, int storage, int fetched) =>
+        Assert.Equal(fetched, StorageRules.ForFreeBuilding(inArms, bag, room, storage));
+
+    [Fact]
+    public void The_pot_only_offers_what_uses_everything_in_it()
+    {
+        Assert.True(StorageRules.UsesAll(Spear, new[] { Stick }));
+        Assert.True(StorageRules.UsesAll(Spear, new[] { Stick, Tape }));
+        Assert.False(StorageRules.UsesAll(Spear, new[] { Stick, Rope }));
+    }
+
     [Fact]
     public void The_nearest_shelf_gives_first_and_all_or_nothing()
     {
@@ -70,6 +88,7 @@ public sealed class StorageTests
         var (what, number, things) = StorageTalk.Read(StorageTalk.Take(7, Spear)).Value;
         Assert.Equal(("take", 7), (what, number));
         Assert.Equal(Spear, things);
+        Assert.Equal(("cook", 7), (StorageTalk.Read(StorageTalk.Cook(7, Spear)).Value.What, StorageTalk.Read(StorageTalk.Cook(7, Spear)).Value.Number));
         Assert.Empty(StorageTalk.Read(StorageTalk.Given(7, Array.Empty<Things>())).Value.Things);
     }
 
@@ -77,6 +96,7 @@ public sealed class StorageTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("take|7|")]
+    [InlineData("cook|7|")]
     [InlineData("take|0|392:1")]
     [InlineData("take|7|392:-1")]
     [InlineData("take|7|392:0")]

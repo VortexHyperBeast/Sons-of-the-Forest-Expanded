@@ -1,5 +1,5 @@
-# One PC alone, new world (console host alone): console run storage-solo.txt, about 6 minutes
-# Things by their numbers: 392 stick, 415 cloth. A torch is one of each
+# One PC alone, new world (console host alone): console run storage-solo.txt, about 11 minutes
+# Things by their numbers: 392 stick, 415 cloth, 78 log. A torch is one of each
 # Indented lines belong to the line above them and are skipped when it failed
 god on
 time day
@@ -73,6 +73,42 @@ store plan 392 6
     core storage has 392 0
     core storage bag 392 0
     store built 392 4
+# PART 7: the last log is built in (pretended) and more lie near by: one key brings an armful, here four, not by itself
+store holder 78
+  store put 78 5
+    core storage used 78
+    until 5 storage prompt
+    picture storage-logs
+    core storage has 78 5
+    core storage next
+      until 8 storage none
+      wait 2
+      core storage bag 78 4
+      core storage has 78 1
+      core storage noprompt
+# PART 8: a real log is built into the ground, by the game's own way: the mod notices it
+      store place
+        core storage bag 78 3
+        core storage pieces 2
+        core storage noprompt
+      logs dropall
+# PART 9: soup: one thing in the pot, the other one on a shelf
+core ice fire
+  core ice light
+  store shelf
+    store pot
+      core storage noprompt
+      store cook
+        until 8 storage offers 1
+        until 5 storage prompt
+        picture storage-pot
+        core storage take
+          until 8 storage none
+          wait 1
+          store cooked
+      store leave
+      wait 1
+      core storage noprompt
 core storage status
 core cost
 core tribes off
