@@ -247,7 +247,7 @@ public static class Settings
             "Switches while you wear the goggles. On a gamepad press both bumpers (LB and RB) at the same time.");
         GoggleBrightness = category.CreateEntry("goggle_brightness", GoggleRules.UsualBrightness, "Goggles: brightness", "For you alone: how much brighter the goggles make the dark.");
         GoggleBrightness.SetRange(0, GoggleRules.MostBrightness);
-        GoggleLamp = category.CreateEntry("goggle_lamp", true, "Goggles: infrared lamp", "For you alone: a weak light that only you see, for caves without any light. Others and enemies do not notice it.");
+        GoggleLamp = category.CreateEntry("goggle_lamp", true, "Goggles: infrared lamp", "For you alone: a weak light that only you see, under the ground where there is no light at all. Others and enemies do not notice it.");
         GoggleHeat = category.CreateEntry("goggle_heat", GoggleRules.UsualHeat, "Goggles: strength of the thermal view", "For you alone: how strongly warm bodies stand out. Enemies are orange, friends blue, animals dim yellow.");
         GoggleHeat.SetRange(GoggleRules.LeastHeat, 100);
         GoggleEdge = category.CreateEntry("goggle_edge", GoggleRules.UsualEdge, "Goggles: dark edge", "For you alone: how much of the dark rounded edge you see while you wear the goggles. 0 is none.");

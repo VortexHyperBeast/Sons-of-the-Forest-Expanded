@@ -35,6 +35,25 @@ public class GoggleTests
     }
 
     [Fact]
+    public void The_picture_of_the_edge_is_the_edge()
+    {
+        var picture = GoggleRules.EdgePicture(100);
+        for (var y = 0; y < GoggleRules.EdgeHeight; y += 7)
+        for (var x = 0; x < GoggleRules.EdgeWidth; x += 5)
+            Assert.Equal(255f * GoggleRules.Edge((x + 0.5f) / GoggleRules.EdgeWidth, (y + 0.5f) / GoggleRules.EdgeHeight, 100), picture[y * GoggleRules.EdgeWidth + x], 0.6f);
+    }
+
+    [Fact]
+    public void Only_somebody_clearly_behind_the_player_is_out_of_view()
+    {
+        Assert.True(GoggleRules.MayBeInView(50f, 50f));
+        Assert.True(GoggleRules.MayBeInView(50f * MathF.Cos(70f * MathF.PI / 180f), 50f));
+        Assert.True(GoggleRules.MayBeInView(-3f, 5f));
+        Assert.False(GoggleRules.MayBeInView(-20f, 50f));
+        Assert.False(GoggleRules.MayBeInView(0f, 50f));
+    }
+
+    [Fact]
     public void Heat_fades_far_away_and_after_death()
     {
         var near = GoggleRules.Heat(Warmth.Enemy, 10f, -1f, 60);

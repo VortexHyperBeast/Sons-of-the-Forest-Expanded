@@ -171,9 +171,16 @@ internal static class Goggles
     {
         if (words.Length == 4 && words[0] == "compare" && World.TryNumber(words[3], out var most))
             return Compare(words[1], words[2], most);
+        if (words.Length > 4 && words[0] == "turns" && World.TryNumber(words[1], out var limit))
+        {
+            var both = string.Join(' ', words.Skip(2)).Split(" or ");
+            if (both.Length == 2)
+                return Turns(limit, both[0], both[1]);
+        }
+
         if (words.Length == 2 && World.TryNumber(words[1], out var seconds) && seconds is >= 2 and <= 30)
             return Measure(words[0], seconds);
-        throw new CommandFailed("frames NAME 8 or frames compare NAME NAME 2");
+        throw new CommandFailed("frames NAME 8, frames compare NAME NAME 2, or frames turns 2 goggles mode night or goggles mode thermal");
     }
 
     /// <summary>Limits on the frame rate and the game's own scaling of the picture would hide the cost, so both are held still meanwhile.</summary>
@@ -217,6 +224,46 @@ internal static class Goggles
         }
 
         ConsoleLog.Info($"{name}: {Describe(name)}, {frames} frames, picture scale {scale:0.00}, {Screen.width} x {Screen.height}");
+    }
+
+    /// <summary>
+    /// The core is told one thing, then the other, in turns, in the same place. Night, moon and animals change the time per frame by itself
+    /// within minutes, so two measurements far apart say little.
+    /// </summary>
+    private static IEnumerable<Step> Turns(float most, string first, string second)
+    {
+        World.RequireWorld();
+        var (sync, limit) = (QualitySettings.vSyncCount, Application.targetFrameRate);
+        var scale = DynamicResolutionScaler.GetCurrentScale();
+        var times = new[] { new List<double>(), new List<double>() };
+        try
+        {
+            QualitySettings.vSyncCount = 0;
+            Application.targetFrameRate = -1;
+            DynamicResolutionScaler.SetOverride(true, scale);
+            yield return Step.Wait(Settle);
+            foreach (var turn in new[] { 0, 1, 1, 0, 0, 1, 1, 0 })
+            {
+                CoreCommands.Run(turn == 0 ? first : second);
+                yield return Step.Wait(1.5f);
+                var (start, frame) = (Time.realtimeSinceStartupAsDouble, Time.frameCount);
+                yield return Step.Wait(3f);
+                times[turn].Add((Time.realtimeSinceStartupAsDouble - start) * 1000 / Math.Max(1, Time.frameCount - frame));
+            }
+        }
+        finally
+        {
+            QualitySettings.vSyncCount = sync;
+            Application.targetFrameRate = limit;
+            DynamicResolutionScaler.SetOverride(false, scale);
+        }
+
+        var more = times[1].Average() - times[0].Average();
+        string All(int turn) => string.Join(" ", times[turn].Select(t => t.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)));
+        var text = FormattableString.Invariant($"\"{second}\" takes {more:0.00} ms more per frame than \"{first}\" (limit {most:0.0}): {All(1)} against {All(0)}");
+        if (more > most)
+            throw new CommandFailed(text);
+        ConsoleLog.Info(text);
     }
 
     private static string Describe(string name) => FormattableString.Invariant($"{Measured[name].Frame:0.00} ms per frame, graphics chip {(Measured[name].Gpu > 0 ? $"{Measured[name].Gpu:0.00} ms" : "unknown")}");

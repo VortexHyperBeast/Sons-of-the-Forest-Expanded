@@ -37,6 +37,7 @@ internal sealed class ThermalView
         public float MarkedAt = float.MinValue;
         public float DiedAt = -1f;
         public float Heat;
+        public Vector3 Place;
         public bool Seen;
     }
 
@@ -59,7 +60,7 @@ internal sealed class ThermalView
 
     public int Count(Warmth kind) => _bodies.Values.Count(b => b.Kind == kind && b.Heat > 0f && b.Parts.Count > 0);
 
-    public string Describe() => $"heat by {(_glow ? "glow" : "paint")}, {_source}, {_bodies.Count} warm ones, {_bodies.Values.Sum(b => b.Parts.Count)} parts, layers {string.Join(" ", Enumerable.Range(0, 32).Where(l => (_layers & 1 << l) != 0).Select(l => $"{l} {LayerMask.LayerToName(l)}"))}";
+    public string Describe() => $"heat by {(_glow ? "glow" : "paint")}, {_source}, {_bodies.Count} warm ones, {_bodies.Values.Sum(b => b.Parts.Count)} parts, drawn now {_object != null && _object.activeInHierarchy}, layers {string.Join(" ", Enumerable.Range(0, 32).Where(l => (_layers & 1 << l) != 0).Select(l => $"{l} {LayerMask.LayerToName(l)}"))}";
 
     public void Make()
     {
@@ -100,6 +101,30 @@ internal sealed class ThermalView
             depthWrite = false,
         };
         volume.customPasses.Add(_pass);
+        Warm();
+    }
+
+    /// <summary>Goes through everything once while the world loads: compiling it at the first look cost two frames of over 3 ms (measured).</summary>
+    private void Warm()
+    {
+        Collect();
+        var made = new GameObject("Expanded goggles warm up");
+        made.AddComponent<SkinnedMeshRenderer>();
+        var body = new Body { Root = made.transform, Actor = _bodies.Values.Select(b => b.Actor).FirstOrDefault(a => a != null) };
+        // Twice: the second time it knows the parts already.
+        for (var i = 0; i < 2; i++)
+        {
+            body.LookedAt = float.MinValue;
+            Look(body, 0f, GoggleRules.UsualHeat);
+        }
+
+        AnyInView();
+        Unmark(body);
+        UnityEngine.Object.Destroy(made);
+        _bodies.Clear();
+        _todo.Clear();
+        _layers = 0;
+        _pass.layerMask = 0;
     }
 
     /// <summary>
@@ -156,7 +181,7 @@ internal sealed class ThermalView
         _on = on;
         _nextPass = 0f;
         if (_object != null)
-            _object.SetActive(on && !_glow);
+            _object.SetActive(false); // Update switches it on when somebody warm is in view.
         if (on)
             return;
         foreach (var body in _bodies.Values)
@@ -175,6 +200,7 @@ internal sealed class ThermalView
                 body.MarkedAt = float.MinValue;
         }
 
+        ShowPass();
         if (_todo.Count == 0)
         {
             if (now < _nextPass)
@@ -186,6 +212,32 @@ internal sealed class ThermalView
 
         for (var i = 0; i < PerFrame && _todo.Count > 0; i++)
             Look(_todo.Dequeue(), now, percent);
+    }
+
+    /// <summary>The second drawing goes over everything on the layers of the bodies, which is most of the world. With nobody warm in view it is left out.</summary>
+    private void ShowPass()
+    {
+        if (_object == null)
+            return;
+        var show = !_glow && AnyInView();
+        if (_object.activeSelf != show)
+            _object.SetActive(show);
+    }
+
+    private bool AnyInView()
+    {
+        if (_bodies.Count == 0)
+            return false;
+        var eye = LocalPlayer.MainCamTr;
+        var (from, way) = (eye.position, eye.forward);
+        foreach (var body in _bodies.Values)
+        {
+            var to = body.Place - from;
+            if (body.Heat > 0f && GoggleRules.MayBeInView(Vector3.Dot(way, to), to.magnitude))
+                return true;
+        }
+
+        return false;
     }
 
     private void Collect()
@@ -230,6 +282,7 @@ internal sealed class ThermalView
         else if (body.Kind != kind)
             body.MarkedAt = float.MinValue;
         body.Kind = kind;
+        body.Place = root.position;
         body.Seen = true;
     }
 

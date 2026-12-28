@@ -15,10 +15,11 @@ At the end on each PC: close the game, `ally check`, `console report`.
 ## What it means
 The game takes the pictures itself: `UserData/ExpandedTestConsole/pictures`. They matter most here, a PASS does not say that it looks good.
 - `core goggles found`: the game's goggles and all our parts are there. It says whether warm ones are drawn as `paint` (wanted) or `glow` (the fallback).
-- Pictures 1 to 6: 3 must show clearly more than 1 and 2, with a black rounded edge, wide in the corners and thin at the sides. 6 has no edge.
+- Pictures 1 to 6: 3 must show clearly more than 1 and 2, with a black rounded edge, wide in the corners and thin at the sides. 6 has no edge. 4 is with the lamp, which is otherwise only on under the ground.
 - Pictures 7 to 9: cannibals orange, Kelvin blue, nothing else painted, nobody visible through a hill or tree, no glare. If bodies are black or everything is painted, the paint does not work: then say how 8 (`glow`) looks.
 - `marked`: they were marked, not that it is visible. That is what the pictures are for. "hidden behind something" in `enemies ahead` explains somebody missing.
-- `frames`: time per frame without a frame limit. `compare` fails above 2 ms.
+- `frames`: time per frame without a frame limit. `frames turns 1 A or B` switches between A and B eight times in the same place and fails if B costs more than the limit: only this says what something costs. `frames compare` of measurements minutes apart does not (test-run352: 1.91 ms more after 13 steps and 2.5 hours of game time, goggles off both times).
+- `enemies ahead` turns the player if there is water or no room ahead; so 7 to 10 may show another place than 1 to 6.
 - `core goggles clean`: taken off, nothing of it is left. On the guest: the host's goggles do not change the guest's view.
 - `core goggles seen` (co-op): the game's model is on the other player's head. The line lists its parts and how high they are; the head is about 1.6 m above the feet.
 

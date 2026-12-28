@@ -24,6 +24,8 @@ internal sealed class Goggles : IFeature
     private const float LampAngle = 85f;
     private const float LampRange = 45f;
     private const float LampLumen = 400f;
+    private const float DarkEvery = 0.5f;
+    private const float UnderGroundFrom = 3f;
 
     public static readonly Type[] GameTypes =
     {
@@ -51,6 +53,9 @@ internal sealed class Goggles : IFeature
     private static bool _on;
     private static bool _enabled = true;
     private static bool _thermal;
+    private static bool _dark; // Under the ground, where not even the moon shines.
+    private static bool _darkForTest;
+    private static float _nextDark;
     private static int _switches;
 
     public string Name => "goggles";
@@ -99,7 +104,8 @@ internal sealed class Goggles : IFeature
         (_goggles, _theirs, _look, _lamp, _edge, _edgePicture, _profile, _colors) = (null, null, null, null, null, null, null, null);
         TheirEdge.Clear();
         _edgeMade = -1;
-        _thermal = false;
+        (_thermal, _dark, _darkForTest) = (false, false, false);
+        _nextDark = 0f;
         _switches = 0;
     }
 
@@ -127,6 +133,13 @@ internal sealed class Goggles : IFeature
         {
             Doing = "changing the look";
             Apply();
+        }
+
+        if (now >= _nextDark)
+        {
+            _nextDark = now + DarkEvery;
+            _dark = UnderGround();
+            ShowLamp();
         }
 
         if (!_thermal)
@@ -238,14 +251,16 @@ internal sealed class Goggles : IFeature
             return;
         _edgeMade = percent;
         var black = GoggleRules.EdgePicture(percent);
-        var points = new Il2CppStructArray<Color32>(black.Length);
+        var points = new Color32[black.Length];
         for (var i = 0; i < black.Length; i++)
             points[i] = new Color32(0, 0, 0, black[i]);
-        _edgePicture.SetPixels32(points);
+        // Handed over as a whole: one by one each point is a call into the game.
+        _edgePicture.SetPixels32(new Il2CppStructArray<Color32>(points));
         _edgePicture.Apply(false);
     }
 
-    /// <summary>Real goggles have an infrared lamp. Without one a cave without any light stays black, however bright the picture is made. No shadows: they cost.</summary>
+    /// <summary>Real goggles have an infrared lamp. Without one a cave without any light stays black, however bright the picture is made.
+    /// Outside it is off: there the picture is even clearer without it (seen in test-run352). No shadows: they cost.</summary>
     private static void MakeLamp()
     {
         _lamp = new GameObject("Expanded goggles lamp");
@@ -260,6 +275,19 @@ internal sealed class Goggles : IFeature
         light.affectSpecular = false;
     }
 
+    private static bool UnderGround()
+    {
+        var place = LocalPlayer.Transform.position;
+        return LocalPlayer.IsInCaves || place.y < Endnight.Environment.TerrainUtilities.GetTerrainPosition(place).y - UnderGroundFrom;
+    }
+
+    private static void ShowLamp()
+    {
+        var lit = _on && _shown.Lamp && (_dark || _darkForTest);
+        if (_lamp != null && _lamp.activeSelf != lit)
+            _lamp.SetActive(lit);
+    }
+
     private static void Show(bool on)
     {
         _on = on;
@@ -269,8 +297,8 @@ internal sealed class Goggles : IFeature
             Heat.Show(false);
         if (_look != null)
             _look.SetActive(on);
-        if (_lamp != null)
-            _lamp.SetActive(on && _shown.Lamp);
+        _nextDark = 0f;
+        ShowLamp();
         ShowEdge(on);
     }
 
@@ -301,8 +329,7 @@ internal sealed class Goggles : IFeature
 
         PaintEdge(_shown.Edge);
         ShowEdge(true);
-        if (_lamp != null)
-            _lamp.SetActive(_shown.Lamp);
+        ShowLamp();
         Heat.Show(_shown.Thermal);
     }
 
@@ -315,7 +342,7 @@ internal sealed class Goggles : IFeature
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var word = words.Length > 1 ? words[1] : "";
         var number = int.TryParse(word, out var n) ? n : 0;
-        var state = FormattableString.Invariant($"worn {Worn}, ours {(_on ? "on" : "off")}, {(_thermal ? "thermal" : "night vision")}, edge {_shown.Edge}, brightness {_shown.Brightness} (exposure {(_colors == null ? 0f : _colors.postExposure.value):0.0}, the game's {_gameExposure:0.0}), lamp {_lamp != null && _lamp.activeInHierarchy}, switched {_switches} times; {Heat.Describe()}");
+        var state = FormattableString.Invariant($"worn {Worn}, ours {(_on ? "on" : "off")}, {(_thermal ? "thermal" : "night vision")}, edge {_shown.Edge}, brightness {_shown.Brightness} (exposure {(_colors == null ? 0f : _colors.postExposure.value):0.0}, the game's {_gameExposure:0.0}), lamp {(_lamp != null && _lamp.activeInHierarchy ? "on" : "off")}, under the ground {_dark}, switched {_switches} times; {Heat.Describe()}");
         switch (words.FirstOrDefault())
         {
             case "status":
@@ -344,6 +371,11 @@ internal sealed class Goggles : IFeature
             case "heat":
                 Settings.GoggleHeat.Value = number;
                 return $"PASS heat {number}";
+            case "dark":
+                // As if under the ground.
+                _darkForTest = word == "on";
+                ShowLamp();
+                return $"PASS {state}";
             case "lamp":
                 Settings.GoggleLamp.Value = word == "on";
                 return $"PASS lamp {word}";
@@ -360,7 +392,7 @@ internal sealed class Goggles : IFeature
             case "seen":
                 return Seen();
             default:
-                return "FAIL core goggles status, found, worn, clean, feature on, mode thermal, edge 100, bright 4, heat 60, lamp on, method paint, marked enemy 3, look, seen";
+                return "FAIL core goggles status, found, worn, clean, feature on, mode thermal, edge 100, bright 4, heat 60, lamp on, dark on, method paint, marked enemy 3, look, seen";
         }
     }
 

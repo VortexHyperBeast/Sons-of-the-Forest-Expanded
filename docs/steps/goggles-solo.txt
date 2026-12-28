@@ -8,27 +8,36 @@ core tribes off
 enemies clear
 goto apart
 time 23:30
+# The night needs a while until everything is lit and loaded
+wait 20
 core costreset
 core goggles found
 core goggles look
 picture 1-night-without
-frames without 8
+# Taken off nothing of it may cost time: "without" twice shows how much it changes by itself
+frames without 6
+frames again 6
+frames compare without again 5
+goggles on
+goggles off
+core goggles clean
+frames off 6
+frames compare again off 1.5
 goggles on
   core goggles worn
   core goggles feature off
   wait 3
   picture 2-game-goggles
-  frames game 8
   core goggles feature on
   core goggles mode night
   wait 3
   core goggles worn
   picture 3-our-goggles
-  frames night 8
-  core goggles lamp off
+  core goggles dark on
   wait 2
-  picture 4-without-lamp
-  core goggles lamp on
+  picture 4-with-lamp
+  frames turns 1 goggles dark off or goggles dark on
+  core goggles dark off
   core goggles bright 8
   wait 2
   picture 5-brighter
@@ -37,7 +46,7 @@ goggles on
   wait 2
   picture 6-no-edge
   core goggles edge 100
-  frames compare game night 2
+  frames turns 1 goggles feature off or goggles feature on
 # PART 2: thermal, enemies at three distances and Kelvin
 spawn cannibal 3
   spawn kelvin
@@ -61,12 +70,12 @@ spawn cannibal 3
   enemies ahead 10 25 50
     wait 1
     picture 10-night-enemies
-    frames nightmany 8
   core goggles mode thermal
   enemies ahead 10 25 50
     wait 1
-    frames thermal 8
-    frames compare nightmany thermal 2
+    core goggles status
+    frames turns 2 goggles mode night or goggles mode thermal
+    core goggles mode thermal
 # PART 3: the dead cool down, taken off nothing is left
 enemies clear
 wait 70
@@ -75,7 +84,5 @@ goggles off
   core goggles clean
   wait 2
   picture 11-off-again
-  frames off 8
-  frames compare without off 1
 core goggles status
 core cost

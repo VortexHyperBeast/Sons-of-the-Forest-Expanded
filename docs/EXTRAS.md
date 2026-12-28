@@ -45,7 +45,7 @@ Read only the section you need. Bears, old mutants, ziplines: `CREATURES.md`. "R
 
 ## Light and view (read)
 - Flashlight: only cone, range and `lightDimmer` change, the game sets the intensity itself.
-- Goggles: slot `Eyes`, battery item 527, `NightVisionGoggles.Activate`. Thermal: `DrawRenderersCustomPass` with a `MaterialPropertyBlock` per body, must run `BeforePostProcess`. N switches; the map uses N too, so the goggles ignore it while the GPS is in the hand.
+- Goggles: slot `Eyes`, battery item 527, `NightVisionGoggles.Activate`. Thermal: `DrawRenderersCustomPass` with a `MaterialPropertyBlock` per body, must run `BeforePostProcess`. All skins are on layer 0 Default (measured), so the pass draws most of the world again and is only on while somebody warm may be in view. The lamp only shines under the ground: outside the picture is clearer without it (seen). N switches; the map uses N too, so the goggles ignore it while the GPS is in the hand.
 - `IsInMidAction` is set by about 117 places in the game. `PlayerInventory.EquipSequence` sets it, waits for the animation and clears it again; the item waits in `_equipmentSlotsNext` meanwhile. Getting into the water stashes both hands, getting out takes them again. A new world whose crash was skipped has no lighter.
 - A standing torch is no blueprint: a `FireStructure` whose first element is `StandingFireProfile`. A wall torch is the blueprint `WallTorchRecipe`, in the world a `ScrewStructure` named `WallTorchStructure`.
 - A wall torch cannot go out; a standing one is a `CookingFireNew`, its fuel falls in `FuelController.UpdateDrain`. The torch in the left hand is the game's lighter, hidden and dressed.

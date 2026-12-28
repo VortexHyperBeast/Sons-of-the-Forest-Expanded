@@ -102,7 +102,8 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `picture NAME`, `picture NAME at MaleCannibal` | both | the game saves a picture of the screen in `UserData/ExpandedTestConsole/pictures`; `at` looks at the nearest character of this type first |
 | `framelimit off`, `framelimit on` | both | no VSync and no frame limit until the game is closed, to compare frame times |
 | `frames NAME 8`, `frames compare A B 2` | both | time per frame for 8 s without a frame limit; later: B takes at most 2 ms longer than A |
-| `enemies ahead 10 30 60` | host | one living cannibal at each distance in front of the camera |
+| `enemies ahead 10 30 60` | host | one living cannibal at each distance in front of the camera; the player turns if there is no room or view |
+| `frames turns 1 goggles mode night or goggles mode thermal` | both | the core gets both commands in turns, the second costs at most 1 ms per frame more |
 | `goto facing` | both | 3 m in front of the other player |
 | `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC; ends at once when the host is already further |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |

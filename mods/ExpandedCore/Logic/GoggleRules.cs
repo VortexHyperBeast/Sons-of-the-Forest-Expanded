@@ -48,9 +48,18 @@ public static class GoggleRules
     public static byte[] EdgePicture(int percent)
     {
         var picture = new byte[EdgeWidth * EdgeHeight];
-        for (var y = 0; y < EdgeHeight; y++)
-        for (var x = 0; x < EdgeWidth; x++)
-            picture[y * EdgeWidth + x] = (byte)MathF.Round(255f * Edge((x + 0.5f) / EdgeWidth, (y + 0.5f) / EdgeHeight, percent));
+        // All four quarters are the same.
+        for (var y = 0; y < EdgeHeight / 2; y++)
+        for (var x = 0; x < EdgeWidth / 2; x++)
+        {
+            var black = (byte)MathF.Round(255f * Edge((x + 0.5f) / EdgeWidth, (y + 0.5f) / EdgeHeight, percent));
+            var (row, other) = (y * EdgeWidth, (EdgeHeight - 1 - y) * EdgeWidth);
+            picture[row + x] = black;
+            picture[row + EdgeWidth - 1 - x] = black;
+            picture[other + x] = black;
+            picture[other + EdgeWidth - 1 - x] = black;
+        }
+
         return picture;
     }
 
@@ -66,6 +75,10 @@ public static class GoggleRules
         var alive = deadFor < 0f ? 1f : Math.Clamp(1f - deadFor / CoolsIn, 0f, 1f);
         return strength * near * alive;
     }
+
+    /// <summary>Generous: a wide view, and somebody who moved since he was last looked at.</summary>
+    /// <param name="ahead">Metres in the direction of the view.</param>
+    public static bool MayBeInView(float ahead, float distance) => distance < 8f || ahead > distance * 0.2f;
 
     /// <summary>
     /// Enemies are orange, friends blue so that nobody shoots them, animals a dim yellow. The brightness that the goggles add
