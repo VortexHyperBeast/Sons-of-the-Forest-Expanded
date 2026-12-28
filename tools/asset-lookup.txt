@@ -5,10 +5,3 @@
 # The next line says which bundles are downloaded too, the one after it which files to name
 # bundles .*(playervariation|playera|tacticaljacketwearable|hoodiewearable).*\.bundle$
 ^zzz$
-lights level1$
-texts Volume
-texts VolumeProfile
-texts DepthOfField
-texts Exposure
-texts HDAdditionalLightData
-tree wearables_assets_tactical ^TacticalJacket$
