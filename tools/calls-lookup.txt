@@ -1,6 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-TheForest\.Utils\.LocalPlayer::get_(IsInWorld|IsInInventory|CurrentView|IsInMidAction|IsBusy)
-TheForest\.Items\.Inventory\.PlayerInventory::(Close|Open|set_CurrentView|ToggleInventory|ToggleBook.*|CloseBook.*|OpenBook.*)
-callers TheForest\.Items\.Inventory\.PlayerInventory::(set_CurrentView|Close)
-.*(Captur|Respawn|Abduct|WakeUp|CutRope|RopeCut).*::.*
+PlayerStats::.*(Respawn|Death|Defeat|Dying|Kill|WakeUp|Capture|Village|Camp|Cutscene).*
+PlayerStats\.<.*(Respawn|Death|Defeat|Dying|Kill|WakeUp|Capture|Village|Camp|Cutscene).*MoveNext
+PlayerStats\..*Death.*::.*
+.*(DefeatCutscene|DeathCutscene|DeathMarker|CannibalDeath|WakeUpInVillage|PlayerWakeUp).*::.*
+callers PlayerStats::.*(Death|WakeUp|Respawn).*

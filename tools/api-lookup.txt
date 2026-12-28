@@ -1,6 +1,7 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-.*[/.]PlayerViews
-names .*(Captur|Hanging|HungUp|TiedUp|RopeCut|CutRope|Kidnap|Respawn|Abduct|Drag.*Player|WakeUp).*
-TheForest\.Player\.(PlayerRespawn|PlayerCaptur|PlayerKnockdown).*
-.*[/.](.*Captur.*|.*Respawn.*|.*Abduct.*|.*WakeUp.*)
+names .*[Dd]eath.*
+names .*(Defeat|KnockOut|Knocked|Unconscious|Bound|CutFree|Escape|BagOver|Dragged).*
+PlayerStats
+TheForest\.Player\.Actions\..*(Death|Defeat|Escape|Cut|Tied|WakeUp|Wake).*
+.*[/.](PlayerWakeUp.*|DefeatCutscene.*|.*DeathCutscene.*|CutsceneManager)
