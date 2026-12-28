@@ -78,7 +78,7 @@ internal static class Wild
         var world = VailWorldSimulation.Instance();
         if (world == null)
             return null;
-        foreach (var actor in world._worldSimActors)
+        foreach (var actor in world._actors)
         {
             if (actor != null && actor.TypeId == type && actor.IsLiving())
                 return actor;
