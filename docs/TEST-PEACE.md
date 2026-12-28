@@ -25,7 +25,7 @@ One PC, a new world: `console host alone`, then `console run peace-solo.txt` (ab
 Pictures: `peace-cloth`, `peace-cloth-big`: a dark band with one bright stripe around both upper arms, a knot outside, two short ends hanging down; not floating, not inside the arm, not white or pink. `peace-fight`: they fight each other.
 
 ## Only by hand
-- Press H twice: is the horn nice to hear, for the partner from his direction too? With a gamepad: both sticks for a second.
+- Press U twice: is the horn nice to hear, for the partner from his direction too? With a gamepad: open the big map, hold the left stick for a second. Virginia must not get an order from it, and H or both sticks must not blow the horn.
 - Third person or a mirror: does the cloth fit the player with and without armour?
 - Drop food (meat, fish, berries) within 40 m of a camp: "takes your food", it disappears after a minute. Do it as a guest too.
 - Mercy in a real fight: beat one, walk away. Does it feel right that peace takes about six good deeds?

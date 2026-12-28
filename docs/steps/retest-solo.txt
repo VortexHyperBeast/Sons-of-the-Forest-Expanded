@@ -70,11 +70,14 @@ core cannibals watch
 core cannibals level smart
 spawn MaleCannibal 5
 track new
+# The tactics start when they go for a player, before anybody was hurt
 enemies angry
-  enemies hurt 90
-  wait 3
+  track mark
+  until 15 cannibals began
+  track check any told cannibals in 30
 core cannibals count
 core cannibals always
+# Two know of nothing and wait 52 m away: the hurt one fetches them, and they really come
 enemies calm 2
   track mark
   enemies hurt 25
@@ -85,6 +88,8 @@ enemies calm 2
     track mark
     track check any closer me for 2 in 30
 core cannibals helped
+until 40 cannibals arrived
+core cannibals last
 track off
 # PART 4: more attacks than in the game. The same six, first without, then with tactics
 enemies clear

@@ -20,7 +20,7 @@ internal static class PeaceCall
     public const string AllyName = "peace-ally";
     private const string CallName = "peace-call", SayName = "peace-say", HornName = "peace-horn", AskName = "peace-asks";
     private const string Sound = "expanded-horn", FileName = "ally-horn.wav";
-    private const float AgainWithin = 5f, HoldsSticks = 1f;
+    private const float AgainWithin = 5f, HoldsStick = 1f;
     private const float HeardFull = 25f, HeardTo = 450f;
     private const float WalksFrom = 18f, RunsFrom = 45f, StopsAt = 8f, WalkEvery = 8f, GoalEvery = 20f;
     private const float NudgeEvery = 2.5f;
@@ -29,8 +29,8 @@ internal static class PeaceCall
     private static readonly Dictionary<string, RateLimit> Limits = new();
     private static string _file;
     private static volatile bool _written;
-    private static bool _registered, _pressed, _sticksUsed;
-    private static float _askedAt, _sticksSince;
+    private static bool _registered, _pressed, _stickUsed;
+    private static float _askedAt, _stickSince;
     private static float _lastUpdate, _nextNudge;
 
     // ---- starting ----
@@ -75,8 +75,8 @@ internal static class PeaceCall
     {
         NextWalk.Clear();
         Limits.Clear();
-        _pressed = _sticksUsed = false;
-        (_askedAt, _sticksSince, _lastUpdate, _nextNudge) = (0f, 0f, 0f, 0f);
+        _pressed = _stickUsed = false;
+        (_askedAt, _stickSince, _lastUpdate, _nextNudge) = (0f, 0f, 0f, 0f);
     }
 
     /// <summary>To every player, now. Whoever comes later does not hear it.</summary>
@@ -96,21 +96,28 @@ internal static class PeaceCall
     private static bool CanCall => (LocalPlayer.CurrentView == PlayerInventory.PlayerViews.World || Team.IsDown) && Time.timeScale > 0f && !MapScreen.IsBusy && !TradeScreen.IsBusy && !CartScreen.IsBusy
                                    && !InputSystem.GetState(InputState.Chat) && !InputSystem.GetState(InputState.Console) && !InputSystem.GetState(InputState.TextInput);
 
+    /// <summary>What the big map says about the horn when it opens, null when nobody can be called.</summary>
+    public static string OnMapHint(bool pad) => pad && HasAlly ? "Hold the left stick down to call your allies" : null;
+
     public static void Input(float now)
     {
         var pressed = _pressed;
         _pressed = false;
-        // Holding the sticks for a second is as clear as pressing a key twice. Next to Kelvin they open his list.
-        var held = Gamepad.current is { } pad && pad.leftStickButton.isPressed && pad.rightStickButton.isPressed;
+        // On a gamepad only in the big map: outside of it both sticks belong to Virginia and Kelvin. Holding is as clear as pressing a key twice.
+        var held = MapScreen.IsOpen && Gamepad.current is { } pad && pad.leftStickButton.isPressed;
         if (!held)
-            (_sticksSince, _sticksUsed) = (now, false);
-        var sticks = held && !_sticksUsed && now - _sticksSince >= HoldsSticks;
-        if (!pressed && !sticks)
+            (_stickSince, _stickUsed) = (now, false);
+        if (held && !_stickUsed && now - _stickSince >= HoldsStick)
+        {
+            _stickUsed = true;
+            if (HasAlly)
+                Blow();
             return;
-        _sticksUsed |= sticks;
-        if (!HasAlly || !CanCall || (sticks && Kelvin.NearMe() < 6f))
+        }
+
+        if (!pressed || !HasAlly || !CanCall)
             return;
-        if (!sticks && now - _askedAt > AgainWithin)
+        if (now - _askedAt > AgainWithin)
         {
             _askedAt = now;
             SonsTools.ShowMessage($"Press {(Settings.CallKey.Value ?? "").Split('/')[^1].ToUpperInvariant()} again to call your allies.", AgainWithin);

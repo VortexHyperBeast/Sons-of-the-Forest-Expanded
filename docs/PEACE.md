@@ -11,7 +11,7 @@
 - Alliance = the vote: more than half of the players stand in one of their camps (25 m) for 10 s. No menu, no key. Taking another ally leaves the old one at 50.
 - Raids: friends stay at home, but in 40 % of these cases their rivals come. With an ally 3 guards come along with a raid of others, every 3 days at most, and leave after a day.
 
-- Calling: the key (H twice, or both sticks for a second) blows a horn; 4 allies come from 70 to 110 m and stay 12 h, once every 72 h. Not in caves.
+- Calling: the key (U twice, or on a gamepad the left stick held for a second in the big map; H and both sticks are Virginia's "hold fire") blows a horn; 4 allies come from 70 to 110 m and stay 12 h, once every 72 h. Not in caves.
 - Asking for help: 48 h after the alliance and then every 96 h rivals attack a found camp of the ally, 120 to 1200 m away. The players have 15 minutes of play to come (sleeping does not count). The fight begins when one is within 95 m: 2 attackers and one more per player (3 to 6), 2 defenders. Won: 15 respect and a gift. Nobody came: 10 less. Came and lost: nothing. Three ignored calls can end an alliance.
 - The cloth for players: on both arms while there is an ally, each player can leave it off. Allies help from 65 m instead of 45, rivals of the ally attack it on sight within 30 m.
 
@@ -34,5 +34,5 @@ Bringing back their dead, gestures, a horn as an item to craft. War is declared 
 - Place, size and colours of the cloth; is `HDRP/Lit` in the game (otherwise pink)?
 - Does food dropped by a guest count? Does it have a `PickUp` with physics on the host?
 - Do guards walk to the players and stay with them, without jerking?
-- H is free in the game (from a list of its keys on the web). Is the horn heard from where it was blown?
+- U is free in the game (from a list of its keys on the web). Is the horn heard from where it was blown?
 - Is the cloth on a player's arms in the right place, and does it stay out of the own view?

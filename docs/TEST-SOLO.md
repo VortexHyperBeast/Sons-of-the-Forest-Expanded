@@ -9,6 +9,11 @@ Console commands only. The script starts the game, opens private new worlds (nev
 5. The end is the line `ROUND done`. Close the game, `ally check`: old saves unchanged. If they changed, report that before anything else.
 6. Send `UserData/ExpandedTestConsole/round.zip` (report, logs, small pictures) and the last `ally check`. Nothing else is needed, no pictures by hand.
 
+## Only the newest batch
+`console round batch` instead of `console round new` in step 2 runs only the parts in `batch-round.txt`, about an hour and a half (estimated, not measured). All else is the same; `console round` without a word goes on with the round that was begun last. After fixes run it again from the beginning with `console round batch`. A new batch: put its parts into `docs/steps/batch-round.txt`.
+
+Batch of 2026-12-28: `retest-solo` (part 3: calls for help), `virginia-solo` ("hold fire"), `peace-solo` (parts 12 to 15: horn, camps in need, cloth for players), `creatures-solo` (bears), `storage-solo` (log houses and cooking).
+
 ## What the lines mean
 - `OK`, `BAD`: the part ran to its end; the lines under it are what failed. Go on, do not repeat it.
 - `CRASH`: the game closed or stopped answering. The feature of that part is switched off (`UserData/ExpandedCore/off.txt`; the menus: `Mods/ExpandedMenus.dll.off`), the rest goes on in a new world.
@@ -24,6 +29,7 @@ One part by hand: `console host alone`, then `console run carts-solo.txt` (the n
 |---|---|
 | `peace-*` | a dark band with a bright stripe on both upper arms, see `TEST-PEACE.md` |
 | `trade-sack`, `trade-window`, `trade-agreed` | sack on the back; window readable, see `TEST-TRADE.md` |
+| `virginia-order` | Virginia in view, one readable line under the middle: "[H]  Virginia, hold your fire" |
 | `kelvin-*`, `kidnap-*` | Kelvin sits or lies on the ground, window readable, see `TEST-KELVIN.md` |
 | `storage-prompt`, `save-done` | one readable line at the bottom of the inventory; the message "2/2 saved", see `TEST-SAVE-STORAGE.md` |
 | `team-*`, `ping-map`, `catchup-offer`, `deaths-*` | small row at the top left, pin and bag on the map, one line at the bottom, see `TEST-TEAM.md` |

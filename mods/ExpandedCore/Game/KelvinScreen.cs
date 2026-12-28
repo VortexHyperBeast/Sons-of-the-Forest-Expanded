@@ -89,7 +89,7 @@ internal static class KelvinScreen
         {
             var pad = Gamepad.current;
             var held = pad != null && pad.leftStickButton.isPressed && pad.rightStickButton.isPressed;
-            if (held && !_padHeld && Kelvin.NearMe() < Reach)
+            if (held && !_padHeld && !VirginiaOrder.IsMeant && Kelvin.NearMe() < Reach)
                 FromKey();
             _padHeld = held;
             return;

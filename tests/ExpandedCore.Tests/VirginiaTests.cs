@@ -15,6 +15,20 @@ public class VirginiaTests
         Assert.True(near > VirginiaRules.Score(At(8f)));
     }
 
+    [Theory]
+    [InlineData("hold", true)]
+    [InlineData("free", false)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    [InlineData("HOLD", null)]
+    [InlineData("hold hold", null)]
+    public void OnlyKnowsTwoOrders(string text, bool? hold)
+    {
+        Assert.Equal(hold, VirginiaRules.OrderOf(text));
+        if (hold is { } known)
+            Assert.Equal(text, VirginiaRules.OrderText(known));
+    }
+
     [Fact]
     public void StartsNoFights()
     {

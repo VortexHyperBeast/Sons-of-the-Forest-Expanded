@@ -1,0 +1,11 @@
+# The newest batch only, on one PC: console round batch (docs/TEST-SOLO.md). Same form as solo-round.txt
+# Batch of 2026-12-28: bears, calls for help, Virginia's "hold fire", allies (horn, camps in need, cloth for players), storage
+new world
+basics-solo |
+retest-solo | guns, cannibals, tribes
+virginia-solo | virginia
+peace-solo | peace, tribes, cannibals, map
+new world
+creatures-solo | bears, ziplines, old mutants
+new world
+storage-solo | craft from storage

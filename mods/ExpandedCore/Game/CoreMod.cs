@@ -63,7 +63,11 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         Parts.Add("character log", () => Characters, patches: new[] { typeof(KillWatch) });
         Parts.Add("rescue", () => new Rescue(), patches: new[] { typeof(Rescue) });
         Parts.Add("guns", () => new Guns(), Guns.Patch);
-        Parts.Add("virginia", () => new Virginia(), Virginia.Patch);
+        Parts.Add("virginia", () => new Virginia(), harmony =>
+        {
+            Virginia.Patch(harmony);
+            VirginiaOrder.Init();
+        }, () => Settings.HoldFireKey.Notify(VirginiaOrder.FromKey));
         Parts.Add("cannibals", () => new Cannibals(), Cannibals.Patch);
         Parts.Add("tribes", () => new Tribes(), Tribes.Patch);
         Parts.Add("peace", () => new Peace(), harmony =>

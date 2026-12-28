@@ -16,6 +16,32 @@ follow virginia
 core virginia aims
 core virginia last
 enemies clear
+# Hold fire: told with the key's own way. Angry enemies come, and she does not shoot
+follow virginia
+  goto virginia
+  core virginia order look
+    until 4 virginia order prompt
+    picture virginia-order
+  core virginia order press
+    until 5 virginia order hold
+    core virginia watch
+    spawn MaleCannibal 2
+      enemies angry
+      wait 15
+      core virginia holds
+core virginia order garbage
+core virginia status
+enemies clear
+# She may shoot again
+follow virginia
+  core virginia order press
+    until 5 virginia order free
+    core virginia watch
+    spawn MaleCannibal 1
+      enemies angry
+      until 60 virginia kills 1
+core virginia last
+enemies clear
 # She feels enemies who are after somebody before they are here
 follow virginia
   spawn MaleCannibal 1

@@ -11,6 +11,7 @@ Runs in Windows PowerShell 5.1 and needs Expanded Proof to be installed (ally.ps
   .\console.ps1 run steps.txt           one command per line, goes on after a FAIL
   .\console.ps1 round [new]              the combined round (solo-round.txt): starts the game and new worlds by itself, goes on after a
                                         crash without the feature that was tested, and where it stopped when started again; "new" begins again
+  .\console.ps1 round batch             the same with the newest features only (batch-round.txt), from the beginning; "round" goes on with it
   .\console.ps1 cancel                  stop the running command (stopping the script with Ctrl+C does it too)
   .\console.ps1 report                  PASS and FAIL lines so far, and the log of Expanded Core
 #>
@@ -170,6 +171,9 @@ function Invoke-Round([bool]$Again) {
     $done = Join-Path $Data 'round-done.txt'; $report = Join-Path $Data 'round-report.txt'
     $core = Join-Path $Game 'UserData/ExpandedCore'; $off = Join-Path $core 'off.txt'; $apart = Join-Path $Data 'round-apart.txt'
     $menus = Join-Path $Game 'Mods/ExpandedMenus.dll'
+    # Which round it is: "round" alone goes on with the one that was begun.
+    $chosen = Join-Path $Data 'round-list.txt'
+    $list = if (Test-Path -LiteralPath $chosen) { "$(Get-Content -LiteralPath $chosen -TotalCount 1)".Trim() } else { 'solo-round.txt' }
     New-Item -ItemType Directory -Force -Path $Data, $core | Out-Null
     if ($Again) {
         Remove-Item -LiteralPath $done, $report, $off, $apart, (Join-Path $Data 'pictures') -Recurse -ErrorAction SilentlyContinue
@@ -185,7 +189,7 @@ function Invoke-Round([bool]$Again) {
     }
 
     $place = 'unknown'; $wantNew = $true; $where = 'world'
-    foreach ($line in Get-Content -LiteralPath (Join-Path $PSScriptRoot 'solo-round.txt')) {
+    foreach ($line in Get-Content -LiteralPath (Join-Path $PSScriptRoot $list)) {
         $line = $line.Trim()
         if (-not $line -or $line.StartsWith('#')) { continue }
         if ($line -eq 'title') { $where = 'menu'; continue }
@@ -329,9 +333,13 @@ switch ($Action) {
     }
     'round' {
         Assert-Installed
-        if ($Value -notin '', 'new') { Stop-With 'round, or round new to begin again' }
+        if ($Value -notin '', 'new', 'batch') { Stop-With 'round to go on, round new for everything, round batch for the newest features only' }
         if (-not $Seconds) { $Seconds = 120 }
-        Invoke-Round ($Value -eq 'new')
+        if ($Value) {
+            New-Item -ItemType Directory -Force -Path $Data | Out-Null
+            Set-Content -LiteralPath (Join-Path $Data 'round-list.txt') -Value $(if ($Value -eq 'batch') { 'batch-round.txt' } else { 'solo-round.txt' }) -Encoding ASCII
+        }
+        Invoke-Round ([bool]$Value)
     }
     'cancel' {
         $waiting = @(Get-ChildItem -Path (Join-Path $Commands '*') -Include '*.cmd', '*.alive' -ErrorAction SilentlyContinue)

@@ -54,6 +54,7 @@ internal sealed class Virginia : IFeature
     private float _nextPlayers;
     private WorldData _readFrom;
     private string _shown;
+    private bool _wasOn;
 
     public string Name => "virginia";
     public string Doing { get; private set; } = "";
@@ -101,9 +102,10 @@ internal sealed class Virginia : IFeature
     /// <summary>The first look at the characters is slow.</summary>
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !LocalPlayer.IsInWorld || !MapArt.Ready())
             return false;
         WarmMessage();
+        VirginiaOrder.Build();
         if (BoltNetwork.isClient)
         {
             _pose.Warm();
@@ -123,6 +125,8 @@ internal sealed class Virginia : IFeature
         Leave();
         Falls.Reset();
         _pose.Reset();
+        VirginiaOrder.Reset();
+        _wasOn = false;
         Players.Clear();
         Lines.Clear();
         _readFrom = null;
@@ -133,6 +137,12 @@ internal sealed class Virginia : IFeature
 
     public void Update(float now)
     {
+        if (Session.Ready)
+        {
+            Doing = "order";
+            VirginiaOrder.Update(now);
+        }
+
         if (Body != null && On && !Falls.Down)
         {
             Doing = "turns";
@@ -154,6 +164,12 @@ internal sealed class Virginia : IFeature
 
         if (BoltNetwork.isClient || Time.timeScale == 0f)
             return;
+        if (On != _wasOn)
+        {
+            _wasOn = On;
+            VirginiaOrder.Publish();
+        }
+
         if (!On)
         {
             Leave();
@@ -166,6 +182,7 @@ internal sealed class Virginia : IFeature
         {
             _readFrom = Worlds.Data;
             Falls.Read(Worlds.Data.Parts.TryGetValue(DataName, out var text) ? text : null);
+            VirginiaOrder.Read();
         }
 
         if (!Find(now))
@@ -404,6 +421,8 @@ internal sealed class Virginia : IFeature
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (words.FirstOrDefault() == "lies")
             return Lies();
+        if (words.FirstOrDefault() == "order")
+            return VirginiaOrder.Test(words);
         if (BoltNetwork.isClient)
             return "FAIL only the host knows";
         switch (words.FirstOrDefault())
@@ -448,13 +467,16 @@ internal sealed class Virginia : IFeature
         switch (words.FirstOrDefault())
         {
             case "status":
-                return FormattableString.Invariant($"INFO state {Body.GetState()?._name}, health {Body.GetHealth():0} of {Body.GetMaxHealth():0}, {Falls.Describe()}, {VirginiaFight.Seen}, {VirginiaGuard.Seen}, likes the players {Trust(Body)}, {count}");
+                return FormattableString.Invariant($"INFO state {Body.GetState()?._name}, health {Body.GetHealth():0} of {Body.GetMaxHealth():0}, {Falls.Describe()}, order {VirginiaOrder.Describe()}, {VirginiaFight.Seen}, {VirginiaGuard.Seen}, likes the players {Trust(Body)}, {count}");
             case "groups":
                 return VirginiaFight.Groups(Body);
             case "kills" when words.Length == 2 && int.TryParse(words[1], out var wanted):
                 return $"{(count.Kills >= wanted ? "PASS" : "FAIL")} {count.Kills} of {wanted} killed by her, {count}";
             case "aims":
                 return $"{(count.Shots > 0 && count.Aimed * 10 >= count.Shots * 8 ? "PASS" : "FAIL")} {count}";
+            case "holds":
+                // Without an enemy she would have shot at it proves nothing.
+                return $"{(VirginiaOrder.Holds && count.Shots == 0 && count.Spared > 0 ? "PASS" : "FAIL")} order {VirginiaOrder.Describe()}, {count.Spared} s with an enemy she would have shot at, {count.Refused} shots of her own mind stopped, {count}";
             case "quiet":
                 return $"{(count.Shots == 0 ? "PASS" : "FAIL")} {count}";
             case "down":
@@ -464,7 +486,7 @@ internal sealed class Virginia : IFeature
             case "guards":
                 return $"{(VirginiaGuard.InPlace ? "PASS" : "FAIL")} {VirginiaGuard.Seen}";
             default:
-                return "FAIL core virginia status, on, off, watch, last, groups, kills 2, aims, quiet, down, lies, up, guards, guarded";
+                return "FAIL core virginia status, on, off, watch, last, groups, kills 2, aims, quiet, holds, order press, down, lies, up, guards, guarded";
         }
     }
 
