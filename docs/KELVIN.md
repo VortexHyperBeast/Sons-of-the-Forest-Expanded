@@ -26,7 +26,7 @@
 - Virginia says she is uneasy when enemies who are after somebody are 34 to 70 m away and none is closer, every 4 minutes at most.
 
 ## My choices where the design was open
-Virginia and Kelvin cannot die by default; Kelvin sits instead of an animation of his own; no fighting for Kelvin except hitting back; the list has no conditions; nobody is kidnapped while a player is near; prisoners lose nothing.
+Kelvin cannot die by default, and Virginia only when a player hits her 4 times while she is on the ground and nobody fights; Kelvin sits instead of an animation of his own; no fighting for Kelvin except hitting back; the list has no conditions; nobody is kidnapped while a player is near; prisoners lose nothing.
 
 ## Not built
 Jobs with conditions ("when the storage is empty"), marked danger areas of their own (the tree symbol only spares trees), allies who search for a kidnapped Kelvin, climbing cannibals.

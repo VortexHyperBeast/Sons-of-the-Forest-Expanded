@@ -63,6 +63,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `zipline 36` | host | puts up a zipline of 36 m near the player, from the higher side to the lower one |
 | `virginia gun pistol`, `virginia gun shotgun` | host | she has it |
 | `virginia knock` | host | more damage than she can take; she must not be dead |
+| `virginia hit 4` | host | this player hits her 4 times, as with an axe; what it does depends on whether she is on the ground |
 | `virginia help` | both | stands next to her for 8 s |
 | `free` | both | closes whatever is open (our windows, inventory, food bag, building book), gives up when on the ground, cuts the rope after a death, skips cutscenes, up to 150 s; PASS = the player can move. The script sends it by itself after "not in a world" and between the parts of a round |
 | `down` | both | god mode off, this player goes to the ground; only with a partner in the game |

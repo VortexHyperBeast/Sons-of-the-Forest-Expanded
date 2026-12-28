@@ -16,7 +16,7 @@ The round of test-run296 took 1 h 50 min, but half of its steps were skipped; no
 ## Only the newest batch
 `console round batch` instead of `console round new` in step 2 runs only the parts in `batch-round.txt`, about an hour and a half (estimated, not measured). All else is the same; `console round` without a word goes on with the round that was begun last. After fixes run it again from the beginning with `console round batch`. A new batch: put its parts into `docs/steps/batch-round.txt`.
 
-Batch of 2026-12-28: `retest-solo` (part 3: calls for help), `virginia-solo` ("hold fire"), `peace-solo` (parts 12 to 15: horn, camps in need, cloth for players), `creatures-solo` (bears), `storage-solo` (log houses and cooking).
+Batch of 2026-12-28: `retest-solo` (part 3: calls for help), `virginia-solo` ("hold fire", time between shots, both guns), `virginia-death-solo` (last in the first world: only a player can kill her), `peace-solo` (parts 12 to 15: horn, camps in need, cloth for players), `creatures-solo` (bears), `storage-solo` (log houses and cooking).
 
 ## What the lines mean
 - `OK`, `BAD`: the part ran to its end; the lines under it are what failed. Go on, do not repeat it.
