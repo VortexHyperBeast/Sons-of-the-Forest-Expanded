@@ -111,7 +111,10 @@ internal static class VirginiaOrder
     /// <summary>Not in a menu or while somebody writes. On the ground the controls are off, but then it matters most.</summary>
     private static bool HandsFree => LocalPlayer.IsInWorld && Time.timeScale > 0f && (InputSystem.InputMapping.@default.enabled || Team.IsDown);
 
-    /// <summary>Every frame.</summary>
+    /// <summary>Only in tests: this player looks at her.</summary>
+    public static bool IsStaring => _stareUntil > Time.realtimeSinceStartup;
+
+    /// <summary>Every frame while she is meant, otherwise a few times a second.</summary>
     public static void Update(float now)
     {
         var known = Known;

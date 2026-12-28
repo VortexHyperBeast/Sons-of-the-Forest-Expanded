@@ -67,6 +67,7 @@ internal sealed class Virginia : IFeature
     private bool _wasOn;
 
     public string Name => "virginia";
+    public float Rest => VirginiaOrder.IsMeant || VirginiaOrder.IsStaring || _dies || _fight.IsBusy ? 0f : 0.1f;
     public string Doing { get; private set; } = "";
 
     /// <summary>Her body, null while no player is near or on a guest.</summary>

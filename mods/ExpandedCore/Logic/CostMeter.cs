@@ -9,12 +9,16 @@ public sealed class CostMeter
     private long _start;
     private long _ticks;
     private long _worst;
+    private double _own;
 
     public int Frames { get; private set; }
     /// <summary>The longest frame that was the feature's own work.</summary>
     public double WorstOwn { get; private set; }
     public double LastMs { get; private set; }
     public double Average => Frames == 0 ? 0 : _ticks * MsPerTick / Frames;
+
+    /// <summary>Only its own work, without the time this thread stood still for somebody else. One such stall of 40 ms is 0.04 ms per frame in a test of 1000 frames.</summary>
+    public double AverageOwn => Frames == 0 ? 0 : _own / Frames;
     public double Worst => _worst * MsPerTick;
 
     /// <param name="already">Time it took outside of its turn in this frame, inside the game's own work.</param>
@@ -35,7 +39,8 @@ public sealed class CostMeter
         return true;
     }
 
-    public void Own(double ms) => WorstOwn = Math.Max(WorstOwn, ms);
+    /// <summary>Once per frame, after <see cref="End"/> or <see cref="Add"/>.</summary>
+    public void Own(double ms) => (WorstOwn, _own) = (Math.Max(WorstOwn, ms), _own + ms);
 
-    public void Reset() => (Frames, _ticks, _worst, WorstOwn) = (0, 0, 0, 0);
+    public void Reset() => (Frames, _ticks, _worst, WorstOwn, _own) = (0, 0, 0, 0, 0);
 }

@@ -19,6 +19,7 @@ internal sealed class MapPictures
     {
         public Mark Mark;
         public RectTransform Root;
+        public bool Active = true;
         public readonly List<RectTransform> Pieces = new();
     }
 
@@ -29,18 +30,24 @@ internal sealed class MapPictures
     private int _version = -1;
     private float _unit = 1f;
     private Quaternion _upright = Quaternion.identity;
-    private bool _allUpright = true;
+    private readonly bool _onlyNear;
+    private (float X, float Z, float Meters)? _near;
+    private int _active;
 
     /// <param name="parent">Everything is put into it, around its middle.</param>
     /// <param name="place">From a place in the world to one in the parent.</param>
     /// <param name="material">Null: the usual one.</param>
-    public MapPictures(RectTransform parent, Func<float, float, Vector2> place, Material material)
+    /// <param name="onlyNear">Making a picture takes 1 to 2 ms, so one is made when it comes near for the first time (<see cref="ShowNear"/>).</param>
+    public MapPictures(RectTransform parent, Func<float, float, Vector2> place, Material material, bool onlyNear = false)
     {
-        (Parent, _place, _material) = (parent, place, material);
+        (Parent, _place, _material, _onlyNear) = (parent, place, material, onlyNear);
     }
 
     public RectTransform Parent { get; }
     public int Count => _pictures.Count;
+
+    /// <summary>Some may be on the screen.</summary>
+    public bool SomeActive => _active > 0;
     public bool Complete => _version == MapLayer.Version && _todo.Count == 0;
 
     /// <summary>Call it every frame while the map is seen.</summary>
@@ -52,7 +59,7 @@ internal sealed class MapPictures
             foreach (var gone in _pictures.Where(p => MapLayer.Shown.GetValueOrDefault(p.Key) != p.Value.Mark).Select(p => p.Key).ToList())
                 Remove(gone);
             _todo.Clear();
-            _todo.AddRange(MapLayer.Shown.Keys.Where(k => !_pictures.ContainsKey(k)));
+            AddMissing();
         }
 
         if (_todo.Count == 0)
@@ -63,6 +70,15 @@ internal sealed class MapPictures
             var key = _todo[^1];
             _todo.RemoveAt(_todo.Count - 1);
             Add(key, MapLayer.Shown[key]);
+        }
+    }
+
+    private void AddMissing()
+    {
+        foreach (var (key, mark) in MapLayer.Shown)
+        {
+            if (!_pictures.ContainsKey(key) && !_todo.Contains(key) && (!_onlyNear || (_near is var (x, z, meters) && MarkFinder.Distance(mark, x, z) <= meters)))
+                _todo.Add(key);
         }
     }
 
@@ -79,13 +95,12 @@ internal sealed class MapPictures
     /// <summary>The GPS turns its map with the player, texts and symbols have to stay readable.</summary>
     public void SetUpright(Quaternion turn)
     {
-        if (_allUpright && Quaternion.Angle(turn, _upright) < 0.5f)
+        if (Quaternion.Angle(turn, _upright) < 0.5f)
             return;
         _upright = turn;
-        _allUpright = true;
-        foreach (var picture in _pictures.Values.Where(p => p.Mark.Kind != MarkKind.Line))
+        foreach (var picture in _pictures.Values)
         {
-            if (picture.Root.gameObject.activeSelf)
+            if (picture.Active && picture.Mark.Kind != MarkKind.Line)
                 picture.Root.localRotation = turn;
         }
     }
@@ -96,11 +111,19 @@ internal sealed class MapPictures
         foreach (var picture in _pictures.Values)
         {
             var near = MarkFinder.Distance(picture.Mark, x, z) <= meters;
-            if (picture.Root.gameObject.activeSelf == near)
+            if (picture.Active == near)
                 continue;
+            picture.Active = near;
+            _active += near ? 1 : -1;
+            // The hidden ones are not turned along.
+            if (near && picture.Mark.Kind != MarkKind.Line)
+                picture.Root.localRotation = _upright;
             picture.Root.gameObject.SetActive(near);
-            _allUpright = false;
         }
+
+        _near = (x, z, meters);
+        if (_version == MapLayer.Version)
+            AddMissing();
     }
 
     public int CountActive() => _pictures.Values.Count(p => p.Root != null && p.Root.gameObject.activeInHierarchy);
@@ -120,7 +143,11 @@ internal sealed class MapPictures
 
     private void Remove(string key)
     {
-        if (_pictures.Remove(key, out var picture) && picture.Root != null)
+        if (!_pictures.Remove(key, out var picture))
+            return;
+        if (picture.Active)
+            _active--;
+        if (picture.Root != null)
             UnityEngine.Object.Destroy(picture.Root.gameObject);
     }
 
@@ -161,6 +188,7 @@ internal sealed class MapPictures
         if (mark.Kind != MarkKind.Line)
             picture.Root.localRotation = _upright;
         _pictures[key] = picture;
+        _active++;
     }
 
     private void Dress(MaskableGraphic graphic)

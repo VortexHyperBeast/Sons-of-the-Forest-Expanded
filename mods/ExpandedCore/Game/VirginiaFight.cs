@@ -431,6 +431,9 @@ internal sealed class VirginiaFight
         _muted.Clear();
     }
 
+    /// <summary>She needs every frame: she has an enemy, a raised gun or reloads.</summary>
+    public bool IsBusy => _raised != 0 || _target != null || _running != null || Magazines.IsLoading(Time.realtimeSinceStartup);
+
     /// <summary>
     /// Every frame. The animation only bends her upper body, and the game turns the rest too slowly for an enemy at her side.
     /// </summary>

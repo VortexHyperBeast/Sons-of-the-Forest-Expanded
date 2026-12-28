@@ -47,7 +47,19 @@ internal static class MapDevice
     private static readonly List<Device> Devices = new();
 
     /// <summary>The GPS in this player's hand, null when there is none.</summary>
-    public static GPSTrackerSystem InHand => Devices.FirstOrDefault(d => d.Hand != null && d.System != null && d.System.isActiveAndEnabled)?.System;
+    public static GPSTrackerSystem InHand
+    {
+        get
+        {
+            foreach (var device in Devices)
+            {
+                if (device.Hand != null && device.System != null && device.System.isActiveAndEnabled)
+                    return device.System;
+            }
+
+            return null;
+        }
+    }
 
     /// <summary>Any that is on, for its picture of the island.</summary>
     public static GPSTrackerSystem AnyOn => InHand ?? Devices.FirstOrDefault(d => d.System != null && d.System.isActiveAndEnabled)?.System;
@@ -128,7 +140,7 @@ internal static class MapDevice
         ours.anchoredPosition = Vector2.zero;
         ours.SetSiblingIndex(template.GetSiblingIndex()); // Under the game's own pins.
         var placing = device.Placing;
-        device.Pictures = new MapPictures(ours, (x, z) => placing.Of(x, z), MaterialOf(system));
+        device.Pictures = new MapPictures(ours, (x, z) => placing.Of(x, z), MaterialOf(system), onlyNear: true);
     }
 
     /// <summary>The screen glows, so its icons may have a material of their own.</summary>
@@ -159,16 +171,21 @@ internal static class MapDevice
             return;
         }
 
+        if (now >= device.NextLook)
+            LookAround(device, parent, now);
         device.Pictures.Update();
-        if (device.Pictures.Count == 0)
+        if (device.Pictures.SomeActive)
+            device.Pictures.SetUpright(Quaternion.Inverse(parent.rotation) * device.Screen.rotation);
+    }
+
+    private static void LookAround(Device device, RectTransform parent, float now)
+    {
+        if (MapLayer.Shown.Count == 0 && device.Pictures.Count == 0)
             return;
-        device.Pictures.SetUpright(Quaternion.Inverse(parent.rotation) * device.Screen.rotation);
-        if (now < device.NextLook)
-            return;
-        device.NextLook = now + LookEvery;
         var (own, whole) = (parent.lossyScale.y, device.Screen.lossyScale.y);
         if (own <= 0f || whole <= 0f)
             return;
+        device.NextLook = now + LookEvery;
         var height = device.Screen.rect.height * whole / own;
         device.Pictures.SetUnit(height * PixelSize);
         var position = device.System.GetTrackerPosition();
@@ -273,7 +290,7 @@ internal static class MapDevice
             if (device.Broken)
                 text.Append(", no map");
             if (device.Pictures != null)
-                text.Append($", {device.Pictures.Count} markings, {device.Pictures.CountActive()} of them near");
+                text.Append($", {device.Pictures.Count} markings drawn, {device.Pictures.CountActive()} of them near");
         }
 
         return text.ToString();
@@ -283,7 +300,7 @@ internal static class MapDevice
     public static (int All, int Near) Drawn()
     {
         var device = Devices.FirstOrDefault(d => d.Hand != null && d.Pictures != null);
-        return device == null ? (-1, -1) : (device.Pictures.Complete ? device.Pictures.Count : -1, device.Pictures.CountActive());
+        return device == null ? (-1, -1) : (device.Pictures.Complete ? MapLayer.Shown.Count : -1, device.Pictures.CountActive());
     }
 
     /// <summary>Writes how the GPS is built into the log, for finding faults.</summary>
