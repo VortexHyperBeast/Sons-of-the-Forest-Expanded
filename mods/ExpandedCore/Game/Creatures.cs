@@ -244,8 +244,13 @@ internal static class Creatures
             Searches.RemoveAt(i);
             var actor = search.Actor;
             if (!Wild.HasBody(actor, search.Id) || !Led.TryGetValue(actor.Pointer, out var led))
+            {
+                search.Path.Release(actor, false);
                 continue;
+            }
+
             var points = search.Path.vectorPath;
+            var before = led.Own;
             if (late || search.Path.error || points == null || points.Count < 2)
             {
                 led.Own = late ? "took too long" : $"none, {search.Path.errorLog}";
@@ -267,7 +272,8 @@ internal static class Creatures
                 led.Own = FormattableString.Invariant($"{points.Count} points, ends {Vector3.Distance(points[points.Count - 1], search.To):0.0} m from the goal");
             }
 
-            CoreLog.Info($"walks: {actor.TypeId} {search.Id} led by {led.Feature}, our own way: {led.Own}");
+            if (led.Own != before)
+                CoreLog.Info($"walks: {actor.TypeId} {search.Id} led by {led.Feature}, our own way: {led.Own}");
             search.Path.Release(actor, false);
         }
     }

@@ -98,6 +98,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `store shelf`, `store pot`, `store cook`, `store cooked`, `store leave` | host | a shelf for anything; pot with water on the nearest fire and the food bag open; one thing of a recipe in the pot, the other on the shelf; starts cooking; closes the bag |
 | `store far`, `store back` | both | 60 to 100 m away from the shelf and back |
 | `goggles on`, `goggles off` | both | gives, puts on or takes off the game's night vision goggles, with batteries |
+| `film NAME 6 at Moose` | both | 2 to 12 pictures shortly after each other, `NAME-1.png` and so on; the view follows him |
 | `picture NAME`, `picture NAME at MaleCannibal` | both | the game saves a picture of the screen in `UserData/ExpandedTestConsole/pictures`; `at` looks at the nearest character of this type first |
 | `framelimit off`, `framelimit on` | both | no VSync and no frame limit until the game is closed, to compare frame times |
 | `frames NAME 8`, `frames compare A B 2` | both | time per frame for 8 s without a frame limit; later: B takes at most 2 ms longer than A |
