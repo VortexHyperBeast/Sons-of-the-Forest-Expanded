@@ -1,13 +1,10 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.UI\.(CookingRecipeView|CraftingIngredientView|CraftingRecipeView)
-Sons\.Crafting\.(CraftingIngredient|CraftingRecipe|CraftingRecipeDatabase|CraftingCog|HeldBookInteraction)(/.*)?
-Sons\.Crafting\.Structures\.(StructureCraftingNode|StructureCraftingNodeIngredient|StructureCraftingNodeIngredientUi|StructureCraftingRecipeIngredient|StructureRecipe|StructureCraftingSystem|ScrewStructureManager|ScrewStructureWithStorage.*|IScrewStructureWithStorageBase|ScrewStructure|ScrewStructureBase`1)
-TheForest\.Player\.Actions\.(PlayerStructureCraftingAction|IRuntimeNodeIngredients.*)
-Sons\.Inventory\.(LayoutItemGroup`1|IngredientLayoutItemGroup|InventoryLayoutItemGroup|InWorldAutoStorage|InventoryBagController|ItemInstance|InWorldLayoutItemInteractionUiToggler)
-TheForest\.Items\.Inventory\.PlayerInventory
-Sons\.Gameplay\.(SaveInteract|CoopPlayerAutosave|ItemStorageController|HeldItemStorageInteraction)
-Sons\.Gameplay\.GameSetup\.GameSetupManager
-Sons\.Gui\.(SaveMenu|SaveLoadMenuBase)
-names .*(StorageContainer|CupBoard|Cupboard|Cabinet|Shelf|DryingRack|RecipeView|CraftingBook|RecipeBook).*
-members .*(ItemStorageRemoveItemEvent|ItemStorageAddItemEvent|ItemStorageIsBusy|SaveId).*
+Sons\.Save\.(GameState|GameStateData)
+Sons\.Crafting\.CraftingRecipe(/.*)?
+Sons\.Crafting\.CraftingRecipeDatabase
+Sons\.Inventory\.ItemInstanceManager(/.*)?
+Sons\.Gui\.SaveLoadMenuBase
+Sons\.Crafting\.Structures\.IScrewStructure
+Sons\.Gameplay\.SaveInteract
+TheForest\.Items\.Utils\.ItemUtils

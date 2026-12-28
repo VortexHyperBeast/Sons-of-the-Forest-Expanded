@@ -1,22 +1,13 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-Sons\.UI\.(CraftingRecipeView|CraftingIngredientView)::.*
-callers Sons\.UI\.CraftingRecipeView::.*
-callers Sons\.Crafting\.CraftingSystem::(AddIngredient|RefreshAvailableRecipes|RemoveIngredient|TryCombineIngredients)
-Sons\.Inventory\.InventoryLayoutItemGroup::(OnAddItemToMat|OnInteractWithItem)
-Sons\.Crafting\.Structures\.StructureCraftingNode::.*
-TheForest\.Player\.Actions\.PlayerStructureCraftingAction::.*
-callers TheForest\.Player\.Actions\.PlayerStructureCraftingAction::.*
-Sons\.Inventory\.StructureStorage::.*
-Sons\.Inventory\.ItemInstanceManager::(TryAddItems|TryAddItem|RemoveItems|TryRemoveItem|GetItemCount)
-Sons\.Inventory\.InWorldLayoutItemGroup::(AddItem|RemoveItem|TryRemoveItem|TryAddItem|RefreshItems|SetStorage|GetCurrentCount|Awake|OnEnable)
-Sons\.Crafting\.Structures\.ScrewStructureWithStorage.*::.*
-callers .*ItemStorage(Remove|Add)ItemEvent::Create
-callers .*ItemStorageIsBusy::Create
-CoopServerCallbacks::OnEvent
-Sons\.Gameplay\.(SaveInteract|CoopPlayerAutosave)::.*
-Sons\.Gui\.SaveMenu.*::.*
-Sons\.Gameplay\.GameSetup\.GameSetupManager::(GetSelectedSaveId|SetSelectedSaveId|GameLoadedFromSave|GetGameId|GetSaveGameType)
-callers Sons\.Gameplay\.GameSetup\.GameSetupManager::SetSelectedSaveId
-callers Sons\.Save\.SaveGameManager::(TriggerQuickSave|SaveToSlot|get_.*|IsSaving)
-Construction\.ConstructionManager\.ItemManager::.*
+callers Sons\.Gameplay\.CoopPlayerAutosave::QueueAutosave
+fields Sons\.Crafting\.Structures\.StructureCraftingNode::(GetNextRequiredIngredientId|GetNeededIngredientIds|TryGetRemainingAmountOfItem)
+fields TheForest\.Player\.Actions\.PlayerStructureCraftingAction::OnAddIngredientToStructureAction
+fields Sons\.Inventory\.ItemInstanceManager::(RemoveItems|TryAddItems|GetItemCount)
+fields Sons\.Crafting\.CraftingRecipeDatabase::FindRecipesWithIngredients
+fields Sons\.Crafting\.CraftingSystem::(CanHoldMoreOfIngredient|AddIngredient|UpdateNewRecipes)
+Sons\.Inventory\.IngredientLayoutItemGroup::.*
+Sons\.Save\.GameState::.*
+HudGui::ShowValidCraftingRecipes
+Sons\.Crafting\.Structures\.ScrewStructureWithStorageBase.*::(HostUpdateStorageState|.*AttachedBaseStructureWithStorage.*)
+callers Sons\.Gameplay\.GameSetup\.GameSetupManager::SetSaveId
