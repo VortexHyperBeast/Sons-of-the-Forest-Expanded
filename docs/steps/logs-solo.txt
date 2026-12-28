@@ -1,0 +1,73 @@
+# One PC alone, new world (console host alone): console run logs-solo.txt
+# Indented lines belong to the line above them and are skipped when it failed
+# PART 1: four logs, one by one down and up again as with the buttons, a fifth stays on the ground
+god on
+time day
+core ready
+core cannibals level off
+core tribes off
+enemies clear
+goto apart
+core costreset
+core logs on
+core logs show off
+wait 2
+core logs status
+logs give 4
+  core logs carried 4
+  core logs room 4
+  logs remember
+  logs drop 1
+    logs drop 3
+    logs same
+  logs pick 4
+    core logs carried 4
+    logs same
+# A fifth log on the ground
+logs drop 1
+  logs give 1
+    logs remember
+    logs refuse
+    logs dropall
+      logs pick 4
+      logs same
+# PART 2: all of them down at once, by falling and by swimming
+logs knock
+  wait 5
+  logs pick 4
+logs swim
+  logs pick 4
+# PART 3: saved and loaded with the game's own functions
+core logs saved
+  core logs carried 4
+  logs drop 1
+  logs pick 1
+# PART 4: into a holder and out again, then into a blueprint
+logs holder
+  logs remember
+  logs store 4
+    logs same
+    logs take 4
+      logs same
+      core logs carried 4
+logs plan
+  logs build 4
+    core logs carried 0
+# PART 5: switched off there is room for two, but whoever carries four keeps them
+logs give 4
+  core logs off
+  wait 2
+  core logs carried 4
+  logs drop 2
+    wait 2
+    core logs room 2
+    logs refuse
+core logs on
+wait 2
+core logs room 4
+# PART 6: for a picture, from here on all four are drawn
+logs pick 2
+core logs show on
+wait 5
+core logs status
+core cost

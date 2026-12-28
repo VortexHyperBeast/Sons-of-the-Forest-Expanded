@@ -27,6 +27,8 @@ public static class Settings
     public static ConfigEntry<string> GolfCartPower;
     public static ConfigEntry<bool> KnightV;
     public static ConfigEntry<int> KnightVStrength;
+    public static ConfigEntry<bool> FourLogs;
+    public static ConfigEntry<bool> ShowFourLogs;
     public static ConfigEntry<bool> CharacterLog;
     public static KeybindConfigEntry ReportKey;
 
@@ -35,6 +37,7 @@ public static class Settings
     internal static bool CartsOn => Shared("carts", Carts);
     internal static float GolfCartTorque => PowerOf(BoltNetwork.isClient ? SharedText("golfCart") : GolfCartPower.Value);
     internal static bool GunsOn => Shared("guns", Guns);
+    internal static bool FourLogsOn => Shared("fourLogs", FourLogs);
 
     private static int OwnKnightV => KnightV.Value ? KnightVStrength.Value : 0;
 
@@ -96,6 +99,10 @@ public static class Settings
         KnightVStrength = category.CreateEntry("knight_v_strength", KnightVRules.UsualPercent, "How much Strength holds (%)",
             "Host: 100 is as designed, 200 twice as much, 0 nothing.");
         KnightVStrength.SetRange(KnightVRules.LeastPercent, KnightVRules.MostPercent);
+        FourLogs = category.CreateEntry("four_logs", true, "Carry four logs",
+            "Host: every player can carry four logs instead of two. When you switch it off, nobody loses a log: whoever carries more keeps them until they are put down.");
+        ShowFourLogs = category.CreateEntry("show_four_logs", false, "Show all four logs",
+            "For you alone: also draws the third and fourth log on the shoulder, on you and on the others. Off: it looks like two.");
         CharacterLog = category.CreateEntry("character_log", false, "Character log",
             "Host: writes the health, fear, anger and family of nearby characters to a file, on every PC in the game. For finding bugs.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
@@ -104,7 +111,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value}");
 
     private static readonly string[] Powers = { "AsInTheGame", "Stronger", "MuchStronger" };
 

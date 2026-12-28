@@ -75,6 +75,11 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `sleep` | host | everybody sleeps until the morning, with the game's own checks for enemies |
 | `strength 30` | each PC | sets your Strength level |
 | `knightv on`, `knightv limit hit`, `knightv drop 5 12`, `knightv stop 12`, `knightv count` | each PC | get on the Knight V, ask what throws you off, drop or stop the rider, count the falls (`TEST-KNIGHTV.md`) |
+| `logs give 4`, `logs pick 4`, `logs refuse`, `logs drop 1`, `logs dropall` | both | logs on this player's shoulder, one by one, with the functions behind the buttons; every log must be on the shoulder or on the ground afterwards. `refuse`: with full arms the nearest log stays on the ground |
+| `logs knock`, `logs swim` | both | falls down, or what happens when a player starts to swim: all carried logs must lie on the ground |
+| `logs remember`, `logs same` | both | counts all logs within 60 m (both players, ground, holders), later the number must be the same. Not the ones built into something |
+| `logs holder`, `logs store 4`, `logs take 4` | host builds, both use | a finished holder for logs, logs into it and out of it |
+| `logs plan`, `logs build 4` | host builds, both use | a blueprint that wants logs, carried logs into it |
 | `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC; ends at once when the host is already further |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |

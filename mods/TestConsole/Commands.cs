@@ -101,6 +101,8 @@ internal static class Commands
                 return Traps.Run(rest);
             case "sleep":
                 return Traps.Sleep();
+            case "logs":
+                return Carry.Run(rest);
             case "until":
                 return rest.Length > 1 && World.TryNumber(rest[0], out var most) && most is > 0 and <= 1200 ? Until(most, string.Join(' ', rest.Skip(1))) : throw new CommandFailed("until 600 expect ready");
             case "core":

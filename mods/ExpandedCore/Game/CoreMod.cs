@@ -55,6 +55,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver
             Carts.Init();
             Features.Add(new Carts());
             Features.Add(new KnightV());
+            Features.Add(new Logs());
             SettingsRegistry.CreateSettings(this, null, typeof(Settings));
             Settings.ReportKey.Notify(Report.FromKey);
             Settings.MapKey.Notify(MapMarks.OpenFromKey);
