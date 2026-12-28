@@ -9,9 +9,11 @@ Console commands only. The script starts the game, opens private new worlds (nev
 5. The end is the line `ROUND done`. Close the game, `ally check`: old saves unchanged. If they changed, report that before anything else.
 6. Send `UserData/ExpandedTestConsole/round.zip` (report, logs, small pictures) and the last `ally check`. Nothing else is needed, no pictures by hand.
 
-## New since the last rounds (test-run296, test-run318)
-Fixed and never run in the game: the stuck inventory, book and scene after dying (`storage`, `save`, `gyro`, `printer`, `deaths`), warnings and leg shots (`retest`), peace, traders and carts, Virginia's `faraway`, Kelvin, kidnapping and scouts, bears and ziplines (`creatures`), the real campfire (`ice`), far buildings (`view`), pictures of the characters (`menus-title`). In the report also look for `STUCK before` and the `core cost` lines: idle in the world was 0.36 ms with test-run296 and has to be lower.
-The round of test-run296 took 1 h 50 min, but half of its steps were skipped; now expect 3 hours or a little more (estimated).
+## New since the last round (test-run352: 2 h 36 min, 2 of 35 parts OK, no crash)
+Fixes in nearly every part, none of them run in the game yet. Expect about 3 hours (estimated): fewer steps are skipped now. Same steps as above; besides that:
+- `core cost` judges only the mod's own work now, so its PASS cannot be compared with test-run352. Report for each part its own average, the average "with stalls" and "longest with the game's and Windows' stalls", all three from the `core cost` line.
+- Copy into the report, from `core.log`: all lines with `knight v:`, `hands:`, `walks:`, `ziplines:`, `kelvin:`, `hunters:`, `scouts:`. From `console.log`: all lines "the game wrote a world in", `store place`, `core solar battery`, `core river status`, and the goggles' "frames" lines.
+- `STUCK before` lines came twice (goggles, printer) and should be gone.
 
 ## Only the newest batch
 `console round batch` instead of `console round new` in step 2 runs only the parts in `batch-round.txt`, about an hour and a half (estimated, not measured). All else is the same; `console round` without a word goes on with the round that was begun last. After fixes run it again from the beginning with `console round batch`. A new batch: put its parts into `docs/steps/batch-round.txt`.
@@ -35,7 +37,7 @@ One part by hand: `console host alone`, then `console run carts-solo.txt` (the n
 | Picture | Right when |
 |---|---|
 | `menus-title` | red cave, plain list on the left, the arms low on the right |
-| `menus-asian`, `menus-black3`, `menus-white2` | right of the list somebody from the chest up in a dark jacket, face well lit; `menus-light-2` and `menus-light-half` are the same one brighter and darker: say which looks best |
+| `menus-asian`, `menus-black3`, `menus-latin2`, `menus-white2` | right of the list somebody from the chest up in a dark jacket, face well lit; `menus-light-darker` and `menus-light-brighter` are the same one darker and brighter: say which looks best |
 | `peace-*` | a dark band with a bright stripe on both upper arms, see `TEST-PEACE.md` |
 | `trade-sack`, `trade-window`, `trade-agreed` | sack on the back; window readable, see `TEST-TRADE.md` |
 | `virginia-order` | Virginia in view, one readable line under the middle: "[H]  Virginia, hold your fire" |
