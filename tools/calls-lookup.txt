@@ -1,6 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-fields TheForest\.Items\.Special\.HeldOnlyItemController::(Lift|PutDown|get_Amount|get_HasItem|get_HeldItem|GetControlledItem|LateUpdate|Update)
-Sons\.Gameplay\.GenericInteraction::.*
-fields Sons\.Gameplay\.GenericInteraction::(get_InteractionFocused|get_InteractionBlocked|OnEnable|OnDisable|GrabEnter|GrabExit|SetProxyTriggered)
-fields Sons\.Gameplay\.LogSledController::(SetStorageInteraction|SetToKinematic)
+fields Sons\.Ai\.Vail\.VailActor::(ChooseNextAction|PerformAction|InterruptCurrentAction|SetupMoveToWorld|SetupMoveToTarget|StartPathMove|UpdatePathMove|Tick|TickActorMovementServer|TickServer|UpdateActions|StopMoving|ClearPath|CancelFindPath)
+Sons\.Ai\.Vail\.VailActor::(CheckForMovementProgress|OnPathComplete.*|FindPath.*)
+callers Sons\.Ai\.Vail\.VailActor::(ChooseNextAction|InterruptCurrentAction)
+callers Sons\.Ai\.Vail\.VailActor/MoveState::.*
+fields Sons\.Ai\.Vail\.VailActor/MoveState::.*
