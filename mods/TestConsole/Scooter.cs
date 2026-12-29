@@ -9,7 +9,7 @@ internal static class Scooter
 {
     private const int ItemId = 630;
     private const float CheckTime = 15f;
-    private const string Usage = "knightv on, knightv off, knightv riding, knightv limit hit, knightv limit landing, knightv drop 5 [10], knightv stop 12, knightv count, knightv countreset";
+    private const string Usage = "knightv on, knightv off, knightv riding, knightv holds, knightv limit hit, knightv knockdown, knightv drop 5 [10], knightv stop 12, knightv count, knightv countreset, knightv nofalls";
 
     private static int _tries;
     private static int _falls;
@@ -42,6 +42,9 @@ internal static class Scooter
             "on" => GetOn(),
             "off" => GetOff(),
             "riding" => Riding(),
+            "holds" => Holds(),
+            "knockdown" => Knockdown(),
+            "nofalls" => NoFalls(),
             "limit" when words.ElementAtOrDefault(1) is "hit" or "landing" => Limit(words[1] == "hit"),
             "drop" => Drop(Number(1, 5f), Number(2, 0f)),
             "stop" => SuddenStop(Number(1, 12f)),
@@ -111,6 +114,45 @@ internal static class Scooter
         }
 
         throw new CommandFailed("no jolt up to 80 threw the rider");
+    }
+
+    /// <summary>Both of the game's own checks with every jolt up to far beyond a crash: neither may throw the rider.</summary>
+    private static IEnumerable<Step> Holds()
+    {
+        foreach (var step in GetOn())
+            yield return step;
+        var action = Action();
+        var forward = LocalPlayer.Transform.forward;
+        for (var jolt = 1f; jolt <= 200f; jolt += 1f)
+        {
+            if (action.CollisionVelocityChangedWipeout(new Vector3(0f, 0f, jolt), forward * jolt) || action.FallVelocityChangedWipeout(jolt, forward * jolt))
+                throw new CommandFailed(FormattableString.Invariant($"thrown by a jolt of {jolt:0}"));
+        }
+
+        yield return Step.Wait(1f);
+        if (!IsRiding())
+            throw new CommandFailed("not on the Knight V after the jolts");
+        ConsoleLog.Info("no jolt up to 200 throws the rider");
+    }
+
+    /// <summary>The knock-down that a hit of an enemy starts.</summary>
+    private static IEnumerable<Step> Knockdown()
+    {
+        foreach (var step in GetOn())
+            yield return step;
+        LocalPlayer.Vitals.SetFullHealth();
+        var health = LocalPlayer.Vitals.GetHealth();
+        LocalPlayer.AnimControl.StartKnockdown(PlayerAnimatorControl.KnockdownType.HitKnockdown);
+        yield return Step.Wait(5f);
+        Note("knock-down", health);
+    }
+
+    private static IEnumerable<Step> NoFalls()
+    {
+        if (_tries == 0 || _falls > 0)
+            throw new CommandFailed($"{_falls} falls in {_tries} tries");
+        ConsoleLog.Info($"no fall in {_tries} tries");
+        yield break;
     }
 
     private static IEnumerable<Step> Drop(float height, float speed)

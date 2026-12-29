@@ -84,7 +84,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `trap set mace`, `trap sprung all 60`, `trap list` | both | that is how it is, or becomes within 15 (or 60) seconds; all traps within 60 m |
 | `sleep` | host | everybody sleeps until the morning, with the game's own checks for enemies |
 | `strength 30` | each PC | sets your Strength level |
-| `knightv on`, `knightv limit hit`, `knightv drop 5 12`, `knightv stop 12`, `knightv count` | each PC | get on the Knight V, ask what throws you off, drop or stop the rider, count the falls (`TEST-KNIGHTV.md`) |
+| `knightv on`, `knightv holds`, `knightv knockdown`, `knightv drop 5 12`, `knightv stop 12`, `knightv nofalls` | each PC | get on the Knight V, try to throw the rider with the game's checks, a knock-down, drops and sudden stops, and check that nobody fell (`TEST-KNIGHTV.md`) |
 | `logs give 4`, `logs pick 4`, `logs refuse`, `logs drop 1`, `logs dropall` | both | logs on this player's shoulder, one by one, with the functions behind the buttons; every log must be on the shoulder or on the ground afterwards. `refuse`: with full arms the nearest log stays on the ground |
 | `logs knock`, `logs swim` | both | falls down, or what happens when a player starts to swim: all carried logs must lie on the ground |
 | `logs remember`, `logs same` | both | counts all logs within 60 m (both players, ground, holders), later the number must be the same. Not the ones built into something |

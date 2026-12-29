@@ -2,8 +2,11 @@
 core ready
 god on
 strength 0
+  knightv countreset
   knightv on
     core knightv status
-    knightv limit hit
-    knightv limit landing
+    knightv holds
+    knightv knockdown
+    knightv stop 14
+    knightv nofalls
 knightv off
