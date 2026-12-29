@@ -141,9 +141,25 @@ internal static class Buildings
             throw new CommandFailed("base remember first");
         var places = Enumerable.Range(0, 24).Select(i => OnGround(_middle + Quaternion.Euler(0f, i * 15f, 0f) * Vector3.forward * metres)).ToList();
         var hidden = places.Select(Hidden).ToList();
-        var best = hidden.IndexOf(hidden.Min());
-        ConsoleLog.Info(hidden[best] <= 0f ? "free view of the building" : $"a hill is in between, at least {hidden[best]:0} m too high");
-        return World.GoTo(places[best]);
+        // Some places cannot be reached, probably the open sea or the edge of the map: land first, then the next one.
+        var sea = WaterUtilities.GetSeaLevel() + 1.5f;
+        var order = Enumerable.Range(0, places.Count).OrderBy(i => places[i].y <= sea).ThenBy(i => hidden[i]).Take(6).ToList();
+        foreach (var i in order)
+        {
+            World.Jump(places[i]);
+            yield return Step.Wait(2f);
+            var off = LocalPlayer.Transform.position - places[i];
+            off.y = 0f;
+            if (off.magnitude <= 10f)
+            {
+                ConsoleLog.Info(hidden[i] <= 0f ? "free view of the building" : $"a hill is in between, at least {hidden[i]:0} m too high");
+                yield break;
+            }
+
+            ConsoleLog.Info($"not reached: {World.Format(places[i])}, {(places[i].y <= sea ? "sea" : "land")}, the player is {off.magnitude:0} m away from it");
+        }
+
+        throw new CommandFailed($"none of {order.Count} places {metres} m away could be reached");
     }
 
     private static Vector3 OnGround(Vector3 place)
