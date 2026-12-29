@@ -73,3 +73,5 @@ Assert-True "no account names known: $said" ($said -match "^FAIL results: Steam'
 Remove-Item $root -Recurse -Force
 if ($script:failed) { Write-Output "$script:failed failed"; exit 1 }
 Write-Output 'all passed'
+# The last call above had to fail, its exit code must not become ours.
+exit 0
