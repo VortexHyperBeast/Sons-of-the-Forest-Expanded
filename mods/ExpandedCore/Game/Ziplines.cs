@@ -442,7 +442,7 @@ internal sealed class Ziplines : IFeature
         else if (now - rider.ToldAt > WalkAgain)
         {
             rider.ToldAt = now;
-            if (Creatures.Stands(actor) || Vector3.Distance(actor._moveToTarget.position, start) > 3f)
+            if (Creatures.GoalOf(actor) is not { } goal || Creatures.Stands(actor) || Vector3.Distance(goal, start) > 3f)
                 Creatures.Walk(actor, start, 5f, 1f, "ziplines");
         }
     }

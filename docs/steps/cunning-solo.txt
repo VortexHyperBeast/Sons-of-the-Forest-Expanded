@@ -24,7 +24,7 @@ spawn MaleCannibal 3
   wait 6
   core hunters away
     until 40 hunters searches 1
-    until 40 hunters points 2
+    until 60 hunters points 2
 core hunters last
 core hunters status
 # PART 2: a player who always shoots: whoever waits for a turn hides behind trees. Needs trees near
@@ -34,6 +34,7 @@ core hunters expects fromafar
 spawn MaleCannibal 6
   enemies angry
   until 60 hunters hides 1
+  until 20 hunters hid 1
   picture hunters-hide at MaleCannibal
 core hunters last
 core hunters status
@@ -62,9 +63,10 @@ build base
   core scouts now
     until 60 scouts looks
     picture scout at MaleCannibal
-    until 150 scouts walls
+    until 180 scouts walls
+    core scouts status
     core scouts leave
-    until 120 scouts knows
+    until 60 scouts knows
     core tribes raid
       until 10 scouts raids
       core scouts closer

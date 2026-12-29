@@ -314,14 +314,7 @@ internal sealed class Virginia : IFeature
 
     public static int Trust(VailActor actor) => actor.GetWorldSimActor()?.GetPlayerSentimentLevel() ?? 0;
 
-    public static void Walk(VailActor actor, Vector3 to, float speed, float stopAt)
-    {
-        if (actor._waitingForPath)
-            actor.CancelFindPath();
-        Orders.Told(actor, "virginia", $"walk to {to.x:0} {to.y:0} {to.z:0}");
-        actor.InterruptCurrentAction(InterruptReason.Unknown);
-        actor.SetupMoveToWorld(new MoveToParams { Speeds = SpeedRangeSet.Convert(speed), StopMinDistance = stopAt, StopMaxDistance = stopAt, MaxPathEndDistance = 5f }, to);
-    }
+    public static void Walk(VailActor actor, Vector3 to, float speed, float stopAt) => Creatures.Walk(actor, to, speed, stopAt, "virginia");
 
     // ---- news for every player ----
 

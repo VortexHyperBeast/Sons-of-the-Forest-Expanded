@@ -14,7 +14,7 @@
 - `bears look`: every part of the moose is hidden, ours is drawn with fur, 4 to 6 hides. "looks like a moose" = the shape is missing, `core.log` says why ("no material", "no bone").
 - `bears stage` and `staged`: puts the player where nothing stands between them and a line 8 m ahead, and a bear onto that line. Bushes nobody can bump into may still be in the way: say so. `walks`, `runs`, `stands` tell the bear what to do there, `free` gives it its own mind back: it then warns and attacks.
 - `bears smooth`: from every frame since `walks` or `runs`. The paw on the ground must stay (under 35 % of the bear's speed), under 5 % uneven frames.
-- `walks probe` and `walks probed`: one cannibal walks in five ways for 5 s each. `core.log` says for each how far he came, whether he had a way and why the game ended it. PASS = the second way, the one the mod uses, works. If only a later one works, that is the answer to why allies, traders and riders stood still.
+- `walks probe` and `walks probed`: one cannibal walks in six ways for 6 s each. PASS = the last one, `LedByUs`, works. The others are for finding the cause, whatever they say is an answer: send all `walks:` lines of `core.log` (`docs/CREATURES.md`).
 - `bears seen`: a bear is drawn and on the screen right now (right after a `picture`). `bears heard`: its sounds were played; whether they sound right only a person can tell. `picture X at Moose` fails when the bear is not near the middle of the picture.
 - `bears status`: only bears near a player have a body, the others of the 6 live elsewhere on the island. That is no fault.
 - `ziplines ropes` fails: `ziplines status` says for each rope how high it hangs, point by point, "-" where nobody can stand. Up to 4.8 m at the start, 4.2 m at the end.

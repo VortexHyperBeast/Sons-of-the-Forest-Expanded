@@ -395,7 +395,6 @@ internal sealed class Rescue : IFeature
                 return;
             try
             {
-                Creatures.WalkEnded(__instance, reason);
                 foreach (var who in Companions)
                 {
                     if (who.Actor == null || who.Actor.Pointer != __instance.Pointer)

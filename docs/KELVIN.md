@@ -19,9 +19,9 @@
 - Never Virginia. The rescue of stuck characters leaves a prisoner alone.
 
 ## Cannibals 5 to 8 (`Logic/HunterRules.cs`)
-- Searching: whoever loses a player goes to where they saw them last and to 2 places around it, for 40 s; 1, 2 or 3 searchers (normal, smart, brutal). They do not know where the player is: only somebody who sees a player, or is within 15 m of the one he goes for, knows it. After 2.5 s without any sign they begin to look; a searcher finds a player he sees or who is within 7 m.
+- Searching: whoever loses a player goes to where they saw them last and to 2 places around it, for 60 s; 1, 2 or 3 searchers (normal, smart, brutal). They do not know where the player is: only somebody who sees a player, or is within 15 m of the one he goes for, knows it. After 2.5 s without any sign they begin to look; a searcher finds a player he sees or who is within 7 m.
 - Learning: per tribe, only from kills somebody saw: from afar (those who wait hide behind trees), up close (energy saved for dodging and blocking), traps (scouts come twice as often). Halves in 5 days.
-- Scouts: every 3 days by day, never in the first day of a base. One walks around it 40 m away and sees walls only in his line of sight. He counts everywhere in the game's world (`_alwaysRelevant`), otherwise nobody 60 m away gets a body. If he gets home, the tribe's next raid within 2 days goes for the weakest one: door, fence, gate, wall, palisade, stone. Kill him and they learn nothing.
+- Scouts: every 3 days by day, never in the first day of a base. One walks around it 40 m away and sees walls only in his line of sight (past people and between posts); where the way ends early, within 15 m of a stop, he looks from there. `core scouts status` names what hid the walls. He counts everywhere in the game's world (`_alwaysRelevant`), otherwise nobody 60 m away gets a body. If he gets home, the tribe's next raid within 2 days goes for the weakest one: door, fence, gate, wall, palisade, stone. Kill him and they learn nothing.
 - Ways: no step for 4 s while chasing: a way around, or the wall in front when there is none (`NewAttackStructureStimuli`, read).
 - Virginia says she is uneasy when enemies who are after somebody are 34 to 70 m away and none is closer, every 4 minutes at most.
 

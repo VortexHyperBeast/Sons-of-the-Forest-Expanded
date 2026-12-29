@@ -110,6 +110,9 @@ internal static class KelvinRevive
         }
 
         var distance = Vector3.Distance(place, where);
+        // Somebody may lie where nobody can walk.
+        if (Aiding.Step == Aid.Walks && distance <= SlowAid.LosesReach && Creatures.EndsShort(actor) != null)
+            distance = Math.Min(distance, SlowAid.Reach);
         var enemy = Kelvin.EnemyFrom(where);
         if (Aiding.Step == Aid.Walks && distance < SlowAid.Reach && _safe == null && enemy < SlowAid.PullsWithin)
             _safe = FindSafe(where);
