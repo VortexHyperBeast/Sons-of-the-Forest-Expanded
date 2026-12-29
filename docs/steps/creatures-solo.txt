@@ -16,7 +16,7 @@ core bears here 45
 # PART 2: a stage with a free view, the bear walks and runs past, pictures and numbers for how it moves, then it warns, attacks and hits (god mode keeps the player alive)
 core bears stage
 until 60 bears staged
-  until 20 bears near
+  until 40 bears onstage
   core bears stands
   wait 2
   picture bear-near at Moose
@@ -73,7 +73,7 @@ goto apart
 enemies clear
 spawn MaleCannibal
   core walks probe
-    until 40 walks probed
+    until 80 walks probed
 enemies clear
 zipline 36
   until 10 ziplines ropes

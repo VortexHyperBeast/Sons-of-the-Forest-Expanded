@@ -167,4 +167,8 @@ follow virginia
 core virginia status
 virginia help
 until 20 virginia up
+# How she can be led (answers: lines "walks:" in core.log)
+goto virginia
+core walks probe virginia
+  until 80 walks probed
 core cost
