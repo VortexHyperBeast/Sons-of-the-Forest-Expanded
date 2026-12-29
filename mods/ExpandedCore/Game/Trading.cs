@@ -32,7 +32,7 @@ internal sealed class Trading : IFeature
     private static readonly Dictionary<int, (string Text, TradeOffer Offer)> Offers = new();
     private static readonly HashSet<int> Published = new();
     private static WorldData _readFrom;
-    private static bool _changed;
+    private static bool _changed, _dealt;
     private static int _number;
     private static Counts _count = new();
     private static string _said = "";
@@ -66,7 +66,30 @@ internal sealed class Trading : IFeature
         TraderLook.Prepare();
         foreach (var item in TradeGoods.Goods.Select(g => g.Item).Concat(TradeGoods.Wants.Select(w => w.Item)).Where(i => !Exists(i)))
             CoreLog.Info($"trading: the game has no item {item}, nobody trades it");
+        Doing = "looks for hidden places";
+        HiddenPlaces.Prepare();
+        Doing = "tries a deal";
+        WarmDeal();
         return true;
+    }
+
+    /// <summary>A whole deal with a tribe that is not there: the first real one took 45 ms, nearly all of it for compiling. Nothing leaves the bag.</summary>
+    private static void WarmDeal()
+    {
+        var book = new TradeBook();
+        var offer = book.OfferOf(0, "", Bond.Allied, 0f, Exists);
+        if (TradeRules.Sample(offer) is not { } deal)
+            return;
+        var item = deal.Give.Keys.First();
+        book.Dealers.Add(new Dealer(1, 0, 1f, true, true));
+        if (TradeTalk.Asked(TradeTalk.Ask(0, 1, deal)) is var (_, _, asked) && book.Do(offer, asked, 0f) is { } problem)
+            CoreLog.Info($"trading: the deal for getting ready was refused: {problem}");
+        _ = (book.Thanks(0, 0f), new TradeBook().Load(book.Save(1f)), TradeTalk.Answered(TradeTalk.Answer(0, null)));
+        _ = (TradeTalk.Offer(0, TradeTalk.PackOffer(offer)), TradeTalk.Dealers(TradeTalk.PackDealers(new[] { new DealerNews(1, "", 0, 0, 0) })));
+        // None at all: goes the whole way but moves nothing.
+        _ = (CartItems.Room(item), CartItems.Remove(item, 0), CartItems.Add(Cart.Key(item), 0));
+        if (Tribes.Book != null)
+            _ = new PeaceBook(Tribes.Book.Centres).Do(0, Deed.Traded, 0f);
     }
 
     private static bool Exists(int item) => item == TradeGoods.Hint || CartItems.Find(item) != null;
@@ -81,7 +104,8 @@ internal sealed class Trading : IFeature
         Published.Clear();
         Book.Load("1");
         _readFrom = null;
-        _changed = _staring = false;
+        HiddenPlaces.Reset();
+        _changed = _staring = _dealt = false;
         _count = new Counts();
         _nextLook = _nextPublish = _nextTask = _nextSave = 0f;
     }
@@ -97,6 +121,13 @@ internal sealed class Trading : IFeature
         {
             Doing = "window";
             TradeScreen.Update();
+            if (_dealt)
+            {
+                // Enough for one frame: saving and all the rest can wait.
+                Doing = "a deal";
+                _dealt = false;
+                return;
+            }
         }
 
         if (BoltNetwork.isClient || Time.timeScale == 0f)
@@ -222,6 +253,7 @@ internal sealed class Trading : IFeature
                 return item == TradeGoods.Hint ? "You know all the places they could tell you about." : $"You cannot carry that many: {CartItems.NameOf(item)}.";
         }
 
+        _dealt = true;
         var given = new List<(string Key, int Count)>();
         foreach (var (item, count) in deal.Give)
         {
@@ -370,7 +402,7 @@ internal sealed class Trading : IFeature
                 return Check(TraderLook.Icons >= number, $"{TraderLook.Icons} bag(s) on the map");
             case "stare":
                 _staring = rest != "off";
-                return Check(!_staring || TraderLook.News.Any(d => TraderLook.PlaceOf(d.Id) != null), $"{(_staring ? "looks at him" : "looks away")}");
+                return Check(!_staring || TraderLook.News.Any(d => TraderLook.PlaceOf(d.Id) != null), _staring ? $"looks at him; {(BoltNetwork.isClient || !Usable ? "" : Traders.Describe())}" : "looks away");
             case "go":
                 // So that the window can be tested when he does not come by himself.
                 if (TraderLook.News.Select(n => TraderLook.PlaceOf(n.Id)).FirstOrDefault(p => p != null) is not { } him)
@@ -435,6 +467,8 @@ internal sealed class Trading : IFeature
         {
             case "visit":
                 return Check(Traders.Visit(hours), Traders.Describe());
+            case "bring":
+                return Traders.Bring(me, hours);
             case "home":
                 for (var i = 0; i < Book.Dealers.Count; i++)
                     Book.Dealers[i] = Book.Dealers[i] with { Until = hours };
@@ -463,7 +497,7 @@ internal sealed class Trading : IFeature
                 var again = new TradeBook();
                 return Check(again.Load(saved) && again.Save(hours) == saved, $"{saved.Length} letters");
             default:
-                return "FAIL core trade on, off, status, count, visit, home, ready, near 5, none, sack, nosack, icons, stare, stare off, go, prompt, use, open, window, nowindow, close, press X, all X, deals, refused, carry ITEM N, give ITEM N, stock ITEM N, leave ITEM N, refill, hidden, hints, ask GIVE GET, saved";
+                return "FAIL core trade on, off, status, count, visit, bring, home, ready, near 5, none, sack, nosack, icons, stare, stare off, go, prompt, use, open, window, nowindow, close, press X, all X, deals, refused, carry ITEM N, give ITEM N, stock ITEM N, leave ITEM N, refill, hidden, hints, ask GIVE GET, saved";
         }
     }
 

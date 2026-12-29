@@ -62,6 +62,14 @@ public static class TradeRules
         return null;
     }
 
+    /// <summary>A deal they surely agree to: all they take of one precious thing, for their cheapest one. Null when they have nothing.</summary>
+    public static Deal Sample(TradeOffer offer)
+    {
+        var want = TradeGoods.Wants.Where(w => offer.Wants.ContainsKey(w.Item)).MaxBy(w => w.For);
+        var good = TradeGoods.Goods.Where(g => offer.Goods.ContainsKey(g.Item)).MinBy(g => PriceOf(g, offer.Tribe, offer.Bond));
+        return want == null || good == null ? null : new Deal { Give = new Dictionary<int, int> { [want.Item] = offer.Wants[want.Item] }, Get = new Dictionary<int, int> { [good.Item] = 1 } };
+    }
+
     /// <returns>Null when the tribe agrees, otherwise why not, for the player.</returns>
     public static string Problem(TradeOffer offer, Deal deal)
     {

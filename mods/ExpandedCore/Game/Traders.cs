@@ -13,7 +13,7 @@ internal static class Traders
     private const float CampIsLeft = 90f;
     private const float NobodyFor = 8f;
     private const float Comes = 4f; // Closer he does not come.
-    private const float SeesAtCamp = 20f;
+    private const float SeesAtCamp = 20f, SeesWhenSent = 60f; // Who was sent starts up to 45 m away and has to come.
     private const float Walks = 1.8f;
     private const float WalkEvery = 4f, GoalEvery = 20f;
     private const float DealWithin = 12f;
@@ -129,7 +129,7 @@ internal static class Traders
         var fights = Cannibals.Busy(body) || (friend == null ? body.IsInCombatAwareState() : friend.Helps || !Peace.IsCalm(body));
         // Further away Peace does not know him yet, but he walks on.
         state.Open = friend != null && !fights;
-        if (fights || (!dealer.Visits && distance > SeesAtCamp))
+        if (fights || (!dealer.Visits && distance > (dealer.Sent ? SeesWhenSent : SeesAtCamp)))
         {
             LetGo(state);
             return dealer;
@@ -213,6 +213,37 @@ internal static class Traders
         return true;
     }
 
+    /// <summary>For tests: when he does not come by himself, he is put next to the player, so that trading can be tested all the same.</summary>
+    public static string Bring(Vector3 player, float hours)
+    {
+        const float near = 5f;
+        if (Nearest() <= near)
+            return "PASS he came by himself";
+        var before = Describe();
+        if (All.FirstOrDefault(d => hours < d.Until) is not { } dealer)
+            return "FAIL nobody trades";
+        if (States.TryGetValue(dealer.Id, out var state) && state.Body is { } body && body != null)
+        {
+            for (var i = 0; i < 12; i++)
+            {
+                if (Wild.OnRing(player, 3f, 4f) is not { } place || Vector3.Distance(place, player) > near)
+                    continue;
+                state.Goal = null;
+                body.SetPositionAndRotation(place, Quaternion.LookRotation(Vector3.ProjectOnPlane(player - place, Vector3.up)), true);
+                return $"PASS PUT HERE BY COMMAND, he did not come by himself: {before}";
+            }
+
+            return "FAIL no dry ground next to the player";
+        }
+
+        // Far away he is only data: another one takes his place.
+        var at = All.IndexOf(dealer);
+        if (!Send(dealer.Tribe, player, 3f, 6f, hours, dealer.Visits))
+            return "FAIL nobody could be put here";
+        Change(at, dealer with { Until = hours });
+        return $"PASS ANOTHER ONE PUT HERE BY COMMAND, the first had no body: {before}";
+    }
+
     private static bool Send(int tribe, Vector3 to, float least, float most, float hours, bool visits)
     {
         for (var i = 0; i < 8; i++)
@@ -259,7 +290,7 @@ internal static class Traders
     private static int Rounded(float metres) => (int)MathF.Round(metres / 5f) * 5;
 
     public static string Describe() => All.Count == 0 ? "nobody trades" : string.Join(", ", All.Select(d => States.TryGetValue(d.Id, out var s)
-        ? FormattableString.Invariant($"{d.Id} of {d.Tribe}{(d.Visits ? " visits" : "")}{(d.Sent ? " sent" : "")}, until {d.Until:0}, {(s.Body == null ? "no body" : s.Open ? "ready" : "busy")}{(s.Held ? " held" : "")}{WalkOf(s)}, {(Tribes.PlayerPlaces.Count == 0 ? -1f : Tribes.PlayerPlaces.Min(p => Vector3.Distance(p, s.Place))):0.0} m away")
+        ? FormattableString.Invariant($"{d.Id} of {d.Tribe}{(d.Visits ? " visits" : "")}{(d.Sent ? " sent" : "")}, until {d.Until:0}, {(s.Body == null ? "no body" : s.Open ? "ready" : $"busy with {s.Body.GetActiveGroup()?._name ?? "nothing"}{(Peace.FriendOf(d.Id) == null ? ", not known as a friend" : "")}")}{(s.Held ? " held" : "")}{WalkOf(s)}, {(Tribes.PlayerPlaces.Count == 0 ? -1f : Tribes.PlayerPlaces.Min(p => Vector3.Distance(p, s.Place))):0.0} m away")
         : $"{d.Id} of {d.Tribe}"));
 
     private static string WalkOf(State state) => state.Body is not { } body || body == null || state.Goal is not { } goal ? ""
