@@ -1,6 +1,6 @@
-# Game types to print in the build log when the commit message has [api]
-# "names <regex>" prints only the type names
-Construction\.CookingFireNew
-Construction\.ConstructionManager/(NonPredictedTargetsLookup|PlayerInfo)
-Construction\.TargetInfo
-Sons\.Save\.GameStateData
+.*AssetReferenceRenderable
+Sons\.Items\.Core\.ItemRenderable
+Sons\.Cutscenes\.PlayerDeathCutsceneBase
+Sons\.Weapon\.LightFlicker
+.*\.LightStimuli
+.*SetRequestedMipmapLevel
