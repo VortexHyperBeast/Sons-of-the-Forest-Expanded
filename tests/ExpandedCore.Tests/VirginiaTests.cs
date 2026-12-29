@@ -192,6 +192,24 @@ public class VirginiaTests
         Assert.False(pace.IsFast(0.9f, 1.3f));
     }
 
+    [Theory]
+    [InlineData(60f, 50f, 85f, true)]
+    [InlineData(60f, 50f, 10f, false)]
+    [InlineData(60f, 59f, 85f, false)]
+    [InlineData(50f, 60f, 85f, false)]
+    public void FeelsWhoComesInAnger(float before, float distance, float anger, bool comes) => Assert.Equal(comes, VirginiaRules.Comes(before, distance, anger));
+
+    [Fact]
+    public void FeelsNobodySeenForTheFirstTime() => Assert.False(VirginiaRules.Comes(null, 50f, 85f));
+
+    [Fact]
+    public void TakesAnotherEnemyWhenOneIsHidden()
+    {
+        var hidden = new Threat(8f, true, false, true, false, -1f, 0.6f, true);
+        var free = new Threat(20f, true, false, false, false, -1f, 0f, false);
+        Assert.True(VirginiaRules.Score(free) > VirginiaRules.Score(hidden));
+    }
+
     [Fact]
     public void ShootsFasterTheMoreSheLikesThePlayers()
     {

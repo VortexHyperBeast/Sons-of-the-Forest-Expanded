@@ -181,6 +181,7 @@ internal static class World
 
         var world = VailWorldSimulation.Instance();
         var before = Living().Select(a => a.UniqueId).ToHashSet();
+        var known = world._actors.ToArray().Where(a => a != null).Select(a => a.UniqueId).ToHashSet();
         var refused = 0;
         for (var i = 0; i < count; i++)
         {
@@ -204,6 +205,7 @@ internal static class World
             var far = New().Where(a => !Near(a)).Select(a => $"{a.TypeId} {Vector3.Distance(a.Position(), Position):0} m").Take(5).ToList();
             throw new CommandFailed($"{added.Count} of {count} {name} appeared near the player; the game refused {refused}, " +
                                     $"enemies are {(world.ShouldSpawnEnemies ? "on" : "off (Peaceful)")} in this world, " +
+                                    $"{world._actors.ToArray().Count(a => a != null && !a.IsLiving() && !known.Contains(a.UniqueId))} new ones are dead already, " +
                                     $"new further away: {(far.Count == 0 ? "none" : string.Join(", ", far))}");
         }
 

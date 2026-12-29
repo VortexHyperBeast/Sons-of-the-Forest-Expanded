@@ -57,6 +57,8 @@ internal sealed class Virginia : IFeature
     private static readonly LastHits LastHits = new();
     private static bool _wasDown;
     private static bool _dies;
+    private static readonly Dictionary<int, float> Distances = new();
+    private static bool _testUnhurt;
     private static float? _testLiking;
     private static int _deaths;
     private static int _deathsByPlayers;
@@ -145,6 +147,8 @@ internal sealed class Virginia : IFeature
         _shown = null;
         Watching = false;
         _testLiking = null;
+        _testUnhurt = VirginiaFight.TestBody = false;
+        Distances.Clear();
         VirginiaFight.Magazines.Reset();
         (_warnings, _warnedAt, _nextFeeling) = (0, -VirginiaRules.FeelsAgain, 0f);
     }
@@ -248,11 +252,35 @@ internal sealed class Virginia : IFeature
         if (now - _warnedAt < VirginiaRules.FeelsAgain)
             return;
         var place = Body.transform.position;
-        if (!VirginiaRules.IsUneasy(Wild.Enemies(place, VirginiaRules.FeelsUntil).Select(e => Vector3.Distance(e.Place, place))))
+        if (!VirginiaRules.IsUneasy(Coming(place)))
             return;
         _warnedAt = now;
         _warnings++;
         Tell(UneasyText);
+    }
+
+    /// <summary>How far those are who fight or run here in anger. Far away the game often takes them out of the fight, and they come all the same.</summary>
+    private static List<float> Coming(Vector3 place)
+    {
+        var coming = new List<float>();
+        var seen = new Dictionary<int, float>();
+        foreach (var actor in VailActorManager.GetActiveActors())
+        {
+            if (actor == null || actor.ClassId is not (VailActorClassId.Cannibal or VailActorClassId.Creepy) || actor.IsDead())
+                continue;
+            var distance = Vector3.Distance(actor.transform.position, place);
+            if (distance > VirginiaRules.FeelsUntil + 10f || Peace.IsCalm(actor) || Tribes.RunsHome(actor))
+                continue;
+            seen[actor.UniqueId] = distance;
+            float? before = Distances.TryGetValue(actor.UniqueId, out var was) ? was : null;
+            if (actor.IsInCombatAwareState() || (before - distance > 0f && VirginiaRules.Comes(before, distance, Wild.StatOf(actor, "AngerStat")?._currentValue ?? 0f)))
+                coming.Add(distance);
+        }
+
+        Distances.Clear();
+        foreach (var (id, distance) in seen)
+            Distances[id] = distance;
+        return coming;
     }
 
     private bool Find(float now)
@@ -402,7 +430,7 @@ internal sealed class Virginia : IFeature
             return true;
         try
         {
-            if (Falls.Takes(__instance, ref damage))
+            if (!_testUnhurt && Falls.Takes(__instance, ref damage))
                 return true;
             __result = false;
             return false;
@@ -511,17 +539,25 @@ internal sealed class Virginia : IFeature
             case "faraway":
                 // Everybody who fights near her is further away now, still in the fight, and has to run until she could see him.
                 (_warnedAt, _warnings) = (-VirginiaRules.FeelsAgain, 0);
-                return Move(54f, 62f);
+                return Move(54f, 62f, false);
+            case "far":
+                return Move(22f, 34f, true);
             case "near":
-                return Move(4.5f, 8f);
+                return Move(5f, 8f, true);
             case "trust" when words.Length == 2:
                 // Only for this test: what the world knows stays.
                 _testLiking = words[1] switch { "new" => 0f, "full" => 1f, _ => null };
                 return words[1] is "new" or "full" or "real" ? $"PASS {Speed()}" : "FAIL core virginia trust new, full or real";
+            case "aim" when words.Length == 2:
+                VirginiaFight.TestBody = words[1] == "body";
+                return words[1] is "body" or "real" ? $"PASS aims {(words[1] == "body" ? "at bodies only" : "as always")}" : "FAIL core virginia aim body or real";
+            case "unhurt" when words.Length == 2:
+                _testUnhurt = words[1] == "on";
+                return words[1] is "on" or "off" ? $"PASS nothing hurts her: {words[1]}" : "FAIL core virginia unhurt on or off";
             case "tally":
                 return $"INFO killed since \"watch\": {VirginiaFight.Count.Kills} by her, {_deathsByPlayers} counted for players, {_deaths} in all";
             case "uneasy":
-                return $"{(_warnings > 0 ? "PASS" : "FAIL")} warnings before enemies were here: {_warnings}, she is {Falls.Describe()}";
+                return $"{(_warnings > 0 ? "PASS" : "FAIL")} warnings before enemies were here: {_warnings}, she is {Falls.Describe()}; near: {Near()}";
             case "guarded":
                 return $"{(VirginiaGuard.Served > 0 ? "PASS" : "FAIL")} players she stood guard for until they were no longer on the ground: {VirginiaGuard.Served}";
         }
@@ -545,15 +581,25 @@ internal sealed class Virginia : IFeature
                 // Without an enemy she would have shot at it proves nothing.
                 return $"{(VirginiaOrder.Holds && count.Shots == 0 && count.Spared > 0 ? "PASS" : "FAIL")} order {VirginiaOrder.Describe()}, {count.Spared} s with an enemy she would have shot at, {count.Refused} shots of her own mind stopped, {count}";
             case "pace":
+                if (words.Length == 2 && words[1] == "shotgun")
+                    return $"{(VirginiaFight.Pace.IsShotgunFast(2.3f) ? "PASS" : "FAIL")} {VirginiaFight.Pace}";
                 return $"{(VirginiaFight.Pace.IsFast(0.9f, 1.3f) ? "PASS" : "FAIL")} {VirginiaFight.Pace}";
             case "fit":
-                return $"{(Falls.Restore(Body, Time.realtimeSinceStartup) ? "PASS" : "FAIL")} health {Body.GetHealth():0} of {Body.GetMaxHealth():0}, {Falls.Describe()}";
+                // What frightened her before, being carried here included, would let her run away in the middle of the test.
+                if (Wild.StatOf(Body, "FearStat") is { } fear)
+                    fear._currentValue = 0f;
+                return $"{(Falls.Restore(Body, Time.realtimeSinceStartup) ? "PASS" : "FAIL")} health {Body.GetHealth():0} of {Body.GetMaxHealth():0}, {Falls.Describe()}, state {Body.GetState()?._name}, does \"{Body.GetActiveGroup()?._name}\"";
+            case "here":
+                var away = Players.Count == 0 ? 999f : Players.Min(p => Vector3.Distance(p.Position, Body.transform.position));
+                return FormattableString.Invariant($"{(away < 20f ? "PASS" : "FAIL")} {away:0} m from the nearest player, state {Body.GetState()?._name}, does \"{Body.GetActiveGroup()?._name}\", fear {Wild.StatOf(Body, "FearStat")?._currentValue:0}");
             case "slow":
                 return $"{(VirginiaFight.Pace.IsSlow(0.95f, 2f) ? "PASS" : "FAIL")} {VirginiaFight.Pace}";
             case "liked":
                 return $"{(_testLiking == null && Liking >= VirginiaRules.FullTrust ? "PASS" : "FAIL")} level {Trust(Body)}, {Speed()}";
             case "reloads":
                 return $"{(count.Reloads > 0 ? "PASS" : "FAIL")} {count}, {count.WhileLoading} shots stopped while she reloaded";
+            case "guns" when words.Length == 2 && words[1] == "shotgun":
+                return $"{(count.Shotgun >= Magazines.Shotgun && count.Reloads > 0 && count.WrongGun == 0 && count.Both == 0 ? "PASS" : "FAIL")} pistol {count.Pistol}, shotgun {count.Shotgun}, reloaded {count.Reloads} times, {count.WhileLoading} shots stopped while she reloaded, at the wrong distance {count.WrongGun}, both guns raised at once {count.Both}";
             case "guns":
                 return $"{(count.Pistol > 0 && count.Shotgun > 0 && count.WrongGun == 0 && count.Both == 0 ? "PASS" : "FAIL")} pistol {count.Pistol}, shotgun {count.Shotgun}, at the wrong distance {count.WrongGun}, both guns raised at once {count.Both}, has {VirginiaFight.Carries(Body)}";
             case "dead":
@@ -569,8 +615,18 @@ internal sealed class Virginia : IFeature
             case "guards":
                 return $"{(VirginiaGuard.InPlace ? "PASS" : "FAIL")} {VirginiaGuard.Seen}";
             default:
-                return "FAIL core virginia status, on, off, watch, fit, last, groups, kills 2, aims, pace, slow, trust new, liked, reloads, tally, guns, near, dead, alive, quiet, holds, order press, down, lies, up, guards, guarded";
+                return "FAIL core virginia status, on, off, watch, fit, last, groups, kills 2, aims, pace, slow, trust new, aim body, unhurt on, here, far, liked, reloads, tally, guns, near, dead, alive, quiet, holds, order press, down, lies, up, guards, guarded";
         }
+    }
+
+    private static string Near()
+    {
+        if (Body == null)
+            return "she has no body";
+        var place = Body.transform.position;
+        var near = VailActorManager.GetActiveActors().ToArray().Where(a => a != null && a.ClassId is VailActorClassId.Cannibal or VailActorClassId.Creepy && !a.IsDead() && Vector3.Distance(a.transform.position, place) < 100f)
+            .Select(a => FormattableString.Invariant($"{a.TypeId} {a.UniqueId} {Vector3.Distance(a.transform.position, place):0} m, {a.GetState()?._name}, in the fight {a.IsInCombatAwareState()}, anger {Wild.StatOf(a, "AngerStat")?._currentValue:0}, at peace {Peace.IsCalm(a)}, runs home {Tribes.RunsHome(a)}"));
+        return string.Join("; ", near) is { Length: > 0 } text ? text : "nobody";
     }
 
     private static string Speed() =>
@@ -586,7 +642,7 @@ internal sealed class Virginia : IFeature
             _deathsByPlayers++;
     }
 
-    private static string Move(float least, float most)
+    private static string Move(float least, float most, bool inSight)
     {
         if (Body == null)
             return "FAIL she is not near a player";
@@ -596,8 +652,13 @@ internal sealed class Virginia : IFeature
         {
             // One try is one direction, and she may stand at a shore.
             Vector3? place = null;
-            for (var i = 0; i < 20 && place == null; i++)
+            for (var i = 0; i < (inSight ? 60 : 20) && place == null; i++)
+            {
                 place = Wild.OnRing(Body.transform.position, least, most);
+                if (inSight && place is { } there && !VirginiaFight.CanShootAt(Body, there))
+                    place = null;
+            }
+
             if (place == null)
                 continue;
             actor.SetPositionAndRotation(place.Value, actor.transform.rotation, true);

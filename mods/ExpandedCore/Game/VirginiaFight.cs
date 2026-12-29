@@ -37,6 +37,11 @@ internal sealed class VirginiaFight
     private const float BulletRoom = 0.7f;
     private const float WideAngle = 80f;
     private const int MostEnemies = 12;
+    private const float BlockedTooLong = 0.5f;
+    private const float AsideEvery = 1.5f;
+    private const float FromPlayers = 25f; // She does not leave them for a better place.
+    private const float CloseTo = 5f;
+    private const float ComesCloser = 7f;
     private const int MostTries = 2;
 
     /// <summary>For tests.</summary>
@@ -55,17 +60,18 @@ internal sealed class VirginiaFight
         public int WrongGun;
         public int Both;
         public int Reloads;
+        public int Aside;
         public int WhileLoading; // Shots of her own mind, stopped.
         public float WorstBody;
         public float WorstBarrel;
 
         public void Reset()
         {
-            Shots = Direct = Hits = Kills = Held = Aimed = Spared = Refused = Pistol = Shotgun = WrongGun = Both = Reloads = WhileLoading = 0;
+            Shots = Direct = Hits = Kills = Held = Aimed = Spared = Refused = Pistol = Shotgun = WrongGun = Both = Aside = Reloads = WhileLoading = 0;
             WorstBody = WorstBarrel = 0f;
         }
 
-        public override string ToString() => FormattableString.Invariant($"{Shots} shots ({Direct} without an action of the game, gun on the target {Aimed} times, at worst body {WorstBody:0} and gun {WorstBarrel:0} degrees off), {Hits} hits, {Kills} kills, {Held} shots held back for a friend, pistol {Pistol}, shotgun {Shotgun}, reloaded {Reloads} times");
+        public override string ToString() => FormattableString.Invariant($"{Shots} shots ({Direct} without an action of the game, gun on the target {Aimed} times, at worst body {WorstBody:0} and gun {WorstBarrel:0} degrees off), {Hits} hits, {Kills} kills, {Held} shots held back for a friend, pistol {Pistol}, shotgun {Shotgun}, reloaded {Reloads} times, stepped aside {Aside} times");
     }
 
     private sealed class Enemy
@@ -77,6 +83,7 @@ internal sealed class VirginiaFight
         public float ChosenAt;
         public float FirstChosenAt = -1f;
         public bool ShotAt;
+        public bool OnlyHead; // The rest of him is behind something.
         public Transform Head;
         public Transform Chest;
         public bool PartsKnown;
@@ -97,7 +104,10 @@ internal sealed class VirginiaFight
     private static Enemy _target;
     private static VailActor _her;
     private static float _shotAt = float.NegativeInfinity;
+    private static float _triedAt = float.NegativeInfinity; // Also when she held the shot back.
     private static VailActor _shotVictim;
+    private static string _blocker = "";
+    private static bool _testBody;
     private static bool _firing;
     private static Action _running;
 
@@ -107,6 +117,9 @@ internal sealed class VirginiaFight
     private float _startedAt = float.NegativeInfinity;
     private float _aimingSince = -1f;
     private float _nextBackUp;
+    private float _nextAside;
+    private float _friendSince = -1f;
+    private float _nextWhy;
     private float _backUntil;
     private float _lastEnemy;
     private bool _ourCombat;
@@ -155,6 +168,7 @@ internal sealed class VirginiaFight
         _ = FreeLine(somebody.GetEyePosition(), AimPoint(enemy, true) + Vector3.up * 3f, somebody, 1);
         _ = FreeLine(place + Vector3.up * 30f, place, somebody, -1);
         _ = FriendInLine(place, place + Vector3.up * 5f);
+        _ = Sees(enemy, somebody.GetEyePosition(), 1) | NearPlayers(place) | CanShootAt(somebody, place);
         _ = WeaponOf(somebody, VirginiaRules.Pistol, out _);
         _ = somebody.GetComponentInChildren<RangedWeapon>(true);
         _ = somebody.IsArmed();
@@ -226,6 +240,7 @@ internal sealed class VirginiaFight
             Look(her);
         }
 
+        Explain(her, now);
         var state = her.GetState()?._name ?? "";
         if (walking || Virginia.Falls.Weak || !her.IsArmed() || state is not ("World" or "Combat" or "LeaveCombat" or "Stalking"))
         {
@@ -296,13 +311,16 @@ internal sealed class VirginiaFight
 
         FindParts(_target);
         var weapon = WeaponOf(her, gun, out var held);
-        if (weapon == null || !FreeLine(her.GetEyePosition(), AimPoint(_target, false), victim, weapon.GetHitMask()))
+        if (weapon == null || !Sees(_target, her.GetEyePosition(), weapon.GetHitMask()))
         {
+            Seen += weapon == null ? ", without a gun in her hand" : $", behind {_blocker}";
             if (_target.BlockedSince < 0f)
                 _target.BlockedSince = now;
             End();
             Arm(her, gun, false, now);
             _aimingSince = -1f;
+            if (weapon != null && downed == null && now - _target.BlockedSince >= BlockedTooLong)
+                StepAside(her, _target, weapon.GetHitMask(), true, now);
             return;
         }
 
@@ -318,7 +336,20 @@ internal sealed class VirginiaFight
         // The gun is up while she turns, and fires once she faces the enemy. How soon depends on how much she likes the players.
         var ready = Ready(gun);
         var off = Off(her.transform.forward, victim.transform.position - her.transform.position);
-        Arm(her, gun, off < PointsAt && !FriendInLine(weapon.transform.position, AimPoint(_target, false)), now);
+        var friend = FriendInLine(weapon.transform.position, AimPoint(_target, _target.OnlyHead));
+        Arm(her, gun, off < PointsAt && !friend, now);
+        if (friend)
+        {
+            // Not even begun: the shot would be held back.
+            Seen += ", a friend is in the line";
+            if (_friendSince < 0f)
+                _friendSince = now;
+            if (downed == null && now - _friendSince >= RaiseTime)
+                StepAside(her, _target, weapon.GetHitMask(), false, now);
+            return;
+        }
+
+        _friendSince = -1f;
         if (_running == null && now - _aimingSince < TurnTime && off > FacesAt)
             return;
         Shoot(her, victim, gun, held, ready, now);
@@ -465,7 +496,7 @@ internal sealed class VirginiaFight
         if (_running != null)
         {
             var active = IsRunning(her);
-            var fired = _shotAt >= _startedAt;
+            var fired = _triedAt >= _startedAt;
             if (active && now - _startedAt < (fired ? WholeTime : AimTime))
             {
                 PointAt(her, victim);
@@ -576,6 +607,78 @@ internal sealed class VirginiaFight
         return true;
     }
 
+    /// <summary>To the nearest place from where nothing and nobody is in the way. She stops there as soon as she can shoot.</summary>
+    private void StepAside(VailActor her, Enemy enemy, int mask, bool closer, float now)
+    {
+        if (now < _nextAside)
+            return;
+        _nextAside = now + AsideEvery;
+        var here = her.transform.position;
+        var eye = her.GetEyePosition() - here;
+        var victim = enemy.Actor.transform.position;
+        var ahead = Flat(victim - here);
+        if (ahead.sqrMagnitude < 0.01f)
+            return;
+        foreach (var (angle, far) in VirginiaRules.Aside)
+        {
+            var wanted = here + Quaternion.Euler(0f, angle, 0f) * ahead.normalized * far;
+            var place = AiUtilities.GetClosestNavMeshPoint(wanted, her.GetNavGraphMask(), 1.5f, out var walkable, false);
+            if (!walkable || Vector3.Distance(place, victim) < CloseTo || !NearPlayers(place) || !Sees(enemy, place + eye, mask) || FriendInLine(place + eye, AimPoint(enemy, enemy.OnlyHead)))
+                continue;
+            Go(her, place, "steps aside");
+            return;
+        }
+
+        // Behind a hill or a wood: towards him, but not into his arms.
+        var goal = here + ahead.normalized * ComesCloser;
+        if (!closer || ahead.magnitude < ComesCloser + CloseTo || !NearPlayers(goal))
+            return;
+        goal = AiUtilities.GetClosestNavMeshPoint(goal, her.GetNavGraphMask(), 3f, out var way, false);
+        if (way)
+            Go(her, goal, "comes closer");
+    }
+
+    private void Go(VailActor her, Vector3 place, string why)
+    {
+        End();
+        Count.Aside++;
+        Virginia.Note(FormattableString.Invariant($"{why}, {Vector3.Distance(place, her.transform.position):0} m"));
+        Virginia.Walk(her, place, Runs, 0.5f);
+    }
+
+    private static bool NearPlayers(Vector3 place) => Virginia.Players.Any(p => Vector3.Distance(p.Position, place) < FromPlayers);
+
+    /// <summary>Some of him is in sight. Behind a log or in a hollow that may be the head alone.</summary>
+    private static bool Sees(Enemy enemy, Vector3 eye, int mask)
+    {
+        FindParts(enemy);
+        enemy.OnlyHead = false;
+        if (FreeLine(eye, AimPoint(enemy, false), enemy.Actor, mask))
+            return true;
+        return enemy.OnlyHead = enemy.Head != null && FreeLine(eye, AimPoint(enemy, true), enemy.Actor, mask);
+    }
+
+    /// <summary>For tests: from where she stands nothing is between her and this place.</summary>
+    public static bool CanShootAt(VailActor her, Vector3 place)
+    {
+        var weapon = WeaponOf(her, VirginiaRules.Pistol, out _) ?? WeaponOf(her, VirginiaRules.Shotgun, out _);
+        var eye = her.GetEyePosition();
+        var chest = place + Vector3.up * 1.2f;
+        return weapon != null && !Physics.Linecast(eye + (chest - eye).normalized * 0.6f, chest, weapon.GetHitMask()) && !FriendInLine(eye, chest);
+    }
+
+    /// <summary>For tests: she does not aim at heads, so that one enemy takes several shots.</summary>
+    public static bool TestBody { set => _testBody = value; }
+
+    /// <summary>For tests: why there is no shot although somebody is there.</summary>
+    private void Explain(VailActor her, float now)
+    {
+        if (!Virginia.Watching || now < _nextWhy || _enemies.Count == 0 || now - _shotAt < 2f)
+            return;
+        _nextWhy = now + 2f;
+        Virginia.Note($"no shot: {Seen}, state {her.GetState()?._name}, does \"{her.GetActiveGroup()?._name}\"");
+    }
+
     // ---- enemies ----
 
     private static bool IsEnemy(VailActor actor) => actor.ClassId is VailActorClassId.Cannibal or VailActorClassId.Creepy && !actor.IsDead() && !Peace.IsCalm(actor);
@@ -602,6 +705,8 @@ internal sealed class VirginiaFight
         {
             if (enemy.Round != _round)
                 _enemies.Remove(id);
+            else if (enemy.BlockedSince >= 0f && enemy != _target && WeaponOf(her, VirginiaRules.Gun(her.IsEquipped(VirginiaRules.Pistol), her.IsEquipped(VirginiaRules.Shotgun), enemy.Distance), out _) is { } weapon && Sees(enemy, her.GetEyePosition(), weapon.GetHitMask()))
+                enemy.BlockedSince = -1f;
         }
 
         while (_enemies.Count > MostEnemies)
@@ -697,6 +802,8 @@ internal sealed class VirginiaFight
         if (way.magnitude < 0.8f || !Physics.Raycast(start, way, out var hit, way.magnitude - 0.6f, mask))
             return true;
         var actor = hit.collider.GetComponentInParent<VailActor>();
+        if (actor == null && Virginia.Watching)
+            _blocker = hit.collider.name;
         return actor != null && (actor.Pointer == victim.Pointer || (_her != null && actor.Pointer == _her.Pointer) || IsEnemy(actor));
     }
 
@@ -734,7 +841,7 @@ internal sealed class VirginiaFight
             FindParts(target);
             var distance = Vector3.Distance(target.Actor.transform.position, from);
             var trust = Virginia.Trust(_her);
-            targetPos = AimPoint(target, UnityEngine.Random.value < VirginiaRules.HeadChance(trust, distance)) +
+            targetPos = AimPoint(target, !_testBody && (target.OnlyHead || UnityEngine.Random.value < VirginiaRules.HeadChance(trust, distance))) +
                         UnityEngine.Random.insideUnitSphere * VirginiaRules.Spread(trust, distance);
             targetVel = Vector3.zero;
             // The game lets her turn the gun only a little and then adds an error of its own.
@@ -749,11 +856,11 @@ internal sealed class VirginiaFight
         {
             Count.Held++;
             Virginia.Note("holds her fire, a friend is in the line");
-            _shotAt = Time.realtimeSinceStartup;
+            _triedAt = Time.realtimeSinceStartup;
             return false;
         }
 
-        _shotAt = Time.realtimeSinceStartup;
+        _shotAt = _triedAt = Time.realtimeSinceStartup;
         _shotVictim = target?.Actor;
         Count.Shots++;
         if (target != null)

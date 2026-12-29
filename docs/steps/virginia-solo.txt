@@ -8,80 +8,111 @@ enemies clear
 goto apart
 core virginia watch
 core costreset
+# In every fight she holds her fire until all of them are there: she is faster than the spawning
 # One fight: does she aim at the enemy?
 follow virginia
   core virginia fit
   until 8 virginia up
+  core virginia here
   virginia gun pistol
+    core virginia order quiet
     spawn MaleCannibal 2
-      until 90 virginia kills 2
+      enemies angry
+      core virginia watch
+      core virginia order ends
+      until 60 virginia kills 2
 core virginia aims
 core virginia last
+core virginia unhurt off
 enemies clear
-# How fast: several enemies, one of them needs more than one shot
+# How fast at one enemy and from one to the next: she aims at bodies here, so that one takes several shots, and nothing hurts her
 follow virginia
   core virginia fit
   until 8 virginia up
-  core virginia watch
-  spawn MaleCannibal 4
+  core virginia here
+  core virginia order quiet
+  core virginia aim body
+  core virginia unhurt on
+  spawn MaleCannibal 3
     enemies angry
-    until 60 virginia kills 4
-  spawn HeavyMale 1
-    enemies angry
-    until 60 virginia kills 5
+    core virginia far
+    core virginia watch
+    core virginia order ends
+    until 60 virginia kills 3
 core virginia pace
 core virginia liked
 core virginia tally
-enemies clear
-# Somebody who does not know the players yet is slower. Big ones, who need several shots
-follow virginia
-  core virginia fit
-  until 8 virginia up
-  core virginia trust new
-  core virginia watch
-  spawn MaleCannibal 2
-    enemies angry
-    until 60 virginia kills 2
-  spawn HeavyMale 2
-    enemies angry
-    until 90 virginia kills 4
-core virginia slow
-core virginia tally
-core virginia trust real
 enemies clear
 # She reloads after 8 shots with the pistol
 follow virginia
   core virginia fit
   until 8 virginia up
-  core virginia watch
+  core virginia here
+  core virginia order quiet
   spawn HeavyMale 3
     enemies angry
-    until 90 virginia reloads
-    until 60 virginia kills 3
-core virginia reloads
+    core virginia far
+    core virginia watch
+    core virginia order ends
+    until 60 virginia reloads
 core virginia pace
 enemies clear
-# Both guns: the shotgun near, the pistol far. She holds her fire until they stand where they should
+# Somebody who does not know the players yet is slower
 follow virginia
   core virginia fit
   until 8 virginia up
-  virginia gun shotgun
+  core virginia here
+  core virginia trust new
+  core virginia order quiet
+  spawn MaleCannibal 3
+    enemies angry
+    core virginia far
     core virginia watch
+    core virginia order ends
+    until 90 virginia kills 3
+core virginia slow
+core virginia tally
+core virginia trust real
+enemies clear
+# The shotgun near: its pace and its reloading after 4 shots
+follow virginia
+  core virginia fit
+  until 8 virginia up
+  core virginia here
+  virginia gun shotgun
     core virginia order quiet
-    spawn MaleCannibal 2
+    spawn HeavyMale 3
       enemies angry
       core virginia near
+      core virginia watch
       core virginia order ends
-      until 30 virginia kills 1
-    enemies clear
-    core virginia order quiet
-    spawn MaleCannibal 2
-      enemies angry
-      core virginia faraway
-      core virginia order ends
-      until 60 virginia kills 3
+      until 60 virginia reloads
+core virginia pace shotgun
+core virginia guns shotgun
+enemies clear
+# Both guns, as in a real fight: the shotgun near, the pistol far
+follow virginia
+  core virginia fit
+  until 8 virginia up
+  core virginia here
+  core virginia aim real
+  core virginia order quiet
+  spawn MaleCannibal 2
+    enemies angry
+    core virginia near
+    core virginia watch
+    core virginia order ends
+    until 30 virginia kills 2
+  core virginia order quiet
+  spawn MaleCannibal 2
+    enemies angry
+    core virginia far
+    core virginia order ends
+    until 60 virginia kills 4
 core virginia guns
 core virginia pace
+core virginia aim real
+core virginia unhurt off
 core virginia order ends
 enemies clear
 # Hold fire: told with the key's own way. Angry enemies come, she does not shoot, and may go down
@@ -108,9 +139,11 @@ follow virginia
   until 8 virginia up
   core virginia order press
     until 5 virginia order free
-    core virginia watch
+    core virginia order quiet
     spawn MaleCannibal 1
       enemies angry
+      core virginia watch
+      core virginia order ends
       until 60 virginia kills 1
 core virginia last
 enemies clear
