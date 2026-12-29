@@ -72,7 +72,7 @@ internal sealed class VirginiaGuard
         if (away < CloseEnough)
             return false;
         // Her own mind may choose something else at any time, so she is told again.
-        var going = her._hasMoveToTarget && her._moveToTarget != null && Vector3.Distance(her._moveToTarget.position, _spot) < CloseEnough;
+        var going = Creatures.GoalOf(her) is { } goal && Vector3.Distance(goal, _spot) < CloseEnough;
         if (!going && now >= _nextWalk)
         {
             _nextWalk = now + WalkAgain;

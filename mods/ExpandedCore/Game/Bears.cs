@@ -548,7 +548,7 @@ internal sealed class Bears : IFeature
         if (player != null && distance > BearRules.ChargeFrom && distance < 30f && now >= bear.NextCharge && Charges(bear, player, now))
             return;
         // The path follows whoever runs away. Told again in case the game ended it.
-        if (bear.Chases != null && bear.Chases.Pointer == target.Pointer && now - bear.ToldAt < 2.5f && (actor._hasMoveToTarget || actor._waitingForPath || now - bear.ToldAt < 0.6f))
+        if (bear.Chases != null && bear.Chases.Pointer == target.Pointer && now - bear.ToldAt < 2.5f && (actor._hasMoveToTarget || !Creatures.Stands(actor) || now - bear.ToldAt < 0.6f))
             return;
         (bear.Chases, bear.ToldAt) = (target, now);
         Creatures.Follow(actor, target, Runs, BearRules.SwipeReach * 0.6f, Us);
@@ -903,7 +903,10 @@ internal sealed class Bears : IFeature
                     return $"FAIL {view}";
                 return BearShow.Set ? $"PASS {view}" : BearShow.Enter(int.Parse((Comes(_records.LastOrDefault(r => Here.All(b => b.Record != r)), BearShow.Right, me) is var came && came.StartsWith("PASS") ? came.Split(' ')[2] : "0")), view);
             case "walks" or "runs" or "stands":
-                return near == null || !BearShow.Has(near.Id) ? $"FAIL no bear on the stage; {state}" : $"PASS {BearShow.Shows(first, near.Actor)}";
+                var shown = Here.FirstOrDefault(b => BearShow.Has(b.Id) && !b.Dead && Wild.HasBody(b.Actor, b.Id));
+                return shown == null ? $"FAIL no bear on the stage; {state}" : $"PASS {BearShow.Shows(first, shown.Actor)}";
+            case "onstage":
+                return Check(Here.Any(b => BearShow.Has(b.Id) && !b.Dead && Wild.HasBody(b.Actor, b.Id)));
             case "smooth":
                 var (even, how) = BearBody.Smooth();
                 return $"{(even ? "PASS" : "FAIL")} {how}";
@@ -935,7 +938,7 @@ internal sealed class Bears : IFeature
             case "died":
                 return Check(Here.Any(b => b.Dead) && Here.Where(b => b.Dead).All(b => b.Record.BackAt > 0f && BearBody.IsWorn(b.Actor)));
             default:
-                return "FAIL core bears on, off, status, homes, here 30, near, look, seen, heard, calm, warns, attacks, goeshome, roared, swiped, charged, hitme, hitcannibal, fled, fought, show roars, show flinches, stage, staged, walks, runs, stands, smooth, free, kill, died";
+                return "FAIL core bears on, off, status, homes, here 30, near, look, seen, heard, calm, warns, attacks, goeshome, roared, swiped, charged, hitme, hitcannibal, fled, fought, show roars, show flinches, stage, staged, onstage, walks, runs, stands, smooth, free, kill, died";
         }
     }
 }
