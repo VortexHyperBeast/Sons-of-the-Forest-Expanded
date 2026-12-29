@@ -216,6 +216,17 @@ public sealed class TradeTests
     [InlineData("deal|1|2|433:99999999999|392:1")]
     public void Nonsense_is_not_heard(string text) => Assert.Null(TradeTalk.Asked(text));
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void The_deal_for_getting_ready_is_agreed_to(int tribe)
+    {
+        var offer = Offer(new TradeBook(), tribe, Bond.Allied);
+        Assert.Null(TradeRules.Problem(offer, TradeRules.Sample(offer)));
+        Assert.Null(TradeRules.Sample(new TradeOffer(tribe, "", Bond.Allied, new Dictionary<int, int>(), new Dictionary<int, int>())));
+    }
+
     [Fact]
     public void The_sack_is_a_closed_shape_of_the_right_size()
     {
