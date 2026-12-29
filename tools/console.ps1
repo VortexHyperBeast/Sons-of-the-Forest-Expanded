@@ -150,9 +150,10 @@ function Save-Evidence([string]$Part) {
     if ($env:USERPROFILE) { $files.game = Join-Path $env:USERPROFILE 'AppData/LocalLow/Endnight/SonsOfTheForest/Player.log' }
     foreach ($name in $files.Keys) {
         if (-not (Test-Path -LiteralPath $files[$name])) { continue }
-        $lines = @(Get-LogLines $files[$name] | Select-Object -Last 400 | ForEach-Object { $_ -replace '7656119\d{10}', '(id)' -replace '([\\/]Users[\\/]+)[^\\/]+', '$1(user)' })
+        try { $lines = @(Get-LogLines $files[$name] | Select-Object -Last 400 | ForEach-Object { $_ -replace '7656119\d{10}', '(id)' -replace '([\\/]Users[\\/]+)[^\\/]+', '$1(user)' })
         if ($env:USERNAME) { $lines = @($lines | ForEach-Object { $_ -replace [regex]::Escape($env:USERNAME), '(user)' }) }
-        Set-Content -LiteralPath (Join-Path $folder "lost-$Part-$name.log") -Value $lines -Encoding UTF8
+        Set-Content -LiteralPath (Join-Path $folder "lost-$Part-$name.log") -Value $lines -Encoding UTF8 }
+        catch { Write-Host "the $name log was not kept: $_" }
     }
 }
 
@@ -273,9 +274,7 @@ function Invoke-Round([bool]$Again) {
         $result = Invoke-Steps (Join-Path $PSScriptRoot "$part.txt")
         $lines = Get-CoreLines
         $new = @(if ($lines.Count -ge $before) { $lines | Select-Object -Skip $before } else { $lines })
-        # Somebody closed the window: no fault of the features.
-        if ($result.Dead -eq 'crashed' -and "$($new | Select-Object -Last 3)" -match 'the game closes in the normal way') { $result.Dead = 'closed' }
-        $word = if ($result.Dead -eq 'closed') { 'CLOSED by somebody or by the game itself, no crash; run it again,' } elseif ($result.Dead) { "CRASH ($($result.Dead))" } elseif ($result.Bad.Count) { 'BAD' } else { 'OK' }
+        $word = if ($result.Dead) { "CRASH ($($result.Dead))" } elseif ($result.Bad.Count) { 'BAD' } else { 'OK' }
         $text = @("$word ${part}: $($result.Total - $result.Bad.Count - $result.Skipped) of $($result.Total) steps, $($result.Bad.Count) failed, $($result.Skipped) skipped, $([math]::Round($clock.Elapsed.TotalMinutes, 1)) min")
         $text += @($result.Why | ForEach-Object { "  $($_.Substring(0, [Math]::Min(400, $_.Length)))" })
         $text += @($new | Where-Object { $_ -match '^\S+ \S+ FAIL ' } | Select-Object -First 8 | ForEach-Object { "  core.log: $($_.Substring(0, [Math]::Min(400, $_.Length)))" })
@@ -283,9 +282,8 @@ function Invoke-Round([bool]$Again) {
         Add-Report $text
         Add-Content -LiteralPath $done -Value $part -Encoding ASCII
         if ($result.Dead) {
-            Save-Evidence $part
             Stop-Game; $place = 'unknown'
-            if (-not $alone -and $result.Dead -ne 'closed') { Set-Off $features }
+            if (-not $alone) { Set-Off $features }
         }
     }
 
