@@ -118,6 +118,7 @@ internal sealed class VirginiaFight
     private float _aimingSince = -1f;
     private float _nextBackUp;
     private float _nextAside;
+    private bool _walks; // To a place chosen here.
     private float _friendSince = -1f;
     private float _nextWhy;
     private float _backUntil;
@@ -197,6 +198,7 @@ internal sealed class VirginiaFight
 
     public void Leave()
     {
+        StayHere();
         End();
         Lower();
         MayShoot();
@@ -244,6 +246,10 @@ internal sealed class VirginiaFight
         var state = her.GetState()?._name ?? "";
         if (walking || Virginia.Falls.Weak || !her.IsArmed() || state is not ("World" or "Combat" or "LeaveCombat" or "Stalking"))
         {
+            // The way to a player on the ground is not ours to end.
+            if (walking)
+                _walks = false;
+            StayHere();
             _target = null;
             _aimingSince = -1f;
             End();
@@ -255,6 +261,7 @@ internal sealed class VirginiaFight
         if (VirginiaOrder.Holds)
         {
             Lower();
+            StayHere();
             HoldFire(her, downed, state, now);
             return;
         }
@@ -275,6 +282,7 @@ internal sealed class VirginiaFight
 
         if (_target == null)
         {
+            StayHere();
             End();
             // The next one may come at once.
             if (now - _lastEnemy > LowersAfter)
@@ -350,6 +358,7 @@ internal sealed class VirginiaFight
         }
 
         _friendSince = -1f;
+        StayHere();
         if (_running == null && now - _aimingSince < TurnTime && off > FacesAt)
             return;
         Shoot(her, victim, gun, held, ready, now);
@@ -389,6 +398,7 @@ internal sealed class VirginiaFight
     /// <summary>She falls: nothing in her hands is raised any more.</summary>
     public void GoDown()
     {
+        StayHere();
         End();
         Lower();
         _target = null;
@@ -604,7 +614,7 @@ internal sealed class VirginiaFight
         End();
         Virginia.Note("steps back");
         Virginia.Walk(her, place, Runs, 0.5f);
-        return true;
+        return _walks = true;
     }
 
     /// <summary>To the nearest place from where nothing and nobody is in the way. She stops there as soon as she can shoot.</summary>
@@ -644,6 +654,15 @@ internal sealed class VirginiaFight
         Count.Aside++;
         Virginia.Note(FormattableString.Invariant($"{why}, {Vector3.Distance(place, her.transform.position):0} m"));
         Virginia.Walk(her, place, Runs, 0.5f);
+        _walks = true;
+    }
+
+    /// <summary>She can shoot from here, or needs not any more. Otherwise she would go on to the old place after the shot.</summary>
+    private void StayHere()
+    {
+        if (_walks && _her != null)
+            Walks.End(_her.Pointer);
+        _walks = false;
     }
 
     private static bool NearPlayers(Vector3 place) => Virginia.Players.Any(p => Vector3.Distance(p.Position, place) < FromPlayers);
