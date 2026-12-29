@@ -32,6 +32,8 @@ internal sealed class TorchOutfit
     private static Vector3 _moved;
     private static Quaternion _turned = Quaternion.identity;
     private static bool _toldBones;
+    /// <summary>What the game's torch has directly below it before its model arrives.</summary>
+    private static readonly HashSet<string> OwnParts = new();
 
     private readonly PlasmaLighterController _lighter;
     private readonly Animator _animator;
@@ -44,7 +46,6 @@ internal sealed class TorchOutfit
     private readonly GameObject _fireLight;
     private readonly GameObject _fireSource;
     private readonly GameObject _fill;
-    private readonly Transform _mesh;
     private bool _seated;
     private bool _layered;
     private float _litAt;
@@ -61,7 +62,6 @@ internal sealed class TorchOutfit
         _fireLight = Child(_torch.transform, "FireLight")?.gameObject;
         _fireSource = Child(_torch.transform, "FireSource")?.gameObject;
         _fill = Child(_torch.transform, "FirstPersonFillLight")?.gameObject;
-        _mesh = Child(_torch.transform, "Renderable");
         if (_fill != null)
             _fill.SetActive(false);
         if (!own)
@@ -115,6 +115,9 @@ internal sealed class TorchOutfit
                 collider.enabled = false;
         }
 
+        OwnParts.Clear();
+        for (var i = 0; i < copy.transform.childCount; i++)
+            OwnParts.Add(copy.transform.GetChild(i).name);
         _template = copy;
         return true;
     }
@@ -237,12 +240,33 @@ internal sealed class TorchOutfit
     /// <summary>The torch's model arrives a moment later. It belongs to the same layer as the lighter, or the player's camera may not draw it.</summary>
     private void Layer()
     {
-        var parts = _mesh == null ? null : _mesh.GetComponentsInChildren<Renderer>(true);
-        if (parts == null || parts.Length == 0 || _hidden.Count == 0 || _hidden[0] == null)
+        var parts = Model();
+        if (parts.Count == 0 || _hidden.Count == 0 || _hidden[0] == null)
             return;
         foreach (var part in parts)
             part.gameObject.layer = _hidden[0].gameObject.layer;
+        // Colliders come with the model. Inside the player's own body they would only push at things.
+        foreach (var collider in _torch.GetComponentsInChildren<Collider>(true))
+        {
+            if (collider.name != "FireSource")
+                collider.enabled = false;
+        }
+
         _layered = true;
+    }
+
+    /// <summary>The game puts a loaded model next to its "Renderable" and not below it.</summary>
+    private List<Renderer> Model()
+    {
+        var found = new List<Renderer>();
+        for (var i = 0; i < _torch.transform.childCount; i++)
+        {
+            var part = _torch.transform.GetChild(i);
+            if (part.name == "Renderable" || !OwnParts.Contains(part.name))
+                found.AddRange(part.GetComponentsInChildren<Renderer>(true));
+        }
+
+        return found;
     }
 
     // ---- the fist ----
@@ -335,20 +359,20 @@ internal sealed class TorchOutfit
 
     public string Describe()
     {
-        var meshes = _mesh == null ? 0 : _mesh.GetComponentsInChildren<Renderer>(true).Length;
+        var model = Model();
         var light = _fireLight == null ? null : _fireLight.GetComponent<Light>();
         var place = _torch.transform.localPosition;
         var turn = _torch.transform.localEulerAngles;
         var flame = Vector3.Angle(-_torch.transform.forward, Vector3.up);
         var lamps = new[] { _lighter._localPlayerLight, _lighter._remotePlayerLight }.Count(l => l != null && l.isActiveAndEnabled);
         return FormattableString.Invariant(
-            $"{(Lit ? "burns" : "does not burn")}, model parts {meshes}, light {(light != null && light.isActiveAndEnabled ? "on" : "off")}, intensity {(light == null ? 0f : light.intensity):0.#}, shadows {(light == null ? "none" : light.shadows)}, {_hidden.Count} parts of the lighter hidden, {lamps} lights of the lighter on, fist {(Seats[_own ? 1 : 0] == null ? "NOT found" : "found")}, flame {flame:0} degrees from upright, in the lighter at {place.x:0.000} {place.y:0.000} {place.z:0.000} turned {turn.x:0} {turn.y:0} {turn.z:0}");
+            $"{(Lit ? "burns" : "does not burn")}, model parts {model.Count} ({model.Count(m => m.enabled && m.gameObject.activeInHierarchy)} drawn), light {(light != null && light.isActiveAndEnabled ? "on" : "off")}, intensity {(light == null ? 0f : light.intensity):0.#}, shadows {(light == null ? "none" : light.shadows)}, {_hidden.Count} parts of the lighter hidden, {lamps} lights of the lighter on, fist {(Seats[_own ? 1 : 0] == null ? "NOT found" : "found")}, flame {flame:0} degrees from upright, in the lighter at {place.x:0.000} {place.y:0.000} {place.z:0.000} turned {turn.x:0} {turn.y:0} {turn.z:0}");
     }
 
     /// <summary>Null when everything is as it should be.</summary>
     public string Wrong()
     {
-        if (_mesh == null || _mesh.GetComponentsInChildren<Renderer>(true).Length == 0)
+        if (!Model().Any(m => m.enabled && m.gameObject.activeInHierarchy))
             return "the torch has no model";
         var light = _fireLight == null ? null : _fireLight.GetComponent<Light>();
         if (Lit != (light != null && light.isActiveAndEnabled))

@@ -53,6 +53,7 @@ $player = Start-Job -ArgumentList $game -ScriptBlock {
             $text = (Get-Content -LiteralPath $file.FullName -Raw).Trim()
             Remove-Item -LiteralPath $file.FullName
             if ($text -eq 'crash') { Set-Content "$data/closed" ''; continue }
+            if ($text -eq 'close') { Add-Content "$game/UserData/ExpandedCore/core.log" '2026-01-01 00:00:00 INFO the game closes in the normal way'; Set-Content "$data/closed" ''; continue }
             # A feature that keeps the game from opening a world, as long as it is on.
             if ($text -eq 'host alone' -and (Test-Path "$data/poison") -and -not (@(Get-Content "$game/UserData/ExpandedCore/off.txt" -ErrorAction SilentlyContinue) -match '^all but')) { $text = 'bad world' }
             # A window that stays open: everything fails until "free", or for good.
@@ -96,6 +97,9 @@ try {
     Set-Content "$package/batch-round.txt" 'new world', 'six |', 'seven | virginia'
     Set-Content "$package/six.txt" 'open window', '  time day', 'god on', 'open for good'; Set-Content "$package/seven.txt" 'god on'
     Test-Step '(?s)virginia order quiet.*BAD six: 3 of 4 steps, 1 failed, 0 skipped.*STUCK before seven.*virginia order ends.*OK seven' 'round', 'batch', '-NoStart', '-Seconds', '20'
+    # A game that was closed is no crash: the features stay on.
+    Set-Content "$package/batch-round.txt" 'new world', 'eight | bears', 'five | bears'; Set-Content "$package/eight.txt" 'god on', 'close', 'time day'
+    Test-Step '(?s)CLOSED by somebody.*eight.*OK five.*ROUND done: 1 parts OK, 0 with failures, 0 crashes, 0 not run' 'round', 'batch', '-NoStart', '-Seconds', '20'
     # No world with all features: every part runs with its own ones only.
     Set-Content "$game/UserData/ExpandedTestConsole/poison" ''
     Test-Step '(?s)NO WORLD at two.*BAD two.*CRASH.*three.*OK four.*OK five' 'round', 'new', '-NoStart', '-Seconds', '20'

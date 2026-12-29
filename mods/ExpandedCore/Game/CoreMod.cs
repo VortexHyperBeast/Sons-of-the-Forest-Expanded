@@ -164,6 +164,9 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         CoreLog.Info($"scene {sonsScene}, the mod took {clock.ElapsedMilliseconds} ms");
     }
 
+    /// <summary>A game that crashes does not get here, so the last line of the log tells a crash from a game that was closed.</summary>
+    protected override void OnApplicationQuit() => CoreLog.Info("the game closes in the normal way");
+
     private static void BackAtTitle()
     {
         BlockedLoad.AtTitle();

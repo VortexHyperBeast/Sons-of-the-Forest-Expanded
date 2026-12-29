@@ -142,6 +142,20 @@ function Invoke-Steps([string]$File) {
 
 function Get-CoreLines { @(Get-LogLines (Join-Path $Game 'UserData/ExpandedCore/core.log') | Where-Object { $_ }) }
 
+# A game that is gone leaves its last words only in its own logs, and the next start overwrites them. Accounts and user names are taken out.
+function Save-Evidence([string]$Part) {
+    $folder = Join-Path $Data 'lost'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $files = @{ loader = (Join-Path $Game '_Redloader/Latest.log') }
+    if ($env:USERPROFILE) { $files.game = Join-Path $env:USERPROFILE 'AppData/LocalLow/Endnight/SonsOfTheForest/Player.log' }
+    foreach ($name in $files.Keys) {
+        if (-not (Test-Path -LiteralPath $files[$name])) { continue }
+        $lines = @(Get-LogLines $files[$name] | Select-Object -Last 400 | ForEach-Object { $_ -replace '7656119\d{10}', '(id)' -replace '([\\/]Users[\\/]+)[^\\/]+', '$1(user)' })
+        if ($env:USERNAME) { $lines = @($lines | ForEach-Object { $_ -replace [regex]::Escape($env:USERNAME), '(user)' }) }
+        Set-Content -LiteralPath (Join-Path $folder "lost-$Part-$name.log") -Value $lines -Encoding UTF8
+    }
+}
+
 function Stop-Game {
     if ($NoStart) { return }
     Get-Process -Name 'SonsOfTheForest*' -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -182,7 +196,7 @@ function Invoke-Round([bool]$Again) {
     $list = if (Test-Path -LiteralPath $chosen) { "$(Get-Content -LiteralPath $chosen -TotalCount 1)".Trim() } else { 'solo-round.txt' }
     New-Item -ItemType Directory -Force -Path $Data, $core | Out-Null
     if ($Again) {
-        Remove-Item -LiteralPath $done, $report, $off, $apart, (Join-Path $Data 'pictures') -Recurse -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $done, $report, $off, $apart, (Join-Path $Data 'pictures'), (Join-Path $Data 'lost') -Recurse -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath "$menus.off") { Move-Item -LiteralPath "$menus.off" -Destination $menus -Force }
     }
 
@@ -259,7 +273,9 @@ function Invoke-Round([bool]$Again) {
         $result = Invoke-Steps (Join-Path $PSScriptRoot "$part.txt")
         $lines = Get-CoreLines
         $new = @(if ($lines.Count -ge $before) { $lines | Select-Object -Skip $before } else { $lines })
-        $word = if ($result.Dead) { "CRASH ($($result.Dead))" } elseif ($result.Bad.Count) { 'BAD' } else { 'OK' }
+        # Somebody closed the window: no fault of the features.
+        if ($result.Dead -eq 'crashed' -and "$($new | Select-Object -Last 3)" -match 'the game closes in the normal way') { $result.Dead = 'closed' }
+        $word = if ($result.Dead -eq 'closed') { 'CLOSED by somebody or by the game itself, no crash; run it again,' } elseif ($result.Dead) { "CRASH ($($result.Dead))" } elseif ($result.Bad.Count) { 'BAD' } else { 'OK' }
         $text = @("$word ${part}: $($result.Total - $result.Bad.Count - $result.Skipped) of $($result.Total) steps, $($result.Bad.Count) failed, $($result.Skipped) skipped, $([math]::Round($clock.Elapsed.TotalMinutes, 1)) min")
         $text += @($result.Why | ForEach-Object { "  $($_.Substring(0, [Math]::Min(400, $_.Length)))" })
         $text += @($new | Where-Object { $_ -match '^\S+ \S+ FAIL ' } | Select-Object -First 8 | ForEach-Object { "  core.log: $($_.Substring(0, [Math]::Min(400, $_.Length)))" })
@@ -267,8 +283,9 @@ function Invoke-Round([bool]$Again) {
         Add-Report $text
         Add-Content -LiteralPath $done -Value $part -Encoding ASCII
         if ($result.Dead) {
+            Save-Evidence $part
             Stop-Game; $place = 'unknown'
-            if (-not $alone) { Set-Off $features }
+            if (-not $alone -and $result.Dead -ne 'closed') { Set-Off $features }
         }
     }
 
@@ -287,6 +304,7 @@ function Save-Round([string]$Report) {
     foreach ($file in $Report, $Log, (Join-Path $Game 'UserData/ExpandedCore/core.log'), (Join-Path $Game 'UserData/ExpandedMenus/menus.log')) {
         if (Test-Path -LiteralPath $file) { Copy-Item -LiteralPath $file -Destination $folder }
     }
+    Get-ChildItem -Path (Join-Path $Data 'lost') -Filter 'lost-*.log' -ErrorAction SilentlyContinue | Copy-Item -Destination $folder
     # outside Windows this ends the script and not only the try
     if ($env:OS -ne 'Windows_NT') { Copy-Item -Path (Join-Path $Data 'pictures/*.png') -Destination $folder -ErrorAction SilentlyContinue }
     else { try {
