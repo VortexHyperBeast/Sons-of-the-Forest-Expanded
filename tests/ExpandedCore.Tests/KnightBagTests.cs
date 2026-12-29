@@ -38,28 +38,32 @@ public sealed class KnightBagTests
         Assert.Equal(sight, KnightBagRules.Look(seen, there, seconds));
 
     [Fact]
-    public void It_finds_the_hole_in_the_layout()
+    public void It_lies_beside_the_bag_when_that_is_free()
     {
-        // A full grid with one hole at 0.6, 0.4 and one thing far outside.
-        var things = (from x in Enumerable.Range(0, 11) from z in Enumerable.Range(0, 11) select (X: x * 0.1f, Z: z * 0.1f))
-            .Where(t => MathF.Abs(t.X - 0.6f) > 0.15f || MathF.Abs(t.Z - 0.4f) > 0.15f).Append((X: 40f, Z: 0f)).ToList();
-        var spot = KnightBagRules.FreeSpot(things);
-        Assert.InRange(spot.X, 0.55f, 0.65f);
-        Assert.InRange(spot.Z, 0.35f, 0.45f);
-        Assert.InRange(spot.Room, 0.17f, 0.21f);
+        var bag = from x in Enumerable.Range(0, 11) from y in Enumerable.Range(0, 9) select (X: x * 0.1f, Y: 0.35f + y * 0.08f);
+        var spot = KnightBagRules.SpotInView(bag.ToList(), 1.78f);
+        Assert.Equal((0.13f, 0.14f), (spot.X, spot.Y));
+        Assert.Equal((0.13f, 0.14f), Of(KnightBagRules.SpotInView(Array.Empty<(float, float)>(), 1.78f)));
     }
 
     [Fact]
-    public void Nothing_there_is_no_problem()
+    public void Else_it_takes_the_most_room_in_the_picture()
     {
-        Assert.True(KnightBagRules.FreeSpot(Array.Empty<(float, float)>()).Room > 0f);
-        Assert.True(KnightBagRules.FreeSpot(new[] { (1f, 1f) }).Room >= 0f);
+        // Full everywhere but around 0.6, 0.6, and at the bottom right where health is shown.
+        var things = (from x in Enumerable.Range(0, 21) from y in Enumerable.Range(0, 21) select (X: x * 0.05f, Y: y * 0.05f))
+            .Where(t => (MathF.Abs(t.X - 0.6f) > 0.09f || MathF.Abs(t.Y - 0.6f) > 0.14f) && (t.X < 0.8f || t.Y > 0.3f)).ToList();
+        var spot = KnightBagRules.SpotInView(things, 1.78f);
+        Assert.InRange(spot.X, 0.55f, 0.65f);
+        Assert.InRange(spot.Y, 0.53f, 0.67f);
     }
 
     [Fact]
     public void It_never_gets_larger_or_tiny()
     {
-        Assert.Equal(1f, KnightBagRules.Scale(0.3f, 0.3f));
-        Assert.Equal(0.45f, KnightBagRules.Scale(0.6f, 0.05f));
+        Assert.Equal(1f, KnightBagRules.Scale(0.1f, 1f));
+        Assert.Equal(0.2f, KnightBagRules.Scale(9f, 1f));
+        Assert.Equal(0.27f, KnightBagRules.Scale(1f, 1f), 3);
     }
+
+    private static (float, float) Of((float X, float Y, float Room) spot) => (spot.X, spot.Y);
 }
