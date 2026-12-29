@@ -165,6 +165,21 @@ function Invoke-Steps([string]$File, [bool]$CostIsNote = $false) {
 
 function Get-CoreLines { @(Get-LogLines (Join-Path $Game 'UserData/ExpandedCore/core.log') | Where-Object { $_ }) }
 
+# A game that is gone leaves its last words only in its own logs, and the next start overwrites them. Accounts and user names are taken out.
+function Save-Evidence([string]$Part) {
+    $folder = Join-Path $Data 'lost'
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $files = @{ loader = (Join-Path $Game '_Redloader/Latest.log') }
+    if ($env:USERPROFILE) { $files.game = Join-Path $env:USERPROFILE 'AppData/LocalLow/Endnight/SonsOfTheForest/Player.log' }
+    foreach ($name in $files.Keys) {
+        if (-not (Test-Path -LiteralPath $files[$name])) { continue }
+        try { $lines = @(Get-LogLines $files[$name] | Select-Object -Last 400 | ForEach-Object { $_ -replace '7656119\d{10}', '(id)' -replace '([\\/]Users[\\/]+)[^\\/]+', '$1(user)' })
+        if ($env:USERNAME) { $lines = @($lines | ForEach-Object { $_ -replace [regex]::Escape($env:USERNAME), '(user)' }) }
+        Set-Content -LiteralPath (Join-Path $folder "lost-$Part-$name.log") -Value $lines -Encoding UTF8 }
+        catch { Write-Host "the $name log was not kept: $_" }
+    }
+}
+
 function Stop-Game {
     if ($NoStart) { return }
     Get-Process -Name 'SonsOfTheForest*' -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -220,7 +235,7 @@ function Invoke-Round([bool]$Again) {
     $list = if (Test-Path -LiteralPath $chosen) { "$(Get-Content -LiteralPath $chosen -TotalCount 1)".Trim() } else { 'solo-round.txt' }
     New-Item -ItemType Directory -Force -Path $Data, $core | Out-Null
     if ($Again) {
-        Remove-Item -LiteralPath $done, $report, $partTimes, $off, $apart, (Join-Path $Data 'pictures') -Recurse -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $done, $report, $partTimes, $off, $apart, (Join-Path $Data 'pictures'), (Join-Path $Data 'lost') -Recurse -ErrorAction SilentlyContinue
         if (Test-Path -LiteralPath "$menus.off") { Move-Item -LiteralPath "$menus.off" -Destination $menus -Force }
     }
 
@@ -399,6 +414,7 @@ function Save-Round([string]$Report) {
     foreach ($file in $Report, $Log, (Join-Path $Data 'round-parts.txt'), (Join-Path $Data 'save-check.txt'), (Join-Path $PSScriptRoot 'build.txt'), (Join-Path $Game 'UserData/ExpandedCore/core.log'), (Join-Path $Game 'UserData/ExpandedMenus/menus.log')) {
         if (Test-Path -LiteralPath $file) { Copy-Item -LiteralPath $file -Destination $folder }
     }
+    Get-ChildItem -Path (Join-Path $Data 'lost') -Filter 'lost-*.log' -ErrorAction SilentlyContinue | Copy-Item -Destination $folder
     if ($env:OS -eq 'Windows_NT') { Save-Pictures $folder }
     else { Copy-Item -Path (Join-Path $Data 'pictures/*.png') -Destination $folder -ErrorAction SilentlyContinue }
     Write-Results $folder
