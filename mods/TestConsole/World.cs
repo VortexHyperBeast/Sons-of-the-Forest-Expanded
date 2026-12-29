@@ -64,6 +64,9 @@ internal static class World
         ConsoleLog.Info($"now at {Format(Position)}");
     }
 
+    /// <summary>Without looking whether it worked.</summary>
+    public static void Jump(Vector3 target) => PlayerTeleportUtil.GotoPosition(target);
+
     /// <summary>To the nearest village where enough cannibals live.</summary>
     public static IEnumerable<Step> GoToVillage()
     {
