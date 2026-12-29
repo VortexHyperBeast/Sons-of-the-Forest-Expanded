@@ -59,10 +59,22 @@ public static class VirginiaRules
             score += 25f;
         if (threat.Current)
             score += 15f; // Not back and forth between two.
-        if (threat.BlockedFor > 2f)
+        if (threat.BlockedFor > 0.5f)
             score -= 90f;
         return Math.Max(score, 1f);
     }
+
+    /// <summary>Places to try when something is in the way: degrees from the enemy and metres, the shortest way first.</summary>
+    public static readonly (float Angle, float Far)[] Aside =
+    {
+        (90f, 2.5f), (-90f, 2.5f), (60f, 4f), (-60f, 4f), (110f, 4f), (-110f, 4f), (80f, 7f), (-80f, 7f), (40f, 7f), (-40f, 7f),
+    };
+
+    private const float ComesBy = 3f;
+
+    /// <summary>He is not in a fight yet, but angry and on his way here.</summary>
+    /// <param name="before">Metres at the look before, 2 s ago. Null: seen for the first time.</param>
+    public static bool Comes(float? before, float distance, float anger) => anger >= 40f && before - distance >= ComesBy;
 
     /// <summary>The better one of the guns she has.</summary>
     public static int Gun(bool pistol, bool shotgun, float distance) =>
@@ -160,6 +172,8 @@ public sealed class ShotPace
 
     /// <summary>The middle one counts: a tree in the way makes a single gap long.</summary>
     public bool IsFast(float same, float next) => _same.Count > 0 && _next.Count > 0 && Middle(_same) <= same && Middle(_next) <= next;
+
+    public bool IsShotgunFast(float same) => _shotgun.Count > 0 && Middle(_shotgun) <= same;
 
     /// <summary>As slow as somebody who does not know the players yet.</summary>
     public bool IsSlow(float same, float next) => _same.Count > 0 && _next.Count > 0 && Middle(_same) >= same && Middle(_next) >= next;
