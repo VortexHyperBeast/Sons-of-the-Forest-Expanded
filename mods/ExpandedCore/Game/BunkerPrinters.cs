@@ -16,7 +16,7 @@ internal static class BunkerPrinters
         public Resin3dPrinterLaptop Laptop;
         public bool IsThere => Printer && Laptop;
         public Spot Place => HomePrinters.SpotOf(Printer.transform);
-        public bool Busy => Printer.IsPrinting || Printer.HasCompletedPrintsOnTheBed;
+        public bool Busy => PrinterPlate.IsBusy(Printer);
     }
 
     private const string SharedName = "printers";

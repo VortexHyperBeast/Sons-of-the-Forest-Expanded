@@ -31,8 +31,8 @@ internal static class HomePrinters
         public List<Home> Printers = new(); // What a laptop is wired to.
         public Component Device => Printer ? Printer : Laptop;
         public Vector3 Position => Structure.transform.position;
-        public bool HasPower => Power._hasPower && !Power._isOverloaded;
-        public bool Busy => Printer && (Printer.IsPrinting || Printer.HasCompletedPrintsOnTheBed);
+        public bool HasPower => TestPower ?? (Power._hasPower && !Power._isOverloaded);
+        public bool Busy => PrinterPlate.IsBusy(Printer);
     }
 
     public const string RequestName = "printer";
@@ -59,6 +59,10 @@ internal static class HomePrinters
 
     public static IReadOnlyList<Home> All => Homes;
     public static int LooseItems => Loose.Count(l => l.Thing && l.Thing.activeInHierarchy);
+    public static int LooseNear(Vector3 place, float metres) => Loose.Count(l => l.Thing && l.Thing.activeInHierarchy && Vector3.Distance(l.Thing.transform.position, place) < metres);
+
+    /// <summary>Only for tests: power on or off without wires. Null = what the wires really bring.</summary>
+    public static bool? TestPower { get; set; }
 
     public static Spot SpotOf(Transform thing) => SpotOf(thing.position);
     private static Spot SpotOf(Vector3 place) => new(place.x, place.y, place.z);
@@ -78,6 +82,7 @@ internal static class HomePrinters
         _near = false;
         _focused = null;
         _shown = null;
+        TestPower = null;
     }
 
     /// <summary>From here on they can be placed, by this PC or by the host.</summary>
@@ -209,14 +214,11 @@ internal static class HomePrinters
         PrinterSounds.Broken(home.Saved.IsLaptop, home.Position);
         var place = home.Position + Vector3.up * 0.4f;
         Drop(home.Saved.IsLaptop ? PrinterItems.Laptop : PrinterItems.Parts, place);
-        if (home.Printer && home.Printer.HasCompletedPrintsOnTheBed)
+        // Half a print is lost.
+        if (PrinterPlate.IsFinished(home.Printer))
         {
-            foreach (var print in home.Printer._printedItemGameObjects)
-            {
-                var pickup = print ? print.GetComponentInChildren<PickUp>(true) : null;
-                if (pickup)
-                    Drop(pickup._itemId, place + Vector3.up * 0.2f);
-            }
+            foreach (var pickup in PrinterPlate.Things(home.Printer))
+                Drop(pickup._itemId, place + Vector3.up * 0.2f);
         }
 
         PrinterItems.Destroy(home.Device.gameObject);
@@ -250,7 +252,7 @@ internal static class HomePrinters
                 home.Saved.Resin = home.Printer.CurrentResinVolume;
                 home.Saved.Job = home.Busy && home.Printer._printedItemBlueprint ? home.Printer._printedItemBlueprint.Id : 0;
                 home.Saved.Seconds = home.Saved.Job == 0 ? 0f : home.Printer._timeInCurrentPrintJob;
-                home.Saved.Done = home.Printer.HasCompletedPrintsOnTheBed;
+                home.Saved.Done = PrinterPlate.IsFinished(home.Printer);
             }
 
             book.Devices.Add(home.Saved);
