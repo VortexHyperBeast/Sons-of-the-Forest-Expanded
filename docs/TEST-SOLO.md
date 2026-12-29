@@ -49,7 +49,10 @@ One part by hand: `console host alone`, then `console run carts-solo.txt` (the n
 | `gyro-page` | the page lies in the book like the others, nothing cut off at the right edge |
 | `gyro-outline-book` | the book is gone, the outline of a gyrocopter stands ahead |
 | `gyro-outline`, `-half`, `-built` | outline, parts in their places, nothing floating |
-| `gyro-pilot`, `-passenger`, `-flying` | the player sits in the seat, hands near the stick |
+| `gyro-pilot`, `-passenger` | the player sits in the seat, hands near the stick, text readable |
+| `gyro-flying`, `-flying-ahead` | the island from above, parts of the gyrocopter in view |
+| `gyro-in-the-air`, `-2` | the whole gyrocopter in the air from outside, rotor turning |
+| `gyro-landed` | it stands on its wheels on even ground |
 | `carts-*` | crates and logs lie on the cart, not in it or beside it |
 | `printer-home` | the printer stands on the floor |
 | `map-*` | island, symbols and text are sharp and in the right place |

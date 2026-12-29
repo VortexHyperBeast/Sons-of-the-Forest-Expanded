@@ -240,7 +240,7 @@ internal sealed partial class Gyros
         place.y = Mathf.Max(view.Position.y, floor) + 0.1f;
         GyroRide.End(placed ? null : place, view.Pose.Yaw, view.Velocity.ToUnity());
         _ridden = null;
-        _test = null;
+        (_test, _pilot) = (null, null);
         if (!tell)
             return;
         // The newest place first, the host flies on from there.
@@ -252,6 +252,8 @@ internal sealed partial class Gyros
 
     private static GyroInput Controls(float now)
     {
+        if (_pilot != null && _ridden?.Flight != null)
+            return _pilot.Next(_ridden.Flight);
         if (_test is { } test)
         {
             if (now < test.Until)

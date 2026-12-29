@@ -29,6 +29,16 @@ internal static class GyroPlacer
         (Active, _turn, _since, _wait) = (true, 90f, Time.realtimeSinceStartup, true);
     }
 
+    public static void Warm()
+    {
+        Begin();
+        End();
+        // The half built one is made of other meshes than the outline.
+        var half = new GyroModel("ExpandedGyroWarm");
+        half.Build(0.5f);
+        half.Destroy();
+    }
+
     public static void End()
     {
         Active = false;

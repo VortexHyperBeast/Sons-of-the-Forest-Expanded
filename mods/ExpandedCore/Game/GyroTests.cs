@@ -8,7 +8,7 @@ namespace ExpandedCore;
 /// <summary>Checks for the test console: "core gyro ...".</summary>
 internal sealed partial class Gyros
 {
-    private const string Usage = "gyro on, off, status, solid, chainsaw, spot, find, known, unknown, openbook, book, choose, outline, place, give, add N, add all, has PERCENT, built, sit fly, sit ride, riding, getoff, clean, fly POWER NOSE TURN SECONDS, flying, landed, lift N, taken fly, taken ride, taken none, higher N, faster N, condition LEAST MOST, damage N, repair, saved, down, count N, feet X Y Z, sound, garbage";
+    private const string Usage = "gyro on, off, status, solid, ready, runway, takeoff, tookoff, land, home, stand METRES, look gyro|ahead|down SECONDS, chainsaw, spot, find, known, unknown, openbook, book, choose, outline, place, give, add N, add all, has PERCENT, built, sit fly, sit ride, riding, getoff, clean, fly POWER NOSE TURN SECONDS, flying, landed, lift N, taken fly, taken ride, taken none, higher N, faster N, condition LEAST MOST, damage N, repair, saved, down, count N, feet X Y Z, sound, garbage";
 
     public static string Test(string text)
     {
@@ -69,10 +69,7 @@ internal sealed partial class Gyros
                 return Check(GyroPlacer.Active && LocalPlayer.IsInWorld, $"outline {(GyroPlacer.Active ? "shown" : "not shown")}, view {LocalPlayer.CurrentView}");
             case "place":
                 GyroPlacer.End();
-                var (at, yaw, problem) = GyroPlacer.Place();
-                // A tree or a slope ahead must not end the test of everything that follows.
-                for (var aside = 30f; problem != null && aside < 360f; aside += 30f)
-                    (at, yaw, problem) = GyroPlacer.Place(aside);
+                var (at, yaw, problem) = FreePlace();
                 return problem != null ? $"FAIL {problem}" : Done(Ask(GyroBook.AskPlace(at.ToPlain(), yaw)));
             case "give":
                 foreach (var material in GyroBook.Materials)
@@ -80,6 +77,8 @@ internal sealed partial class Gyros
                 return "PASS asked for the materials, what does not fit is left out";
             case "count":
                 return Check(Views.Count == (int)Number(rest[0]), $"{Views.Count} gyrocopter(s)");
+            case "ready":
+                return Ready();
             case "garbage":
                 return Garbage();
             case "feet":
@@ -91,6 +90,20 @@ internal sealed partial class Gyros
             return "FAIL there is no gyrocopter";
         switch (what)
         {
+            case "runway":
+                return Runway(view);
+            case "takeoff":
+                return TakeOff();
+            case "tookoff":
+                return Check(_pilot is { TookOff: true }, $"{_pilot?.Doing}; {Describe(view)}");
+            case "land":
+                return Land();
+            case "home":
+                return Home(view);
+            case "stand":
+                return Stand(view, Number(rest[0]));
+            case "look":
+                return Look(rest[0], Number(rest[1]));
             case "add":
                 return AddForTest(view, rest[0]);
             case "has":
@@ -185,7 +198,7 @@ internal sealed partial class Gyros
     }
 
     private static string Describe(View view) => FormattableString.Invariant(
-        $"number {view.Data.Id} {(view.Data.Built ? "built" : $"site {view.Data.Progress * 100f:0} %")}, at {view.Position.x:0.0} {view.Position.y:0.0} {view.Position.z:0.0}, height {Height(view):0.0}, speed {view.Velocity.Length():0.0}, power {view.Pose.Power:0.00}, rotor {view.Pose.Rotor:0.00}, condition {view.Health:0}, {(view.Moves ? "moves" : "rests")}, {(view.Mine ? "flown here" : "shown")}, seats {(view.Data.Seats[0] == null ? "free" : "taken")}/{(view.Data.Seats[1] == null ? "free" : "taken")}");
+        $"number {view.Data.Id} {(view.Data.Built ? "built" : $"site {view.Data.Progress * 100f:0} %")}, at {view.Position.x:0.0} {view.Position.y:0.0} {view.Position.z:0.0}, height {Height(view):0.0}, speed {view.Velocity.Length():0.0}, power {view.Pose.Power:0.00}, rotor {view.Pose.Rotor:0.00}, condition {view.Health:0}, {(view.Flight is { HardestHit: > 0f } hit ? $"hardest hit {hit.HardestHit:0.0} m/s on the {(hit.HitFloor ? "ground" : "side")}, " : "")}{(_pilot == null ? "" : $"{_pilot.Doing}, ")}{(view.Moves ? "moves" : "rests")}, {(view.Mine ? "flown here" : "shown")}, seats {(view.Data.Seats[0] == null ? "free" : "taken")}/{(view.Data.Seats[1] == null ? "free" : "taken")}");
 
     private static string Done(string problem) => problem == null ? "PASS asked for" : $"FAIL {problem}";
     private static string Check(bool good, string text) => $"{(good ? "PASS" : "FAIL")} {text}";

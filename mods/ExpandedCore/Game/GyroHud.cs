@@ -1,17 +1,19 @@
 using Sons.Gui.Input;
-using SUI;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using GameInput = Sons.Input.InputSystem;
+using Object = UnityEngine.Object;
 
 namespace ExpandedCore;
 
 /// <summary>A few lines above the middle of the bottom of the screen, the game's own sign for "take", and the names of buttons.</summary>
 internal static class GyroHud
 {
-    private const string PanelName = "ExpandedGyro";
+    private const float FromBottom = 170f;
     private static readonly Dictionary<string, string> Names = new();
-    private static SLabelOptions _label;
+    private static Text _label;
+    private static RectTransform _back;
     private static GameObject _panel;
     private static string _shown = "";
     private static string _wanted = "";
@@ -26,20 +28,21 @@ internal static class GyroHud
     {
         if (_panel != null)
             return;
-        var panel = global::SUI.SUI.RegisterNewPanel(PanelName);
-        panel.Anchor(AnchorType.BottomCenter);
-        panel.Pivot(0.5f, 0f);
-        panel.Size(1100f, 150f);
-        panel.Position(0f, 130f);
-        panel.Background(false);
-        _label = global::SUI.SUI.SLabel;
-        _label.RichText("");
-        _label.FontSize(22);
-        _label.Alignment(TMPro.TextAlignmentOptions.Bottom);
-        _label.Dock(EDockType.Fill);
-        panel.Add(_label);
-        _panel = panel.Root;
+        _panel = new GameObject("Expanded gyro text") { layer = LayerMask.NameToLayer("UI") };
         _panel.SetActive(false);
+        Object.DontDestroyOnLoad(_panel);
+        var canvas = _panel.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 880;
+        var scaler = _panel.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 1f;
+        // Dark behind it: white letters alone cannot be read over snow and clouds.
+        _back = MapArt.Panel(_panel.transform, "back", new Color(0.1f, 0.095f, 0.085f, 0.75f), 0f, FromBottom - 540f, 900f, 46f, 12f).rectTransform;
+        _label = MapArt.Words(_panel.transform, "text", "", 24, ItemWindow.Words, 0f, FromBottom - 540f, 900f, 46f, TextAnchor.MiddleCenter);
+        _label.supportRichText = true;
         _shown = "";
 
         _sign = new GameObject("ExpandedGyroSign");
@@ -65,7 +68,11 @@ internal static class GyroHud
         {
             _shown = _wanted;
             if (_shown != "")
-                _label.RichText(_shown);
+            {
+                _label.text = _shown;
+                _back.sizeDelta = new Vector2(_label.preferredWidth + 50f, _label.preferredHeight + 18f);
+            }
+
             _panel.SetActive(_shown != "");
         }
 
@@ -114,7 +121,7 @@ internal static class GyroHud
             var fits = pad ? path.StartsWith("<Gamepad>") || path.StartsWith("<XInput") : path.StartsWith("<Keyboard>") || path.StartsWith("<Mouse>");
             if (!fits)
                 continue;
-            var name = InputActionRebindingExtensions.GetBindingDisplayString(action, i, (InputBinding.DisplayStringOptions)0);
+            var name = InputActionRebindingExtensions.GetBindingDisplayString(action, i, InputBinding.DisplayStringOptions.DontIncludeInteractions);
             if (!string.IsNullOrEmpty(name))
                 return name;
         }

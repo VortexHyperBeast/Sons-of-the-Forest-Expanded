@@ -95,6 +95,10 @@ public sealed class GyroFlight
     public bool Resting => OnGround && Power <= 0f && Velocity.LengthSquared() < 0.01f;
     public GyroPose Pose => new(Position, Yaw, Nose, Bank, Power, Rotor);
 
+    /// <summary>The hardest hit that did damage, in m/s, and whether it was the ground. For tests.</summary>
+    public float HardestHit { get; private set; }
+    public bool HitFloor { get; private set; }
+
     public float TakeRiderDamage()
     {
         var damage = RiderDamage;
@@ -244,7 +248,7 @@ public sealed class GyroFlight
             var into = -Vector3.Dot(Velocity, normal);
             if (into > 0f)
             {
-                Hit(into, SoftHit);
+                Hit(into, SoftHit, floor: false);
                 Velocity += normal * into * 1.15f;
             }
 
@@ -268,7 +272,7 @@ public sealed class GyroFlight
         var down = -Vector3.Dot(Velocity, floor.Normal);
         if (!OnGround && down > 0f)
         {
-            Hit(down, floor.Water ? SoftLanding + 1.5f : SoftLanding);
+            Hit(down, floor.Water ? SoftLanding + 1.5f : SoftLanding, floor: true);
             // Too steep to stand on.
             if (floor.Normal.Y < 0.6f)
                 Velocity += floor.Normal * down * 1.2f;
@@ -282,10 +286,12 @@ public sealed class GyroFlight
             Velocity = Velocity with { Y = 0f };
     }
 
-    private void Hit(float speed, float soft)
+    private void Hit(float speed, float soft, bool floor)
     {
         if (speed <= soft)
             return;
+        if (speed > HardestHit)
+            (HardestHit, HitFloor) = (speed, floor);
         Health = Math.Max(0f, Health - (speed - soft) * DamagePerSpeed);
         RiderDamage = Math.Max(RiderDamage, CrashDamage(speed));
     }
