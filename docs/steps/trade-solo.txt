@@ -25,17 +25,20 @@ core trade nosack
 core peace make friendly
 core trade refill
 core trade leave 419 4
-until 60 trade ready
-  until 60 trade near 5
+until 60 trade near 5
+# Did he not come (the line above failed), he is put next to the player: everything else is tested anyway. The text says which it was
+core trade bring
+until 20 trade ready
   core trade sack
   core trade icons
   enemies ahead 3
   wait 2
   picture trade-sack at MaleCannibal
 # PART 3: the prompt and the window
-# If he does not come by himself (part 2 says so), the player goes to him: the window is tested anyway
 core trade go
-core trade stare
+# Somebody next to whom a player suddenly stands may need a moment
+until 20 trade ready
+until 20 trade stare
   until 20 trade prompt
   core trade use
     wait 1
@@ -110,9 +113,10 @@ goto apart
 core peace make friendly
 core trade visit
   core trade icons
-  until 180 trade ready
-  until 60 trade near 5
-  core trade sack
+  until 120 trade near 5
+  core trade bring
+  until 20 trade ready
+    core trade sack
 core trade status
 # PART 7: hit him twice and nobody trades any more
 core peace hit

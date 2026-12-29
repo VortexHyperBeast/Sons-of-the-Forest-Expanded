@@ -18,8 +18,13 @@ internal static class KnightShelf
 
     private static InventoryLayoutItemGroup _group;
     private static bool _ours;
-    private static Vector3 _spot; // As seen from the layout.
-    private static float _room;
+    private static readonly List<Vector3> Others = new(); // Where the other things lie, as seen from the layout.
+    private static Vector3 _spot; // The same way.
+    private static bool _placed;
+    private static float _scale;
+    private static Vector3 _cameraWas;
+    private static Quaternion _stands = Quaternion.identity; // How the model stands in what the player picks up.
+    private static float _size = 1f;
     private static string _look = "";
     private static float _opened;
     private static float _tried;
@@ -38,15 +43,21 @@ internal static class KnightShelf
         _ours = false;
         _look = "";
         (_opened, _tried, _seen, _woken) = (0f, 0f, false, false);
+        (_placed, _scale, _stands, _size) = (false, 0f, Quaternion.identity, 1f);
+        Others.Clear();
     }
 
     public static void Build(ItemData data)
     {
         Forget();
         var there = ItemTools.GetInventoryLayoutItemGroup(KnightBag.ItemId);
-        if (there != null)
+        if (there != null && there.name != ModelName && !there.transform.parent.gameObject.activeSelf)
         {
-            // The game has a place for it, but it stayed empty in the first test: Watch wakes it, or replaces it when that does not help.
+            // The game's own place lies in "UnusedInventoryLayoutGroups", which is always off. It must not be found again.
+            there._itemId = 0;
+        }
+        else if (there != null)
+        {
             (_group, _ours, _look) = (there, there.name == ModelName, "a place that was there already");
             CoreLog.Info($"knight v: the inventory has a place for it already: {State()}");
             return;
@@ -65,7 +76,7 @@ internal static class KnightShelf
             return;
         }
 
-        FindSpot(pattern.transform.parent);
+        FindOthers(pattern.transform.parent);
         var model = CopyModel(data._heldPrefab, "held") ?? CopyModel(data._pickupPrefab, "lying");
         var group = model != null ? WithModel(model, data) : WithGameRenderable(pattern, data);
         if (group == null)
@@ -83,7 +94,7 @@ internal static class KnightShelf
         }
 
         (_group, _ours) = (group, true);
-        CoreLog.Info(FormattableString.Invariant($"knight v: has a place in the inventory at {_spot.x:0.00} {_spot.y:0.00} {_spot.z:0.00}, {_room:0.00} m to the next thing, look: {_look}"));
+        CoreLog.Info($"knight v: has a place in the inventory, look: {_look}, {Others.Count} other things there");
     }
 
     private static InventoryLayoutItemGroup WithModel(GameObject model, ItemData data)
@@ -121,6 +132,9 @@ internal static class KnightShelf
             shown.SetRenderable(source._baseRenderable);
         }
 
+        var root = source.transform.root;
+        _stands = Quaternion.Inverse(root.rotation) * source.transform.rotation;
+        _size = source.transform.lossyScale.x / root.lossyScale.x;
         copy.SetActive(true);
         _look = "loaded by the game";
         return group;
@@ -207,33 +221,68 @@ internal static class KnightShelf
     private static bool IsFar(string name) =>
         new[] { "LOD1", "LOD2", "LOD3", "LOD4" }.Any(l => name.Contains(l, StringComparison.OrdinalIgnoreCase));
 
-    private static void FindSpot(Transform layout)
+    /// <summary>Done while loading: asking the game for all of them took over 100 ms with the inventory open.</summary>
+    private static void FindOthers(Transform layout)
     {
-        var things = new List<Vector3>();
         void Add(Component root)
         {
             if (root == null)
                 return;
-            foreach (var item in root.GetComponentsInChildren<LayoutItem>(true))
-                things.Add(LocalPlayer.Transform.InverseTransformPoint(item.transform.position));
-            foreach (var item in root.GetComponentsInChildren<InventoryArmourItem>(true))
-                things.Add(LocalPlayer.Transform.InverseTransformPoint(item.transform.position));
-            foreach (var item in root.GetComponentsInChildren<InventoryClothingItem>(true))
-                things.Add(LocalPlayer.Transform.InverseTransformPoint(item.transform.position));
-            foreach (var item in root.GetComponentsInChildren<InventoryBackpackItem>(true))
-                things.Add(LocalPlayer.Transform.InverseTransformPoint(item.transform.position));
+            Note(root.GetComponentsInChildren<LayoutItem>(true));
+            Note(root.GetComponentsInChildren<InventoryArmourItem>(true));
+            Note(root.GetComponentsInChildren<InventoryClothingItem>(true));
+            Note(root.GetComponentsInChildren<InventoryBackpackItem>(true));
+        }
+
+        void Note<T>(IEnumerable<T> items) where T : Component
+        {
+            foreach (var item in items)
+                Others.Add(layout.InverseTransformPoint(item.transform.position));
         }
 
         Add(LocalPlayer.Inventory);
         // The mat for crafting is a hole in the inventory only as long as nothing lies on it.
         if (GameState.CraftingSystem != null)
             Add(GameState.CraftingSystem);
-        var spot = KnightBagRules.FreeSpot(things.Select(t => (t.x, t.z)).ToList());
-        var heights = things.OrderBy(t => new Vector2(t.x - spot.X, t.z - spot.Z).sqrMagnitude).Take(7).Select(t => t.y).OrderBy(y => y).ToList();
-        var place = new Vector3(spot.X, heights.Count == 0 ? 0f : heights[heights.Count / 2], spot.Z);
-        _spot = layout.InverseTransformPoint(LocalPlayer.Transform.TransformPoint(place));
-        _room = spot.Room;
-        CoreLog.Info($"knight v: {things.Count} other things lie in the inventory");
+    }
+
+    /// <summary>
+    /// In the part of the inventory that is seen when it opens: on the ground beside the bag, where the game puts nothing, or else where most room is.
+    /// </summary>
+    private static void FindSpot(Camera camera)
+    {
+        var layout = _group.transform.parent;
+        // One matrix instead of a call into the game for every thing.
+        var see = camera.projectionMatrix * camera.worldToCameraMatrix * layout.localToWorldMatrix;
+        var wide = camera.aspect;
+        var seen = new List<(float X, float Y, Vector3 At)>();
+        foreach (var at in Others)
+        {
+            var depth = see.m30 * at.x + see.m31 * at.y + see.m32 * at.z + see.m33;
+            if (depth <= 0f)
+                continue;
+            var x = ((see.m00 * at.x + see.m01 * at.y + see.m02 * at.z + see.m03) / depth + 1f) / 2f;
+            var y = ((see.m10 * at.x + see.m11 * at.y + see.m12 * at.z + see.m13) / depth + 1f) / 2f;
+            if (x is > -0.1f and < 1.1f && y is > -0.1f and < 1.1f)
+                seen.Add((x, y, at));
+        }
+
+        var spot = KnightBagRules.SpotInView(seen.Select(t => (t.X, t.Y)).ToList(), wide);
+        // On the ground: as deep as the things around it lie.
+        var up = LocalPlayer.Transform.up;
+        var feet = LocalPlayer.Transform.position;
+        var heights = seen.OrderBy(t => (t.X - spot.X) * (t.X - spot.X) + (t.Y - spot.Y) * (t.Y - spot.Y)).Take(7)
+            .Select(t => Vector3.Dot(layout.TransformPoint(t.At) - feet, up)).OrderBy(h => h).ToList();
+        var height = heights.Count == 0 ? 0f : heights[heights.Count / 2];
+        var ray = camera.ViewportPointToRay(new Vector3(spot.X, spot.Y, 0f));
+        var down = Vector3.Dot(ray.direction, up);
+        var far = down < -0.05f ? (height - Vector3.Dot(ray.origin - feet, up)) / down : 1f;
+        // Stones and slopes can be higher than the bag: never inside them.
+        if (Physics.Raycast(ray, out var ground, far, camera.cullingMask, QueryTriggerInteraction.Ignore))
+            far = ground.distance;
+        _spot = layout.InverseTransformPoint(ray.origin + ray.direction * far);
+        _placed = true;
+        CoreLog.Info(FormattableString.Invariant($"knight v: lies in the inventory at {spot.X:0.00} {spot.Y:0.00} of the screen, {far:0.00} m from the camera, room {spot.Room:0.00}, {seen.Count} of {Others.Count} places in view"));
     }
 
     /// <summary>The next opening is a new chance to look.</summary>
@@ -249,7 +298,7 @@ internal static class KnightShelf
             return;
         if (_opened == 0f)
             (_opened, _tried, _seen) = (now, now, false);
-        Settle();
+        Settle(now);
         if (_seen)
             return;
         switch (KnightBagRules.Look(CanBeSeen(), Shown() != null, now - _tried))
@@ -296,7 +345,7 @@ internal static class KnightShelf
         CoreLog.Info($"knight v: woke its place: {State()}");
     }
 
-    /// <summary>A model in front of the inventory's camera or a bit beside it, where moving the mouse leads, that can be pointed at.</summary>
+    /// <summary>A model in the picture of the inventory's camera that can be pointed at.</summary>
     private static bool CanBeSeen()
     {
         if (Shown() is not { } item || item.GetComponentInChildren<Collider>() == null)
@@ -306,7 +355,7 @@ internal static class KnightShelf
         if (renderer == null || camera == null)
             return false;
         var at = camera.WorldToViewportPoint(renderer.bounds.center);
-        return renderer.enabled && at.z > 0f && at.x is > -1f and < 2f && at.y is > -1f and < 2f && (camera.cullingMask & (1 << renderer.gameObject.layer)) != 0;
+        return renderer.enabled && at.z > 0f && at.x is > 0f and < 1f && at.y is > 0f and < 1f && (camera.cullingMask & (1 << renderer.gameObject.layer)) != 0;
     }
 
     private static string State()
@@ -331,30 +380,61 @@ internal static class KnightShelf
     /// <summary>
     /// While the inventory is open: stands it onto its place. The group has an animation that moves its things, so this looks at where it is seen.
     /// </summary>
-    private static void Settle()
+    private static void Settle(float now)
     {
         if (!_ours || Shown() is not { } item)
             return;
         var renderers = item.GetComponentsInChildren<Renderer>();
         if (renderers.Length == 0)
             return;
-        var up = LocalPlayer.Transform.up;
-        var model = item.GetComponentInChildren<BoxCollider>()?.transform;
-        if (model != null && model.name.StartsWith(ModelName, StringComparison.Ordinal))
+        if (!_placed)
         {
-            var width = model.GetComponent<BoxCollider>().size;
-            model.rotation = Quaternion.LookRotation(LocalPlayer.Transform.right, up) * Quaternion.Euler(0f, -30f, 0f);
-            var parent = model.parent.lossyScale;
-            model.localScale = Vector3.one * (KnightBagRules.Scale(MathF.Max(width.x, width.z), _room) / parent.x);
+            // The camera flies to its place when the inventory opens.
+            var camera = LocalPlayer.Inventory.CameraController?.Camera;
+            if (camera == null)
+                return;
+            var at = LocalPlayer.Transform.InverseTransformPoint(camera.transform.position);
+            var still = (at - _cameraWas).sqrMagnitude < 0.0001f;
+            _cameraWas = at;
+            if (!still && now - _opened < 1f)
+                return;
+            FindSpot(camera);
         }
 
-        var bounds = renderers[0].bounds;
-        foreach (var renderer in renderers.Skip(1))
-            bounds.Encapsulate(renderer.bounds);
+        var up = LocalPlayer.Transform.up;
+        var place = _group.transform.parent.TransformPoint(_spot);
+        var model = item.GetComponentInChildren<ItemRenderable>()?.transform;
+        if (model != null)
+        {
+            model.rotation = Quaternion.LookRotation(LocalPlayer.Transform.right, up) * Quaternion.Euler(0f, -30f, 0f) * _stands;
+            Resize(model, _scale == 0f ? 1f : _scale);
+        }
+
+        var bounds = Around(renderers);
+        if (model != null && _scale == 0f)
+        {
+            var camera = LocalPlayer.Inventory.CameraController.Camera;
+            var high = 2f * Vector3.Distance(camera.transform.position, place) * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2f);
+            _scale = KnightBagRules.Scale(bounds.size.magnitude, high);
+            CoreLog.Info(FormattableString.Invariant($"knight v: {bounds.size.x:0.00} x {bounds.size.y:0.00} x {bounds.size.z:0.00} m, shown at {_scale:0.00} of its size, the picture is {high:0.00} m high"));
+            Resize(model, _scale);
+            bounds = Around(renderers);
+        }
+
         var half = Mathf.Abs(bounds.extents.x * up.x) + Mathf.Abs(bounds.extents.y * up.y) + Mathf.Abs(bounds.extents.z * up.z);
-        var away = _group.transform.parent.TransformPoint(_spot) - (bounds.center - up * half);
+        var away = place - (bounds.center - up * half);
         if (away.magnitude > Slack)
             _group.transform.position += away;
+    }
+
+    private static void Resize(Transform model, float scale) => model.localScale = Vector3.one * (_size * scale / model.parent.lossyScale.x);
+
+    private static Bounds Around(IReadOnlyList<Renderer> renderers)
+    {
+        var bounds = renderers[0].bounds;
+        for (var i = 1; i < renderers.Count; i++)
+            bounds.Encapsulate(renderers[i].bounds);
+        return bounds;
     }
 
     /// <summary>What lies there now, null when it is not to be seen.</summary>
@@ -382,11 +462,14 @@ internal static class KnightShelf
         if (renderer == null || collider == null || camera == null)
             return $"FAIL model {renderer != null}, can be pointed at {collider != null}, camera {camera != null}";
         var at = camera.WorldToViewportPoint(renderer.bounds.center);
-        var seen = at.z > 0f && at.x is > -0.5f and < 1.5f && at.y is > -0.5f and < 1.5f && (camera.cullingMask & (1 << renderer.gameObject.layer)) != 0;
+        // As the mouse: what the camera meets first at that point.
+        var seen = CanBeSeen();
+        var met = Physics.Raycast(camera.ViewportPointToRay(new Vector3(at.x, at.y, 0f)), out var hit, 20f, camera.cullingMask, QueryTriggerInteraction.Collide) ? hit.collider : null;
+        var first = met != null && met.GetComponentInParent<InventoryLayoutItemGroup>() == _group;
         item.OnMouseEnter();
         var pointed = item.IsHighlighted;
         _group.OnInteractWithItem(new UnityEngine.InputSystem.InputAction.CallbackContext());
-        return FormattableString.Invariant($"{(seen && pointed ? "PASS" : "FAIL")} clicked, on the screen at {at.x:0.00} {at.y:0.00} (0 to 1, a bit more is reached by moving the mouse), seen by the camera {seen}, reacts to the mouse {pointed}");
+        return FormattableString.Invariant($"{(seen && pointed && first ? "PASS" : "FAIL")} clicked, on the screen at {at.x:0.00} {at.y:0.00}, in the picture {seen}, under the mouse there {(met == null ? "nothing" : first ? "the Knight V" : met.name)}, reacts to the mouse {pointed}");
     }
 
     public static string Describe() => Ready ? $"place in the inventory: {_look}" : $"NO place in the inventory {_look}";

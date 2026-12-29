@@ -14,6 +14,13 @@ internal sealed class GyroSolid : IGyroWorld
     private static int _mask;
     private float _water = float.MinValue;
 
+    // High up nothing changes from step to step, and every look costs time: with these it takes a few a second instead of several in every frame.
+    private const float High = 20f, LooksEvery = 0.12f;
+    private const float TubeLength = 14f, TubeRoom = 1.4f, TubeLasts = 0.8f;
+    private float _floorAt = -1f, _nextTube, _tubeSince = -1f;
+    private GyroFloor _floor;
+    private Vector3 _tubeFrom, _tubeWay;
+
     /// <summary>Everything a player bumps into, but nobody who walks and nothing that lies around.</summary>
     private static int Mask
     {
@@ -65,6 +72,8 @@ internal sealed class GyroSolid : IGyroWorld
     /// <summary>Once per frame, the water does not move faster than that.</summary>
     public void LookAtWater(Vector3 at)
     {
+        if (IsHigh(at))
+            return;
         var below = at + Vector3.down * 3f;
         var depth = Sons.Physics.WaterUtilities.WorldPositionDepthInWater(below, false);
         _water = depth > 0f ? below.y + depth : float.MinValue;
@@ -73,9 +82,18 @@ internal sealed class GyroSolid : IGyroWorld
     public GyroFloor Floor(Numerics.Vector3 wheels)
     {
         var at = wheels.ToUnity();
+        if (IsHigh(at))
+            return _floor;
         var (height, normal) = Ground(at);
-        return _water > height + 0.15f ? new GyroFloor(_water, Numerics.Vector3.UnitY, true) : new GyroFloor(height, normal.ToPlain(), false);
+        _floorAt = Time.time;
+        return _floor = _water > height + 0.15f ? new GyroFloor(_water, Numerics.Vector3.UnitY, true) : new GyroFloor(height, normal.ToPlain(), false);
     }
+
+    private bool IsHigh(Vector3 at) => _floorAt >= 0f && Time.time >= _floorAt && Time.time < _floorAt + LooksEvery && at.y > _floor.Height + High;
+
+    /// <summary>For tests: something a gyrocopter bumps into on this way.</summary>
+    public static bool Hits(Vector3 from, Vector3 to) =>
+        UnityEngine.Physics.SphereCast(from, 1.5f, (to - from).normalized, out _, (to - from).magnitude, Mask & ~LayerMask.GetMask("Terrain"), QueryTriggerInteraction.Ignore);
 
     public static (float Height, Vector3 Normal) Ground(Vector3 at)
     {
@@ -91,11 +109,35 @@ internal sealed class GyroSolid : IGyroWorld
     {
         (share, normal) = (1f, default);
         var length = way.Length();
+        var from = center.ToUnity();
+        if (IsInTube(from) && IsInTube(from + way.ToUnity()))
+            return false;
+        if (Time.time >= _nextTube || Time.time < _nextTube - 1f)
+        {
+            _nextTube = Time.time + LooksEvery;
+            _tubeWay = (way / length).ToUnity();
+            var free = !UnityEngine.Physics.CheckSphere(from, radius + TubeRoom, Mask, QueryTriggerInteraction.Ignore)
+                       && !UnityEngine.Physics.SphereCast(from, radius + TubeRoom, _tubeWay, out _, TubeLength, Mask, QueryTriggerInteraction.Ignore);
+            (_tubeFrom, _tubeSince) = (from, free ? Time.time : -1f);
+            if (free)
+                return false;
+        }
+
         if (!UnityEngine.Physics.SphereCast(center.ToUnity(), radius, (way / length).ToUnity(), out var hit, length, Mask, QueryTriggerInteraction.Ignore))
             return false;
         share = Math.Clamp((hit.distance - 0.01f) / length, 0f, 1f);
         normal = hit.normal.ToPlain();
         return true;
+    }
+
+    /// <summary>In the piece of air ahead that was found empty.</summary>
+    private bool IsInTube(Vector3 at)
+    {
+        if (_tubeSince < 0f || Time.time < _tubeSince || Time.time > _tubeSince + TubeLasts)
+            return false;
+        var way = at - _tubeFrom;
+        var along = Vector3.Dot(way, _tubeWay);
+        return along is >= 0f and <= TubeLength && (way - _tubeWay * along).sqrMagnitude < TubeRoom * TubeRoom;
     }
 
     /// <summary>The ground does not count, its slope is checked apart.</summary>

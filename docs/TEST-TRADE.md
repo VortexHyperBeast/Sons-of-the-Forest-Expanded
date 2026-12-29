@@ -1,6 +1,8 @@
 # Trading with tribes (step 8)
 
-One PC, a new world: `console host alone`, then `console run trade-solo.txt` (about 10 minutes; part of `console round`). In co-op only when that works: `trade-host.txt` and `trade-guest.txt` together. In its first round (test-run296) the trader never came nearer than 8 m, so the window closed at once: it closes further than 6.5 m from him. If part 2 fails again, send the text of that FAIL: it says where he wants to go and what he does. The window is tested anyway (`core trade go`).
+One PC, a new world: `console host alone`, then `console run trade-solo.txt` (about 10 minutes; part of `console round`). In co-op only when that works: `trade-host.txt` and `trade-guest.txt` together. In its first round (test-run296) the trader never came nearer than 8 m, so the window closed at once: it closes further than 6.5 m from him. If he does not come, `until ... trade near 5` fails and `core trade bring` puts him next to the player: its text says "BY COMMAND", and everything after it is tested all the same. Send both texts: they say where he wants to go and what he does.
+
+Stutters: a deal and a hint should not make a frame over 3 ms of our own (`long frame, trading: a deal` in `core.log`). The line "the hidden place ... is on the map, looking for it took ... ms, the game's part ... ms" tells ours and the game's apart.
 
 | Part | Right when |
 |---|---|

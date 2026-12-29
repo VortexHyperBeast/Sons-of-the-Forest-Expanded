@@ -16,9 +16,11 @@ Console commands only. The script starts the game, opens private new worlds (nev
 Each thread reads only its own part: `git fetch origin test-results && git show FETCH_HEAD:latest/kelvin-solo.md` (`latest/overview.md` for all). `latest/` has the newest result of every part, `runs/` every round. Wanted lines of the logs that should always be in a part's file: a line in `docs/steps/result-lines.txt`.
 `core cost` over its limit is a NOTE and the part stays OK; only `basics-solo` (idle) fails for it. Single long frames of our own (3 ms or more) are listed in each part and the longest in the overview.
 
-## New since the last round (test-run352: 2 h 36 min, 2 of 35 parts OK, no crash)
-Fixes in nearly every part, none of them run in the game yet. Expect about 3 hours (estimated): fewer steps are skipped now. Same steps as above; besides that:
-- `STUCK before` lines came twice (goggles, printer) and should be gone.
+## New since the last round (test-run420: 2 h 50 min, 3 of 36 parts OK, no real crash)
+Fixes in nearly every part again, none of them run in the game yet. Expect about 3 hours (estimated). Same steps as above; besides that:
+- `console round new` clears `off.txt`: torch, placed torches and goggles were off for the second half of the last round, because the game had been closed by hand. To close it by hand is a pause now, no crash.
+- Look closely at: everybody who is led must walk now (`creatures`, `kelvin`, `virginia`, `trade`, `peace`, `kidnap`, `cunning`; the lines `walks:`); nobody falls off the Knight V (`knightv`, `deaths` part 3); the Knight V in the open inventory (picture `knightbag-open`); the torch in the fist (`torch-left`, `torch-axe`); the gyrocopter takes off, flies and lands by itself (`gyro-*`); each part of the printer runs by itself; a log placed and a soup cooked from storage (`storage`, picture `storage-pot`).
+- Not in the round, after it if there is time: save this test world and load it again, then `console run knightbag-reload.txt`. Only a world of this test, never another save.
 
 ## Only the newest batch
 `console round batch` instead of `console round new` in step 2 runs only the parts in `batch-round.txt`, about an hour and a half (estimated, not measured). All else is the same; `console round` without a word goes on with the round that was begun last. After fixes run it again from the beginning with `console round batch`. A new batch: put its parts into `docs/steps/batch-round.txt`.
@@ -55,9 +57,13 @@ One part by hand: `console host alone`, then `console run carts-solo.txt` (the n
 | `gyro-page` | the page lies in the book like the others, nothing cut off at the right edge |
 | `gyro-outline-book` | the book is gone, the outline of a gyrocopter stands ahead |
 | `gyro-outline`, `-half`, `-built` | outline, parts in their places, nothing floating |
-| `gyro-pilot`, `-passenger`, `-flying` | the player sits in the seat, hands near the stick |
+| `gyro-pilot`, `-passenger` | the player sits in the seat, hands near the stick, text readable |
+| `gyro-flying`, `-flying-ahead` | the island from above, parts of the gyrocopter in view |
+| `gyro-in-the-air`, `-2` | the whole gyrocopter in the air from outside, rotor turning |
+| `gyro-landed` | it stands on its wheels on even ground |
+| `knightbag-open` | the Knight V lies in plain view in the inventory |
 | `carts-*` | crates and logs lie on the cart, not in it or beside it |
-| `printer-home` | the printer stands on the floor |
+| `printer-home`, `printer-done` | the printer stands on the floor; the print lies on its plate |
 | `map-*` | island, symbols and text are sharp and in the right place |
 | `flashlight-*`, goggles `1-` to `11-` | brighter and wider; edge round, colours as in `TEST-GOGGLES.md` |
 | `torch-*` | the torch is in the left fist and burns |

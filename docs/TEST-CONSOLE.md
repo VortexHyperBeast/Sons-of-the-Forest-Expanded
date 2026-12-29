@@ -58,7 +58,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `flashlight` | both | takes the flashlight in the hand (gives one if needed) and checks that it shines. `core flashlight old/new/status/others/measure/frames`: game or mod light, its values, frame times |
 | `torch`, `torch right`, `torch with modern axe`, `torch bag`, `torch swim`, `torch dip`, `torch hang`, `torch lighter` | both | the burning torch is in the left hand: taken out by our key, taken out as from the inventory, with something in the right hand, after the inventory was open, after deep water |
 | `torch build standing`, `torch build wall` | host | that torch stands near the player |
-| `knightbag give`, `store`, `take`, `drop`, `count 1`, `clear` (also `second`, `key`, `open`, `close`, `drain`, `charge`) | each player for themselves | the Knight V in the hand, the inventory and on the ground within 25 m: every step checks that none was lost or doubled. `store` = as the key, `key` = the real key E (the game must be the front window), `take` = opens the inventory and clicks it |
+| `knightbag give`, `store`, `take`, `drop`, `count 1`, `clear` (also `second`, `key`, `open`, `close`, `drain`, `charge`) | each player for themselves | the Knight V in the hand, the inventory and on the ground within 25 m: every step checks that none was lost or doubled. `store` = as the key, `key` = the key E given to the game's input, `take` = opens the inventory and clicks it |
 | `wear` | both | this player puts on the strongest armour, up to 10 pieces |
 | `zipline 36` | host | puts up a zipline of 36 m near the player, from the higher side to the lower one |
 | `virginia gun pistol`, `virginia gun shotgun` | host | she has it |
@@ -94,8 +94,8 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `store open`, `store close`, `store mat 415 1`, `store craft Torch` | both | the inventory; things from the bag onto the mat; what the cog does |
 | `store empty 392`, `store fill 392` | both | none of it in the bag, or as many as fit |
 | `store plan 392 6`, `store hold 10`, `store built 392 4` | host plans, both use | a blueprint that wants at least 6; the build key held at the nearest one; the number of pieces in it |
-| `store place` | both | looks at up to 24 places on the ground and builds in what is in the hand, by the game's free building; if none will do it says what the game sees |
-| `store shelf`, `store pot`, `store cook`, `store cooked`, `store leave` | host | a shelf for anything; pot with water on the nearest fire and the food bag open; one thing of a recipe in the pot, the other on the shelf; starts cooking; closes the bag |
+| `store place` | both | looks at up to 24 places on the ground and builds in what is in the hand, by the game's free building with its button; three places are tried, and if none will do it says what the game sees |
+| `store shelf`, `store pot`, `store cook`, `store cooked`, `store leave` | host | a shelf that takes food for the pot (up to six kinds are tried); pot with water on the nearest fire and the food bag open; all but one thing of a recipe in the pot, the last one on the shelf; starts cooking; closes the bag |
 | `store far`, `store back` | both | 60 to 100 m away from the shelf and back |
 | `goggles on`, `goggles off` | both | gives, puts on or takes off the game's night vision goggles, with batteries |
 | `film NAME 6 at Moose` | both | 2 to 12 pictures shortly after each other, `NAME-1.png` and so on; the view follows him |

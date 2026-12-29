@@ -487,3 +487,62 @@ public class GyroLookTests
         Assert.InRange(all.Points.Min(p => p.Y), -0.01f, 0.05f);
     }
 }
+
+public class GyroPilotTests
+{
+    private sealed class Hills : IGyroWorld
+    {
+        public float Rise;
+        public float At(Vector3 p) => 100f + p.X * Rise + MathF.Sin(p.X / 90f) * MathF.Cos(p.Z / 110f) * 9f * Math.Clamp(Rise * 20f, 0f, 1f);
+
+        public GyroFloor Floor(Vector3 wheels)
+        {
+            var (dx, dz) = (At(wheels + Vector3.UnitX) - At(wheels), At(wheels + Vector3.UnitZ) - At(wheels));
+            return new GyroFloor(At(wheels), Vector3.Normalize(new Vector3(-dx, 1f, -dz)), false);
+        }
+
+        public bool Blocked(Vector3 center, float radius, Vector3 way, out float share, out Vector3 normal)
+        {
+            (share, normal) = (1f, default);
+            return false;
+        }
+    }
+
+    [Theory]
+    [InlineData(0f, 0f, 1f)]
+    [InlineData(0f, 1f, 5f)]
+    [InlineData(0.03f, 1f, 1f)]
+    [InlineData(0.06f, 1f, 20f)]
+    [InlineData(0.06f, 1f, 47f)]
+    public void Takes_off_goes_around_and_lands_on_the_strip(float rise, float wind, float roundFor)
+    {
+        var world = new Hills { Rise = rise };
+        var strip = GyroStrip.Find(new Vector3(30f, 0f, 50f), 250f, p => world.At(p), _ => true);
+        Assert.NotNull(strip);
+        var pilot = new GyroPilot(strip.Value, p => world.At(p));
+        var gyro = new GyroFlight(world) { Wind = wind, Position = strip.Value.Start, Yaw = strip.Value.Yaw };
+        var time = 0f;
+        for (; time < 25f && !pilot.TookOff; time += 0.03f)
+            gyro.Update(pilot.Next(gyro), 0.03f);
+        Assert.True(pilot.TookOff, $"{gyro.Pose}");
+        for (var t = 0f; t < roundFor; t += 0.03f)
+            gyro.Update(pilot.Next(gyro), 0.03f);
+        Assert.False(gyro.OnGround);
+        pilot.Land();
+        for (time = 0f; time < 150f && !gyro.Resting; time += 0.03f)
+            gyro.Update(pilot.Next(gyro), 0.03f);
+        var off = gyro.Position - strip.Value.Start;
+        Assert.True(gyro.Resting, $"{pilot.Doing} {gyro.Pose}, off {off}, speed {gyro.Speed}");
+        Assert.True(gyro.Health == 100f, $"health {gyro.Health}, {off}");
+        Assert.InRange(Vector3.Dot(off, strip.Value.Ahead), -30f, GyroStrip.Length + 25f);
+        Assert.InRange((off - strip.Value.Ahead * Vector3.Dot(off, strip.Value.Ahead)).Length(), 0f, 15f);
+    }
+
+    [Fact]
+    public void Finds_no_strip_on_a_steep_slope_or_on_water()
+    {
+        Assert.Null(GyroStrip.Find(Vector3.Zero, 100f, p => p.X * 0.5f + p.Z * 0.5f, _ => true));
+        Assert.Null(GyroStrip.Find(Vector3.Zero, 100f, _ => null, _ => true));
+        Assert.Null(GyroStrip.Find(Vector3.Zero, 100f, _ => 5f, _ => false));
+    }
+}

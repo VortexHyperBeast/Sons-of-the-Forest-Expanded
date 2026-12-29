@@ -33,79 +33,91 @@ hold Stick
 core gyro place
   wait 2
   core gyro has 0
-  wait 2
+  core gyro stand 8
   picture gyro-outline
   core gyro give
   core gyro add 20
     until 5 gyro has 46
-    wait 2
+    wait 1
     picture gyro-half
   core gyro give
   core gyro add all
     until 5 gyro built
-    wait 2
+    wait 1
     picture gyro-built
   core gyro saved
-# PART 3: seat
+# PART 3: seat. "ready" brings a finished one, whatever failed before, so every part stands alone
+core gyro ready
+wait 2
 core gyro sit ride
   until 5 gyro riding
-  wait 2
+  core gyro look down 6
   picture gyro-passenger
   core gyro getoff
   until 5 gyro taken none
   wait 2
   core gyro clean
-wait 3
+core cost
+# PART 4: a whole flight by the stick and the lever alone: run-up, once around, landing, getting off
+core costreset
+core gyro ready
+wait 2
+until 60 gyro runway
 core gyro sit fly
-  until 5 gyro riding
-  wait 2
-  picture gyro-pilot
-# PART 4: flying. The pictures are taken by the script
-  core gyro fly 1 0 0 2
-  wait 2
-  core gyro sound
-  core gyro lift 90
-    wait 2
-    core gyro fly 0 0 0 6
-    wait 3
-    picture gyro-flying
-    wait 3
-    core gyro flying
-    core gyro faster 12
-    core gyro riding
-    core gyro fly 0 0 1 5
-    wait 5
-    core gyro flying
-    core gyro fly 1 0.3 0 8
-    wait 8
-    core gyro higher 60
-    core gyro saved
-    core cost
-    core gyro fly -1 0 0 3
-    until 120 gyro landed
-    core gyro riding
-    core gyro status
-  core gyro getoff
-  wait 2
-  core gyro clean
-  core gyro taken none
-# PART 5: the pilot jumps out, it comes down alone
-wait 3
+until 5 gyro riding
+wait 2
+core gyro look ahead 5
+picture gyro-pilot
+core gyro takeoff
+wait 2
+core gyro sound
+until 40 gyro tookoff
+until 40 gyro higher 30
+core gyro flying
+core gyro faster 12
+core gyro look down 8
+picture gyro-flying
+core gyro look ahead 6
+picture gyro-flying-ahead
+core gyro riding
+core gyro saved
+core gyro land
+until 180 gyro landed
+# Only does something if it is still in the air
+core gyro home
+until 60 gyro landed
+core gyro condition 60 100
+core gyro riding
+core gyro status
+core gyro getoff
+wait 2
+core gyro clean
+core gyro taken none
+core gyro stand 8
+picture gyro-landed
+core cost
+# PART 5: the pilot jumps out high up and sees it from outside, it comes down alone
+core gyro ready
+wait 2
 core gyro sit fly
-  until 5 gyro riding
-  core gyro lift 60
-    wait 3
-    core gyro getoff
-    wait 2
-    core gyro clean
-    until 90 gyro landed
-    core gyro status
+until 5 gyro riding
+core gyro lift 90
+wait 1
+core gyro look gyro 25
+core gyro getoff
+picture gyro-in-the-air
+picture gyro-in-the-air-2
+core gyro clean
+until 120 gyro landed
+core gyro status
 # PART 6: repair and taking down
+core gyro ready
+wait 2
 core gyro damage 40
   core gyro condition 0 60
   give duct tape 2
   core gyro repair
-  until 5 gyro condition 25 100
+  until 5 gyro condition 80 100
 core gyro down
   until 5 gyro count 0
 core gyro off

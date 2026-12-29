@@ -15,9 +15,10 @@ internal static class StoringMore
 {
     private const float Around = 19f;
     private const int PotId = 517, FoodBagId = 351;
-    private const int Looks = 24;
+    private const int Looks = 24, Places = 3, ShelvesToTry = 6;
 
     private static CookingSurface _fire;
+    private static ItemStorageController _shelf;
     private static GrabBagController _bag;
     private static int _second;
 
@@ -33,63 +34,120 @@ internal static class StoringMore
     private static int Built() =>
         int.TryParse(CoreCommands.Ask("storage pieces 0").Split(' ').FirstOrDefault(w => int.TryParse(w, out _)), out var pieces) ? pieces : 0;
 
-    /// <summary>Looks at the ground until the game shows where the piece would go, then does what the game does for the button.</summary>
+    /// <summary>
+    /// Looks at the ground until the game shows where the piece would go, then does what the game does for the button.
+    /// A place that comes to nothing (the game checks it again after the animation) is left, and the next one tried.
+    /// </summary>
     public static IEnumerable<Step> Place()
     {
         var manager = UnityEngine.Object.FindObjectOfType<ConstructionManager>() ?? throw new CommandFailed("the game's free building was not found");
         var before = Built();
         var me = LocalPlayer.Transform;
-        var looks = 0;
-        IConstructionModule module = null;
-        // Not every place will do: a tree, a slope or a stone may be in the way.
-        while (module == null && looks < Looks)
+        var (looks, tried, seen) = (0, new List<string>(), new HashSet<string>());
+        while (looks < Looks && tried.Count < Places && Built() == before)
         {
-            var way = Quaternion.Euler(0f, looks % 8 * 45f, 0f) * me.forward * (2f + looks / 8 * 0.8f);
-            looks++;
-            yield return Step.WaitUpTo(1f, () =>
+            IConstructionModule module = null;
+            // Not every place will do: a tree, a slope or a stone may be in the way.
+            while (module == null && looks < Looks)
             {
-                World.LookAt(me.position + way);
-                return (module = manager._staged?.Module) != null;
-            });
+                var way = Quaternion.Euler(0f, looks % 8 * 45f, 0f) * me.forward * (2f + looks / 8 * 0.8f);
+                looks++;
+                yield return Step.WaitUpTo(1f, () =>
+                {
+                    World.LookAt(me.position + way);
+                    var staged = manager._staged?.Module;
+                    if (staged == null)
+                        return false;
+                    seen.Add(staged.Name);
+                    // Cutting and moving something take nothing from the player.
+                    if (staged.ConsumesProfileItem)
+                        module = staged;
+                    return module != null;
+                });
+            }
+
+            if (module == null)
+                break;
+            tried.Add($"{module.Name} at look {looks}");
+            ConsoleLog.Info($"places by \"{module.Name}\" at look {looks}");
+            // The button only sets this, and the game starts the animation for it. Without it the game waits for the button for ever.
+            var plain = module.TryCast<ConstructionModule>() ?? throw new CommandFailed($"{module.Name} is no plain module");
+            plain._IsPerformingAnimation_k__BackingField = true;
+            manager.ActivateModule(module);
+            yield return Step.WaitUpTo(12f, () => Built() > before);
+            if (Built() > before)
+                break;
+            ConsoleLog.Info($"nothing was built in: animation {plain._IsPerformingAnimation_k__BackingField}, busy {LocalPlayer.IsInMidAction}, holds {manager.HeldItem?.Name ?? "nothing"}");
+            manager.ResetAll();
+            yield return Step.Wait(1f);
         }
 
-        if (module == null)
+        if (Built() == before)
         {
             var (player, target) = (manager.Player, manager.CurrentTarget);
-            throw new CommandFailed($"the game offers no place for what is in the hand after {looks} looks: holds {manager.HeldItem?.Name ?? "nothing"}, allowed {player?.AllowConstructions}, busy {player?.IsInMidAction}, " +
+            throw new CommandFailed($"{(tried.Count == 0 ? "the game offers no place" : $"nothing was built in by {string.Join(", ", tried)}")} after {looks} looks: offered {(seen.Count == 0 ? "nothing" : string.Join(", ", seen))}, holds {manager.HeldItem?.Name ?? "nothing"}, allowed {player?.AllowConstructions}, busy {player?.IsInMidAction}, " +
                                     $"moves {player?.IsMoving}, enemies {player?.IsFacingEnemies}, cave {player?.IsInCave}, on terrain {manager.CanPlaceOnTerrain}, aims at {(target == null ? "nothing" : $"{target.Transform?.name} {target.HitDistance:0.0} m, ground {target.IsTerrain}")}");
         }
 
-        ConsoleLog.Info($"places by \"{module.Name}\" at look {looks}");
-        manager.ActivateModule(module);
-        yield return Step.Until("the piece to be built in", 12f, () => Built() > before);
         yield return Step.Until("the hands to be free", 10f, () => !LocalPlayer.IsInMidAction);
     }
 
-    /// <summary>A finished shelf for all kinds of things.</summary>
+    /// <summary>A finished shelf that takes the last thing of a recipe for the pot. Racks for heads, weapons and arrows are such things for the game too.</summary>
     public static IEnumerable<Step> Shelf()
     {
         World.RequireHost();
         var system = StructureCraftingSystem.TryGetInstance(out var found) ? found : throw new CommandFailed("the game's building system was not found");
-        StructureRecipe chosen = null;
+        var shelves = new List<StructureRecipe>();
         foreach (var recipe in system._recipeDatabase.Recipes)
         {
             if (recipe != null && !recipe.IsTreeStructure && !recipe.UseFreeFormStructure && recipe.CompletedStructurePrefab != null
                 && recipe.CompletedStructurePrefab.GetComponentInChildren<ItemStorageController>(true) != null)
+                shelves.Add(recipe);
+        }
+
+        if (shelves.Count == 0)
+            throw new CommandFailed("no blueprint is such a shelf");
+        _shelf = null;
+        foreach (var chosen in shelves.OrderBy(r => r.name.Contains("Shelf") ? 0 : r.name.Contains("Trophy") ? 2 : 1).Take(ShelvesToTry))
+        {
+            var before = Near<ItemStorageController>().Select(s => s.Pointer).ToHashSet();
+            var ground = Enemies.DryPlace(LocalPlayer.Transform.position, new Vector2(5f, 12f)) ?? throw new CommandFailed("no dry ground around this player");
+            ItemStorageController built = null;
+            system.PlaceStructureNode(chosen, ground, Quaternion.identity, false, default, true, false, null);
+            yield return Step.Until($"the shelf {chosen.name}", 20f, () => (built = Near<ItemStorageController>().FirstOrDefault(s => !before.Contains(s.Pointer))) != null);
+            yield return Step.Wait(2f);
+            var dish = Dish(built);
+            ConsoleLog.Info($"shelf {chosen.name}: {(dish == null ? "takes nothing for the pot" : $"takes item {dish.Value.Last.ItemId} for {dish.Value.Recipe.Name}")}");
+            if (dish == null)
+                continue;
+            _shelf = built;
+            yield break;
+        }
+
+        throw new CommandFailed($"none of {string.Join(", ", shelves.Select(s => s.name))} takes something for the pot (the first {ShelvesToTry} tried)");
+    }
+
+    /// <summary>A recipe for the pot whose last thing this shelf takes: the fewest things first.</summary>
+    private static (CookingRecipe Recipe, List<(int ItemId, int Count)> Others, (int ItemId, int Count) Last)? Dish(ItemStorageController shelf)
+    {
+        var dishes = new List<(CookingRecipe, List<(int ItemId, int Count)>, (int ItemId, int Count))>();
+        foreach (var recipe in Recipes()._recipes)
+        {
+            if (recipe == null || recipe.Ingredients == null || !recipe._requiresCookingPot || recipe.Ingredients.Count < 2)
+                continue;
+            var things = new List<(int ItemId, int Count)>();
+            foreach (var thing in recipe.Ingredients)
+                things.Add((thing.ItemId, thing.Count));
+            if (things.Any(t => t.ItemId <= 0) || things.Select(t => t.ItemId).Distinct().Count() < things.Count)
+                continue;
+            foreach (var last in things)
             {
-                chosen = recipe;
-                break;
+                if (shelf.TryGetAvailableHook(new ItemInstance(last.ItemId), last.ItemId, out var hook) && hook != null)
+                    dishes.Add((recipe, things.Where(t => t.ItemId != last.ItemId).ToList(), last));
             }
         }
 
-        if (chosen == null)
-            throw new CommandFailed("no blueprint is such a shelf");
-        var before = Near<ItemStorageController>().Count;
-        var ground = Enemies.DryPlace(LocalPlayer.Transform.position, new Vector2(5f, 12f)) ?? throw new CommandFailed("no dry ground around this player");
-        system.PlaceStructureNode(chosen, ground, Quaternion.identity, false, default, true, false, null);
-        yield return Step.Until($"the shelf {chosen.name}", 20f, () => Near<ItemStorageController>().Count > before);
-        yield return Step.Wait(2f);
-        ConsoleLog.Info($"shelf {chosen.name}");
+        return dishes.Count == 0 ? null : dishes.OrderBy(d => d.Item2.Count).ThenBy(d => d.Item3.Count).First();
     }
 
     /// <summary>A pot with water on the nearest fire, and the food bag open there as after the player has opened it.</summary>
@@ -125,49 +183,44 @@ internal static class StoringMore
     private static CookingRecipeDatabase Recipes() =>
         Resources.FindObjectsOfTypeAll<CookingRecipeDatabase>().FirstOrDefault(d => d != null) ?? throw new CommandFailed("the list of recipes was not found");
 
-    /// <summary>The first thing of a recipe goes into the pot, the second one onto the shelf, as fresh as the player had it in the bag.</summary>
+    /// <summary>All but one thing of a recipe go into the pot, the last one onto the shelf, as fresh as the player had it in the bag.</summary>
     public static IEnumerable<Step> Cook()
     {
         var pot = _fire != null ? _fire._cookingPot : throw new CommandFailed("first: store pot");
-        var shelf = Near<ItemStorageController>().FirstOrDefault() ?? throw new CommandFailed("first: store shelf");
-        foreach (var recipe in Recipes()._recipes)
+        var shelf = _shelf != null ? _shelf : throw new CommandFailed("first: store shelf");
+        var (recipe, others, last) = Dish(shelf) ?? throw new CommandFailed("no recipe fits this shelf any more");
+        _second = last.ItemId;
+        shelf.TryGetAvailableHook(new ItemInstance(_second), _second, out var hook);
+        foreach (var thing in others)
         {
-            if (recipe == null || recipe.Ingredients == null || recipe.Ingredients.Count != 2)
-                continue;
-            var (first, second) = (recipe.Ingredients[0], recipe.Ingredients[1]);
-            if (first.ItemId == second.ItemId || !shelf.TryGetAvailableHook(new ItemInstance(second.ItemId), second.ItemId, out var hook) || hook == null)
-                continue;
-            for (var i = 0; i < first.Count; i++)
-                pot.AddItem(new ItemInstance(first.ItemId));
-            _second = second.ItemId;
-            // None of it may be in the bag, or it would be taken from there.
-            if (World.Amount(_second) is var had and > 0)
-                LocalPlayer.Inventory.RemoveItem(_second, had, false, false, false, null, false);
-            LocalPlayer.Inventory.AddItem(_second, second.Count, true, false, null);
-            yield return Step.Wait(1f);
-            var special = 0;
-            for (var i = 0; i < second.Count; i++)
-            {
-                ItemInstance instance = null;
-                foreach (var one in InBag.GetAllItemsOfType(_second))
-                    instance = one ?? instance;
-                if (instance != null && InBag.TryRemoveItem(instance))
-                    special++;
-                else
-                    LocalPlayer.Inventory.RemoveItem(_second, 1, false, false, false, null, false);
-                hook.Storage.ItemInstanceManager.TryAddItem(instance ?? new ItemInstance(_second), false);
-            }
-
-            hook.Storage.OnStorageContentsChanged?.Invoke(_second);
-            yield return Step.Wait(1f);
-            var there = hook.Storage.ItemInstanceManager.GetItemCount(_second);
-            if (there != second.Count || World.Amount(_second) != 0)
-                throw new CommandFailed($"{there} of {second.Count} on the shelf, {World.Amount(_second)} in the bag");
-            ConsoleLog.Info($"{recipe.Name}: {first.Count} x {first.ItemId} in the pot, {second.Count} x {_second} on the shelf, {special} of them with their own freshness");
-            yield break;
+            for (var i = 0; i < thing.Count; i++)
+                pot.AddItem(new ItemInstance(thing.ItemId));
         }
 
-        throw new CommandFailed("no recipe of two things fits this shelf");
+        // None of it may be in the bag, or it would be taken from there.
+        if (World.Amount(_second) is var had and > 0)
+            LocalPlayer.Inventory.RemoveItem(_second, had, false, false, false, null, false);
+        LocalPlayer.Inventory.AddItem(_second, last.Count, true, false, null);
+        yield return Step.Wait(1f);
+        var special = 0;
+        for (var i = 0; i < last.Count; i++)
+        {
+            ItemInstance instance = null;
+            foreach (var one in InBag.GetAllItemsOfType(_second))
+                instance = one ?? instance;
+            if (instance != null && InBag.TryRemoveItem(instance))
+                special++;
+            else
+                LocalPlayer.Inventory.RemoveItem(_second, 1, false, false, false, null, false);
+            hook.Storage.ItemInstanceManager.TryAddItem(instance ?? new ItemInstance(_second), false);
+        }
+
+        hook.Storage.OnStorageContentsChanged?.Invoke(_second);
+        yield return Step.Wait(1f);
+        var there = hook.Storage.ItemInstanceManager.GetItemCount(_second);
+        if (there != last.Count || World.Amount(_second) != 0)
+            throw new CommandFailed($"{there} of {last.Count} on the shelf, {World.Amount(_second)} in the bag");
+        ConsoleLog.Info($"{recipe.Name}: {string.Join(", ", others.Select(o => $"{o.Count} x {o.ItemId}"))} in the pot, {last.Count} x {_second} on the shelf, {special} of them with their own freshness");
     }
 
     /// <summary>The second thing lies in the pot too: what the cog does then.</summary>
