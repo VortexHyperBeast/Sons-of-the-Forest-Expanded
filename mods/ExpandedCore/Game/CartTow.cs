@@ -17,6 +17,10 @@ internal static class CartTow
 
     private static readonly List<(CartObject Cart, CartObject Front)> Train = new();
     private static readonly List<(Collider A, Collider B)> Apart = new();
+    private static readonly TowPace Pace = new();
+    private static readonly Dictionary<IntPtr, (Vector3 At, Quaternion Turn)> Stood = new();
+    private const float MovedBy = 0.01f, TurnedBy = 0.3f;
+    private static double _pulledAt;
     private static string _trainBefore = "";
     private static long _took;
     private static bool _failed;
@@ -38,7 +42,9 @@ internal static class CartTow
         return took;
     }
 
-    public static bool IsBusy => Train.Count > 0 || _driven != null;
+    /// <summary>Something is pulled and moves.</summary>
+    public static bool IsBusy => (Train.Count > 0 && !Pace.Resting) || _driven != null;
+    public static bool IsDriving => _driven != null;
 
     /// <summary>Twice a second: who pulls whom.</summary>
     public static void Look()
@@ -66,6 +72,8 @@ internal static class CartTow
         if (now == _trainBefore)
             return;
         _trainBefore = now;
+        Stood.Clear();
+        Pace.Wake(Now);
         LetTouch();
         foreach (var thing in Carts.Here)
         {
@@ -82,15 +90,15 @@ internal static class CartTow
     {
         if (cart.Pulled != null)
             return;
-        var (at, turn) = (cart.Root.position, cart.Root.eulerAngles.y);
-        cart.Pulled = new Trailer.Pose(at.x, at.z, turn);
-        cart.Sled.SetToKinematic(true);
+        cart.Pulled = PoseOf(cart.Root);
+        if (cart.Sled != null)
+            cart.Sled.SetToKinematic(true);
     }
 
     private static void Free(CartObject cart)
     {
         cart.Pulled = null;
-        if (cart.Alive && !BoltNetwork.isClient)
+        if (cart.Alive && cart.Sled != null && !BoltNetwork.isClient)
             cart.Sled.SetToKinematic(false);
     }
 
@@ -128,13 +136,26 @@ internal static class CartTow
         Carts.Stare();
         if (Train.Count == 0 || _failed)
             return;
+        var now = Now;
+        if (!Pace.Due(now))
+            return;
         var start = Stopwatch.GetTimestamp();
         try
         {
-            foreach (var (cart, front) in Train)
+            var rested = Pace.Resting;
+            if (Pace.Pull(Moved(), IsNear(), now))
             {
-                if (cart.Alive && front.Alive && cart.Pulled != null)
-                    Pull(cart, front);
+                var passed = Mathf.Clamp((float)(now - _pulledAt), 0f, 0.5f);
+                _pulledAt = now;
+                foreach (var (cart, front) in Train)
+                {
+                    if (!cart.Alive || !front.Alive || cart.Pulled == null)
+                        continue;
+                    // While it stood, a guest saw it where the host has it: go on from there.
+                    if (rested)
+                        cart.Pulled = PoseOf(cart.Root);
+                    Pull(cart, front, passed);
+                }
             }
         }
         catch (Exception e)
@@ -147,7 +168,40 @@ internal static class CartTow
         _took += Stopwatch.GetTimestamp() - start;
     }
 
-    private static void Pull(CartObject cart, CartObject front)
+    private static double Now => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
+
+    private static Trailer.Pose PoseOf(Transform root) => root.position is var at ? new Trailer.Pose(at.x, at.z, root.eulerAngles.y) : default;
+
+    /// <summary>Whether a cart at the front of a train is somewhere else than when it moved last.</summary>
+    private static bool Moved()
+    {
+        var moved = false;
+        foreach (var (_, front) in Train)
+        {
+            if (!front.Alive || front.Pulled != null)
+                continue;
+            var (at, turn) = (front.Root.position, front.Root.rotation);
+            if (Stood.TryGetValue(front.Pointer, out var old) && (old.At - at).sqrMagnitude < MovedBy * MovedBy && Quaternion.Angle(old.Turn, turn) < TurnedBy)
+                continue;
+            Stood[front.Pointer] = (at, turn);
+            moved = true;
+        }
+
+        return moved;
+    }
+
+    private static bool IsNear()
+    {
+        foreach (var (cart, front) in Train)
+        {
+            if (Carts.Around.Contains(cart) || Carts.Around.Contains(front))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static void Pull(CartObject cart, CartObject front, float passed)
     {
         var (mine, ahead) = (cart.Layout.Value, front.Layout.Value);
         var (root, puller) = (cart.Root, front.Root);
@@ -166,16 +220,40 @@ internal static class CartTow
 
         var way = Quaternion.Euler(0f, next.Yaw, 0f) * Vector3.forward;
         var middle = new Vector3(next.X, hitch.y, next.Z);
-        var reach = bar * 0.6f;
-        var mask = cart.Sled._groundCollisionLayerMask;
+        var reach = Mathf.Max(0.1f, bar * 0.6f);
+        var mask = cart.Sled != null ? cart.Sled._groundCollisionLayerMask : (LayerMask)~0;
         var (ahead1, up1) = Ground(middle + way * reach, mask);
         var (behind, up2) = Ground(middle - way * reach, mask);
         var turn = Quaternion.LookRotation(ahead1 - behind, up1 + up2);
-        root.SetPositionAndRotation((ahead1 + behind) / 2f, Quaternion.Slerp(root.rotation, turn, Mathf.Clamp01(Time.deltaTime * TurnSpeed * 2f)));
+        root.SetPositionAndRotation((ahead1 + behind) / 2f, Quaternion.Slerp(root.rotation, turn, Mathf.Clamp01(passed * TurnSpeed * 2f)));
     }
 
     private static (Vector3 Place, Vector3 Up) Ground(Vector3 at, LayerMask mask) =>
         Physics.Raycast(at + Vector3.up * FromAbove, Vector3.down, out var hit, FromAbove + Down, mask, QueryTriggerInteraction.Ignore) ? (hit.point, hit.normal) : (at, Vector3.up);
+
+    /// <summary>The first hitching took 44 ms, most of it compiling and reading a DLL (round of test-run420): done with two things of ours instead, while the world loads.</summary>
+    public static void Warm(CartObject cart, CartObject front)
+    {
+        Train.Add((cart, front));
+        try
+        {
+            _ = string.Join(',', Train.Select(t => $"{t.Cart.Pointer}-{t.Front.Pointer}"));
+            _ = Train.Any(t => t.Cart == front);
+            Hitch(cart);
+            KeepApart();
+            _ = Moved();
+            _ = IsNear();
+            Pull(cart, front, 0f);
+            Free(cart);
+        }
+        finally
+        {
+            LetTouch();
+            Train.Clear();
+            Stood.Clear();
+            Pace.Reset();
+        }
+    }
 
     // ---- for the tests: a cart moves without a driver ----
 
@@ -232,6 +310,8 @@ internal static class CartTow
     {
         Train.Clear();
         Apart.Clear();
+        Stood.Clear();
+        Pace.Reset();
         _trainBefore = "";
         _failed = false;
         _driven = null;
