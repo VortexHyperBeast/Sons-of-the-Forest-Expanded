@@ -52,7 +52,7 @@ $player = Start-Job -ArgumentList $game -ScriptBlock {
         foreach ($file in Get-ChildItem "$data/commands/*.cmd") {
             $text = (Get-Content -LiteralPath $file.FullName -Raw).Trim()
             Remove-Item -LiteralPath $file.FullName
-            if ($text -eq 'wait 60' -and (Test-Path "$data/slow")) { Remove-Item "$data/slow"; continue }
+            if ($text -eq 'wait 60' -and (Test-Path "$data/slow")) { continue }
             if ($text -eq 'quit') { [IO.File]::AppendAllText("$game/UserData/ExpandedCore/core.log", "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') INFO the game was closed in an orderly way`n"); Set-Content "$data/closed" ''; continue }
             if ($text -eq 'crash') { Set-Content "$data/closed" ''; continue }
             # A feature that keeps the game from opening a world, as long as it is on.
@@ -124,6 +124,7 @@ try {
     while ("$(Get-Content "$game/UserData/ExpandedTestConsole/round-report.txt" -ErrorAction SilentlyContinue)" -notmatch 'OK nine' -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 200 }
     Test-Step '^FAIL round: one is running' 'round', '-NoStart'
     Test-Step 'PASS pause: the round has stopped' 'pause'
+    Remove-Item "$game/UserData/ExpandedTestConsole/slow"
     Test-Step '^(?!.*=== nine)(?s).*OK ten: 2 of 2.*ROUND done: 2 parts OK, 0 with failures, 0 crashes' 'round', '-NoStart', '-Seconds', '20'
     if ((Get-Content "$game/UserData/ExpandedTestConsole/round-report.txt" -Raw) -notmatch 'PAUSED in ten: paused') { $script:failed++; Write-Output 'BAD  the pause is not in the report' }
     Test-Step 'PASS god on' 'report'
