@@ -128,16 +128,16 @@ internal static class StoringMore
     }
 
     /// <summary>A recipe for the pot whose last thing this shelf takes: the fewest things first.</summary>
-    private static (CookingRecipe Recipe, List<CookingIngredient> Others, CookingIngredient Last)? Dish(ItemStorageController shelf)
+    private static (CookingRecipe Recipe, List<(int ItemId, int Count)> Others, (int ItemId, int Count) Last)? Dish(ItemStorageController shelf)
     {
-        var dishes = new List<(CookingRecipe, List<CookingIngredient>, CookingIngredient)>();
+        var dishes = new List<(CookingRecipe, List<(int ItemId, int Count)>, (int ItemId, int Count))>();
         foreach (var recipe in Recipes()._recipes)
         {
             if (recipe == null || recipe.Ingredients == null || !recipe._requiresCookingPot || recipe.Ingredients.Count < 2)
                 continue;
-            var things = new List<CookingIngredient>();
+            var things = new List<(int ItemId, int Count)>();
             foreach (var thing in recipe.Ingredients)
-                things.Add(thing);
+                things.Add((thing.ItemId, thing.Count));
             if (things.Any(t => t.ItemId <= 0) || things.Select(t => t.ItemId).Distinct().Count() < things.Count)
                 continue;
             foreach (var last in things)

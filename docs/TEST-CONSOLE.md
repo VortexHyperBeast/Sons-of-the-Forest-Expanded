@@ -94,8 +94,8 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `store open`, `store close`, `store mat 415 1`, `store craft Torch` | both | the inventory; things from the bag onto the mat; what the cog does |
 | `store empty 392`, `store fill 392` | both | none of it in the bag, or as many as fit |
 | `store plan 392 6`, `store hold 10`, `store built 392 4` | host plans, both use | a blueprint that wants at least 6; the build key held at the nearest one; the number of pieces in it |
-| `store place` | both | looks at up to 24 places on the ground and builds in what is in the hand, by the game's free building; if none will do it says what the game sees |
-| `store shelf`, `store pot`, `store cook`, `store cooked`, `store leave` | host | a shelf for anything; pot with water on the nearest fire and the food bag open; one thing of a recipe in the pot, the other on the shelf; starts cooking; closes the bag |
+| `store place` | both | looks at up to 24 places on the ground and builds in what is in the hand, by the game's free building with its button; three places are tried, and if none will do it says what the game sees |
+| `store shelf`, `store pot`, `store cook`, `store cooked`, `store leave` | host | a shelf that takes food for the pot (up to six kinds are tried); pot with water on the nearest fire and the food bag open; all but one thing of a recipe in the pot, the last one on the shelf; starts cooking; closes the bag |
 | `store far`, `store back` | both | 60 to 100 m away from the shelf and back |
 | `goggles on`, `goggles off` | both | gives, puts on or takes off the game's night vision goggles, with batteries |
 | `film NAME 6 at Moose` | both | 2 to 12 pictures shortly after each other, `NAME-1.png` and so on; the view follows him |
