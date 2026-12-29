@@ -21,6 +21,12 @@ jobs:
       - name: Test the script of the test console
         shell: powershell
         run: ./tests/console-test.ps1
+      - name: Test the script that writes the results
+        shell: powershell
+        run: ./tests/results-test.ps1
+      - name: Test the check before an upload
+        shell: bash
+        run: python tests/push-results-test.py
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -58,7 +64,8 @@ jobs:
           add test TestConsole ExpandedTestConsole
           # The licence of the menu look asks for its text in every copy.
           for p in player test; do cp mods/ExpandedMenus/THIRD-PARTY.md $p/Mods/ExpandedMenus/; done
-          cp tools/ally.ps1 tools/console.ps1 docs/TEST-*.md docs/steps/*.txt test/
+          cp tools/ally.ps1 tools/console.ps1 tools/results.ps1 tools/*-round.cmd docs/TEST-*.md docs/steps/*.txt test/
+          echo "test-run${{ github.run_number }}, commit ${GITHUB_SHA::7}" > test/build.txt
           cp THIRD-PARTY-NOTICES.md player/
           cp THIRD-PARTY-NOTICES.md test/
           # Only these files may ever leave the build: nothing made from the game.
@@ -121,6 +128,7 @@ jobs:
           ./ally.ps1
           ./basics-solo.txt
           ./batch-round.txt
+          ./build.txt
           ./carry-solo.txt
           ./carts-guest.txt
           ./carts-host.txt
@@ -172,6 +180,7 @@ jobs:
           ./map-solo.txt
           ./menus-solo.txt
           ./menus-title.txt
+          ./pause-round.cmd
           ./peace-guest.txt
           ./peace-host.txt
           ./peace-solo.txt
@@ -181,6 +190,9 @@ jobs:
           ./repair-guest.txt
           ./repair-host.txt
           ./repair-solo.txt
+          ./result-lines.txt
+          ./results.ps1
+          ./resume-round.cmd
           ./retest-solo.txt
           ./river-solo.txt
           ./round6-guest.txt
