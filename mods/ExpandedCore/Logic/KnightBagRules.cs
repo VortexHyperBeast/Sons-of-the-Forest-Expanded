@@ -42,36 +42,40 @@ public static class KnightBagRules
     public static Sight Look(bool seen, bool there, float seconds) =>
         seen ? Sight.Seen : seconds < (there ? 3f : 0.5f) ? Sight.Wait : Sight.Missing;
 
-    /// <summary>The place with the most room between the other things, near the middle if there are several.</summary>
-    public static (float X, float Z, float Room) FreeSpot(IReadOnlyList<(float X, float Z)> things)
+    /// <summary>
+    /// Where it lies in the picture of the opened inventory (0 to 1 from the bottom left): on the ground left below the bag if nothing else is there,
+    /// else where the most room is, away from the edges and from health and stamina at the bottom right. Room is in heights of the picture.
+    /// </summary>
+    public static (float X, float Y, float Room) SpotInView(IReadOnlyList<(float X, float Y)> things, float wide)
     {
         const float step = 0.04f;
-        const float enough = 0.3f;
-        const float edges = 0.05f; // Single things far outside do not count as part of the layout.
-        if (things.Count == 0)
-            return (0f, 0f, enough);
-        var xs = things.Select(t => t.X).OrderBy(x => x).ToList();
-        var zs = things.Select(t => t.Z).OrderBy(z => z).ToList();
-        var skip = (int)(things.Count * edges);
-        var (left, right, near, far) = (xs[skip], xs[xs.Count - 1 - skip], zs[skip], zs[zs.Count - 1 - skip]);
-        var (middleX, middleZ) = ((left + right) / 2f, (near + far) / 2f);
-        var best = (X: middleX, Z: middleZ, Room: -1f);
-        var bestAway = float.MaxValue;
-        for (var x = left; x <= right + step / 2f; x += step)
-        for (var z = near; z <= far + step / 2f; z += step)
+        const float enough = 0.16f;
+        var best = (X: 0.13f, Y: 0.14f, Room: RoomAt(0.13f, 0.14f));
+        if (best.Room >= enough)
+            return best;
+        for (var y = 0.12f; y <= 0.8f; y += step)
+        for (var x = 0.1f; x <= 0.9f; x += step)
         {
-            var room = MathF.Min(enough, things.Min(t => Distance(t.X - x, t.Z - z)));
-            var away = Distance(x - middleX, z - middleZ);
-            if (room < best.Room - 0.001f || (room < best.Room + 0.001f && away >= bestAway))
+            if (x > 0.78f && y < 0.35f)
                 continue;
-            (best, bestAway) = ((x, z, room), away);
+            var room = RoomAt(x, y);
+            if (room > best.Room + 0.001f)
+                best = (x, y, room);
         }
 
         return best;
+
+        float RoomAt(float x, float y)
+        {
+            var room = 1f;
+            foreach (var thing in things)
+                room = MathF.Min(room, Distance((thing.X - x) * wide, thing.Y - y));
+            return room;
+        }
     }
 
-    /// <summary>How much smaller it is shown to fit between the others.</summary>
-    public static float Scale(float width, float room) => width <= 0f ? 1f : Math.Clamp(room * 1.8f / width, 0.45f, 1f);
+    /// <summary>How much smaller it is shown: about a quarter of the picture from corner to corner.</summary>
+    public static float Scale(float size, float pictureHigh) => size <= 0f ? 1f : Math.Clamp(pictureHigh * 0.27f / size, 0.2f, 1f);
 
     private static float Distance(float x, float z) => MathF.Sqrt(x * x + z * z);
 }

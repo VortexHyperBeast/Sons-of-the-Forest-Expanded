@@ -1,9 +1,9 @@
-using System.Diagnostics;
-using System.Runtime.InteropServices;
 using Sons.Gameplay;
 using TheForest.Items.Inventory;
 using TheForest.Utils;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace ExpandedTestConsole;
 
@@ -13,7 +13,7 @@ internal static class KnightBag
     private const int ItemId = 630;
     private const float Near = 25f;
     private const float Wait = 12f;
-    private const int KeyE = 0x45;
+    private const int KeyE = 19; // UnityEngine.InputSystem.Key.E
     private const string Usage = "knightbag give, second, store, key, open, close, take, drop, drain, charge, count 1, clear";
 
     private static float _charge = -1f;
@@ -31,7 +31,7 @@ internal static class KnightBag
             "give" => Give(),
             "second" => Second(),
             "store" => Store(() => CoreCommands.Run("knightbag press")),
-            "key" => Store(PressKey),
+            "key" => Store(TapKey),
             "open" => View(true),
             "close" => View(false),
             "take" => Take(),
@@ -220,26 +220,36 @@ internal static class KnightBag
 
     private static string Describe() => $"in the hand {(Holding ? 1 : 0)}, in the inventory {Stored}, on the ground near {OnGround()}, view {LocalPlayer.CurrentView}";
 
-    /// <summary>The real key, which goes to whatever window is in front: only pressed when that is the game.</summary>
-    private static void PressKey()
+    /// <summary>
+    /// The key E as the keyboard itself would report it, given to the game's input: goes through the game's own action, and the window need not be in front.
+    /// </summary>
+    private static void TapKey()
     {
-        GetWindowThreadProcessId(GetForegroundWindow(), out var owner);
-        if (owner != Process.GetCurrentProcess().Id)
-            throw new CommandFailed("the game's window is not in front, so the key was not pressed");
-        keybd_event(KeyE, (byte)MapVirtualKey(KeyE, 0), 0, UIntPtr.Zero);
-        Thread.Sleep(80);
-        keybd_event(KeyE, (byte)MapVirtualKey(KeyE, 0), 2, UIntPtr.Zero);
+        var keyboard = Keyboard.current ?? throw new CommandFailed("the game knows no keyboard");
+        // Without the focus the game switches the keyboard off.
+        if (!keyboard.enabled)
+            InputSystem.EnableDevice(keyboard);
+        var now = Time.realtimeSinceStartupAsDouble;
+        Send(keyboard, true, now);
+        Send(keyboard, false, now + 0.05);
     }
 
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetForegroundWindow();
-
-    [DllImport("user32.dll")]
-    private static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
-
-    [DllImport("user32.dll")]
-    private static extern uint MapVirtualKey(uint code, uint type);
-
-    [DllImport("user32.dll")]
-    private static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+    private static unsafe void Send(Keyboard keyboard, bool down, double time)
+    {
+        const int head = 20; // What every event begins with: kind, size, device, time, number.
+        const int keys = 24;
+        var size = keys + (int)keyboard.stateBlock.alignedSizeInBytes;
+        var memory = stackalloc byte[size];
+        new Span<byte>(memory, size).Clear();
+        *(int*)memory = 'S' << 24 | 'T' << 16 | 'A' << 8 | 'T';
+        *(ushort*)(memory + 4) = (ushort)size;
+        *(ushort*)(memory + 6) = (ushort)keyboard.deviceId;
+        *(double*)(memory + 8) = time;
+        *(int*)(memory + head) = 'K' << 24 | 'E' << 16 | 'Y' << 8 | 'S';
+        if (down)
+            memory[keys + KeyE / 8] = 1 << (KeyE % 8);
+        var pointer = default(InputEventPtr);
+        *(byte**)&pointer = memory;
+        InputSystem.QueueEvent(pointer); // Copies it.
+    }
 }
