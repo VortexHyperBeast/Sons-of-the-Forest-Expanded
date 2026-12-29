@@ -234,6 +234,7 @@ function Invoke-Round([bool]$Again) {
 
     # The part is not noted as done, so "round" begins it again, in a new world and with all its features.
     function Suspend-Round([string]$Part, [string]$Why) {
+        if (Test-GameGone) { Save-Lost $Part }
         Stop-Game
         Add-Report "PAUSED in ${Part}: $Why. `"round`" goes on with this part"
         $checked = Test-OldSaves
