@@ -364,7 +364,7 @@ internal sealed partial class Gyros : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld || LocalPlayer.Transform == null)
+        if (!Session.Ready || !LocalPlayer.IsInWorld || LocalPlayer.Transform == null || !MapArt.Ready())
             return false;
         _inWorldSince = Time.realtimeSinceStartup;
         _doing = "makes the model";
@@ -373,6 +373,11 @@ internal sealed partial class Gyros : IFeature
         GyroHud.Build();
         if (!Known)
             GyroBlueprint.Warm();
+        // What the first outline, the first seat and the first flight need cost 10 to 40 ms each (measured).
+        GyroPlacer.Warm();
+        GyroRide.Warm();
+        var trial = new GyroFlight(new GyroSolid()) { Position = LocalPlayer.Transform.position.ToPlain() + Numerics.Vector3.UnitY * 30f, Velocity = Numerics.Vector3.UnitZ * 20f, Power = 1f };
+        trial.Update(new GyroInput(1f, 0.1f, 0.1f), 0.1f);
         return true;
     }
 
@@ -398,13 +403,13 @@ internal sealed partial class Gyros : IFeature
         }
 
         GyroSound.Register();
-        _doing = "blueprint";
+        (_partWorst, _worstPart) = (0, "");
+        Part("blueprint");
         if (walks)
             GyroBlueprint.Update(now);
-        _doing = "flies";
         foreach (var view in Views.Values)
             Move(view, now, Time.deltaTime);
-        _doing = "rides";
+        Part("rides");
         Ride(now);
         if (!walks)
         {
@@ -412,18 +417,21 @@ internal sealed partial class Gyros : IFeature
         }
         else if (GyroPlacer.Active)
         {
-            _doing = "shows where to build";
+            Part("shows where to build");
             GyroPlacer.Update(now);
         }
         else if (!GyroRide.Riding)
         {
-            _doing = "looks for the player's hands";
+            Part("looks for the player's hands");
             Hands(now);
         }
 
+        Part("text");
         GyroHud.Update();
+        KeepLooking(now);
         _awake = IsAwake();
-        _doing = "";
+        Part("");
+        _doing = _worstPart;
     }
 
     private static void SwitchedOff()
@@ -441,8 +449,21 @@ internal sealed partial class Gyros : IFeature
         }
     }
 
+    // The part that took longest is named in the list of what costs time.
+    private static long _partSince, _partWorst;
+    private static string _worstPart = "";
+
+    private static void Part(string name)
+    {
+        var now = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (_doing != "" && now - _partSince > _partWorst)
+            (_partWorst, _worstPart) = (now - _partSince, _doing);
+        (_partSince, _doing) = (now, name);
+    }
+
     private static void Move(View view, float now, float seconds)
     {
+        Part("model");
         var data = view.Data;
         view.Model ??= new GyroModel($"ExpandedGyro{data.Id}");
         view.Model.Show(true);
@@ -467,9 +488,11 @@ internal sealed partial class Gyros : IFeature
             Show(view, now, seconds);
         }
 
+        Part("model");
         view.Model.Solid = !view.Mine && !data.Moving;
         view.Model.Place(view.Position, view.Pose.Turn());
         view.Model.Spin(view.Pose.Rotor, view.Health > 0f ? view.Pose.Power : 0f, seconds);
+        Part("sound");
         view.Sound.Update(view.Position, view.Pose.Power, view.Pose.Rotor, view.Velocity.Length(), view.Health > 0f);
     }
 
@@ -486,6 +509,7 @@ internal sealed partial class Gyros : IFeature
             view.Model.SetSolidNow(false);
         }
 
+        Part("flies");
         var flight = view.Flight;
         var piloted = view == _ridden;
         view.Solid.LookAtWater(view.Position);
@@ -511,6 +535,7 @@ internal sealed partial class Gyros : IFeature
         if (now < view.NextSend || view.RestsToSend == 0 || !BoltNetwork.isRunning)
             return;
         view.NextSend = now + SendEvery;
+        Part("tells the others");
         if (rests)
             view.RestsToSend--;
         SendPose(view, now, rests);
@@ -597,5 +622,6 @@ internal sealed partial class Gyros : IFeature
         _changed = _lateFailed = false;
         _inWorldSince = NotYet;
         _test = null;
+        ForgetTrial();
     }
 }
