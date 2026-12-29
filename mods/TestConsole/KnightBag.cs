@@ -230,8 +230,8 @@ internal static class KnightBag
         if (!keyboard.enabled)
             InputSystem.EnableDevice(keyboard);
         var now = Time.realtimeSinceStartupAsDouble;
-        Send(keyboard, true, now);
-        Send(keyboard, false, now + 0.05);
+        Send(keyboard, true, now - 0.06);
+        Send(keyboard, false, now - 0.01);
     }
 
     private static unsafe void Send(Keyboard keyboard, bool down, double time)

@@ -277,6 +277,9 @@ internal static class KnightShelf
         var ray = camera.ViewportPointToRay(new Vector3(spot.X, spot.Y, 0f));
         var down = Vector3.Dot(ray.direction, up);
         var far = down < -0.05f ? (height - Vector3.Dot(ray.origin - feet, up)) / down : 1f;
+        // Stones and slopes can be higher than the bag: never inside them.
+        if (Physics.Raycast(ray, out var ground, far, camera.cullingMask, QueryTriggerInteraction.Ignore))
+            far = ground.distance;
         _spot = layout.InverseTransformPoint(ray.origin + ray.direction * far);
         _placed = true;
         CoreLog.Info(FormattableString.Invariant($"knight v: lies in the inventory at {spot.X:0.00} {spot.Y:0.00} of the screen, {far:0.00} m from the camera, room {spot.Room:0.00}, {seen.Count} of {Others.Count} places in view"));

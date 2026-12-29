@@ -15,6 +15,9 @@ knightbag give
   knightbag store
     core knightbag stored 1
     core knightbag hidden
+    knightbag open
+      until 10 knightbag seen
+      picture knightbag-open
     knightbag take
       knightbag charge
       knightbag count 1
@@ -45,7 +48,7 @@ knightbag give
     knightbag count 1
     core knightbag hidden
 core knightbag on
-# The real key, only if the game is the front window
+# The key E through the game's own input, the window need not be in front
 until 5 knightbag offered
 knightbag key
   knightbag take
