@@ -29,7 +29,8 @@ core printers print bunker
   wait 3
   core printers own paper 1
   until 10 core printers page open
-# PART 3: break it, take the laptop
+# PART 3: break it, take the laptop. Free as soon as the blueprint was taken
+until 5 core printers free bunker
 core printers break bunker
 wait 2
 core printers laptop bunker
@@ -41,13 +42,13 @@ core printers collect
   core printers own parts 1
   core printers own laptop 1
   core printers loose 0
-# PART 4: build both, with two solar panels
-# Far away from the bunker, or it does not get its printer again. One more blueprint, so that this part can run when the print failed
+# PART 4: build both from the book. "supply" gives what the parts above did not bring, so that this runs in any case
+# Far away from the bunker, or it does not get its printer again
 core printers goto start
 wait 8
 goto apart
 wait 3
-give 8392 1
+core printers supply
 until 10 core printers page open
 give 416 2
 give 418 4
@@ -56,43 +57,58 @@ core printers place
   wait 3
   core printers plans 2
   core printers build
-    wait 4
-    core printers plans 0
-    until 20 core printers homes 2
-    picture printer-home
-    core printers power off
-    core printers linked 0
-    core printers wire
-    wait 4
-    core printers wire
-    until 20 core printers power on
-    until 20 core printers linked 1
-    # PART 5: it prints at home; without power it waits
-    core printers resin home
-    wait 2
-    core printers print home
-      wait 10
-      core printers printing home
-      core printers unwire
-      until 10 core printers power off
-      wait 5
-      core printers wire
-      until 10 core printers power on
-      core printers printing home
-      core printers saved
-      until 120 core printers printed home
-      core printers take home
-      wait 3
-      core printers own paper 3
-    # PART 6: destroyed, everything comes back as parts
-    core printers break home
-    core printers laptop home
-    wait 3
-    core printers homes 0
-    core printers loose 2
-    core printers saved
-    core printers collect
-# PART 7: the bunker has its printer again, because everybody is far away
+  wait 4
+  core printers plans 0
+  until 20 core printers homes 2
+  picture printer-home
+# PART 5: real power from two solar panels. "putup" puts up what was not built, so that this runs in any case
+core printers putup
+until 20 core printers homes 2
+core printers power off
+core printers linked 0
+core printers wire
+wait 4
+core printers wire
+  until 20 core printers power on
+  until 20 core printers linked 1
+  core printers unwire
+  until 10 core printers power off
+  wait 5
+  core printers wire
+  until 10 core printers power on
+# PART 6: it prints at home; without power it waits. Power by command, so that this runs in any case
+core printers join
+core printers current on
+until 20 core printers linked 1
+core printers resin home
+wait 2
+core printers print home
+  wait 10
+  core printers printing home
+  core printers current off
+  until 10 core printers waits home
+  wait 5
+  core printers waits home
+  core printers current on
+  until 10 core printers printing home
+  core printers saved
+  until 120 core printers printed home
+  core printers saved
+  picture printer-done
+  core printers take home
+  wait 3
+  core printers own paper more
+  until 5 core printers free home
+core printers current real
+# PART 7: destroyed, everything comes back as parts
+core printers break home
+core printers laptop home
+wait 3
+core printers homes 0
+core printers loose 2
+core printers saved
+core printers collect
+# PART 8: the bunker has its printer again, because everybody is far away
 until 30 core printers back
 core printers status
 core cost

@@ -15,16 +15,19 @@ namespace ExpandedCore;
 /// </summary>
 internal static class PrinterChecks
 {
-    private const string Usage = "FAIL printers status, ready, page open/closed, goto bunker/home/start, resin, print, printing, done, printed, waits (bunker/home), take, own parts/laptop/paper N, " +
-        "collect, place, plans N, build, homes N, wire, unwire, power on/off, linked N, break/laptop/gone/back (bunker/home), loose N, saved, on/off";
+    private const string Usage = "FAIL printers status, ready, page open/closed, goto bunker/home/start, resin, print, printing, done, printed, waits, free (bunker/home), take, own parts/laptop/paper N/more, " +
+        "collect, supply, place, plans N, build, putup, homes N, wire, join, unwire, power on/off, current on/off/real, linked N, break/laptop/gone/back (bunker/home), loose N, saved, on/off";
     private const float Ahead = 3f;
     private const float Beside = 1.5f;
     private const float FarFromBunkers = 70f;
     private const float PanelReach = 30f;
     private const float PanelBeside = 3f;
     private const float CollectFrom = 12f;
+    private const float LooseNear = 30f;
+    private const float PutUpAhead = 6f;
 
     private static float _resinBefore;
+    private static int _paperBefore;
     private static Vector3? _start;
 
     public static string Run(string line)
@@ -49,25 +52,30 @@ internal static class PrinterChecks
             "print" => Print(which),
             "printing" => With(which, (p, _) => Judge(p.IsPrinting && !p.IsPaused, Describe(p))),
             "waits" => With(which, (p, _) => Judge(p.IsPrinting && p.IsPaused, Describe(p))),
-            "printed" => With(which, (p, _) => Judge(p.HasCompletedPrintsOnTheBed && _resinBefore - p.CurrentResinVolume is > 98f and < 102f, $"{Describe(p)}, used {_resinBefore - p.CurrentResinVolume:0} ml")),
-            "done" => With(which, (p, _) => Judge(p.HasCompletedPrintsOnTheBed, Describe(p))),
+            "printed" => With(which, (p, _) => Judge(PrinterPlate.IsFinished(p) && _resinBefore - p.CurrentResinVolume is > 98f and < 102f, $"{Describe(p)}, used {_resinBefore - p.CurrentResinVolume:0} ml")),
+            "done" => With(which, (p, _) => Judge(PrinterPlate.IsFinished(p), Describe(p))),
+            "free" => With(which, (p, _) => Judge(!PrinterPlate.IsBusy(p), Describe(p))),
             "take" => With(which, (p, _) => Take(p)),
             "own" => Own(which, words),
             "collect" => Collect(),
+            "supply" => Supply(),
             "place" => Place(),
             "plans" => Count(which, PrinterPlans.Placed().Count, "unfinished blueprints"),
             "build" => Build(),
+            "putup" => PutUp(),
             "homes" => Count(which, HomePrinters.All.Count(h => h.Structure && h.Device), "rebuilt and with their device"),
             "wire" => Connect(),
+            "join" => Join(),
             "unwire" => Unwire(),
             "power" => Power(which == "on"),
+            "current" => Current(which),
             "linked" => Count(which, HomePrinters.All.Where(h => h.Laptop).Sum(h => h.Printers.Count), "printers on laptops"),
             "break" => Break(which, false),
             "laptop" => Break(which, true),
             "gone" => Shown(false),
             "back" => Shown(true),
             "saved" => Saved(),
-            "loose" => Count(which, HomePrinters.LooseItems, "things on the ground"),
+            "loose" => Count(which, HomePrinters.LooseNear(Here, LooseNear), "things on the ground near"),
             _ => Usage,
         };
     }
@@ -95,7 +103,7 @@ internal static class PrinterChecks
     }
 
     private static string Describe(Resin3dPrinter p) => FormattableString.Invariant(
-        $"{(p.IsPrinting ? p.IsPaused ? "waiting" : "printing" : p.HasCompletedPrintsOnTheBed ? "finished" : "free")} {p._timeInCurrentPrintJob:0} s, resin {p.CurrentResinVolume:0} of {p.MaxResinVolume:0} ml");
+        $"{(p.IsPrinting ? p.IsPaused ? "waiting" : "printing" : PrinterPlate.IsFinished(p) ? "finished" : "free")} {p._timeInCurrentPrintJob:0} s ({p.PrintJobPercentComplete:0.##}), {PrinterPlate.Things(p).Count} on the plate, the game counts {p._printedItemGameObjects?.Count ?? 0}, resin {p.CurrentResinVolume:0} of {p.MaxResinVolume:0} ml");
 
     private static Vector3 Here => LocalPlayer.Transform.position;
 
@@ -160,7 +168,7 @@ internal static class PrinterChecks
     /// <summary>What the keys at the laptop do.</summary>
     private static string Print(string which) => With(which, (printer, laptop) =>
     {
-        if (printer.IsPrinting || printer.HasCompletedPrintsOnTheBed)
+        if (PrinterPlate.IsBusy(printer))
             return $"FAIL busy: {Describe(printer)}";
         var at = -1;
         var offers = laptop._availableBlueprints;
@@ -199,17 +207,15 @@ internal static class PrinterChecks
 
     private static string Take(Resin3dPrinter printer)
     {
-        var before = Amount(PrinterItems.Paper);
-        foreach (var print in printer._printedItemGameObjects.ToArray())
-        {
-            var pickup = print ? print.GetComponentInChildren<PickUp>() : null;
-            if (!pickup || pickup._itemId != PrinterItems.Paper)
-                continue;
-            pickup.Collect();
-            return $"PASS taken, had {before}, now {Amount(PrinterItems.Paper)}";
-        }
-
-        return $"FAIL no blueprint on the plate: {Describe(printer)}";
+        // A player cannot take it earlier, and taken by code the game never gets the printer free again.
+        if (!PrinterPlate.IsFinished(printer))
+            return $"FAIL not finished: {Describe(printer)}";
+        _paperBefore = Amount(PrinterItems.Paper);
+        var pickup = PrinterPlate.Things(printer).FirstOrDefault(p => p._itemId == PrinterItems.Paper);
+        if (!pickup)
+            return $"FAIL no blueprint on the plate: {Describe(printer)}";
+        pickup.Collect();
+        return $"PASS taken, had {_paperBefore}, now {Amount(PrinterItems.Paper)}";
     }
 
     private static int Amount(int item) => LocalPlayer.Inventory.AmountOf(item, true, false);
@@ -217,7 +223,24 @@ internal static class PrinterChecks
     private static string Own(string which, string[] words)
     {
         var item = which switch { "parts" => PrinterItems.Parts, "laptop" => PrinterItems.Laptop, _ => PrinterItems.Paper };
-        return Count(words.Length > 2 ? words[2] : "", Amount(item), $"{which} in the inventory");
+        var wanted = words.Length > 2 ? words[2] : "";
+        return wanted == "more" ? Judge(Amount(item) > _paperBefore, $"{Amount(item)} {which} in the inventory, {_paperBefore} before the last print was taken") : Count(wanted, Amount(item), $"{which} in the inventory");
+    }
+
+    /// <summary>What an earlier part of the test should have brought and did not, so that the next part runs in any case.</summary>
+    private static string Supply()
+    {
+        var given = new List<string>();
+        foreach (var (item, name) in new[] { (PrinterItems.Parts, "parts"), (PrinterItems.Laptop, "laptop"), (PrinterItems.Paper, "blueprint") })
+        {
+            if (Amount(item) > 0)
+                continue;
+            LocalPlayer.Inventory.AddItem(item, 1, true, false, null);
+            given.Add(name);
+        }
+
+        return Judge(Amount(PrinterItems.Parts) > 0 && Amount(PrinterItems.Laptop) > 0 && Amount(PrinterItems.Paper) > 0,
+            given.Count == 0 ? "the player has everything" : $"given by command: {string.Join(", ", given)}");
     }
 
     /// <summary>What lies near, as if walked over and picked up.</summary>
@@ -253,6 +276,21 @@ internal static class PrinterChecks
         return "PASS both placed";
     }
 
+    /// <summary>Puts up what could not be built, as the mod does for a saved one that the game forgot.</summary>
+    private static string PutUp()
+    {
+        if (BoltNetwork.isClient)
+            return "FAIL only on the host";
+        var missing = new[] { false, true }.Where(laptop => !HomePrinters.All.Any(h => h.Structure && h.Saved.IsLaptop == laptop)).ToList();
+        foreach (var laptop in missing)
+        {
+            var place = Ground(Here + LocalPlayer.Transform.TransformDirection(new Vector3(laptop ? Beside / 2f : -Beside / 2f, 0f, PutUpAhead)));
+            PrinterItems.Spawn(PrinterPlans.Recipe(laptop)._builtPrefab, place, Quaternion.Euler(0f, LocalPlayer.Transform.eulerAngles.y, 0f));
+        }
+
+        return missing.Count == 0 ? "PASS both were built already" : $"PASS put up by command: {string.Join(", ", missing.Select(l => l ? "laptop" : "printer"))}";
+    }
+
     /// <summary>Puts in what is missing, one by one. The things themselves are taken from the player as when building by hand.</summary>
     private static string Build()
     {
@@ -266,8 +304,10 @@ internal static class PrinterChecks
                 var item = node.GetNextRequiredIngredientId();
                 if (item <= 0 || Amount(item) == 0)
                     return $"FAIL item {item} is missing after {added}";
-                var before = Amount(item);
-                if (!node.TryAddIngredient(item, 1, true))
+                var (before, inside) = (Amount(item), node.CountAddedIngredients());
+                // "By this player" needs the building animation, without it the game throws (seen with logs). A guest has to say it, or the host is not told.
+                node.TryAddIngredient(item, 1, BoltNetwork.isClient);
+                if (node && node.CountAddedIngredients() == inside)
                     return $"FAIL item {item} was refused after {added}";
                 if (Amount(item) == before)
                     LocalPlayer.Inventory.RemoveItem(item, 1, false, true);
@@ -301,6 +341,25 @@ internal static class PrinterChecks
         foreach (var other in hooks.Skip(1).Concat(panels).Where(w => !hooks[0].IsConnectedWithWire(w)))
             hooks[0].ConnectWith(other);
         return $"PASS {hooks.Count} devices and {panels.Count} solar panels on one wire";
+    }
+
+    /// <summary>Only what was built, without solar panels.</summary>
+    private static string Join()
+    {
+        var hooks = HomePrinters.All.Where(h => h.Structure && h.Wire).Select(h => h.Wire).ToList();
+        if (hooks.Count < 2)
+            return $"FAIL {hooks.Count} devices";
+        foreach (var other in hooks.Skip(1).Where(w => !hooks[0].IsConnectedWithWire(w)))
+            hooks[0].ConnectWith(other);
+        return $"PASS {hooks.Count} devices on one wire";
+    }
+
+    private static string Current(string which)
+    {
+        if (which is not ("on" or "off" or "real"))
+            return Usage;
+        HomePrinters.TestPower = which == "real" ? null : which == "on";
+        return $"PASS power {(which == "real" ? "comes from the wires" : $"is {which} by command")}";
     }
 
     private static string Unwire()

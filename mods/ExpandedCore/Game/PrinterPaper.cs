@@ -118,7 +118,7 @@ internal static class PrinterPaper
         }
 
         var printer = laptop._connectedPrinter;
-        if (printer && (printer.IsPrinting || printer.HasCompletedPrintsOnTheBed))
+        if (PrinterPlate.IsBusy(printer))
             return; // Somebody still gets this one.
         offers.RemoveAt(at);
         if (laptop._currentBlueprintIndex >= offers.Count)
