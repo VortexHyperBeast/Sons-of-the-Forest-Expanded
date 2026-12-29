@@ -98,7 +98,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             Carts.Patch(harmony);
             Carts.Init();
         }, inGame: CartBlueprint.AddToGame);
-        Parts.Add("knight v", () => new KnightV());
+        Parts.Add("knight v", () => new KnightV(), patches: new[] { typeof(KnightV) });
         Parts.Add("logs", () => new Logs(), patches: new[] { typeof(Logs) });
         Parts.Add("flashlight", () => new Flashlight(), Flashlight.Patch);
         Parts.Add("goggles", () => new Goggles(), afterSettings: () => Settings.GoggleKey.Notify(Goggles.SwitchKey));

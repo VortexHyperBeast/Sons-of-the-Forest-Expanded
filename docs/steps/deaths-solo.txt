@@ -39,10 +39,12 @@ core deaths drop
   core deaths fetch
     until 10 deaths bag no
     core deaths mine 392 8
-# PART 3: really
+# PART 3: really. On the Knight V: going down takes the rider off
+knightv on
 god off
 core deaths die
   until 20 deaths down
+    until 10 knightv walking
     until 5 deaths time
     picture deaths-down
     core deaths wake
