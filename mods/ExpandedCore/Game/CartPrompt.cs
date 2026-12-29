@@ -13,13 +13,15 @@ internal static class CartPrompt
     private const float Straight = 0.93f; // Where the game offers something too, one has to look at the crates themselves.
     private const float InFront = 0.45f; // Outside the wood, not inside it.
     private const float NearEvery = 0.25f;
+    private const float BestEvery = 0.1f;
 
     private static readonly List<CartObject> Close = new();
     private static GameObject _prompt;
     private static CartObject _quiet;
-    private static float _nextNear;
+    private static float _nextNear, _nextBest;
 
-    public static bool IsNear => Close.Count > 0;
+    /// <summary>Only then every frame counts: the button moves with the view, and its key must be heard.</summary>
+    public static bool IsShown => At != null;
 
     /// <summary>The cart the player could open right now.</summary>
     public static CartObject At { get; private set; }
@@ -35,7 +37,19 @@ internal static class CartPrompt
                 Close.AddRange(Carts.Around.Where(o => o.Id != 0 && o.Alive && o.Layout != null && Vector3.Distance(o.PromptAt, me) < Around));
         }
 
-        At = Close.Count == 0 || CartScreen.IsBusy || !Sons.Input.InputSystem.InputMapping.@default.enabled ? null : Best();
+        if (CartScreen.IsBusy || Close.Count == 0 || At is { Alive: false })
+        {
+            At = null;
+            _nextBest = 0f;
+        }
+        else if (now >= _nextBest)
+        {
+            _nextBest = now + BestEvery;
+            At = Sons.Input.InputSystem.InputMapping.@default.enabled ? Best() : null;
+            // Again and again: the game switches seats on when somebody gets up.
+            At?.Quiet(true);
+        }
+
         Show(At);
         if (At != null && Sons.Input.InputSystem.InputMapping.@default.Use.WasPressedThisFrame())
             Use(At);
@@ -90,8 +104,6 @@ internal static class CartPrompt
             _quiet = cart;
         }
 
-        // Again and again: the game switches seats on when somebody gets up.
-        cart?.Quiet(true);
         if (cart == null)
         {
             if (_prompt != null && _prompt.activeSelf)
@@ -99,16 +111,37 @@ internal static class CartPrompt
             return;
         }
 
-        if (_prompt == null)
-        {
-            _prompt = new GameObject("Expanded prompt");
-            SonsUiTools.CreateLinkUi(_prompt.transform, "screen.use", Reach + 1f);
-        }
-
+        Build();
         var way = LocalPlayer.MainCamTr.position - cart.PromptAt;
         _prompt.transform.position = cart.PromptAt + way.normalized * Mathf.Min(InFront, way.magnitude * 0.4f);
         if (!_prompt.activeSelf)
             _prompt.SetActive(true);
+    }
+
+    private static void Build()
+    {
+        if (_prompt != null)
+            return;
+        _prompt = new GameObject("Expanded prompt");
+        SonsUiTools.CreateLinkUi(_prompt.transform, "screen.use", Reach + 1f);
+    }
+
+    /// <summary>The first button took up to 16 ms of compiling: done once with a thing of ours, while the world loads.</summary>
+    public static void Warm(CartObject cart)
+    {
+        Close.Add(cart);
+        try
+        {
+            _ = Best();
+            _ = cart.GameOffers;
+            cart.Quiet(true);
+            Show(cart);
+            Show(null);
+        }
+        finally
+        {
+            Close.Clear();
+        }
     }
 
     private static void LetGameSpeak()
@@ -121,6 +154,7 @@ internal static class CartPrompt
     {
         Close.Clear();
         At = null;
+        _nextNear = _nextBest = 0f;
         LetGameSpeak();
         _quiet = null;
         if (_prompt != null)

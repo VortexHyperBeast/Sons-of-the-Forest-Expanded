@@ -170,6 +170,9 @@ internal sealed class CartLooks
 
     // ---- shapes ----
 
+    /// <summary>While the world loads the game may not have its pictures yet: they are looked up again at the first real use.</summary>
+    public static void ForgetShapes() => Shapes.Clear();
+
     public static Mesh CrateMesh(Vector3 size) => Meshes.TryGetValue(size, out var mesh) && mesh != null ? mesh : Meshes[size] = MeshOf(CrateShape.All(size.x, size.y, size.z), "Expanded crate");
 
     public static Mesh MeshOf(IEnumerable<CrateShape.Board> boards, string name)

@@ -55,7 +55,7 @@ internal sealed class Carts : IFeature
     private static string _doing = "";
 
     public string Name => "carts";
-    public float Rest => CartPrompt.IsNear || CartScreen.IsBusy || CartTow.IsBusy || _stare != null ? 0f : 0.1f;
+    public float Rest => CartPrompt.IsShown || CartScreen.IsBusy || CartTow.IsDriving || _stare != null ? 0f : 0.1f;
     public string Doing => _doing;
     public long TakeHooked() => CartTow.TakeTime();
 
@@ -210,7 +210,42 @@ internal sealed class Carts : IFeature
         _ = CartLooks.Wood;
         _ = CartLooks.CrateMesh(CartLooks.OnGround().Size);
         _ = CartItems.Sorted(CartItems.Bag().Append((CartBlueprint.LogId, 1)).Append((CartBlueprint.PlankId, 1)));
+        Warm();
         return true;
+    }
+
+    /// <summary>Two piles with a log in front of the eyes, hitched, looked at and gone again before anything is drawn.</summary>
+    private static void Warm()
+    {
+        _doing = "tries it out";
+        var things = new List<CartObject>();
+        try
+        {
+            var at = LocalPlayer.MainCamTr.position + LocalPlayer.MainCamTr.forward * 2f;
+            for (var i = 0; i < 2; i++)
+            {
+                var cart = Cart.FromHost(int.MaxValue - i, FormattableString.Invariant($"{(int)CartKind.Pile};;0;{at.x:0.##};{at.y:0.##};{at.z + i * 0.5f:0.##};{CartBlueprint.LogId}:1"));
+                var thing = CartObject.PileAt(cart, 0f);
+                things.Add(thing);
+                thing.Root.gameObject.AddComponent<BoxCollider>();
+                thing.Draw(cart);
+            }
+
+            CartPrompt.Warm(things[0]);
+            CartTow.Warm(things[0], things[1]);
+        }
+        catch (Exception e)
+        {
+            CoreLog.Info($"carts: could not be tried out while loading, their first use is slower: {e.Message}");
+        }
+
+        foreach (var thing in things)
+        {
+            thing.Root.gameObject.SetActive(false);
+            thing.Forget();
+        }
+
+        CartLooks.ForgetShapes();
     }
 
     public void Update(float now)
