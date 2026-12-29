@@ -34,7 +34,7 @@ Characters who are led (riders, allies, traders, kidnappers, scouts, Kelvin) sto
 - **One fault of ours is explained:** `CancelFindPath` makes the cancelled search report an error, which ends whatever walk was begun meanwhile (`FindPathFailed` right after our own way).
 - **The main cause is not proven.** The paths of the island and the distance of the way's end are not it.
 - **So now (`Walks.cs`, `Logic/PathWalk.cs`):** the game goes first. Whoever has not come 0.4 m within 1.2 s is led by the mod: way from the game's map of walkable ground, the game's walking animation, its steps count as far as they fit the speed, and he is turned and kept on the way. Next time he does not wait again. The host does it; guests get position and animation as for everybody.
-- Whoever leads somebody says it again every 2 s while `Creatures.Stands`; `Creatures.WhyNot` tells how it goes, `Creatures.GoalOf` where to. Never read `_moveToTarget` or `_hasPath` for that.
+- Whoever leads somebody says it again every 2 s while `Creatures.Stands`; `Creatures.WhyNot` tells how it goes, `Creatures.GoalOf` where to, `Creatures.EndsShort` that the walkable ground ends before the goal: count that as arrived if it is near enough, otherwise he never gets there. Never read `_moveToTarget` or `_hasPath` for that.
 - `core walks probe` (also `probe kelvin`, `probe virginia`), about 45 s, then `walks probed`. Each way changes one thing:
 
 | Way | If he walks here but not in `Held` |

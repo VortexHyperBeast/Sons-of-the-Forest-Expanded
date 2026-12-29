@@ -14,7 +14,7 @@ public enum Habit
 /// <summary>Cannibals look for a player they lost, answer what players always do, and get around obstacles. They never know more than they saw.</summary>
 public static class HunterRules
 {
-    public const float SearchesFor = 40f;
+    public const float SearchesFor = 60f;
     public const float LooksFor = 4f;
     public const float Arrived = 2.5f;
     /// <summary>A kill from further away than this was a shot or a throw.</summary>
@@ -28,6 +28,9 @@ public static class HunterRules
     public const float HidesFrom = 8f;
     public const float HidesFor = 5f;
     public const float CoverWithin = 14f;
+    /// <summary>Seconds somebody gets for a way before he gives it up: ways are longer than the straight line, and he does not start at once.</summary>
+    public static float TimeFor(float metres, float speed) => 6f + 1.6f * metres / Math.Max(0.5f, speed);
+
     private const float Ahead = 18f;
     private const float Aside = 14f;
 

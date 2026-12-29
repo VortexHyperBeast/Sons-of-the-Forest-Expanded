@@ -25,7 +25,7 @@ One PC, a new world: `console host alone`, then `console run kelvin-solo.txt` (8
 | Part | Right when |
 |---|---|
 | 1 | after the player is suddenly gone somebody looks at two places at least |
-| 2 | somebody hides behind a tree (FAIL without trees within 14 m) |
+| 2 | somebody goes behind a tree and gets there (FAIL without trees within 14 m) |
 | 3 | they get energy back for dodging (`tired` takes it away first; FAIL there names their stats) |
 | 4 | somebody goes around, or for a wall |
 | 5 | a scout walks around the house, sees a wall, gets home; raiders go for that wall |

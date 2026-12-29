@@ -20,6 +20,7 @@ internal sealed class Kidnapping : IFeature
     private const float PullSpeed = 2.4f;
     private const float Behind = 1.1f;
     private const float Strays = 30f;
+    private const float NearEnough = 4.5f; // Kelvin lies where nobody can walk.
     private const float LongestApproach = 25f;
 
     private static readonly SafeMode Safe = new();
@@ -219,7 +220,8 @@ internal sealed class Kidnapping : IFeature
         if (!_pulls)
         {
             var body = him.transform.position;
-            if (Vector3.Distance(place, body) < 2f)
+            var left = Vector3.Distance(place, body);
+            if (left < 2f || (left < NearEnough && Creatures.EndsShort(_kidnapper) != null))
             {
                 (_pulls, _began, _orderedAt) = (true, now, 0f);
                 Listen(true);
@@ -227,7 +229,7 @@ internal sealed class Kidnapping : IFeature
             }
             else if (now - _began > LongestApproach)
             {
-                Escapes(null, FormattableString.Invariant($"the kidnapper did not get to him in time, {Vector3.Distance(place, body):0} m left, {Creatures.WhyNot(_kidnapper)}"));
+                Escapes(null, FormattableString.Invariant($"the kidnapper did not get to him in time, {left:0} m left, {Creatures.WhyNot(_kidnapper)}"));
             }
             else if (!Cannibals.Busy(_kidnapper) && (now - _orderedAt > 3f || Creatures.Stands(_kidnapper) && now - _orderedAt > 1f))
             {

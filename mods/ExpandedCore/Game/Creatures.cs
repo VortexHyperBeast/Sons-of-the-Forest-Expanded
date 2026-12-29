@@ -132,6 +132,9 @@ internal static class Creatures
     /// <summary>He was told to walk and neither walks nor looks for a way.</summary>
     public static bool Stands(VailActor actor) => !Walks.Goes(actor) && (!actor._hasMoveToTarget || actor._moveToTarget == null || (!actor._hasPath && !actor._waitingForPath));
 
+    /// <summary>He came as near as the walkable ground goes: metres from there to the goal, otherwise null. Many places next to walls, trees and rocks are like that.</summary>
+    public static float? EndsShort(VailActor actor) => Walks.EndsShort(actor);
+
     /// <summary>Where he walks to, by the game or by us, null when he stands.</summary>
     public static Vector3? GoalOf(VailActor actor) => Walks.GoalOf(actor) ?? (actor._hasMoveToTarget && actor._moveToTarget != null ? actor._moveToTarget.position : null);
 

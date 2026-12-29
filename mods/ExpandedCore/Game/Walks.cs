@@ -67,6 +67,10 @@ internal static class Walks
 
     public static Vector3? GoalOf(VailActor actor) => Goes(actor) ? All[actor.Pointer].To : null;
 
+    /// <summary>We led him as near as the walkable ground goes: metres from there to the goal. Null while he still gets nearer.</summary>
+    public static float? EndsShort(VailActor actor) =>
+        All.TryGetValue(actor.Pointer, out var walk) && walk.Id == actor.UniqueId && walk.Ours && walk.Short > 0f && (walk.Way == null ? walk.Fails > 0 : walk.Way.Over) ? walk.Short : null;
+
     /// <summary>Null when the game leads him.</summary>
     public static string Describe(VailActor actor)
     {
@@ -101,6 +105,8 @@ internal static class Walks
             Begun++;
         }
 
+        if (Flat(walk.To, to) > 1f)
+            walk.Short = 0f;
         (walk.To, walk.Whom, walk.Speed, walk.StopAt, walk.Feature, walk.AskedAt) = (to, whom, speed, stopAt, feature, now);
         if (!walk.Ours && Learned.Contains(walk.Id))
             Take(walk, now);

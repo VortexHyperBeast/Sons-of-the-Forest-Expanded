@@ -17,7 +17,10 @@ internal sealed class Scouts : IFeature
     private const string DataName = "scouts";
     private const float LooksEvery = 0.5f;
     private const float ChanceEvery = 15f;
-    private const float LongestWay = 14f;
+    private const float WalkSpeed = 3f;
+    private const float NearEnough = 15f; // The way ends there: he looks from there.
+    private const float WallsWithin = 20f;
+    private const int MostWalls = 24, MostThings = 6;
     private const float NoBodyFor = 60f;
     private const float GoneAfter = 8f; // Somebody who runs home and is no longer near enough for a body.
     private const float SentEvery = 5f;
@@ -38,10 +41,11 @@ internal sealed class Scouts : IFeature
     private static Vector3 _base;
     private static List<(float X, float Z)> _round = new();
     private static (Vector3 Place, float Weakness)? _weakest;
-    private static float _began, _walksSince, _toldAt, _thereSince, _bodySeen, _health, _raidUntil, _sentAt;
+    private static float _began, _givesUp, _walksSince, _toldAt, _thereSince, _bodySeen, _health, _raidUntil, _sentAt;
     private static bool _spotted, _now, _leaves;
     private static string _last = "nobody came yet";
-    private static int _walls, _hits;
+    private static int _walls, _hits, _looks;
+    private static readonly Dictionary<string, int> InTheWay = new(); // For tests: what hid the walls from him.
 
     private float _nextLook, _nextChance, _nextRaid;
 
@@ -69,7 +73,8 @@ internal sealed class Scouts : IFeature
         _readFrom = null;
         _now = _leaves = false;
         _last = "nobody came yet";
-        (_walls, _hits) = (0, 0);
+        (_walls, _hits, _looks) = (0, 0, 0);
+        InTheWay.Clear();
         (_nextLook, _nextChance, _nextRaid) = (0f, 0f, 0f);
     }
 
@@ -239,6 +244,8 @@ internal sealed class Scouts : IFeature
         var nearest = players.Count == 0 ? 999f : players.Min(p => Vector3.Distance(p, place));
         if (_phase == Scouting.Looks && (_leaves || nearest < ScoutRules.SeenAt || _body.GetHealth() < _health - 1f || now - _began > ScoutRules.Longest || _stop >= _round.Count))
         {
+            if (_thereSince < 0f)
+                Look(place); // What he sees before he turns away.
             var early = _stop < _round.Count && !_leaves;
             (_phase, _walksSince, _leaves) = (Scouting.Leaves, 0f, false);
             Say($"he leaves{(early ? " because a player is near" : "")}, he saw {(_weakest is { } seen ? $"a weak place ({seen.Weakness:0.00})" : "no wall")}");
@@ -276,20 +283,23 @@ internal sealed class Scouts : IFeature
         if (_thereSince >= 0f || _stop >= _round.Count)
             return;
         var (x, z) = _round[_stop];
-        if (Tactics.Distance(place.x, place.z, x, z) < 6f)
+        var left = Tactics.Distance(place.x, place.z, x, z);
+        if (left < 6f || (left < NearEnough && Creatures.EndsShort(_body) != null))
         {
             _thereSince = now;
             Look(place);
         }
-        else if (now - _walksSince > LongestWay)
+        else if (now > _givesUp)
         {
+            Say(FormattableString.Invariant($"he does not get to stop {_stop + 1}, {left:0} m left, {Creatures.WhyNot(_body)}, and looks from there"));
+            Look(place);
             NextStop(now);
         }
         else if (now - _toldAt > 2f && Creatures.Stands(_body) && Wild.Ground(new Vector3(x, 0f, z), 8f) is { } still)
         {
             // The second and third time his way is looked for differently.
             _toldAt = now;
-            Creatures.Walk(_body, still, 3f, 1.5f, "scouts");
+            Creatures.Walk(_body, still, WalkSpeed, 1.5f, "scouts");
         }
     }
 
@@ -302,7 +312,9 @@ internal sealed class Scouts : IFeature
             if (Wild.Ground(new Vector3(x, 0f, z), 8f) is not { } place)
                 continue;
             _round[_stop] = (place.x, place.z);
-            Creatures.Walk(_body, place, 3f, 1.5f, "scouts");
+            var from = _body.transform.position;
+            _givesUp = now + HunterRules.TimeFor(Tactics.Distance(from.x, from.z, place.x, place.z), WalkSpeed);
+            Creatures.Walk(_body, place, WalkSpeed, 1.5f, "scouts");
             return;
         }
     }
@@ -321,14 +333,17 @@ internal sealed class Scouts : IFeature
         return place + away * 20f;
     }
 
-    /// <summary>From his eyes to the base, a few directions. Whatever is in the way hides what is behind it.</summary>
+    /// <summary>From his eyes to the walls of the base. Whatever is in the way hides what is behind it.</summary>
     private static void Look(Vector3 place)
     {
+        _looks++;
         var eyes = place + Vector3.up * 1.6f;
-        var middle = _base + Vector3.up;
-        foreach (var angle in new[] { 0f, -7f, 7f, -15f, 15f })
+        var walls = Homestead.Pieces(_base, WallsWithin).Where(p => ScoutRules.Weakness(Homestead.KindOf(p), 1f) > 0f).Select(Middle).OrderBy(p => Vector3.Distance(p, eyes)).Take(MostWalls).ToList();
+        if (walls.Count == 0)
+            Hides("no walls at the base");
+        foreach (var wall in walls)
         {
-            if (LookAt(eyes, eyes + Quaternion.Euler(0f, angle, 0f) * (middle - eyes)) is not { } seen)
+            if (LookAt(eyes, wall) is not { } seen)
                 continue;
             _walls++;
             if (_weakest == null || seen.Weakness > _weakest.Value.Weakness)
@@ -336,15 +351,46 @@ internal sealed class Scouts : IFeature
         }
     }
 
+    private static Vector3 Middle(Structure piece)
+    {
+        var collider = piece.GetComponentInChildren<Collider>();
+        return collider == null ? piece.transform.position + Vector3.up : collider.bounds.center;
+    }
+
+    private static void Hides(string what) => InTheWay[what] = InTheWay.GetValueOrDefault(what) + 1;
+
+    /// <summary>The first wall in this direction. He sees past people and between beams and posts, not through anything else.</summary>
     private static (Vector3 Place, float Weakness)? LookAt(Vector3 from, Vector3 to)
     {
-        if (!Physics.Raycast(from, (to - from).normalized, out var hit, Sight, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.collider == null)
-            return null;
-        var piece = hit.collider.GetComponentInParent<Structure>();
-        if (piece == null)
-            return null;
-        var weakness = ScoutRules.Weakness(Homestead.KindOf(piece), Homestead.HealthOf(piece));
-        return weakness > 0f ? (hit.point, weakness) : null;
+        var way = (to - from).normalized;
+        var left = Math.Min(Sight, Vector3.Distance(from, to) + 1f);
+        for (var i = 0; i < MostThings && left > 0f; i++)
+        {
+            if (!Physics.Raycast(from, way, out var hit, left, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || hit.collider == null)
+            {
+                Hides("nothing hit");
+                return null;
+            }
+
+            var piece = hit.collider.GetComponentInParent<Structure>();
+            if (piece != null)
+            {
+                var weakness = ScoutRules.Weakness(Homestead.KindOf(piece), Homestead.HealthOf(piece));
+                if (weakness > 0f)
+                    return (hit.point, weakness);
+            }
+            else if (hit.collider.GetComponentInParent<VailActor>() == null)
+            {
+                Hides(LayerMask.LayerToName(hit.collider.gameObject.layer));
+                return null;
+            }
+
+            from = hit.point + way * 0.1f;
+            left -= hit.distance + 0.1f;
+        }
+
+        Hides("posts and people");
+        return null;
     }
 
     private static void GotAway()
@@ -447,7 +493,7 @@ internal sealed class Scouts : IFeature
                 continue;
             if (Wild.StatOf(actor, "AngerStat") is { } anger && anger._currentValue < 70f)
                 anger._currentValue = 70f;
-            if (distance > 5f)
+            if (distance > 5f && !(distance < 10f && Creatures.EndsShort(actor) != null))
             {
                 if (body == IntPtr.Zero && Creatures.Holds(actor))
                     continue;
@@ -483,7 +529,7 @@ internal sealed class Scouts : IFeature
         if (BoltNetwork.isClient)
             return "FAIL only the host knows";
         var hours = Tribes.Book == null ? 0f : Tribes.Hours;
-        var state = FormattableString.Invariant($"{_phase}, {(_phase == Scouting.None ? "" : _body != null ? "near, " : "too far for a body, ")}stop {_stop + 1} of {_round.Count}, walls seen {_walls}, weakest {_weakest?.Weakness ?? 0f:0.00}, tribe {_book.Tribe} knows a place until {_book.Until - hours:0} h, next in {_book.NextAt - hours:0} h, raiders {Raiders.Count}, sent to walls {_hits}; last: {_last}");
+        var state = FormattableString.Invariant($"{_phase}, {(_phase == Scouting.None ? "" : _body != null ? "near, " : "too far for a body, ")}stop {Math.Min(_stop + 1, _round.Count)} of {_round.Count}, looked {_looks} times, in the way {(InTheWay.Count == 0 ? "nothing" : string.Join(", ", InTheWay.OrderByDescending(t => t.Value).Take(5).Select(t => $"{t.Key} {t.Value}")))}, walls seen {_walls}, weakest {_weakest?.Weakness ?? 0f:0.00}, tribe {_book.Tribe} knows a place until {_book.Until - hours:0} h, next in {_book.NextAt - hours:0} h, raiders {Raiders.Count}, sent to walls {_hits}; last: {_last}");
         switch (text)
         {
             case "" or "status":
