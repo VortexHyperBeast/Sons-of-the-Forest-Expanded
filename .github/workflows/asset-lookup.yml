@@ -32,3 +32,6 @@ jobs:
       - name: Faces of the players on one skeleton
         if: ${{ contains(github.event.head_commit.message, '[faces]') }}
         run: pip install -q numpy && python3 tools/faces-lookup.py server
+      - name: Flowing water
+        if: ${{ contains(github.event.head_commit.message, '[water]') }}
+        run: python3 tools/water-lookup.py server
