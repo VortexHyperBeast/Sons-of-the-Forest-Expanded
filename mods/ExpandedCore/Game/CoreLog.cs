@@ -36,22 +36,35 @@ internal static class CoreLog
     /// <summary>The disk is slow, so another thread writes. Safe from any thread.</summary>
     private static void Write(string kind, string text) => Waiting.Add($"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {kind} {Redact.Text(text)}{Environment.NewLine}");
 
+    /// <summary>While the game closes: it does not wait for the other thread, so this one writes everything itself.</summary>
+    public static void Last(string text)
+    {
+        if (_file == null)
+            return;
+        Info(text);
+        while (Waiting.TryTake(out var line))
+            Append(line);
+    }
+
     private static void WriteWaiting()
     {
         foreach (var line in Waiting.GetConsumingEnumerable())
+            Append(line);
+    }
+
+    private static void Append(string line)
+    {
+        for (var attempt = 0; attempt < 20; attempt++)
         {
-            for (var attempt = 0; attempt < 20; attempt++)
+            try
             {
-                try
-                {
-                    lock (Lock)
-                        File.AppendAllText(_file, line);
-                    break;
-                }
-                catch (IOException)
-                {
-                    Thread.Sleep(50); // Somebody is reading it.
-                }
+                lock (Lock)
+                    File.AppendAllText(_file, line);
+                return;
+            }
+            catch (IOException)
+            {
+                Thread.Sleep(50); // Somebody is reading it.
             }
         }
     }

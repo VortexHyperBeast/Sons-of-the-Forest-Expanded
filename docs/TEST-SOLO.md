@@ -5,14 +5,19 @@ Console commands only. The script starts the game, opens private new worlds (nev
 1. Game closed. Unzip `ExpandedTest.zip` into a new folder. `console install`, then `ally check`: all PASS, old saves unchanged. If not, stop and report.
 2. `console round new` in a process of its own that keeps running (a round lasts longer than most time limits). Do not touch the game meanwhile.
 3. To look in between: `UserData/ExpandedTestConsole/round-report.txt` in the game folder has one line per finished part.
-4. If a pause is needed or the script was ended: end the script, close the game, later `console round` (without `new`). It goes on with the part that was cut off, in a new world.
-5. The end is the line `ROUND done`. Close the game, `ally check`: old saves unchanged. If they changed, report that before anything else.
-6. Send `UserData/ExpandedTestConsole/round.zip` (report, logs, small pictures) and the last `ally check`. Nothing else is needed, no pictures by hand.
+4. Pause: double-click "Pause the test round" on the desktop (`console pause`), or close the game in the normal way. The round writes its files, closes the game and stays closed; the report says `PAUSED in X`. "Go on with the test round" (`console round`, without `new`) begins part X again in a new world, with all features on. A pause is no crash.
+5. The end is `ROUND done`. The script then closes the game and runs `ally check` itself. `FAIL` there: report that before anything else.
+6. Results, no logs to read and no report to write by hand: `round.zip` holds `results/overview.md` and one small file per part, already without private details. Put `round.zip` into the project files; a cloud thread runs `python3 tools/push-results.py round.zip --names names.txt` in a clone of this repository (names.txt: account and PC names, kept outside the repository). It searches once more and puts only these files on the branch `test-results` (no build starts). Then send one line: PASS or FAIL of the saves, the link to the overview, what the pictures show.
+   - `FAIL results: private details are left`: nothing was written. It says what kind and where; tell the build thread, don't upload by hand.
+   - `FAIL results: Steam's account names were not found`: put them, one per line, into `UserData/ExpandedTestConsole/private-names.txt` and run `console results`. In co-op the partner's Steam name and PC name belong in there too. This file never leaves the PC.
+   - Pictures and whole logs are only in `round.zip`, never on GitHub.
+
+## Reading the results
+Each thread reads only its own part: `git fetch origin test-results && git show FETCH_HEAD:latest/kelvin-solo.md` (`latest/overview.md` for all). `latest/` has the newest result of every part, `runs/` every round. Wanted lines of the logs that should always be in a part's file: a line in `docs/steps/result-lines.txt`.
+`core cost` over its limit is a NOTE and the part stays OK; only `basics-solo` (idle) fails for it. Single long frames of our own (3 ms or more) are listed in each part and the longest in the overview.
 
 ## New since the last round (test-run352: 2 h 36 min, 2 of 35 parts OK, no crash)
 Fixes in nearly every part, none of them run in the game yet. Expect about 3 hours (estimated): fewer steps are skipped now. Same steps as above; besides that:
-- `core cost` judges only the mod's own work now, so its PASS cannot be compared with test-run352. Report for each part its own average, the average "with stalls" and "longest with the game's and Windows' stalls", all three from the `core cost` line.
-- Copy into the report, from `core.log`: all lines with `knight v:`, `hands:`, `walks:`, `ziplines:`, `kelvin:`, `hunters:`, `scouts:`. From `console.log`: all lines "the game wrote a world in", `store place`, `core solar battery`, `core river status`, and the goggles' "frames" lines.
 - `STUCK before` lines came twice (goggles, printer) and should be gone.
 
 ## Only the newest batch
@@ -22,7 +27,8 @@ Batch of 2026-12-28: `retest-solo` (part 3: calls for help), `virginia-solo` ("h
 
 ## What the lines mean
 - `OK`, `BAD`: the part ran to its end; the lines under it are what failed. Go on, do not repeat it.
-- `CRASH`: the game closed or stopped answering. The feature of that part is switched off (`UserData/ExpandedCore/off.txt`; the menus: `Mods/ExpandedMenus.dll.off`), the rest goes on in a new world.
+- `PAUSED in X`: paused, or the game was closed by hand. Not a fault.
+- `CRASH`: the game ended by itself or stopped answering. The feature of that part is switched off (`UserData/ExpandedCore/off.txt`; the menus: `Mods/ExpandedMenus.dll.off`), the rest goes on in a new world.
 - `STUCK before X`: the player could not be freed from a window or scene, X began in a new world. Its cause is in the part before X.
 - `LEFT OUT`: needs a feature that was switched off after a crash.
 - `NO WORLD`: a new world did not open twice. From then on every part starts the game with only its own features, which shows whose fault it is; this takes longer.

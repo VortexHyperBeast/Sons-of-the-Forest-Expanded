@@ -48,14 +48,17 @@ internal sealed class Hands : IFeature
         _next = 0f;
     }
 
-    /// <summary>After dying: the game takes the knife in hand by itself there, and cutting the rope must not be interrupted. Slow, so only asked in need.</summary>
+    /// <summary>
+    /// After dying: the game takes the knife in hand by itself there, and cutting the rope must not be interrupted.
+    /// The player always carries the script of that scene; its stage only exists while the scene plays.
+    /// </summary>
     private static bool IsCaptured
     {
         get
         {
-            foreach (var scene in UnityEngine.Object.FindObjectsOfType<PlayerDeathCutsceneBase>())
+            foreach (var scene in LocalPlayer.GameObject.GetComponentsInChildren<PlayerDeathCutsceneBase>(true))
             {
-                if (scene != null && !scene._isCoopPlayerProxy)
+                if (scene != null && !scene._isCoopPlayerProxy && scene._cutsceneStageGameObject != null)
                     return true;
             }
 

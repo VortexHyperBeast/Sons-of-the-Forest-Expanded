@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid())
 $game = Join-Path $root 'game'; $package = Join-Path $root 'package'
 New-Item -ItemType Directory -Force -Path "$game/Mods", "$game/UserData", "$package/Mods/ExpandedTestConsole" | Out-Null
-Copy-Item (Join-Path $PSScriptRoot '../tools/console.ps1') $package
+Copy-Item (Join-Path $PSScriptRoot '../tools/console.ps1'), (Join-Path $PSScriptRoot '../tools/results.ps1') $package
 Set-Content "$package/Mods/ExpandedTestConsole.dll" 'dll'; Set-Content "$package/Mods/ExpandedTestConsole/manifest.json" '{}'
 $shell = (Get-Process -Id $PID).Path
 $script:failed = 0
@@ -52,6 +52,8 @@ $player = Start-Job -ArgumentList $game -ScriptBlock {
         foreach ($file in Get-ChildItem "$data/commands/*.cmd") {
             $text = (Get-Content -LiteralPath $file.FullName -Raw).Trim()
             Remove-Item -LiteralPath $file.FullName
+            if ($text -eq 'wait 60' -and (Test-Path "$data/slow")) { continue }
+            if ($text -eq 'quit') { [IO.File]::AppendAllText("$game/UserData/ExpandedCore/core.log", "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') INFO the game was closed in an orderly way`n"); Set-Content "$data/closed" ''; continue }
             if ($text -eq 'crash') { Set-Content "$data/closed" ''; continue }
             # A feature that keeps the game from opening a world, as long as it is on.
             if ($text -eq 'host alone' -and (Test-Path "$data/poison") -and -not (@(Get-Content "$game/UserData/ExpandedCore/off.txt" -ErrorAction SilentlyContinue) -match '^all but')) { $text = 'bad world' }
@@ -62,6 +64,7 @@ $player = Start-Job -ArgumentList $game -ScriptBlock {
             if ($text -like 'open*') { Set-Content "$data/open" $text }
             $result = if ($text -like 'bad*' -or $why) { 'FAIL' } else { 'PASS' }
             Add-Line "2026-01-01 00:00:00 INFO #$($file.BaseName) start: $text"
+            if ($text -eq 'core cost') { $result = 'FAIL'; $why = ': 0.312 ms per frame of its own (limit 0.2), 0.331 with stalls, longest of its own 3.12 ms (limit 3), longest with the game''s and Windows'' stalls 54.60 ms; map: 0 errors' }
             Add-Line "2026-01-01 00:00:00 $result #$($file.BaseName) $text$why"
         }
         Start-Sleep -Milliseconds 100
@@ -99,6 +102,31 @@ try {
     # No world with all features: every part runs with its own ones only.
     Set-Content "$game/UserData/ExpandedTestConsole/poison" ''
     Test-Step '(?s)NO WORLD at two.*BAD two.*CRASH.*three.*OK four.*OK five' 'round', 'new', '-NoStart', '-Seconds', '20'
+    Remove-Item "$game/UserData/ExpandedTestConsole/poison"
+    # Slow is a note, but not in the idle world of basics-solo. The results come with the round.
+    Set-Content "$game/UserData/ExpandedTestConsole/private-names.txt" 'Somebody Private'
+    Set-Content "$package/ally.ps1" 'Write-Output "PASS check: all 6 old save files are unchanged, 1 new files"'
+    Set-Content "$package/batch-round.txt" 'new world', 'basics-solo |', 'eight | logs'
+    Set-Content "$package/basics-solo.txt" 'core cost'; Set-Content "$package/eight.txt" 'core cost', '  god on'
+    Test-Step '(?s)BAD basics-solo: 0 of 1.*OK eight: 2 of 2 steps, 0 failed.*NOTE core cost: 0.312.*1 parts OK, 1 with failures.*PASS check: all 6.*PASS results: 3 files' 'round', 'batch', '-NoStart', '-Seconds', '20'
+    if ((Get-Content "$game/UserData/ExpandedTestConsole/round/results/overview.md" -Raw) -notmatch 'Old saves: all 6 old') { $script:failed++; Write-Output 'BAD  the overview does not have the check of the saves' }
+    # Closed by hand: a pause and no crash, nothing is switched off, and the same part comes again.
+    Set-Content "$package/batch-round.txt" 'new world', 'nine | carts', 'ten | logs'
+    Set-Content "$package/nine.txt" 'god on', 'quit', 'time day'; Set-Content "$package/ten.txt" 'wait 60', 'god on'
+    Test-Step '^(?!.*CRASH)(?s)(?!.*OK ten).*PAUSED in nine: the game was closed by hand.*PASS round paused in nine' 'round', 'batch', '-NoStart', '-Seconds', '20'
+    if (Test-Path "$game/UserData/ExpandedCore/off.txt") { $script:failed++; Write-Output 'BAD  a feature was switched off although the game was closed by hand' }
+    if (-not (Test-Path "$game/UserData/ExpandedTestConsole/round.zip")) { $script:failed++; Write-Output 'BAD  no round.zip after the pause' }
+    # Paused from another window
+    Set-Content "$package/nine.txt" 'god on'; Set-Content "$game/UserData/ExpandedTestConsole/slow" ''
+    Test-Step '^FAIL pause: no round' 'pause'
+    $waiting = Start-Process $shell -PassThru -WindowStyle Hidden -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$package/console.ps1`" round -NoStart -Seconds 60 -Game `"$game`""
+    $until = (Get-Date).AddSeconds(30)
+    while ("$(Get-Content "$game/UserData/ExpandedTestConsole/round-report.txt" -ErrorAction SilentlyContinue)" -notmatch 'OK nine' -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 200 }
+    Test-Step '^FAIL round: one is running' 'round', '-NoStart'
+    Test-Step 'PASS pause: the round has stopped' 'pause'
+    Remove-Item "$game/UserData/ExpandedTestConsole/slow"
+    Test-Step '^(?!.*=== nine)(?s).*OK ten: 2 of 2.*ROUND done: 2 parts OK, 0 with failures, 0 crashes' 'round', '-NoStart', '-Seconds', '20'
+    if ((Get-Content "$game/UserData/ExpandedTestConsole/round-report.txt" -Raw) -notmatch 'PAUSED in ten: paused') { $script:failed++; Write-Output 'BAD  the pause is not in the report' }
     Test-Step 'PASS god on' 'report'
     New-Item -ItemType Directory -Force "$game/UserData/ExpandedCore" | Out-Null
     Set-Content "$game/UserData/ExpandedCore/core.log" '2026-01-01 00:00:00 PASS loaded', '2026-01-01 00:00:01 FAIL x'

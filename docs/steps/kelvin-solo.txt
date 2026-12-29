@@ -94,7 +94,10 @@ build base
   core kelvin trees
   core kelvin jobs idle
   until 60 kelvin jobs routine
-# PART 7: what he learned is kept
+# PART 7: how he can be led (answers: lines "walks:" in core.log)
+core walks probe kelvin
+  until 80 walks probed
+# PART 8: what he learned is kept
 core kelvin skill trees 40
 core kelvin saved
 core kelvin status

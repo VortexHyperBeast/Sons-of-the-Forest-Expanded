@@ -98,7 +98,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             Carts.Patch(harmony);
             Carts.Init();
         }, inGame: CartBlueprint.AddToGame);
-        Parts.Add("knight v", () => new KnightV());
+        Parts.Add("knight v", () => new KnightV(), patches: new[] { typeof(KnightV) });
         Parts.Add("logs", () => new Logs(), patches: new[] { typeof(Logs) });
         Parts.Add("flashlight", () => new Flashlight(), Flashlight.Patch);
         Parts.Add("goggles", () => new Goggles(), afterSettings: () => Settings.GoggleKey.Notify(Goggles.SwitchKey));
@@ -163,6 +163,9 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
 
         CoreLog.Info($"scene {sonsScene}, the mod took {clock.ElapsedMilliseconds} ms");
     }
+
+    /// <summary>A game that crashes does not get here, so the last line of the log tells a crash from a game that was closed.</summary>
+    protected override void OnApplicationQuit() => CoreLog.Last("the game was closed in an orderly way");
 
     private static void BackAtTitle()
     {

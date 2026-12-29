@@ -73,6 +73,18 @@ public sealed class HunterTests
     }
 
     [Fact]
+    public void There_is_time_to_get_to_every_stop()
+    {
+        var round = ScoutRules.Round(0f, 0f, 0f, 60f, false);
+        var leg = Tactics.Distance(round[0].X, round[0].Z, round[1].X, round[1].Z);
+        // 14 s in the round of test-run420 were just enough for a straight line.
+        Assert.True(HunterRules.TimeFor(leg, 3f) > 1.5f * leg / 3f);
+        Assert.True(round.Count * (HunterRules.TimeFor(leg, 3f) + ScoutRules.StopsFor) < ScoutRules.Longest);
+        // Three places from the edge of the area, with looking around.
+        Assert.True((45f + 18f + 18f) / 3.5f * 1.2f + 3f * HunterRules.LooksFor < HunterRules.SearchesFor);
+    }
+
+    [Fact]
     public void A_scout_walks_around_the_base()
     {
         var round = ScoutRules.Round(100f, 100f, 100f, 170f, true);

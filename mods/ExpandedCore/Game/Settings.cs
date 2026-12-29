@@ -43,7 +43,6 @@ public static class Settings
     public static ConfigEntry<bool> Carts;
     public static ConfigEntry<string> GolfCartPower;
     public static ConfigEntry<bool> KnightV;
-    public static ConfigEntry<int> KnightVStrength;
     public static ConfigEntry<bool> FourLogs;
     public static ConfigEntry<bool> ShowFourLogs;
     public static ConfigEntry<bool> Flashlight;
@@ -122,19 +121,7 @@ public static class Settings
         Enum.TryParse<ExpandedCore.DeathLoss>(BoltNetwork.isClient ? SharedText("deaths") : Deaths.Value, out var loss) ? loss : ExpandedCore.DeathLoss.AsInTheGame;
     internal static bool FourLogsOn => Shared("fourLogs", FourLogs);
 
-    private static int OwnKnightV => KnightV.Value ? KnightVStrength.Value : 0;
-
-    /// <summary>The host's percent, 0 when switched off.</summary>
-    internal static int KnightVPercent
-    {
-        get
-        {
-            if (!BoltNetwork.isClient)
-                return OwnKnightV;
-            var part = Session.State.Get(SharedName)?.Split(';').FirstOrDefault(p => p.StartsWith("knightV=", StringComparison.Ordinal));
-            return part != null && int.TryParse(part["knightV=".Length..], out var percent) ? percent : 0;
-        }
-    }
+    internal static bool KnightVOn => Shared("knightV", KnightV);
     internal static bool PlacedTorchesOn => Shared("placedTorches", PlacedTorches);
     internal static bool KnightBagOn => Shared("knightBag", KnightBag);
 
@@ -219,11 +206,8 @@ public static class Settings
         GolfCartPower = category.CreateEntry("golf_cart_power", Powers[1], "Power of golf carts",
             "Host: how hard golf carts pull, uphill and at the start.");
         GolfCartPower.SetOptions(Powers);
-        KnightV = category.CreateEntry("knight_v", true, "Strength holds you on the Knight V",
-            "Host: the stronger you are, the more it takes to throw you off the Knight V: hits, hard landings, jumps. A hard crash still does. Each player counts with their own Strength.");
-        KnightVStrength = category.CreateEntry("knight_v_strength", KnightVRules.UsualPercent, "How much Strength holds (%)",
-            "Host: 100 is as designed, 200 twice as much, 0 nothing.");
-        KnightVStrength.SetRange(KnightVRules.LeastPercent, KnightVRules.MostPercent);
+        KnightV = category.CreateEntry("knight_v", true, "Never fall off the Knight V",
+            "Host: crashes, hard landings, jumps and hits of enemies do not throw anybody off the Knight V. You get off when you want to, when you go down or die, and in deep water.");
         FourLogs = category.CreateEntry("four_logs", true, "Carry four logs",
             "Host: every player can carry four logs instead of two. When you switch it off, nobody loses a log: whoever carries more keeps them until they are put down.");
         ShowFourLogs = category.CreateEntry("show_four_logs", false, "Show all four logs",
@@ -341,7 +325,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};kelvin={Kelvin.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={OwnKnightV};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value};gyrocopter={Gyrocopter.Value};storageCraft={StorageCraft.Value};pings={Pings.Value};carryMore={CarryMore.Value};deaths={Deaths.Value};downTime={DownTime.Value};backpack={BackpackMark.Value};sharePlaces={SharePlaces.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};kelvin={Kelvin.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={KnightV.Value};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value};gyrocopter={Gyrocopter.Value};storageCraft={StorageCraft.Value};pings={Pings.Value};carryMore={CarryMore.Value};deaths={Deaths.Value};downTime={DownTime.Value};backpack={BackpackMark.Value};sharePlaces={SharePlaces.Value}");
 
     private static readonly string[] Powers = { "AsInTheGame", "Stronger", "MuchStronger" };
 

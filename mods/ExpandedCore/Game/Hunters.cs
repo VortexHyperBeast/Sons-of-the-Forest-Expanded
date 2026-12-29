@@ -15,9 +15,9 @@ internal sealed class Hunters : IFeature
     private const float LooksEvery = 0.5f;
     private const float KeepsFor = 15f; // Seconds somebody who left the fight may still go to look.
     private const float Near = 45f;
-    private const float LongestWay = 12f;
+    private const float NearEnough = 10f; // The way ends there: he looks around from there.
     private const float ToldAgain = 1.5f;
-    private const float DetourFor = 3.5f;
+    private const float DetourFor = 5f;
     private const float HidesAgain = 14f;
     private const int HidingAtOnce = 2;
     private const float InReach = 4.5f;
@@ -39,7 +39,7 @@ internal sealed class Hunters : IFeature
         public Queue<Vector3> Points = new();
         public Vector3 To;
         public float Until;
-        public float WalksSince, ToldAt;
+        public float GivesUp, ToldAt;
         public float ThereSince = -1f;
         public bool Over;
     }
@@ -188,7 +188,7 @@ internal sealed class Hunters : IFeature
 
             if (searchers.Count == 0)
             {
-                _noSearch = $"{People.Count} known, near {People.Values.Count(p => Vector3.Distance(p.Actor.transform.position, last) < Near)}, free {People.Count(p => IsFree(p.Value.Actor, p.Key))}, know where a player is {Cannibals.Members.Values.Count(m => m.Knows)}";
+                _noSearch = $"at {DateTime.Now:HH:mm:ss} {People.Count} known, near {People.Values.Count(p => Vector3.Distance(p.Actor.transform.position, last) < Near)}, free {People.Count(p => IsFree(p.Value.Actor, p.Key))}, know where a player is {Cannibals.Members.Values.Count(m => m.Knows)}";
                 continue;
             }
 
@@ -214,15 +214,18 @@ internal sealed class Hunters : IFeature
             return;
         }
 
-        (errand.To, errand.WalksSince, errand.ThereSince) = (to, now, -1f);
+        var place = errand.Actor.transform.position;
+        (errand.To, errand.GivesUp, errand.ThereSince) = (to, now + HunterRules.TimeFor(Tactics.Distance(place.x, place.z, to.x, to.z), Pace(errand)), -1f);
         Goes(errand, now);
     }
 
     private static void Goes(Errand errand, float now)
     {
         errand.ToldAt = now;
-        Creatures.Walk(errand.Actor, errand.To, errand.Kind == Kind.Searches ? 3.5f : 5.5f, 1f, "hunters");
+        Creatures.Walk(errand.Actor, errand.To, Pace(errand), 1f, "hunters");
     }
+
+    private static float Pace(Errand errand) => errand.Kind == Kind.Searches ? 3.5f : 5.5f;
 
     /// <summary>He is led, but whoever sees a player or hears something goes for it.</summary>
     private static bool May(VailActor actor, Group group, Thought thought)
@@ -270,10 +273,17 @@ internal sealed class Hunters : IFeature
         if (errand.ThereSince < 0f)
         {
             var place = actor.transform.position;
-            if (Tactics.Distance(place.x, place.z, errand.To.x, errand.To.z) < HunterRules.Arrived)
-                (errand.ThereSince, Count.Points) = (now, Count.Points + (errand.Kind == Kind.Searches ? 1 : 0));
-            else if (now - errand.WalksSince > LongestWay)
+            var left = Tactics.Distance(place.x, place.z, errand.To.x, errand.To.z);
+            if (left < HunterRules.Arrived || (errand.Kind == Kind.Searches && left < NearEnough && Creatures.EndsShort(actor) != null))
+            {
+                errand.ThereSince = now;
+                Count.Arrives(errand.Kind);
+            }
+            else if (now > errand.GivesUp)
+            {
+                Note(FormattableString.Invariant($"{actor.TypeId} {errand.Id} {errand.Kind}, does not get there, {left:0.0} m left, {Creatures.WhyNot(actor)}"));
                 Next(errand, now);
+            }
             else if (now - errand.ToldAt > ToldAgain && Creatures.Stands(actor))
                 Goes(errand, now); // The second and third time his way is looked for differently.
             return;
@@ -441,11 +451,18 @@ internal sealed class Hunters : IFeature
 
     private static class Count
     {
-        public static int Searches, Points, Found, Stuck, Detours, Walls, Hides, Dodges;
+        public static int Searches, Points, Found, Stuck, Detours, Walls, Hides, Dodges, Hid, Passed;
 
-        public static void Reset() => Searches = Points = Found = Stuck = Detours = Walls = Hides = Dodges = 0;
+        public static void Arrives(Kind kind)
+        {
+            Points += kind == Kind.Searches ? 1 : 0;
+            Hid += kind == Kind.Hides ? 1 : 0;
+            Passed += kind == Kind.GoesAround ? 1 : 0;
+        }
 
-        public static string Text => $"searches {Searches}, places looked at {Points}, found again {Found}, stuck {Stuck}, ways around {Detours}, walls {Walls}, hid {Hides}, energy saved {Dodges}";
+        public static void Reset() => Hid = Passed = Searches = Points = Found = Stuck = Detours = Walls = Hides = Dodges = 0;
+
+        public static string Text => $"searches {Searches}, places looked at {Points}, found again {Found}, stuck {Stuck}, ways around {Detours} and {Passed} got there, walls {Walls}, went to hide {Hides} and {Hid} got there, energy saved {Dodges}";
     }
 
     private static void Note(string text)
@@ -517,10 +534,12 @@ internal sealed class Hunters : IFeature
                 return AtLeast(Count.Walls);
             case "hides":
                 return AtLeast(Count.Hides);
+            case "hid":
+                return AtLeast(Count.Hid);
             case "dodges":
                 return AtLeast(Count.Dodges);
             default:
-                return "FAIL core hunters status, watch, last, learn fromafar 4, forget, expects fromafar, block, tired, away, searches, points 2, found, around, walls, hides, dodges";
+                return "FAIL core hunters status, watch, last, learn fromafar 4, forget, expects fromafar, block, tired, away, searches, points 2, found, around, walls, hides, hid, dodges";
         }
     }
 }

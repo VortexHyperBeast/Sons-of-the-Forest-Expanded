@@ -27,8 +27,23 @@ Built on branch `claude/project-thread-hudzdh`, contains `z8ua2y` up to its head
 - `VailActor._cooldowns` holds the end time (`Time.time`) of each group's rest. `PerformAction` itself interrupts the old action, so refusing it lets somebody go on.
 - Only male cannibals have the zipline animations (`Base Layer.CustomInteractions.Ziplines.*`, bool `UseZipLine`), no cannibal's mind uses them.
 
-## Leading somebody (`Creatures.Walk`, core 0.21.1)
-Cannibals who were told to walk stood still (riders, allies, traders; Kelvin once), while the same call moved Virginia and the bears. The cause is **not proven**. Read in the calls: outside a fight a cannibal goes along the paths of the island (`VailWorldPaths.GetUsePath` in `FindPath`), except who only passes through (`_lifetimeEndHours`). So now:
-1. While somebody we lead looks for his way, he counts as passing through (`BeforePath`, `AfterPath`; put back at once).
-2. Told again while he still stands at the same spot, his way may end anywhere, and the third time this mod asks for the way itself and hands it to him (`SearchesHimself`, `TakeWays`).
-3. Whoever leads somebody uses `Creatures.Stands` and says it again every 2 s; `Creatures.WhyNot` tells why he stands. Why the game ended a walk is in `core.log` (`walks:`).
+## Leading somebody (`Creatures.Walk`, core 0.21.5)
+Characters who are led (riders, allies, traders, kidnappers, scouts, Kelvin) stood still in the rounds of test-run352 and 420.
+- **How the game walks (read in the calls):** an action (`MaeSequence`) calls `MoveToTarget`, that sets a goal; `UpdatePathState` asks for a way in every frame while there is a goal and none is found; `StartPathMove` begins, `UpdatePathMove` only sets the speed of the walking animation, and the animation's own steps move the body. `ClearPath` forgets way **and** goal; it is called when an action ends or is interrupted.
+- **Measured (test-run420):** told and held by our gate, a cannibal never got a way and the game named no reason. With his mind free he had one, but went where he wanted.
+- **One fault of ours is explained:** `CancelFindPath` makes the cancelled search report an error, which ends whatever walk was begun meanwhile (`FindPathFailed` right after our own way).
+- **The main cause is not proven.** The paths of the island and the distance of the way's end are not it.
+- **So now (`Walks.cs`, `Logic/PathWalk.cs`):** the game goes first. Whoever has not come 0.4 m within 1.2 s is led by the mod: way from the game's map of walkable ground, the game's walking animation, its steps count as far as they fit the speed, and he is turned and kept on the way. Next time he does not wait again. The host does it; guests get position and animation as for everybody.
+- Whoever leads somebody says it again every 2 s while `Creatures.Stands`; `Creatures.WhyNot` tells how it goes, `Creatures.GoalOf` where to, `Creatures.EndsShort` that the walkable ground ends before the goal: count that as arrived if it is near enough, otherwise he never gets there. Never read `_moveToTarget` or `_hasPath` for that.
+- `core walks probe` (also `probe kelvin`, `probe virginia`), about 45 s, then `walks probed`. Each way changes one thing:
+
+| Way | If he walks here but not in `Held` |
+|---|---|
+| `Held` | (as it was done up to now) |
+| `NotInterrupted` | our interrupting ends the walk |
+| `WithinAction` | the game only moves somebody who has an action |
+| `OurPoints` | the game's search is at fault, its mover is not |
+| `Free` | the gate is at fault, if he also gets nearer |
+| `LedByUs` | what players get. PASS = more than 6 m nearer. "his own steps made X of Y m": far below Y = the feet slide |
+
+After each way the trace says for every frame which of the game's steps ran and inside which (`Interrupt:Unknown(ClearPath())`): whoever is around the last `ClearPath` ended the walk.

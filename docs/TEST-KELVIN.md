@@ -25,7 +25,7 @@ One PC, a new world: `console host alone`, then `console run kelvin-solo.txt` (8
 | Part | Right when |
 |---|---|
 | 1 | after the player is suddenly gone somebody looks at two places at least |
-| 2 | somebody hides behind a tree (FAIL without trees within 14 m) |
+| 2 | somebody goes behind a tree and gets there (FAIL without trees within 14 m) |
 | 3 | they get energy back for dodging (`tired` takes it away first; FAIL there names their stats) |
 | 4 | somebody goes around, or for a wall |
 | 5 | a scout walks around the house, sees a wall, gets home; raiders go for that wall |
@@ -36,7 +36,9 @@ One PC, a new world: `console host alone`, then `console run kelvin-solo.txt` (8
 - `virginia pace`: the time between her shots; PASS when the middle is at most 0.9 s at one enemy (pistol) and 1.3 s until the first shot at the next one. The shotgun is only shown.
 - `virginia slow` after `virginia trust new`: PASS when somebody who does not know the players is as slow as before (at least 0.95 s and 2 s); `virginia liked`: her real trust is full after `follow virginia`; `trust real` ends the test's value.
 - `virginia reloads`: PASS when she reloaded at least once; "shots stopped while she reloaded" should stay near 0. `virginia tally` shows her kills next to all others. By hand: does the reload look right, does a guest see the gun go down?
-- `virginia fit`: tests only: up, healthy, no falls today. Before every part that needs her in a fight.
+- `virginia here`: within 20 m of a player, says what she does. `virginia aim body`, `virginia unhurt on`: tests only, so that one enemy takes several shots and she lasts until she has reloaded. `virginia near`, `virginia far`: enemies 5 to 8 m or 22 to 34 m away, where she can shoot at them.
+- `core.log`: "virginia: no shot: ..." every 2 s with an enemy near says why, "steps aside" and "comes closer" when something is in her way.
+- `virginia fit`: tests only: up, healthy, not afraid, no falls today. Before every part that needs her in a fight.
 - `virginia guns`: PASS when she used both guns, the shotgun near and the pistol far.
 - `virginia-death-solo` (last part of the first world): enemies and falls never kill her, nor do a few hits or hits in a fight; 4 hits of a player on the ground do. By hand: hit her with an axe on the ground, a message warns after the first hit; save, load: she is still dead. Then the same as a guest.
 - Co-op: `virginia-host.txt` and `virginia-guest.txt` together: the guest tells her to hold, the host lets her shoot, both see the same order.
