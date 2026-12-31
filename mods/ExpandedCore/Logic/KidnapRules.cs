@@ -31,7 +31,8 @@ public static class KidnapRules
     public const float FreesSeconds = 5f;
     public const float FreesWithin = 2.2f;
     public const float GuardsComeAt = 130f;
-    public const int Guards = 3;
+    /// <summary>Guards at the prisoner, by the players who come for him.</summary>
+    public static int Guards(int players) => Math.Clamp(players + 1, 3, 5);
 
     /// <summary>How likely they take him instead of leaving him there.</summary>
     public static float Chance(float hatred) => Math.Clamp(0.25f + hatred / 200f, 0.25f, 0.75f);

@@ -374,7 +374,7 @@ internal static class PeaceCall
         var players = Tribes.PlayerPlaces;
         var nearest = players.Count == 0 ? float.MaxValue : players.Min(p => Vector3.Distance(p, camp));
         if (!plea.Fights && nearest < PleaRules.BeginsWithin)
-            plea = Begin(book, plea, camp, players.Count);
+            plea = Begin(book, plea, camp, players.Count(p => Vector3.Distance(p, camp) < PleaRules.CameWithin));
         else if (plea.Fights)
             plea = plea with { Attackers = plea.Attackers.Where(id => Stands(id, camp, players)).ToList() };
         // Nobody left is not the same as nobody there yet.
