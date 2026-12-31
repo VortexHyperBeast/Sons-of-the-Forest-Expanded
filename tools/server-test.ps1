@@ -57,7 +57,7 @@ function Run([string]$what, [int]$most) {
     Write-Output "==== $what"
     $before = (Lines $log).Count
     $game = Start-Process "$server/SonsOfTheForestDS.exe" "-userdatapath `"$data`"" -WorkingDirectory $server -PassThru
-    $end = (Get-Date).AddMinutes($most); $up = $null; $quiet = 0; $size = 0; $used = 0.0; $said = Get-Date
+    $end = (Get-Date).AddMinutes($most); $up = $null; $quiet = 0; $size = 0; $used = 0.0; $said = Get-Date; $again = $false
     while ((Get-Date) -lt $end -and -not $game.HasExited) {
         Start-Sleep 5
         $game.Refresh()
@@ -68,11 +68,17 @@ function Run([string]$what, [int]$most) {
             $end = $up.AddMinutes($Minutes)
         }
         $now = (Logs | Measure-Object Length -Sum).Sum; $cpu = $game.TotalProcessorTime.TotalSeconds
-        $quiet = if ($now -eq $size -and $cpu - $used -lt 0.2) { $quiet + 1 } else { 0 }
+        $quiet = if ($now -eq $size -and $cpu - $used -lt 0.5) { $quiet + 1 } else { 0 }
         ($size, $used) = ($now, $cpu)
         if (((Get-Date) - $said).TotalSeconds -ge 60) {
             $said = Get-Date
             Write-Output "$([int]($said - $game.StartTime).TotalSeconds) s: processor $([int]$cpu) s, memory $([int]($game.WorkingSet64 / 1MB)) MB, logs $now bytes"
+        }
+        # The game's own start checks write a file at the first start and then only wait to be started again.
+        if (-not $up -and (Logs | Where-Object { Lines $_.FullName | Select-String 'Please restart the server' })) {
+            Write-Output "$([int]((Get-Date) - $game.StartTime).TotalSeconds) s: the server asks to be started again"
+            $again = $true
+            break
         }
         if (-not $up -and $quiet -ge 24) { Write-Output 'FAIL nothing has moved for two minutes'; break }
     }
@@ -82,11 +88,13 @@ function Run([string]$what, [int]$most) {
         if (-not $up) { Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "window of $($_.ProcessName): $($_.MainWindowTitle)" } }
         Stop-Process -Id $game.Id; $game.WaitForExit()
     }
+    if ($again) { return }
     if (-not $up) { Write-Output 'FAIL the world never came up' }
     Lines $log | Select-Object -Skip $before | Select-Object -First 400
 }
 
-Run 'first start, new world' 20
+Run 'first start, new world' 14
+if (-not (Lines $log | Select-String 'the world is up')) { Run 'started again, new world' 10 }
 $cameUp = [bool](Lines $log | Select-String 'the world is up')
 Tell-Logs $(if ($cameUp) { 15 } else { 60 })
 if (-not $cameUp) { exit 1 }
