@@ -1,11 +1,14 @@
 # Game types to print in the build log when the commit message has [api]
-# "names <regex>" prints only the type names
-Sons\.Weapon\.(RifleAnimatorController|Weapon|MuzzleFlash|IHeldItem|FireAudio|WeaponMods|AnimationEventReceiver)
-Sons\.Inventory\.RangedWeaponItemInstanceModule(/.*)?
-.*\.(PropDefinition|PropDefinitionOverride|AmmoProperties|ItemRenderable|ItemRenderableTag|ItemUiData|WeaponMods|Ammo|FireAudio|AnimationEventReceiver|FieldOfViewChangeSettings|AttackState|AnimatorVariables|CompatibleAmmoIdsForList|WeaponMod|PlayerAnimatorControl|ItemAssetReference|CoopPlayerRemoteSetup|BoltPlayerRangedAttackEvent|HeldItemIdentifier)
-(ProjectileInfo|BulletInfo|WeaponType|RangedStyle|weaponInfo|AmmoProperties|PropDefinition)
-.*/(CompatibleAmmoIdsForList|WeaponType|RangedStyle|GuiType|QuickSelectSlotTypes|AnimatorVariables|AttackState|EPrefabType)
-names .*(FireWeapon|CoopItem|PlayerFireWeapon|ShotFired|PropDefinition|FirstLook|QuickSelect).*
-BulletBallistics.*\.(Bullet|Weapon|BulletInfo|DefaultMagazineController|PhysicsBullet)
-Endnight\.Rendering\.AssetReferenceRenderable
-.*\.InventoryLayoutItemGroup
+# "names <regex>" prints only the type names, "body <regex>" what the loader's own methods call ("Type::Method")
+Sons\.Player\.InventoryProps/PropDefinition(Override)?
+Sons\.Input\.SonsInputMapping/DefaultActions
+Sons\.Weapon\.RangedWeapon/Ammo
+(Ballistics\.)?(BulletInfo|AmmoProperties)
+.*\.(AmmoProperties|ProjectileInfo|SimpleMouseRotator)
+(ProjectileInfo|SimpleMouseRotator|ProjectileTrajectoryOffsetData)
+Sons\.Items\.Core\.(ItemUiData|ItemData/.*)
+Sons\.Weapon\.(MuzzleFlash|WeaponMods|AimStimuli|FireAudio)
+Sons\.Inventory\.QuickSelectLayoutItem
+BuildOutQuickSelectLayoutItems
+members .*(AimSensitiv|LookRotation|PunchRotation|CameraShake|SetRotationRange).*
+body SonsSdk\.ItemTools(/ItemBuilder)?::(SetupHeld|SetupPickup|AddInventoryItem|RegisterItem|CreateAndRegisterItem|.*AddItemToGroup.*)
