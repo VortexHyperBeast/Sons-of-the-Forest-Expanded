@@ -62,7 +62,8 @@ public static class IlCalls
 
     /// <returns>How many were compiled.</returns>
     /// <param name="wanted">The assemblies whose methods are not compiled yet, such as those of the game.</param>
-    public static int Compile(IEnumerable<MethodBase> methods, Func<Assembly, bool> wanted) => new Walk(wanted).Go(methods);
+    /// <param name="done">Told about each one.</param>
+    public static int Compile(IEnumerable<MethodBase> methods, Func<Assembly, bool> wanted, Action<MethodBase> done = null) => new Walk(wanted, done).Go(methods);
 
     private sealed class Walk
     {
@@ -71,13 +72,14 @@ public static class IlCalls
         private const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
         private readonly Func<Assembly, bool> _wanted;
+        private readonly Action<MethodBase> _tell;
         private readonly HashSet<MethodBase> _done = new();
         private readonly HashSet<Type> _types = new();
         private readonly Queue<MethodBase> _toRead = new();
         private Assembly _ours;
         private int _compiled;
 
-        public Walk(Func<Assembly, bool> wanted) => _wanted = wanted;
+        public Walk(Func<Assembly, bool> wanted, Action<MethodBase> done) => (_wanted, _tell) = (wanted, done);
 
         public int Go(IEnumerable<MethodBase> methods)
         {
@@ -182,6 +184,7 @@ public static class IlCalls
                 else
                     RuntimeHelpers.PrepareMethod(method.MethodHandle, generic);
                 _compiled++;
+                _tell?.Invoke(method);
                 return true;
             }
             catch (Exception)

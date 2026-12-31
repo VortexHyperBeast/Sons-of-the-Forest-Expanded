@@ -26,7 +26,14 @@ Report("what runs before a type of the game is used", () => types.Count(t =>
     return done;
 }));
 Console.WriteLine("AHEAD   longest: " + string.Join(", ", slow.OrderByDescending(s => s.Ms).Take(12).Select(s => FormattableString.Invariant($"{s.Name} {s.Ms:0.0} ms"))));
-Report("everything else IlCalls finds", () => IlCalls.Compile(methods, a => a == mod || OfGame(a)));
+var kinds = new Dictionary<string, int>();
+Report("everything else IlCalls finds", () => IlCalls.Compile(methods, a => a == mod || OfGame(a), m =>
+{
+    var kind = $"{m.DeclaringType?.Name} in {m.Module.Assembly.GetName().Name}";
+    kinds[kind] = kinds.GetValueOrDefault(kind) + 1;
+}));
+foreach (var (kind, count) in kinds.OrderByDescending(k => k.Value).Take(40))
+    Console.WriteLine($"AHEAD   {count} {kind}");
 
 static bool Try(MethodBase method)
 {
