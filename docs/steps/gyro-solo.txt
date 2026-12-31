@@ -110,6 +110,19 @@ picture gyro-in-the-air-2
 core gyro clean
 until 120 gyro landed
 core gyro status
+# Rolls on the ground there is, no strip is looked for: what costs condition is in core.log ("gyrocopter: condition")
+goto apart
+core gyro ready
+wait 2
+core gyro sit fly
+until 5 gyro riding
+core gyro fly 1 0.4 0 7
+wait 7
+core gyro status
+core gyro fly -1 0 0 60
+until 60 gyro landed
+core gyro getoff
+wait 2
 # PART 6: repair and taking down
 core gyro ready
 wait 2

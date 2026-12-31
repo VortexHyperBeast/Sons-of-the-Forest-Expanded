@@ -63,7 +63,11 @@ public sealed class GyroFlight
     private const float HurtsRiders = 9f;
     private const float RiderDamagePerSpeed = 6f;
 
+    /// <summary>Flatter than this it is ground, or something low that the wheels roll over. Steeper than the second it is a wall.</summary>
+    private const float RollsOver = 0.85f, IsWall = 0.6f;
+
     private readonly IGyroWorld _world;
+    private Vector3 _slope = Vector3.UnitY;
     private float _time;
 
     public GyroFlight(IGyroWorld world) => _world = world;
@@ -98,6 +102,7 @@ public sealed class GyroFlight
     /// <summary>The hardest hit that did damage, in m/s, and whether it was the ground. For tests.</summary>
     public float HardestHit { get; private set; }
     public bool HitFloor { get; private set; }
+    public float LastHit { get; private set; }
 
     public float TakeRiderDamage()
     {
@@ -177,6 +182,9 @@ public sealed class GyroFlight
     {
         var (forward, up, right) = Axes(Yaw, Nose, Bank);
         var air = Velocity - Gust();
+        // It rolls along the slope: downhill it would never get off the ground otherwise.
+        if (OnGround)
+            air.Y += Rise();
         var speed = air.Length();
         var tilt = Radians(RotorTilt);
         var disc = up * MathF.Cos(tilt) - forward * MathF.Sin(tilt);
@@ -201,6 +209,9 @@ public sealed class GyroFlight
         force -= right * Vector3.Dot(air, right) * SideDrag;
         return force + BackToIsland();
     }
+
+    /// <summary>How fast the ground takes it up or down while it rolls.</summary>
+    private float Rise() => -(Velocity.X * _slope.X + Velocity.Z * _slope.Z) / Math.Max(_slope.Y, 0.3f);
 
     /// <summary>1 below the ceiling, then less and less.</summary>
     private float Room() => Math.Clamp(1f - (Height - Ceiling + CeilingFade) / CeilingFade, 0f, 1f);
@@ -246,7 +257,11 @@ public sealed class GyroFlight
 
             Position += way * Math.Clamp(share, 0f, 1f);
             var into = -Vector3.Dot(Velocity, normal);
-            if (into > 0f)
+            if (normal.Y > IsWall)
+            {
+                MeetGround(normal);
+            }
+            else if (into > 0f)
             {
                 Hit(into, SoftHit, floor: false);
                 Velocity += normal * into * 1.15f;
@@ -257,6 +272,27 @@ public sealed class GyroFlight
         }
     }
 
+    /// <summary>
+    /// The body touches ground that rises, or something that lies on it, before the wheels do. The wheels climb what is low or not steep; the rest
+    /// costs speed and hurts. Without this a log of 40 cm cost a third of the condition at 15 m/s.
+    /// </summary>
+    private void MeetGround(Vector3 normal)
+    {
+        var steep = Math.Clamp((RollsOver - normal.Y) / (RollsOver - IsWall), 0f, 1f);
+        var hit = Impact(normal);
+        if (hit > 0f)
+            Hit(OnGround ? hit * steep : hit, SoftLanding, floor: true);
+        var ahead = -(Velocity.X * normal.X + Velocity.Z * normal.Z);
+        if (ahead > 0f)
+            Velocity += Flat(normal) * ahead * steep;
+        if (Velocity.Y < 0f)
+            Velocity = Velocity with { Y = 0f };
+    }
+
+    /// <summary>How hard it comes down on ground. What it flies forward into a gentle slope counts only in part: the wheels roll on.</summary>
+    private float Impact(Vector3 normal) =>
+        -Velocity.Y * normal.Y - (Velocity.X * normal.X + Velocity.Z * normal.Z) * Math.Clamp((1f - normal.Y) / (1f - RollsOver), 0.3f, 1f);
+
     private void TouchFloor()
     {
         var floor = _world.Floor(Position);
@@ -265,6 +301,9 @@ public sealed class GyroFlight
         var touches = Height <= 0f || (OnGround && Height < 0.25f && Velocity.Y <= 0.6f);
         if (!touches)
         {
+            // Uphill it takes along how fast it rose, or it would touch down again at once.
+            if (OnGround && Velocity.Y > 0.6f)
+                Velocity += Vector3.UnitY * Math.Max(0f, Rise());
             OnGround = OnWater = false;
             return;
         }
@@ -272,13 +311,14 @@ public sealed class GyroFlight
         var down = -Vector3.Dot(Velocity, floor.Normal);
         if (!OnGround && down > 0f)
         {
-            Hit(down, floor.Water ? SoftLanding + 1.5f : SoftLanding, floor: true);
+            Hit(Impact(floor.Normal), floor.Water ? SoftLanding + 1.5f : SoftLanding, floor: true);
             // Too steep to stand on.
             if (floor.Normal.Y < 0.6f)
                 Velocity += floor.Normal * down * 1.2f;
         }
 
         OnGround = true;
+        _slope = floor.Normal;
         OnWater = floor.Water;
         Height = 0f;
         Position = Position with { Y = floor.Height };
@@ -290,6 +330,7 @@ public sealed class GyroFlight
     {
         if (speed <= soft)
             return;
+        LastHit = speed;
         if (speed > HardestHit)
             (HardestHit, HitFloor) = (speed, floor);
         Health = Math.Max(0f, Health - (speed - soft) * DamagePerSpeed);

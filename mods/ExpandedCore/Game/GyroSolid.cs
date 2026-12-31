@@ -19,6 +19,7 @@ internal sealed class GyroSolid : IGyroWorld
     private const float TubeLength = 14f, TubeRoom = 1.4f, TubeLasts = 0.8f;
     private float _floorAt = -1f, _nextTube, _tubeSince = -1f;
     private GyroFloor _floor;
+    private Collider _met;
     private Vector3 _tubeFrom, _tubeWay;
 
     /// <summary>Everything a player bumps into, but nobody who walks and nothing that lies around.</summary>
@@ -102,7 +103,8 @@ internal sealed class GyroSolid : IGyroWorld
             (height, normal) = (hit.point.y, hit.normal);
         // Far from every player the ground is not solid, but its height is known.
         var terrain = Endnight.Environment.TerrainUtilities.GetTerrainHeight(at);
-        return terrain > height && terrain < at.y + LookFrom ? (terrain, Vector3.up) : (height, normal);
+        // Nothing at all below: it got under the ground, and would fall for ever.
+        return terrain > height && (terrain < at.y + LookFrom || height <= NoGround) ? (terrain, Vector3.up) : (height, normal);
     }
 
     public bool Blocked(Numerics.Vector3 center, float radius, Numerics.Vector3 way, out float share, out Numerics.Vector3 normal)
@@ -125,10 +127,14 @@ internal sealed class GyroSolid : IGyroWorld
 
         if (!UnityEngine.Physics.SphereCast(center.ToUnity(), radius, (way / length).ToUnity(), out var hit, length, Mask, QueryTriggerInteraction.Ignore))
             return false;
+        _met = hit.collider;
         share = Math.Clamp((hit.distance - 0.01f) / length, 0f, 1f);
         normal = hit.normal.ToPlain();
         return true;
     }
+
+    /// <summary>What it bumped into last, for the log.</summary>
+    public string Met => _met == null ? "nothing" : $"{_met.name} ({LayerMask.LayerToName(_met.gameObject.layer)})";
 
     /// <summary>In the piece of air ahead that was found empty.</summary>
     private bool IsInTube(Vector3 at)
