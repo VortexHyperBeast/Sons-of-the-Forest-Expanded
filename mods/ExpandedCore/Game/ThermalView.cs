@@ -9,7 +9,8 @@ namespace ExpandedCore;
 
 /// <summary>
 /// Paints who is warm. The game's renderer draws the bodies a second time with one plain see-through color ("paint"). That color is clear for everything
-/// and only gets a value for those marked here, so nothing cold shows up and nothing shines through walls.
+/// and only gets a value for those marked here, so nothing cold shows up and nothing shines through walls. Meanwhile the bodies are on a layer that the game
+/// hardly uses: their own is shared with most of the world, and all of that would be drawn a second time.
 /// If the game has no fitting shader, the bodies glow by their own material instead ("glow").
 /// </summary>
 internal sealed class ThermalView
@@ -18,21 +19,31 @@ internal sealed class ThermalView
     private const string PlainPass = "ForwardOnly";
     private const string SeeThrough = "_SURFACE_TYPE_TRANSPARENT";
     private const string CutOut = "_ALPHATEST_ON";
+    private const string Fog = "_ENABLE_FOG_ON_TRANSPARENT";
+    private const int OwnLayer = 31; // "noCollide": one object in the whole game, layer 0 has 94000 (counted in its files).
     private const float PassEvery = 0.25f;
     private const float LookAgainAfter = 5f; // Clothes, armour and new bodies.
     private const float MarkAgainAfter = 1f; // The game writes its own values over ours, for blood for example.
     private const int PerFrame = 2;
 
+    /// <summary>Paint covers what is below it as much as its alpha says: One, OneMinusSrcAlpha.</summary>
+    private static readonly (string Name, float Value)[] Covers =
+    {
+        ("_BlendMode", 0f), ("_SrcBlend", 1f), ("_DstBlend", 10f), ("_AlphaSrcBlend", 1f), ("_AlphaDstBlend", 10f), ("_EnableFogOnTransparent", 0f),
+    };
+
     private static readonly int Paint = Shader.PropertyToID("_UnlitColor");
     private static readonly int Glow = Shader.PropertyToID("_EmissiveColor");
     private static readonly int GlowExposure = Shader.PropertyToID("_EmissiveExposureWeight");
+
+    private enum Surface { Solid, Hair, Clear }
 
     private sealed class Body
     {
         public Transform Root;
         public VailActor Actor;
         public Warmth Kind;
-        public readonly List<(Renderer Renderer, bool HadBlock)> Parts = new();
+        public readonly List<(Renderer Renderer, int Layer)> Parts = new();
         public float LookedAt = float.MinValue;
         public float MarkedAt = float.MinValue;
         public float DiedAt = -1f;
@@ -44,6 +55,7 @@ internal sealed class ThermalView
     private readonly Dictionary<IntPtr, Body> _bodies = new();
     private readonly Queue<Body> _todo = new();
     private readonly List<IntPtr> _gone = new();
+    private readonly Dictionary<IntPtr, Surface> _kinds = new(); // Of each material.
     private GameObject _object;
     private DrawRenderersCustomPass _pass;
     private Material _material;
@@ -53,7 +65,8 @@ internal sealed class ThermalView
     private bool _on;
     private int _layers;
     private float _nextPass;
-    private float _exposure;
+    private Grade _grade;
+    private bool _ownLayer;
     private bool _failedNoted;
 
     public bool Clean => !_on && _bodies.Count == 0 && !(_object != null && _object.activeInHierarchy);
@@ -76,6 +89,15 @@ internal sealed class ThermalView
             _material.SetColor(Glow, Color.black);
         if (_material.HasProperty("_UnlitColorMap"))
             _material.SetTexture("_UnlitColorMap", null);
+        // The first one found was one that adds its light instead of covering, and that fades in fog (test-run420). A warm body shows through fog.
+        _material.DisableKeyword(Fog);
+        _material.DisableKeyword("_EMISSIVE_COLOR_MAP"); // The game ships no version with it and without fog.
+        foreach (var (name, value) in Covers)
+        {
+            if (_material.HasProperty(name))
+                _material.SetFloat(name, value);
+        }
+
         _object = new GameObject("Expanded goggles heat");
         _object.SetActive(false);
         _object.transform.SetParent(LocalPlayer.MainCamTr, false);
@@ -107,6 +129,7 @@ internal sealed class ThermalView
     /// <summary>Goes through everything once while the world loads: compiling it at the first look cost two frames of over 3 ms (measured).</summary>
     private void Warm()
     {
+        CheckLayer();
         Collect();
         var made = new GameObject("Expanded goggles warm up");
         made.AddComponent<SkinnedMeshRenderer>();
@@ -123,6 +146,7 @@ internal sealed class ThermalView
         UnityEngine.Object.Destroy(made);
         _bodies.Clear();
         _todo.Clear();
+        _kinds.Clear();
         _layers = 0;
         _pass.layerMask = 0;
     }
@@ -188,14 +212,16 @@ internal sealed class ThermalView
             Unmark(body);
         _bodies.Clear();
         _todo.Clear();
+        _kinds.Clear();
+        _layers = 0;
     }
 
     /// <summary>A few bodies per frame, everybody about four times a second.</summary>
-    public void Update(float now, int percent, float exposure)
+    public void Update(float now, int percent, Grade grade)
     {
-        if (exposure != _exposure)
+        if (grade != _grade)
         {
-            _exposure = exposure;
+            _grade = grade;
             foreach (var body in _bodies.Values)
                 body.MarkedAt = float.MinValue;
         }
@@ -206,6 +232,7 @@ internal sealed class ThermalView
             if (now < _nextPass)
                 return;
             _nextPass = now + PassEvery;
+            CheckLayer();
             Collect();
             return;
         }
@@ -214,7 +241,22 @@ internal sealed class ThermalView
             Look(_todo.Dequeue(), now, percent);
     }
 
-    /// <summary>The second drawing goes over everything on the layers of the bodies, which is most of the world. With nobody warm in view it is left out.</summary>
+    /// <summary>Nobody may vanish: only while the camera draws this layer, and as far as we look. Else everybody goes back to his own.</summary>
+    private void CheckLayer()
+    {
+        var camera = LocalPlayer.MainCam;
+        var ends = camera.layerCullDistances[OwnLayer];
+        var fits = !_glow && (camera.cullingMask & 1 << OwnLayer) != 0 && (ends <= 0f || ends >= GoggleRules.Range);
+        if (fits == _ownLayer)
+            return;
+        foreach (var body in _bodies.Values)
+            Unmark(body);
+        _bodies.Clear();
+        _layers = 0;
+        _ownLayer = fits;
+    }
+
+    /// <summary>With nobody warm in view the second drawing is left out.</summary>
     private void ShowPass()
     {
         if (_object == null)
@@ -310,7 +352,7 @@ internal sealed class ThermalView
             return;
         body.Heat = heat;
         body.MarkedAt = now;
-        var (red, green, blue) = GoggleRules.Color(body.Kind, _exposure);
+        var (red, green, blue) = GoggleRules.Color(body.Kind, _grade);
         foreach (var (part, _) in body.Parts)
         {
             if (part == null)
@@ -318,12 +360,13 @@ internal sealed class ThermalView
             part.GetPropertyBlock(_block);
             if (_glow)
             {
-                _block.SetColor(Glow, new Color(red * heat, green * heat, blue * heat));
+                _block.SetVector(Glow, new Vector4(red * heat, green * heat, blue * heat, 1f));
                 _block.SetFloat(GlowExposure, 0f);
             }
             else
             {
-                _block.SetColor(Paint, new Color(red, green, blue, heat));
+                // As a vector: SetColor would take it for the color of a screen and darken it.
+                _block.SetVector(Paint, new Vector4(red, green, blue, heat));
             }
 
             part.SetPropertyBlock(_block);
@@ -333,14 +376,29 @@ internal sealed class ThermalView
     /// <summary>Only skin and clothes, which move with the body. What somebody carries is cold.</summary>
     private void FindParts(Body body)
     {
-        var known = body.Parts.ToDictionary(p => p.Renderer.Pointer, p => p.HadBlock);
+        var known = body.Parts.ToDictionary(p => p.Renderer.Pointer, p => p.Layer);
         body.Parts.Clear();
         foreach (var part in body.Root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
         {
             if (part == null)
                 continue;
-            body.Parts.Add((part, known.TryGetValue(part.Pointer, out var had) ? had : part.HasPropertyBlock()));
-            _layers |= 1 << part.gameObject.layer;
+            var place = part.gameObject;
+            var layer = place.layer;
+            if (layer == OwnLayer && known.TryGetValue(part.Pointer, out var before))
+                layer = before;
+            if (IsLeftOut(part, body.Kind))
+            {
+                if (place.layer != layer)
+                    place.layer = layer;
+                continue;
+            }
+
+            // What can be touched keeps its layer.
+            var moves = _ownLayer && part.GetComponent<Collider>() == null;
+            if (moves && place.layer != OwnLayer)
+                place.layer = OwnLayer;
+            body.Parts.Add((part, layer));
+            _layers |= 1 << (moves ? OwnLayer : layer);
         }
 
         body.MarkedAt = float.MinValue;
@@ -354,18 +412,34 @@ internal sealed class ThermalView
             _pass.layerMask = _layers;
     }
 
+    /// <summary>
+    /// The paint does not know the holes in a surface: hair would become solid sheets, and the clear lens before an eye would be painted twice.
+    /// Animals keep their fur, it covers them.
+    /// </summary>
+    private bool IsLeftOut(Renderer part, Warmth kind)
+    {
+        var material = part.sharedMaterial;
+        if (material == null)
+            return false;
+        if (!_kinds.TryGetValue(material.Pointer, out var made))
+        {
+            var shader = material.shader;
+            _kinds[material.Pointer] = made = material.IsKeywordEnabled(SeeThrough) ? Surface.Clear : shader != null && shader.name.Contains("Hair") ? Surface.Hair : Surface.Solid;
+        }
+
+        return made == Surface.Clear || made == Surface.Hair && kind != Warmth.Animal;
+    }
+
     private void Unmark(Body body)
     {
-        foreach (var (part, hadBlock) in body.Parts)
+        foreach (var (part, layer) in body.Parts)
         {
             if (part == null)
                 continue;
-            if (!hadBlock)
-            {
-                part.SetPropertyBlock(null);
-                continue;
-            }
-
+            var place = part.gameObject;
+            if (place.layer == OwnLayer)
+                place.layer = layer;
+            // Only our own value: the game may have written others meanwhile, blood for example.
             part.GetPropertyBlock(_block);
             if (_glow)
             {

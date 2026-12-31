@@ -71,17 +71,44 @@ public class GoggleTests
     {
         foreach (var brightness in new[] { 0, 4, 10 })
         {
-            var ev = GoggleRules.Exposure(brightness);
-            var color = GoggleRules.Color(Warmth.Enemy, ev);
-            Assert.Equal(1f, color.Red * MathF.Pow(2f, ev), 3);
+            var grade = GoggleRules.GradeOf(true, brightness);
+            foreach (var who in Enum.GetValues<Warmth>())
+            {
+                // Whatever is done to the picture afterwards, on the screen it is the color it shall be.
+                var wanted = GoggleRules.Look(who);
+                var paint = GoggleRules.Color(who, grade);
+                var shown = GoggleRules.Shown(paint.Red, paint.Green, paint.Blue, grade);
+                Assert.InRange(shown.Red, wanted.Red - 0.12f, wanted.Red + 0.12f);
+                Assert.InRange(shown.Green, wanted.Green - 0.12f, wanted.Green + 0.12f);
+                Assert.InRange(shown.Blue, wanted.Blue - 0.12f, wanted.Blue + 0.2f);
+            }
         }
+    }
+
+    [Fact]
+    public void Light_is_no_longer_one_green_area()
+    {
+        foreach (var thermal in new[] { false, true })
+        {
+            var grade = GoggleRules.GradeOf(thermal, GoggleRules.UsualBrightness);
+            // The camera makes an average of 0.1 out of any light above its limit.
+            var bright = GoggleRules.Shown(0.104f, 0.104f, 0.104f, grade);
+            Assert.InRange(bright.Green, 0.04f, 0.45f);
+        }
+    }
+
+    [Fact]
+    public void More_brightness_shows_more_in_the_dark()
+    {
+        for (var step = 1; step <= GoggleRules.MostBrightness; step++)
+            Assert.True(GoggleRules.GradeOf(false, step).Darkest < GoggleRules.GradeOf(false, step - 1).Darkest);
     }
 
     [Fact]
     public void Friends_and_enemies_look_different()
     {
-        var enemy = GoggleRules.Color(Warmth.Enemy, 0f);
-        var friend = GoggleRules.Color(Warmth.Friend, 0f);
+        var enemy = GoggleRules.Look(Warmth.Enemy);
+        var friend = GoggleRules.Look(Warmth.Friend);
         Assert.True(enemy.Red > enemy.Blue * 3 && friend.Blue > friend.Red * 3);
     }
 

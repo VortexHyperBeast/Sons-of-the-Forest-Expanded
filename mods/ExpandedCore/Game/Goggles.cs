@@ -20,16 +20,16 @@ namespace ExpandedCore;
 internal sealed class Goggles : IFeature
 {
     private const float OverTheGame = 10f; // Added to the priority of the game's own look.
-    private const float ThermalSaturation = -45f;
+    private const float Brightest = 16f; // Full sun.
     private const float LampAngle = 85f;
-    private const float LampRange = 45f;
+    private const float LampRange = 30f;
     private const float LampLumen = 400f;
     private const float DarkEvery = 0.5f;
     private const float UnderGroundFrom = 3f;
 
     public static readonly Type[] GameTypes =
     {
-        typeof(NightVisionGoggles), typeof(NightVisionGogglesItemController), typeof(Volume), typeof(VolumeProfile), typeof(ColorAdjustments),
+        typeof(NightVisionGoggles), typeof(NightVisionGogglesItemController), typeof(Volume), typeof(VolumeProfile), typeof(ColorAdjustments), typeof(Exposure),
         typeof(CustomPassVolume), typeof(DrawRenderersCustomPass), typeof(MaterialPropertyBlock), typeof(HDAdditionalLightData), typeof(RawImage), typeof(Gamepad),
     };
 
@@ -48,7 +48,8 @@ internal sealed class Goggles : IFeature
     private static readonly List<Graphic> TheirEdge = new();
     private static readonly ThermalView Heat = new();
     private static readonly BothPressed BothBumpers = new();
-    private static float _gameExposure;
+    private static Exposure _light;
+    private static Grade _grade;
     private static Look _shown;
     private static bool _on;
     private static bool _enabled = true;
@@ -101,7 +102,7 @@ internal sealed class Goggles : IFeature
                 UnityEngine.Object.Destroy(made);
         }
 
-        (_goggles, _theirs, _look, _lamp, _edge, _edgePicture, _profile, _colors) = (null, null, null, null, null, null, null, null);
+        (_goggles, _theirs, _look, _lamp, _edge, _edgePicture, _profile, _colors, _light) = (null, null, null, null, null, null, null, null, null);
         TheirEdge.Clear();
         _edgeMade = -1;
         (_thermal, _dark, _darkForTest) = (false, false, false);
@@ -145,7 +146,7 @@ internal sealed class Goggles : IFeature
         if (!_thermal)
             return;
         Doing = "warm ones";
-        Heat.Update(now, _shown.Heat, GoggleRules.Exposure(_shown.Brightness));
+        Heat.Update(now, _shown.Heat, _grade);
     }
 
     // ---- the look ----
@@ -163,24 +164,10 @@ internal sealed class Goggles : IFeature
 
         var volume = _goggles._volume;
         _theirs = volume.gameObject;
-        ReadTheirLook(volume);
         MakeVolume(volume);
         MakeEdge();
         MakeLamp();
         Heat.Make();
-    }
-
-    private static void ReadTheirLook(Volume volume)
-    {
-        _gameExposure = 0f;
-        var profile = volume.sharedProfile;
-        if (profile == null)
-            return;
-        foreach (var part in profile.components)
-        {
-            if (part != null && part.TryCast<ColorAdjustments>() is { } colors && colors.active && colors.postExposure.overrideState)
-                _gameExposure = colors.postExposure.value;
-        }
     }
 
     private static void MakeVolume(Volume theirs)
@@ -191,6 +178,7 @@ internal sealed class Goggles : IFeature
         _profile = ScriptableObject.CreateInstance<VolumeProfile>();
         _profile.hideFlags = HideFlags.HideAndDontSave;
         _colors = _profile.Add(Il2CppType.Of<ColorAdjustments>(), false).Cast<ColorAdjustments>();
+        _light = _profile.Add(Il2CppType.Of<Exposure>(), false).Cast<Exposure>();
         // Both only hide things in the dark.
         var bloom = _profile.Add(Il2CppType.Of<Bloom>(), false).Cast<Bloom>();
         Set(bloom.intensity, 0.05f);
@@ -321,10 +309,14 @@ internal sealed class Goggles : IFeature
         _shown = Wanted;
         if (_colors != null)
         {
-            Set(_colors.postExposure, _gameExposure + GoggleRules.Exposure(_shown.Brightness));
-            // Less color around the warm ones makes them stand out. Not all of it, else they turn grey too.
-            _colors.saturation.overrideState = _shown.Thermal;
-            _colors.saturation.value = ThermalSaturation;
+            _grade = GoggleRules.GradeOf(_shown.Thermal, _shown.Brightness);
+            Set(_light.limitMin, _grade.Darkest);
+            Set(_light.limitMax, Brightest);
+            Set(_colors.postExposure, _grade.After);
+            _colors.colorFilter.overrideState = true;
+            _colors.colorFilter.value = new Color(_grade.Red, _grade.Green, _grade.Blue).gamma; // The engine makes it linear (read in the calls).
+            _colors.saturation.overrideState = _grade.Saturation != null;
+            _colors.saturation.value = _grade.Saturation ?? 0f;
         }
 
         PaintEdge(_shown.Edge);
@@ -342,7 +334,7 @@ internal sealed class Goggles : IFeature
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var word = words.Length > 1 ? words[1] : "";
         var number = int.TryParse(word, out var n) ? n : 0;
-        var state = FormattableString.Invariant($"worn {Worn}, ours {(_on ? "on" : "off")}, {(_thermal ? "thermal" : "night vision")}, edge {_shown.Edge}, brightness {_shown.Brightness} (exposure {(_colors == null ? 0f : _colors.postExposure.value):0.0}, the game's {_gameExposure:0.0}), lamp {(_lamp != null && _lamp.activeInHierarchy ? "on" : "off")}, under the ground {_dark}, switched {_switches} times; {Heat.Describe()}");
+        var state = FormattableString.Invariant($"worn {Worn}, ours {(_on ? "on" : "off")}, {(_thermal ? "thermal" : "night vision")}, edge {_shown.Edge}, brightness {_shown.Brightness} (adapts down to {_grade.Darkest:0.0}, then {_grade.After:0.0}), lamp {(_lamp != null && _lamp.activeInHierarchy ? "on" : "off")}, under the ground {_dark}, switched {_switches} times; {Heat.Describe()}");
         switch (words.FirstOrDefault())
         {
             case "status":
