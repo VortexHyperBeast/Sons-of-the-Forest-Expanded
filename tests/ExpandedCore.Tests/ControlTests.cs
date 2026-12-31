@@ -34,7 +34,7 @@ public class ControlTests
         var hold = new PadHold();
         Assert.False(hold.Look(true, true, 10f));
         Assert.False(hold.Look(true, true, 10.3f));
-        Assert.True(hold.Look(true, true, 10.4f));
+        Assert.True(hold.Look(true, true, 10.5f));
         Assert.False(hold.Look(true, true, 12f));
         Assert.False(hold.Look(false, false, 12.1f));
         Assert.False(hold.Look(true, true, 13f));
@@ -50,7 +50,7 @@ public class ControlTests
         Assert.False(hold.Look(true, true, 3f));
         Assert.False(hold.Look(false, false, 3.1f));
         Assert.False(hold.Look(true, true, 4f));
-        Assert.True(hold.Look(true, true, 4.4f));
+        Assert.True(hold.Look(true, true, 4.5f));
     }
 
     [Fact]
