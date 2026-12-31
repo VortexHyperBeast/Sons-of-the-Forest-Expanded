@@ -48,7 +48,7 @@ function Tell-Logs([int]$tail) {
         Write-Output "==== $($file.Name), $($file.Length) bytes: errors and the loader's words"
         Lines $file.FullName | Select-String -Pattern 'error|exception|\[Expanded\]' | Select-Object -First 60 | ForEach-Object { $_.Line }
         Write-Output '---- the end'
-        Lines $file.FullName | Select-Object -Last $tail
+        Lines $file.FullName | Select-Object -Last $(if ($file.Name -like 'sotf_log*') { 80 } else { $tail })
     }
 }
 

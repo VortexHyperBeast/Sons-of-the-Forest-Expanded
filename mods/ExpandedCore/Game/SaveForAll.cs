@@ -145,9 +145,12 @@ internal sealed class SaveForAll : IFeature
             if (!saved)
             {
                 CoreLog.Fail("save for everyone: the game did not write the world");
-                Say("The world was NOT saved. Is the disk full?");
+                if (Server.IsDedicated)
+                    SayToAll("The server could NOT save the world. Is its disk full?");
+                else
+                    Say("The world was NOT saved. Is the disk full?");
             }
-            else if (Settings.SaveForEveryone.Value)
+            else if (Settings.SaveForEveryone.Value && (!Server.IsDedicated || Session.Welcome.Any()))
             {
                 Begin(now);
             }
@@ -183,7 +186,8 @@ internal sealed class SaveForAll : IFeature
     {
         _round = new SaveRound(++_number, now);
         _roundBegan = now;
-        _round.Add(Session.Myself, "host", now, SaveState.Saved);
+        if (!Server.IsDedicated)
+            _round.Add(Session.Myself, "host", now, SaveState.Saved);
         foreach (var (who, _) in Session.Welcome)
         {
             _round.Add(who, Names.GetValueOrDefault(who, "a player"), now);
