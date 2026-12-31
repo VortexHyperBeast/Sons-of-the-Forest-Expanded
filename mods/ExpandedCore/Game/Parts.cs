@@ -82,6 +82,9 @@ internal sealed class Parts
 
     public void InGame() => DoAll(_inGame);
 
+    /// <summary>It was started and is not in off.txt.</summary>
+    public bool Runs(string name) => _on.Contains(name);
+
     /// <summary>Only if this feature is on.</summary>
     public void Do(string name, Action act)
     {

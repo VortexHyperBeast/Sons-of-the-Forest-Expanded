@@ -1,0 +1,27 @@
+# The help page, in a new world: console run help-solo.txt
+core help
+core help open
+wait 2
+core help shown
+picture help-keys
+core help group 2
+wait 1
+core help shown
+picture help-companions
+core help scroll 400
+wait 1
+picture help-scrolled
+core help close
+wait 2
+core help gone
+# What is switched off is not on it
+core help has night vision
+core goggles off
+core help hasnot night vision
+core goggles on
+core help has night vision
+core help has Brown bears
+core bears off
+core help hasnot Brown bears
+core bears on
+menus errors

@@ -332,11 +332,16 @@ public static partial class Title
         Lines.Clear();
         _set = name;
         _count = ButtonCount(from);
+        _withHelp = HelpPage.Available;
         if (name == "main" && Latest() is { } save) Add(Label(_menu.Find("SinglePlayerTypeDialog/ChoicesPanel/ContinueButton"), "CONTINUE"), save.info, () => Continue(save.id, save.data));
         if (name == CharacterPage) CharacterLines();
         for (var i = 0; name != CharacterPage && i < from.childCount; i++)
         {
-            if (name == "main" && i == from.childCount - 1) CharacterLine();
+            if (name == "main" && i == from.childCount - 1)
+            {
+                CharacterLine();
+                if (HelpPage.Available) Add("HELP", null, () => HelpPage.Open());
+            }
             var b = from.GetChild(i);
             if (!b.gameObject.activeSelf || b.GetComponent<Button>() is not { } button) continue;
             var label = Label(b, b.name.ToUpperInvariant());
@@ -471,7 +476,7 @@ public static partial class Title
 
     // ---------------------------------------------------------------- per frame
 
-    static bool _dirty, _moving, _show;
+    static bool _dirty, _moving, _show, _withHelp;
 
     // Nothing is looked for here: what the list shows is worked out when something changed (Changed), the input is
     // the menu's own, and the lines are written only while they are still easing.
@@ -503,11 +508,11 @@ public static partial class Title
     static void Restate()
     {
         Footer();
-        _show = _bottom && _bottom.gameObject.activeInHierarchy && !Covered() && !Elsewhere();
+        _show = _bottom && _bottom.gameObject.activeInHierarchy && !HelpPage.IsBusy && !Covered() && !Elsewhere();
         if (_show)
         {
             var from = Current(out var name);
-            if (name != _set || ButtonCount(from) != _count) Fill(name, from);
+            if (name != _set || ButtonCount(from) != _count || _withHelp != HelpPage.Available) Fill(name, from);
         }
         else _set = null;
         _moving = true;

@@ -2,9 +2,3 @@
 # "names <regex>" prints only the type names
 .*\.CannibalVillage
 Sons\.Characters\.VailSpawner
-Sons\.Gui\.PauseMenu
-Sons\.Input\.InputActionMapState
-Sons\.Input\.InputCursorState
-Sons\.Input\.InputState
-Sons\.Input\.InputSystem
-RedLoader\.KeybindConfigEntry
