@@ -27,9 +27,13 @@ logs same
 logs dropall
 core note logs4
 wait 20
-# For a picture: four on the guest's shoulder, as the host sees them
+# Pictures: four on the guest's shoulder, as the host sees them
 core logs show on
 wait 5
+core logs fit partner
+picture logs-guest-front from front partner
+picture logs-guest-right from right partner
+core logs show off
 core logs status
 # Switched off by the host: the guest keeps four, but gets no third one after putting them down
 core logs off

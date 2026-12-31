@@ -70,7 +70,7 @@ One part by hand: `console host alone`, then `console run carts-solo.txt` (the n
 | `map-*` | island, symbols and text are sharp and in the right place |
 | `flashlight-*`, goggles `1-` to `11-` | brighter and wider; edge round, colours as in `TEST-GOGGLES.md` |
 | `torch-*` | the torch is in the left fist and burns |
-| `logs-*` | nothing floats at the shoulder |
+| `logs-four*`, `logs-three*` | the third log lies on the game's two, the fourth beside it above the right hand; nothing floats or goes through hand or head; compare with `logs-two*` |
 | `view-450-2x` | the building is still there at 450 m |
 
 ## Not in this round
