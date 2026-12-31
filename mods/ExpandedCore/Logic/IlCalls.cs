@@ -67,7 +67,7 @@ public static class IlCalls
 
     private sealed class Walk
     {
-        private const int Most = 40000; // Never reached, but a generic method that calls itself with ever larger types would not end.
+        private const int Most = 100000; // Never reached (tools/CompileAhead counts them), but a generic method that calls itself with ever larger types would not end.
         private static readonly string[] Hidden = { "GetEnumerator", "MoveNext", "get_Current", "Dispose", "get_Count", "CopyTo", "Equals", "GetHashCode", "Compare", "CompareTo" };
         private const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
