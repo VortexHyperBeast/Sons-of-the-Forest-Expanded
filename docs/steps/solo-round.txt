@@ -6,6 +6,7 @@ menus-title | menus
 new world
 basics-solo |
 menus-solo | menus
+goggles-solo | goggles
 retest-solo | guns, cannibals, tribes
 guns-solo | guns, virginia, cannibals
 peace-solo | peace, tribes, cannibals, map
@@ -29,7 +30,6 @@ dive-solo | diving gear
 map-solo | map
 flashlight-solo | flashlight
 torch-solo | torch, placed torches
-goggles-solo | goggles
 virginia-death-solo | virginia
 new world
 carts-solo | carts, logs

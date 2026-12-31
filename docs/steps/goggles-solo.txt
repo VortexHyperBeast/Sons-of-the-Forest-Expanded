@@ -1,6 +1,6 @@
 # One PC alone, new world (console host alone): console run goggles-solo.txt
 # Indented lines belong to the line above them and are skipped when it failed
-# PART 1: found, put on, night vision. The pictures of one group show the same place
+# PART 1: thermal, before anything else and without indents: these pictures are taken whatever else fails
 god on
 core ready
 core cannibals level off
@@ -12,6 +12,56 @@ time 23:30
 wait 20
 core costreset
 core goggles found
+goggles on
+core goggles mode thermal
+spawn cannibal 3
+spawn kelvin
+spawn deer 1
+core virginia order quiet
+wait 3
+enemies ahead 8 20 40
+picture 7-thermal
+goggles shows 7-thermal enemy
+picture 7-thermal-enemy at MaleCannibal
+goggles shows 7-thermal-enemy enemy
+picture 7-thermal-kelvin at Robby
+goggles shows 7-thermal-kelvin friend
+picture 7-thermal-deer at Deer
+goggles shows 7-thermal-deer animal
+core goggles marked enemy 3
+core goggles marked friend 1
+core goggles marked animal 1
+core goggles status
+# What it costs, with the bodies in view
+enemies ahead 8 20 40
+frames turns 1 goggles mode night or goggles mode thermal
+# The same under the noon sun: must not be white
+time 12:00
+wait 5
+core goggles mode thermal
+enemies ahead 8 20 40
+picture 8-thermal-noon
+goggles shows 8-thermal-noon enemy
+core goggles mode night
+wait 2
+picture 8-night-vision-noon
+goggles shows 8-night-vision-noon nobody
+time 23:30
+wait 10
+# The other way, only a fallback
+core goggles mode thermal
+core goggles method glow
+enemies ahead 8 20 40
+wait 1
+picture 9-thermal-glow
+core goggles method paint
+core goggles mode night
+enemies ahead 8 20 40
+wait 1
+picture 10-night-enemies
+goggles off
+enemies clear
+# PART 2: night vision and the edge. The pictures of one group show the same place
 core goggles look
 picture 1-night-without
 # Taken off nothing of it may cost time: "without" twice shows how much it changes by itself
@@ -33,10 +83,11 @@ goggles on
   wait 3
   core goggles worn
   picture 3-our-goggles
+  goggles shows 3-our-goggles nobody
   core goggles dark on
   wait 2
   picture 4-with-lamp
-  frames turns 1 goggles dark off or goggles dark on
+  frames turns 3 goggles dark off or goggles dark on
   core goggles dark off
   core goggles bright 8
   wait 2
@@ -47,37 +98,8 @@ goggles on
   picture 6-no-edge
   core goggles edge 100
   frames turns 1 goggles feature off or goggles feature on
-# PART 2: thermal, enemies at three distances and Kelvin
-spawn cannibal 3
-  spawn kelvin
-  core goggles mode thermal
-  wait 3
-  enemies ahead 10 25 50
-    picture 7-thermal
-    core goggles marked enemy 3
-    core goggles marked friend 1
-  core goggles method glow
-  enemies ahead 10 25 50
-    wait 1
-    picture 8-thermal-glow
-  core goggles method paint
-  core goggles heat 100
-  enemies ahead 10 25 50
-    wait 1
-    picture 9-thermal-strong
-  core goggles heat 60
-  core goggles mode night
-  enemies ahead 10 25 50
-    wait 1
-    picture 10-night-enemies
-  core goggles mode thermal
-  enemies ahead 10 25 50
-    wait 1
-    core goggles status
-    frames turns 2 goggles mode night or goggles mode thermal
-    core goggles mode thermal
 # PART 3: the dead cool down, taken off nothing is left
-enemies clear
+core goggles mode thermal
 wait 70
 core goggles status
 goggles off
@@ -85,4 +107,5 @@ goggles off
   wait 2
   picture 11-off-again
 core goggles status
+core virginia order ends
 core cost

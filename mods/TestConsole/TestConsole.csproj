@@ -66,6 +66,7 @@
     <Reference Include="$(Refs)/Game/Unity.TextMeshPro.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Sons.Quality.dll" Private="false" />
     <Reference Include="$(Refs)/Game/UnityEngine.ScreenCaptureModule.dll" Private="false" />
+    <Reference Include="$(Refs)/Game/UnityEngine.ImageConversionModule.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.RenderPipelines.HighDefinition.Runtime.dll" Private="false" />
     <Reference Include="$(Refs)/Game/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />

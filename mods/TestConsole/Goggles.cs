@@ -12,6 +12,8 @@ internal static class Goggles
     private const string Plain = "nightvision";
     private const int Battery = 527; // From the calls of the goggles.
     private const float Settle = 2f;
+    private const int LeastPoints = 40; // Of every fourth point of the screen: somebody 10 m away has thousands.
+    private const int MostByChance = 40;
     private static readonly EquipmentSlot[] Slots = Enum.GetValues<EquipmentSlot>();
     private static readonly Dictionary<string, (double Frame, double Gpu)> Measured = new();
     private static string _folder;
@@ -22,8 +24,45 @@ internal static class Goggles
     {
         "on" => On(),
         "off" => Off(),
-        _ => throw new CommandFailed("goggles on or goggles off"),
+        "shows" when words.Length > 2 => Shows(words[1], words.Skip(2).ToArray()),
+        _ => throw new CommandFailed("goggles on, goggles off or goggles shows PICTURE enemy friend animal (or nobody)"),
     };
+
+    /// <summary>Looks at a picture taken before: are the colors of these in it, and is it more than one bright area?</summary>
+    private static IEnumerable<Step> Shows(string name, string[] who)
+    {
+        var file = Path.Combine(_folder, $"{name}.png");
+        if (!File.Exists(file))
+            throw new CommandFailed($"there is no picture {name}");
+        var picture = new Texture2D(2, 2);
+        PictureLook look;
+        try
+        {
+            if (!ImageConversion.LoadImage(picture, new Il2CppStructArray<byte>(File.ReadAllBytes(file)), false))
+                throw new CommandFailed($"{name} cannot be read");
+            var (width, points) = (picture.width, picture.GetPixels32());
+            look = PictureLook.Of(width, picture.height, (x, y) =>
+            {
+                var c = points[y * width + x];
+                return (c.r, c.g, c.b);
+            });
+        }
+        finally
+        {
+            UnityEngine.Object.Destroy(picture);
+        }
+
+        if (look.WashedOut > 0.5f)
+            throw new CommandFailed($"{name} is washed out: {look}");
+        foreach (var one in who)
+        {
+            if (one == "nobody" ? look.Orange > MostByChance : look.Count(one) < LeastPoints)
+                throw new CommandFailed($"{name} does not show {one}: {look}");
+        }
+
+        ConsoleLog.Info($"{name}: {look}");
+        yield break;
+    }
 
     private static int Id()
     {
