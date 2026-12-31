@@ -18,6 +18,7 @@ spawn MaleCannibal
   shoot pistol leg lives
   core guns fell
   core guns lying
+  track check any told leg shot
   track check any did explosion
   track off
 enemies clear

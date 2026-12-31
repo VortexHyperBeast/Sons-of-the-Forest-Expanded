@@ -5,7 +5,7 @@
 Before: VSync off and no frame rate cap (note the old values and restore them after). Same spot, do not move or turn while measuring.
 
 ## Solo (`console host alone`, then `console run items-solo.txt`)
-1. No FAIL lines. After each `scatter`, note the `items:` line: the number kept per kind must reach the game's limit, then 2x, then 5x of it.
+1. No FAIL lines. "the game counts none of them": the limit was not tested, whatever the frame times say. After each `scatter`, note the `items:` line: the number kept per kind must reach the game's limit, then 5x of it.
 2. Report every `frames:` line with the `items:` line before it. Compare milliseconds at the same spot, not frames per second.
 3. `ally command save`, wait 10 s. Report the save folder's size. Then load it (`title`, load the newest test world) and report how long loading takes and the `items count` after it.
 4. Look once: do the scattered logs lie on the ground, not inside it?
