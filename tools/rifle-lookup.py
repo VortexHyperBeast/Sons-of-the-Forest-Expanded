@@ -161,6 +161,23 @@ for kind, obj in wanted:
                 print("AI data", {k: plain(v) for k, v in obj.parse_as_dict().items() if not k.startswith("m_")})
             except Exception as e:
                 print("AI unread", type(e).__name__)
+            if title != "Rifle":
+                continue
+            for i in range(0, len(raw) - 12, 4):
+                f, q = struct.unpack_from("<iq", raw, i)
+                if not (0 <= f < 60 and q > 1000):
+                    continue
+                try:
+                    o = deref(obj, {"m_FileID": f, "m_PathID": q})
+                except Exception:
+                    continue
+                if o is not None and o.type.name in ("Transform", "GameObject"):
+                    go = o if o.type.name == "GameObject" else deref(o, o.parse_as_dict()["m_GameObject"])
+                    print("AI item points at", i, path(go))
+                    if go.path_id not in shown:
+                        shown.add(go.path_id)
+                        show(go, 0, 6)
+                        scripts_on(go)
         elif kind == "RifleAnimatorController":
             root = root_of(head_go(obj))
             if root.path_id not in shown:
@@ -189,3 +206,23 @@ for obj in env.objects:
     if obj.type.name == "MonoBehaviour":
         names |= {t.decode() for t in re.findall(rb"event:/[A-Za-z0-9_ /-]+", obj.get_raw_data()) if re.search(rb"gun|rifle|pistol|shotgun|reload|weapon|mag|clip", t, re.I)}
 print("AI sounds", sorted(names))
+
+# The model itself: where the muzzle, the sights and the magazine are.
+for name in glob.glob(os.path.join(root, "**", "*items_assets_rifleitem_*.bundle"), recursive=True):
+    env = UnityPy.load(name)
+    for obj in env.objects:
+        try:
+            if obj.type.name == "Mesh":
+                d = obj.parse_as_dict()
+                b = d["m_LocalAABB"]
+                print("AI mesh", d["m_Name"], plain(b))
+            elif obj.type.name == "Transform":
+                d = obj.parse_as_dict()
+                if d["m_Father"]["m_PathID"] == 0:
+                    go = deref(obj, d["m_GameObject"])
+                    if "Cutscene" not in go.parse_as_dict()["m_Name"]:
+                        show(go, 0, 8)
+            elif obj.type.name in ("AnimationClip", "AnimatorController"):
+                print("AI", obj.type.name, obj.parse_as_dict()["m_Name"])
+        except Exception as e:
+            print("AI failed", obj.type.name, type(e).__name__, str(e)[:120])

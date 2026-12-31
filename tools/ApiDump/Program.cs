@@ -5,6 +5,7 @@
 // A line "members <regex>" prints every "Type.Member" whose method or property name matches.
 using System.Text.RegularExpressions;
 using Mono.Cecil;
+using Mono.Cecil.Cil;
 
 const string NamesOnly = "names ";
 var lines = File.ReadAllLines(args[1]).Select(l => l.Trim()).Where(l => l != "" && !l.StartsWith('#')).ToList();
