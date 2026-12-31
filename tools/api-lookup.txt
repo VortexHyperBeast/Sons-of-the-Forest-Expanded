@@ -1,4 +1,4 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Ai\.Vail\.VailActorClassId
-UnityEngine\.Rendering\.HighDefinition\.(Exposure|ColorAdjustments|DrawRenderersCustomPass|CustomPass)
+.*\.CannibalVillage
+Sons\.Characters\.VailSpawner

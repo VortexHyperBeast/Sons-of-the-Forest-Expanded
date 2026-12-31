@@ -63,8 +63,23 @@ public static class GoggleRules
         return picture;
     }
 
-    /// <summary>Steps of the camera (each doubles the light) on top of what the game's goggles do.</summary>
-    public static float Exposure(int brightness) => Math.Clamp(brightness, 0, MostBrightness) * 0.5f;
+    // How much the goggles multiply the light in a dark forest at the usual brightness, as a power of 2: the look of test-run352, which was good.
+    private const float NightGain = 1.885f;
+    private const float PerStep = 0.5f;
+
+    /// <summary>
+    /// What is done to the picture. The game's own goggles set limits for the camera's automatic exposure that are the wrong way round (15 to -3.15),
+    /// so it always stays at the brightest: snow under the moon is one green area (test-run420). And their color filter lets through nothing but green.
+    /// Ours brightens as much where it is dark, and less where there is light.
+    /// </summary>
+    public static Grade GradeOf(bool thermal, int brightness)
+    {
+        var steps = Math.Clamp(brightness, 0, MostBrightness) - UsualBrightness;
+        // Thermal: dimmer and nearly grey, so that the warm ones stand out.
+        var after = (thermal ? 0f : 1f) + steps * 0.1f;
+        var gain = NightGain - (thermal ? 0.6f : 0f) + steps * PerStep;
+        return thermal ? new Grade(after - gain, after, 0.45f, 0.6f, 0.55f, -45f) : new Grade(after - gain, after, 0f, 1f, 0f, null);
+    }
 
     /// <summary>How strongly somebody is painted, 0 to 1. Far away it fades out, and a dead body cools down.</summary>
     /// <param name="deadFor">Seconds, negative while alive.</param>
@@ -80,22 +95,43 @@ public static class GoggleRules
     /// <param name="ahead">Metres in the direction of the view.</param>
     public static bool MayBeInView(float ahead, float distance) => distance < 8f || ahead > distance * 0.2f;
 
-    /// <summary>
-    /// Enemies are orange, friends blue so that nobody shoots them, animals a dim yellow. The brightness that the goggles add
-    /// afterwards is taken out, otherwise the warm ones would blind.
-    /// </summary>
-    public static (float Red, float Green, float Blue) Color(Warmth who, float exposure)
+    /// <summary>How somebody shall look on the screen: enemies orange, friends blue so that nobody shoots them, animals a dim yellow.</summary>
+    public static (float Red, float Green, float Blue) Look(Warmth who) => who switch
     {
-        var dim = MathF.Pow(2f, -exposure);
-        var (red, green, blue) = who switch
-        {
-            Warmth.Enemy => (1f, 0.32f, 0.04f),
-            Warmth.Friend => (0.08f, 0.45f, 0.8f),
-            _ => (0.45f, 0.38f, 0.1f),
-        };
-        return (red * dim, green * dim, blue * dim);
+        Warmth.Enemy => (1f, 0.32f, 0.04f),
+        Warmth.Friend => (0.08f, 0.45f, 0.9f),
+        _ => (0.45f, 0.38f, 0.08f),
+    };
+
+    /// <summary>The color to paint with, so that <see cref="Look"/> is left after everything that is done to the picture. Linear light.</summary>
+    public static (float Red, float Green, float Blue) Color(Warmth who, Grade grade)
+    {
+        var (red, green, blue) = Look(who);
+        var grey = Grey(red, green, blue);
+        var keep = 1f + (grade.Saturation ?? 0f) / 100f;
+        var light = MathF.Pow(2f, grade.After);
+        float Back(float wanted, float filter) => filter <= 0f ? 0f : Math.Max(0f, grey + (wanted - grey) / keep) / (filter * light);
+        return (Back(red, grade.Red), Back(green, grade.Green), Back(blue, grade.Blue));
     }
+
+    /// <summary>What becomes of a color on its way to the screen, for the tests.</summary>
+    public static (float Red, float Green, float Blue) Shown(float red, float green, float blue, Grade grade)
+    {
+        var light = MathF.Pow(2f, grade.After);
+        (red, green, blue) = (red * light * grade.Red, green * light * grade.Green, blue * light * grade.Blue);
+        var grey = Grey(red, green, blue);
+        var keep = 1f + (grade.Saturation ?? 0f) / 100f;
+        return (grey + (red - grey) * keep, grey + (green - grey) * keep, grey + (blue - grey) * keep);
+    }
+
+    private static float Grey(float red, float green, float blue) => 0.2126f * red + 0.7152f * green + 0.0722f * blue;
 }
+
+/// <param name="Darkest">The lowest light the camera adapts to: the lower, the brighter the dark becomes.</param>
+/// <param name="After">Brighter afterwards, as a power of 2.</param>
+/// <param name="Red">The color filter.</param>
+/// <param name="Saturation">-100 to 100, or as in the game's goggles.</param>
+public readonly record struct Grade(float Darkest, float After, float Red, float Green, float Blue, float? Saturation);
 
 /// <summary>Two buttons at the same time, once per press.</summary>
 public sealed class BothPressed
