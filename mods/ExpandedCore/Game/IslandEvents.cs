@@ -168,6 +168,9 @@ internal sealed class IslandEvents : IFeature
             _book.Due = EventRules.First(world.DaysPassed, hours, UnityEngine.Random.value);
         if (hours < _book.Due || Busy || Wild.PlayersOutside().Count == 0)
             return;
+        // Switched off while it waited for its evening.
+        if (!On(_book.Chosen))
+            _book.Chosen = Happening.None;
         if (_book.Chosen == Happening.None)
         {
             var able = new[] { Happening.Supplies, Happening.Wish, Happening.Siege }.Where(w => w != _notNow && On(w) && Able(w, world)).ToList();
@@ -667,6 +670,8 @@ internal sealed class IslandEvents : IFeature
             case "go" when _book.Run is { What: not Happening.Siege } run:
                 // Beside the crate, as after a walk.
                 var crate = CrateOf(run);
+                if (words.Length > 1 && number > 5)
+                    return Wild.PutPlayer(crate, number);
                 if (Wild.Ground(crate + Vector3.forward * (words.Length > 1 ? number : 2f), 3f) is not { } beside)
                     return "FAIL no ground beside the crate";
                 LocalPlayer.Transform.position = beside + Vector3.up * 0.7f;
