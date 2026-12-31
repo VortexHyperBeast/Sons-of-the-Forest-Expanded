@@ -34,7 +34,8 @@ internal static class MapArt
     /// <returns>False while the symbols are still being drawn.</returns>
     public static bool Ready()
     {
-        if (_picture != null)
+        // Nobody looks at a dedicated server.
+        if (_picture != null || Server.IsDedicated)
             return true;
         if (_pixels == null)
         {

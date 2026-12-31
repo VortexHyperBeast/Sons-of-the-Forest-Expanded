@@ -59,15 +59,17 @@ internal sealed class Trading : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld || !MapArt.Ready())
+        if (!Session.Ready || !PlayerView.MayPrepare || !MapArt.Ready())
             return false;
         Doing = "builds the window";
         TradeScreen.Build();
-        TraderLook.Prepare();
+        if (!Server.IsDedicated)
+            TraderLook.Prepare();
         foreach (var item in TradeGoods.Goods.Select(g => g.Item).Concat(TradeGoods.Wants.Select(w => w.Item)).Where(i => !Exists(i)))
             CoreLog.Info($"trading: the game has no item {item}, nobody trades it");
         Doing = "looks for hidden places";
-        HiddenPlaces.Prepare();
+        if (!Server.IsDedicated)
+            HiddenPlaces.Prepare();
         Doing = "tries a deal";
         WarmDeal();
         return true;
@@ -87,7 +89,8 @@ internal sealed class Trading : IFeature
         _ = (book.Thanks(0, 0f), new TradeBook().Load(book.Save(1f)), TradeTalk.Answered(TradeTalk.Answer(0, null)));
         _ = (TradeTalk.Offer(0, TradeTalk.PackOffer(offer)), TradeTalk.Dealers(TradeTalk.PackDealers(new[] { new DealerNews(1, "", 0, 0, 0) })));
         // None at all: goes the whole way but moves nothing.
-        _ = (CartItems.Room(item), CartItems.Remove(item, 0), CartItems.Add(Cart.Key(item), 0));
+        if (!Server.IsDedicated)
+            _ = (CartItems.Room(item), CartItems.Remove(item, 0), CartItems.Add(Cart.Key(item), 0));
         if (Tribes.Book != null)
             _ = new PeaceBook(Tribes.Book.Centres).Do(0, Deed.Traded, 0f);
     }
@@ -115,8 +118,12 @@ internal sealed class Trading : IFeature
         if (!Session.Ready || !PlayerView.IsThere)
             return;
         Doing = "sack, map and prompt";
-        Stare();
-        TraderLook.Update(now, Session.State.Get(DealersName));
+        if (!Server.IsDedicated)
+        {
+            Stare();
+            TraderLook.Update(now, Session.State.Get(DealersName));
+        }
+
         if (TradeScreen.IsBusy)
         {
             Doing = "window";

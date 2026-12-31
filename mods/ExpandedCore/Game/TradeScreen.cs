@@ -40,7 +40,7 @@ internal static class TradeScreen
 
     public static void Build()
     {
-        if (_window != null)
+        if (_window != null || Server.IsDedicated)
             return;
         _window = new ItemWindow("Expanded trade window", BodyWidth, BodyHeight, 891);
         _title = MapArt.Words(_window.Body, "title", "", 32, ItemWindow.Words, 0f, 430f, BodyWidth - 60f, 44f, TextAnchor.MiddleCenter);

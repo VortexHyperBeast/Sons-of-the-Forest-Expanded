@@ -168,7 +168,7 @@ internal sealed class Cannibals : IFeature
     /// <summary>Reading a kind's actions takes a few ms, so it is done for all kinds right after loading.</summary>
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         if (BoltNetwork.isClient)
             return true;

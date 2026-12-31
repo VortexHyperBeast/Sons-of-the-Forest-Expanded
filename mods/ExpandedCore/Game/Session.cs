@@ -124,7 +124,9 @@ internal sealed class Session : IFeature
     {
         if (who == Myself)
         {
-            Hear(name, text);
+            // Nobody plays on a dedicated server.
+            if (!Server.IsDedicated)
+                Hear(name, text);
             return true;
         }
 
@@ -335,9 +337,10 @@ internal sealed class Session : IFeature
 
     private static void Tell(Guest guest, string text)
     {
+        // On a dedicated server nobody can be the one who says it.
         var host = TheForest.Utils.LocalPlayer.Entity;
-        if (host != null)
-            NetUtils.SendChatMessage(host.networkId, text, "orange", guest.Connection);
+        if (host != null || Server.IsDedicated)
+            NetUtils.SendChatMessage(host != null ? host.networkId : default, text, "orange", guest.Connection);
     }
 
     /// <summary>Puts everybody who is playing right now on the list.</summary>

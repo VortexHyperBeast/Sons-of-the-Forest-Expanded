@@ -54,12 +54,12 @@ internal sealed class StorageCraft : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld || !MapArt.Ready())
+        if (!Session.Ready || !PlayerView.MayPrepare || !MapArt.Ready())
             return false;
         StoragePrompt.Build();
         // Sorting and grouping of our own values is compiled at its first use.
         _ = StorageRules.Offers(new[] { new[] { new Things(1, 2), new Things(2, 1) } }, _ => 0, _ => 1, _ => 5, _ => true);
-        _ = Stores.Near(LocalPlayer.Transform.position, StorageRules.Reach);
+        _ = Stores.Near(PlayerView.Here, StorageRules.Reach);
         Stores.Warm();
         return true;
     }
@@ -342,7 +342,7 @@ internal sealed class StorageCraft : IFeature
     private static void PutBack(Stores.Store store, Things things, Vector3? player)
     {
         _count.Back += things.Count;
-        Stores.GiveBack(store, things, player ?? LocalPlayer.Transform.position);
+        Stores.GiveBack(store, things, player ?? PlayerView.Here);
     }
 
     /// <summary>Who left before the things arrived does not have them.</summary>

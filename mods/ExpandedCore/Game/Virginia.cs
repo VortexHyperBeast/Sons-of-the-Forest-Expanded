@@ -116,7 +116,7 @@ internal sealed class Virginia : IFeature
     /// <summary>The first look at the characters is slow.</summary>
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld || !MapArt.Ready())
+        if (!Session.Ready || !PlayerView.MayPrepare || !MapArt.Ready())
             return false;
         WarmMessage();
         VirginiaOrder.Build();

@@ -79,8 +79,10 @@ internal sealed class Torch : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
+        if (Server.IsDedicated)
+            return true;
         _lighterId = PlayerInventory.GetPrimaryLighterId();
         foreach (var item in ItemDatabaseManager.Items)
         {
@@ -100,6 +102,15 @@ internal sealed class Torch : IFeature
 
     public void Update(float now)
     {
+        if (Server.IsDedicated)
+        {
+            if (!Session.Ready || now < _nextOthers)
+                return;
+            _nextOthers = now + OthersEvery;
+            Tell();
+            return;
+        }
+
         if (!_ready || !Session.Ready)
             return;
         if (_mine != null)

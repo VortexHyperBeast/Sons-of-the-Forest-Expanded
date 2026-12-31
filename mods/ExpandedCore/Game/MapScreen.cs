@@ -155,7 +155,7 @@ internal static class MapScreen
 
     public static void Build()
     {
-        if (_root != null)
+        if (_root != null || Server.IsDedicated)
             return;
         Buttons.Clear();
         // Off while it is built, so that nothing takes the player's controls yet.

@@ -200,7 +200,7 @@ internal sealed class Carts : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld || !MapArt.Ready())
+        if (!Session.Ready || !PlayerView.MayPrepare || !MapArt.Ready())
             return false;
         _doing = "builds the crates";
         // The list of blueprints was not there when the world began to load.
@@ -231,7 +231,8 @@ internal sealed class Carts : IFeature
                 thing.Draw(cart);
             }
 
-            CartPrompt.Warm(things[0]);
+            if (!Server.IsDedicated)
+                CartPrompt.Warm(things[0]);
             CartTow.Warm(things[0], things[1]);
         }
         catch (Exception e)
@@ -253,7 +254,7 @@ internal sealed class Carts : IFeature
         _doing = "";
         if (!_patched || !Session.Ready || !PlayerView.IsThere)
             return;
-        var me = LocalPlayer.Transform.position;
+        var me = PlayerView.Here;
         if (now >= _nextLook || (me - _lookedFrom).sqrMagnitude > JumpedOver * JumpedOver)
         {
             _lookedFrom = me;
@@ -276,7 +277,8 @@ internal sealed class Carts : IFeature
         CartTow.KeepDriving();
         Stare();
         _doing = "prompt";
-        CartPrompt.Update(now);
+        if (!Server.IsDedicated)
+            CartPrompt.Update(now);
         if (!CartScreen.IsBusy)
             return;
         _doing = "window";

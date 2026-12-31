@@ -77,13 +77,14 @@ internal sealed class IslandEvents : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
-        EventView.Prepare();
+        if (!Server.IsDedicated)
+            EventView.Prepare();
         if (BoltNetwork.isClient)
             return true;
         var world = VailWorldSimulation.Instance();
-        var me = LocalPlayer.Transform.position;
+        var me = PlayerView.Here;
         // Everything whose first use is slow, with an event that does not take place.
         var run = new EventRun { What = Happening.Wish, Needs = { new Loot(1, 1), new Loot(2, 1) }, Enemies = { 0, 0 } };
         _ = (EventBook.Load(new EventBook { Run = run }.Save()), EventNews.Read(EventNews.Pack(run, "")), EventLoot.Rest(Happening.Supplies, run.Needs), EventLoot.Bring(run.Needs, run.Needs, out _));
@@ -116,8 +117,13 @@ internal sealed class IslandEvents : IFeature
     {
         if (!Session.Ready || !PlayerView.IsThere)
             return;
-        Doing = "crate, prompt and map";
-        EventView.Update(now);
+        if (!Server.IsDedicated)
+        {
+            Doing = "crate, prompt and map";
+            EventView.Update(now);
+        }
+
+
         if (now < _nextLook || !Decides || Time.timeScale == 0f)
             return;
         var passed = _lookedAt <= 0f ? 0f : Math.Min(now - _lookedAt, 10f);
@@ -240,7 +246,7 @@ internal sealed class IslandEvents : IFeature
         return null;
     }
 
-    internal static int PlayersHere => 1 + Session.Welcome.Count();
+    internal static int PlayersHere => Math.Max(1, (Server.IsDedicated ? 0 : 1) + Session.Welcome.Count());
 
     /// <summary>Not beside a camp, or whoever lives there would be in the way.</summary>
     private static Vector3? PlaceForCrate(IReadOnlyList<Vector3> players, bool test)

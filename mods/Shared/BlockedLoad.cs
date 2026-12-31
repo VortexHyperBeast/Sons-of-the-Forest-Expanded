@@ -1,4 +1,5 @@
 using RedLoader;
+using RedLoader.Utils;
 using Sons.Gui;
 using SonsSdk;
 using TheForest.Utils;
@@ -50,6 +51,15 @@ internal static class BlockedLoad
         var now = Time.realtimeSinceStartup;
         if (_blocked)
         {
+            // Nobody is there to read a message or to go to a menu, and guests would play for hours in a world that is never saved.
+            if (LoaderEnvironment.IsDedicatedServer)
+            {
+                RLog.Error($"{_message} This server stops now, nothing was changed in the saved world.");
+                _message = null;
+                Application.Quit();
+                return;
+            }
+
             if (LocalPlayer._instance == null)
                 return;
             if (_quitAt == 0)

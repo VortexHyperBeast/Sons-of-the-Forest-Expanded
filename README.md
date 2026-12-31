@@ -88,7 +88,7 @@ There is **no player release yet**. The pre-releases on the Releases page are te
 
 More in `READ-ME-FIRST.txt` inside the zip.
 
-**In multiplayer every player needs the mod, in the same version.** Host from the game's own menu. Dedicated servers are not supported.
+**In multiplayer every player needs the mod, in the same version.** Host from the game's own menu: that is the tested way. A dedicated server can run the mod too, but nobody has played on one yet: [how to](docs/DEDICATED-SERVER.md).
 
 ## Controls
 

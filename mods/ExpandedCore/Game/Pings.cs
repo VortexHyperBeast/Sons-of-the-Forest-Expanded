@@ -56,10 +56,11 @@ internal sealed class Pings : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         _ready = true;
-        _ = Target();
+        if (!Server.IsDedicated)
+            _ = Target();
         _ = new Ping(PingKind.Look, 0, 0, 0, "x").OnMap();
         return true;
     }

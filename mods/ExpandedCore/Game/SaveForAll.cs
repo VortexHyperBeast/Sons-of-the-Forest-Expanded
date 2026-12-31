@@ -145,9 +145,12 @@ internal sealed class SaveForAll : IFeature
             if (!saved)
             {
                 CoreLog.Fail("save for everyone: the game did not write the world");
-                Say("The world was NOT saved. Is the disk full?");
+                if (Server.IsDedicated)
+                    SayToAll("The server could NOT save the world. Is its disk full?");
+                else
+                    Say("The world was NOT saved. Is the disk full?");
             }
-            else if (Settings.SaveForEveryone.Value)
+            else if (Settings.SaveForEveryone.Value && (!Server.IsDedicated || Session.Welcome.Any()))
             {
                 Begin(now);
             }
@@ -183,7 +186,8 @@ internal sealed class SaveForAll : IFeature
     {
         _round = new SaveRound(++_number, now);
         _roundBegan = now;
-        _round.Add(Session.Myself, "host", now, SaveState.Saved);
+        if (!Server.IsDedicated)
+            _round.Add(Session.Myself, "host", now, SaveState.Saved);
         foreach (var (who, _) in Session.Welcome)
         {
             _round.Add(who, Names.GetValueOrDefault(who, "a player"), now);
@@ -228,7 +232,9 @@ internal sealed class SaveForAll : IFeature
         if (text != SaveTalk.Wish || !Settings.SaveForEveryone.Value)
             return;
         CoreLog.Info($"save for everyone: {who} has saved and wants the world saved");
-        if (!Settings.GuestSaves.Value)
+        if (Server.IsDedicated)
+            Session.Tell(who, SaidName, "You were saved. The server saves the world by itself every few minutes.");
+        else if (!Settings.GuestSaves.Value)
             Session.Tell(who, SaidName, "Only you were saved. Ask the host to save the world.");
         else if (_round == null && _wish == null && now - _roundBegan >= WishAgainAfter)
             _wish = new Wish { Who = who, Since = now, Until = now + GoodMomentWithin, StoodSince = now };

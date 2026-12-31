@@ -56,11 +56,11 @@ internal sealed class Scouts : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         if (BoltNetwork.isClient)
             return true;
-        _ = (ScoutBook.Read(new ScoutBook().ToString()), ScoutRules.Round(0f, 0f, 1f, 1f, true).Count, BaseNear(LocalPlayer.Transform.position), LookAt(LocalPlayer.Transform.position + Vector3.up * 1.6f, LocalPlayer.Transform.position + Vector3.forward * 5f));
+        _ = (ScoutBook.Read(new ScoutBook().ToString()), ScoutRules.Round(0f, 0f, 1f, 1f, true).Count, BaseNear(PlayerView.Here), LookAt(PlayerView.Here + Vector3.up * 1.6f, PlayerView.Here + Vector3.forward * 5f));
         return true;
     }
 

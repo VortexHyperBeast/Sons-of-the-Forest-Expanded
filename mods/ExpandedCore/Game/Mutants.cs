@@ -36,7 +36,7 @@ internal sealed class Mutants : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         // The bodies the game makes later are copies of these.
         foreach (var kind in Kinds)
@@ -46,7 +46,7 @@ internal sealed class Mutants : IFeature
         if (BoltNetwork.isClient)
             return true;
         Read();
-        _ = Wild.Ground(LocalPlayer.Transform.position, 12f);
+        _ = Wild.Ground(PlayerView.Here, 12f);
         _ = Wild.PlayersOutside();
         return true;
     }

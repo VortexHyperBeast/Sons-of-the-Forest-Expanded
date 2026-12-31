@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using RedLoader;
 using RedLoader.Utils;
 using SonsSdk;
 using SonsSdk.Attributes;
@@ -14,6 +15,7 @@ namespace ExpandedCore;
 public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveReceiver, IOnGameActivatedReceiver
 {
     private static readonly TimeSpan FrozenAfter = TimeSpan.FromSeconds(10);
+    private bool _started;
     private bool _ready;
 
     internal static Features Features { get; } = new();
@@ -24,8 +26,14 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
 
     protected override void OnInitializeMod() => Settings.Init();
 
-    protected override void OnSdkInitialized()
+    protected override void OnSdkInitialized() => Start();
+
+    /// <summary>The loader never says "initialized" on a dedicated server, so there its first scene does.</summary>
+    private void Start()
     {
+        if (_started)
+            return;
+        _started = true;
         var folder = Path.Combine(LoaderEnvironment.UserDataDirectory, "ExpandedCore");
         Directory.CreateDirectory(folder);
         CoreLog.Open(Path.Combine(folder, "core.log"));
@@ -39,22 +47,28 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             Features.Add(new Session(), vital: true);
             AddParts(folder);
             Parts.PatchTheRest();
-            SettingsRegistry.CreateSettings(this, null, typeof(Settings));
-            Settings.ReportKey.Notify(Report.FromKey);
-            Parts.AfterSettings();
-            Help.Init();
+            if (!Server.IsDedicated)
+            {
+                // The settings page and the keys. A server has its settings in UserData/ExpandedCore.cfg.
+                SettingsRegistry.CreateSettings(this, null, typeof(Settings));
+                Settings.ReportKey.Notify(Report.FromKey);
+                Parts.AfterSettings();
+                Help.Init();
+            }
+
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();
             CompileAhead();
             LongFrameProbe.Calibrate();
             LoadedCode.Watch();
             new Thread(LoadAhead) { IsBackground = true, Name = "Expanded load ahead" }.Start();
             _ready = true;
-            CoreLog.Pass($"loaded: Sons of the Forest Expanded {Manifest.Version}");
+            CoreLog.Pass($"loaded: Sons of the Forest Expanded {Manifest.Version}{(Server.IsDedicated ? " on a dedicated server" : "")}");
         }
         catch (Exception e)
         {
             CoreLog.Fail($"start: {e}");
-            Box.Show("Sons of the Forest Expanded", "The mod could not start and does nothing now. UserData/ExpandedCore/core.log says why.");
+            if (!Server.IsDedicated)
+                Box.Show("Sons of the Forest Expanded", "The mod could not start and does nothing now. UserData/ExpandedCore/core.log says why.");
         }
     }
 
@@ -99,23 +113,23 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             Carts.Patch(harmony);
             Carts.Init();
         }, inGame: CartBlueprint.AddToGame);
-        Parts.Add("knight v", () => new KnightV(), patches: new[] { typeof(KnightV) });
-        Parts.Add("logs", () => new Logs(), patches: new[] { typeof(Logs) });
-        Parts.Add("flashlight", () => new Flashlight(), Flashlight.Patch);
-        Parts.Add("goggles", () => new Goggles(), afterSettings: () => Settings.GoggleKey.Notify(Goggles.SwitchKey));
+        Parts.Add("knight v", () => new KnightV(), patches: new[] { typeof(KnightV) }, personal: true);
+        Parts.Add("logs", () => new Logs(), patches: new[] { typeof(Logs) }, personal: true);
+        Parts.Add("flashlight", () => new Flashlight(), Flashlight.Patch, personal: true);
+        Parts.Add("goggles", () => new Goggles(), afterSettings: () => Settings.GoggleKey.Notify(Goggles.SwitchKey), personal: true);
         Parts.Add("torch", () => new Torch(), harmony =>
         {
             Torch.Patch(harmony);
             Torch.ListenToGuests();
         }, () => Settings.TorchKey.Notify(Torch.Switch));
         Parts.Add("placed torches", () => new PlacedTorches(), PlacedTorches.Patch);
-        Parts.Add("knight v in the inventory", () => new KnightBag(), patches: new[] { typeof(KnightBag) });
-        Parts.Add("hands", () => new Hands());
-        Parts.Add("diving gear", () => new DiveGear(), patches: new[] { typeof(DiveGear) });
+        Parts.Add("knight v in the inventory", () => new KnightBag(), patches: new[] { typeof(KnightBag) }, personal: true);
+        Parts.Add("hands", () => new Hands(), personal: true);
+        Parts.Add("diving gear", () => new DiveGear(), patches: new[] { typeof(DiveGear) }, personal: true);
         Parts.Add("ice", () => new Ice(), Ice.Patch);
-        Parts.Add("solar panel sound", () => new SolarSound(), SolarSound.Patch);
+        Parts.Add("solar panel sound", () => new SolarSound(), SolarSound.Patch, personal: true);
         Parts.Add("items", () => new ItemLimits());
-        Parts.Add("view distance", () => new ViewDistance(), ViewDistance.Patch);
+        Parts.Add("view distance", () => new ViewDistance(), ViewDistance.Patch, personal: true);
         Parts.Add("river logs", () => new RiverLogs(), RiverLogs.Patch);
         Parts.Add("printers", () => new Printers(), _ => Printers.Init(), patches: new[] { typeof(Printers), typeof(HomePrinters), typeof(PrinterPlans) });
         Parts.Add("gyrocopter", () => new Gyros(), _ => Gyros.Init(folder), patches: new[] { typeof(GyroPage) });
@@ -153,8 +167,16 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             Creatures.Patch(harmony);
     }
 
+    public override void OnSceneWasInitialized(int buildIndex, string sceneName)
+    {
+        if (Server.IsDedicated)
+            RLog.Msg($"[Expanded] scene {sceneName}");
+    }
+
     protected override void OnSonsSceneInitialized(ESonsScene sonsScene)
     {
+        if (Server.IsDedicated)
+            Start();
         AtTitle = sonsScene == ESonsScene.Title;
         Freeze.Doing = sonsScene.ToString();
         if (!_ready)
@@ -176,6 +198,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
 
     private static void BackAtTitle()
     {
+        Server.WorldIsUp = false;
         BlockedLoad.AtTitle();
         Features.Reset();
         Creatures.Reset();
@@ -192,6 +215,8 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
 
     public void OnGameActivated()
     {
+        Server.WorldIsUp = true;
+        CoreLog.Info("the world is up");
         if (_ready)
             Parts.Do("printers", Printers.GameStarted);
         if (_ready)
