@@ -1,0 +1,18 @@
+# Only what matters most, about an hour: console round short (docs/TEST-SOLO.md). Same form as solo-round.txt
+# What was never proven in the game, or everybody would notice. The same as the first two worlds of solo-round.txt; "console round rest" runs the others after it
+new world
+basics-solo |
+kelvin-solo | kelvin
+kidnap-solo | kidnapping, kelvin, tribes, peace, map
+trade-solo | trading, peace, tribes, map
+storage-solo | craft from storage
+storage-carts-solo | craft from storage, carts
+goggles-solo | goggles
+logs-solo | logs
+new world
+ak-solo | ak-74, guns
+gyro-solo | gyrocopter
+printer-solo | printers
+river-solo | river logs
+# Last in its world: it ends on day 22 with old mutants
+creatures-solo | bears, ziplines, old mutants

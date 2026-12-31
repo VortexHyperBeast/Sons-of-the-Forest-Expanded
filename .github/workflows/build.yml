@@ -215,6 +215,7 @@ jobs:
           ./save-guest.txt
           ./save-host.txt
           ./save-solo.txt
+          ./short-round.txt
           ./solar-guest.txt
           ./solar-solo.txt
           ./solo-round.txt

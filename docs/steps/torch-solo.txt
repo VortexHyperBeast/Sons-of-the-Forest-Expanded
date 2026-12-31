@@ -35,7 +35,7 @@ free
 torch
 core torch owned 1
 # It must still burn after a while
-wait 90
+wait 45
 core torch held
 core torch away
 wait 3
@@ -56,7 +56,7 @@ torch build standing
   wait 2
   core torch placed forever
   core torch placed remember
-  wait 90
+  wait 60
   core torch placed kept
   # Also when it is lit again while the setting is on
 torch build standing

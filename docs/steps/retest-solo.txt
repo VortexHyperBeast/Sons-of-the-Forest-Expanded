@@ -120,60 +120,7 @@ track off
 core cannibals unwatch
 core cannibals level off
 core cost
-# PART 5: leg shots and armour
-enemies clear
-time day
-core costreset
-core guns watch
-core guns count
-# A leg shot, three times, each on somebody else
-spawn MaleCannibal
-  track new
-  track mark
-  shoot pistol leg lives
-  core guns fell
-  track check any told leg shot
-  track check any did explosion
-  track off
-enemies clear
-spawn MaleCannibal
-  track new
-  track mark
-  shoot pistol leg lives
-  core guns fell
-  track check any told leg shot
-  track check any did explosion
-  track off
-enemies clear
-spawn MaleCannibal
-  track new
-  track mark
-  shoot pistol leg lives
-  core guns fell
-  track check any told leg shot
-  track check any did explosion
-  track off
-enemies clear
-spawn heavy
-  shoot pistol leg lives heavy
-  core guns staggered
-enemies clear
-# The plate has to be off after one hit, then the body is free
-spawn MaleCannibal
-  armour any 2
-  shoot pistol plate lives
-  shoot pistol body 1-2
-enemies clear
-spawn MaleCannibal
-  armour any 2
-  shoot pistol plate lives
-  shoot pistol body 1-2
-enemies clear
-spawn MaleCannibal
-  armour any 2
-  shoot pistol helmet 1
-enemies clear
-core cost
+# Leg shots and armour: guns-solo.txt
 # As players will have it
 core cannibals level smart
 core tribes on

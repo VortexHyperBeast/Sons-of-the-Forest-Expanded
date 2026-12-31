@@ -83,6 +83,12 @@ try {
     Test-Step '(?s)SKIP god on.*SKIP time night.*PASS time day.*PASS time 12:00.*FAIL run: 1 of 5 steps failed, 2 skipped: bad' 'run', "$root/blocks.txt", '-NoStart', '-Seconds', '20'
     Set-Content "$root/wanted.txt" '! bad', '! god on'
     Test-Step 'FAIL run: 1 of 2 steps failed, 0 skipped: god on' 'run', "$root/wanted.txt", '-NoStart', '-Seconds', '20'
+    # The game gets a moment after a change, and none after a command that only looks.
+    Set-Content "$root/changes.txt" 'time day', 'time day', 'time day', 'time day'; Set-Content "$root/looks.txt" 'core status', 'core status', 'core status', 'core status'
+    $took = @(foreach ($name in 'changes', 'looks') { (Measure-Command { & $shell -NoProfile -ExecutionPolicy Bypass -File "$package/console.ps1" run "$root/$name.txt" -NoStart -Seconds 20 -Settle 2 -Game $game }).TotalSeconds })
+    $ok = $took[0] -gt 6 -and $took[1] -lt $took[0] - 3
+    if (-not $ok) { $script:failed++ }
+    Write-Output "$(if ($ok) { 'ok  ' } else { 'BAD ' }) time after a change: $($took -join ' s, ') s"
     Set-Content "$package/solo-round.txt" '# note', 'title', 'one | menus', 'new world', 'two |', 'three | carts, logs', 'four | logs', 'new world', 'five | bears'
     Set-Content "$package/one.txt" 'menus status'; Set-Content "$package/two.txt" 'god on', 'bad', '  time day'
     Set-Content "$package/three.txt" 'god on', 'crash', 'time day'; Set-Content "$package/four.txt" 'god on'; Set-Content "$package/five.txt" 'god on'
@@ -95,6 +101,11 @@ try {
     Set-Content "$package/batch-round.txt" 'new world', 'five | bears'
     Test-Step '^(?!.*=== two)(?s).*OK five.*ROUND done: 1 parts OK, 0 with failures' 'round', 'batch', '-NoStart', '-Seconds', '20'
     Test-Step '^(?!.*=== )(?s).*ROUND done: 1 parts OK' 'round', '-NoStart', '-Seconds', '20'
+    # What matters most first, then the rest without doing anything twice.
+    Set-Content "$package/short-round.txt" 'new world', 'five | bears'
+    Test-Step '^(?!.*=== two)(?s).*OK five.*ROUND done: 1 parts OK, 0 with failures' 'round', 'short', '-NoStart', '-Seconds', '20'
+    Test-Step '^(?!.*=== five)(?s)(?!.*=== five).*=== one.*BAD two.*ROUND done: 2 parts OK, 1 with failures' 'round', 'rest', '-NoStart', '-Seconds', '20'
+    Test-Step '^FAIL round to go on' 'round', 'all', '-NoStart'
     # A window that stays open spoils one block, and one that cannot be closed costs a new world.
     Set-Content "$package/batch-round.txt" 'new world', 'six |', 'seven | virginia'
     Set-Content "$package/six.txt" 'open window', '  time day', 'god on', 'open for good'; Set-Content "$package/seven.txt" 'god on'

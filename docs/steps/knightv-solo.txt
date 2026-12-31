@@ -34,15 +34,12 @@ strength 0
     knightv stop 20
     knightv nofalls
 knightv countreset
+# Strength no longer counts: only the hardest ones again
 strength 30
   knightv on
     knightv holds
     knightv knockdown
-    knightv drop 4
     knightv drop 8
-    knightv drop 3 12
-    knightv stop 8
-    knightv stop 14
     knightv stop 20
     knightv nofalls
 # PART 3: getting off by choice still works

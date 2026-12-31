@@ -107,6 +107,9 @@ internal static class LooseItems
         ConsoleLog.Info(Count());
         if (made == 0)
             throw new CommandFailed("nothing could be put down");
+        // Round of test-run420: thousands lay there and 0 were counted, so no limit was ever at work and the part "passed".
+        if (Total() == 0)
+            throw new CommandFailed($"{made} lie there but the game counts none of them, so its limit proves nothing here");
     }
 
     private static IEnumerable<Step> Clear()
