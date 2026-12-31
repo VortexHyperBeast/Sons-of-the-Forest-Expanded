@@ -1,0 +1,25 @@
+# Guest, started together with ak-host.txt: console run ak-guest.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+core ready
+until 180 expect ak1
+  goto partner
+  core ak give
+  hold 8395
+    until 20 ak held
+    until 20 ak others
+    picture ak-host
+    core note ak2
+    wait 3
+    core ak fire 1
+    wait 2
+    core ak reload
+    until 10 ak rounds 30
+until 120 expect ak3
+spawn MaleCannibal
+  shoot ak head 1
+enemies clear
+spawn heavy
+  shoot ak head 1 heavy
+enemies clear
+core note ak4

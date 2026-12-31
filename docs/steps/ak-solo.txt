@@ -1,0 +1,89 @@
+# One PC alone, new world (console host alone): console run ak-solo.txt  (about 7 minutes)
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+enemies clear
+core ready
+core cannibals level off
+core virginia order quiet
+goto apart
+# PART 1: in the hands
+core ak give
+core costreset
+hold 8395
+  until 20 ak held
+  wait 1
+  picture ak-held
+# PART 2: automatic fire
+  core ak rounds 30
+  core ak fire 1.5
+    wait 2
+    core ak rate
+    core ak straight
+  core ak fire 0.6
+    wait 0.3
+    picture ak-fires
+    wait 1
+# PART 3: reloading with rounds left, then empty
+  core ak reload
+    wait 0.3
+    core ak reloading
+    wait 1
+    picture ak-magazine
+    until 6 ak rounds 30
+    wait 2
+    ! core ak reloading
+  core ak empty
+  core ak reload
+    wait 2.5
+    core ak reloading
+    picture ak-bolt
+    until 6 ak rounds 30
+    wait 2
+# PART 4: the sights
+  core ak aim on
+    wait 1.5
+    core ak aims
+    picture ak-aims
+  core ak aim off
+  wait 1
+  core ak held
+# PART 5: away and back
+  hold 361
+    wait 2
+    core ak gone
+    picture ak-gone
+  hold 8395
+    until 10 ak held
+core cost
+# PART 6: damage. One in the head for everybody
+core guns watch
+spawn MaleCannibal
+  shoot ak head 1
+enemies clear
+spawn heavy
+  shoot ak head 1 heavy
+enemies clear
+spawn MaleCannibal
+  armour any 2
+  shoot ak helmet 1
+enemies clear
+spawn MaleCannibal
+  shoot ak body 1
+enemies clear
+spawn heavy
+  shoot ak body 2 heavy
+enemies clear
+core virginia order ends
+# PART 7: the place where it is found, once per player
+core ak place forget
+core ak place entrance
+  wait 10
+  until 30 ak place found
+    core ak place goto
+    wait 3
+    picture ak-found
+    core ak place take
+    wait 2
+    core ak place had
+core ak status

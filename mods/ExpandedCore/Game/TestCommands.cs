@@ -76,6 +76,7 @@ public static class TestCommands
             "river" => RiverLogs.Test(rest),
             "printers" => PrinterChecks.Run(rest),
             "gyro" => Gyros.Test(rest),
+            "ak" => Ak.Test(rest),
             "mutants" => Mutants.Test(rest),
             "ziplines" => Ziplines.Test(rest),
             "walks" => Creatures.Test(rest),

@@ -20,10 +20,10 @@ jobs:
           unzip -qo depot.zip -d depot && chmod +x depot/DepotDownloader
       - name: Files of the free server
         run: |
-          printf '%s\n' 'regex:^GameAssembly\.dll$' 'regex:^[^/\\]+_Data[/\\]globalgamemanagers(\.assets)?$' 'regex:^[^/\\]+_Data[/\\](resources|sharedassets\d+)\.assets$' 'regex:^[^/\\]+_Data[/\\]il2cpp_data[/\\]Metadata[/\\]global-metadata\.dat$' > files.txt
+          printf '%s\n' 'regex:^GameAssembly\.dll$' 'regex:^[^/\\]+_Data[/\\]globalgamemanagers(\.assets)?$' 'regex:^[^/\\]+_Data[/\\](resources|sharedassets\d+)\.assets$' 'regex:^[^/\\]+_Data[/\\]il2cpp_data[/\\]Metadata[/\\]global-metadata\.dat$' 'regex:.*items_assets_rifleitem_.*\.bundle$' > files.txt
           ./depot/DepotDownloader -app 2465200 -os windows -osarch 64 -filelist files.txt -dir server | tail -3
       - name: Look
-        if: ${{ !contains(github.event.head_commit.message, '[torch]') && !contains(github.event.head_commit.message, '[carry]') }}
+        if: ${{ !contains(github.event.head_commit.message, '[torch]') && !contains(github.event.head_commit.message, '[carry]') && !contains(github.event.head_commit.message, '[rifle]') }}
         run: python3 tools/ai-lookup.py server "$(sed -n 1p tools/ai-lookup.txt)" "$(sed -n 2p tools/ai-lookup.txt)" "$(sed -n 3p tools/ai-lookup.txt)" "$(sed -n 4p tools/ai-lookup.txt)"
       - name: Look for names
         if: ${{ contains(github.event.head_commit.message, '[names]') }}
@@ -34,3 +34,6 @@ jobs:
       - name: Look at the logs on the shoulder
         if: ${{ contains(github.event.head_commit.message, '[carry]') }}
         run: pip install -q numpy && python3 tools/carry-lookup.py server
+      - name: Look at the rifle
+        if: ${{ contains(github.event.head_commit.message, '[rifle]') }}
+        run: python3 tools/rifle-lookup.py server

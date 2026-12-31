@@ -266,6 +266,8 @@ internal sealed class Guns : IFeature
             var gun = GunRules.GunOf((int)impactType, subImpactType);
             if (gun == Gun.None || __instance.IsDead())
                 return;
+            if (gun == Gun.HeavyBullet && fromPlayer && sourceStimuli != null && Ak.IsShotBy(sourceStimuli.transform.root))
+                gun = Gun.Assault;
             var victim = VictimOf(__instance);
             var zone = ZoneOf(damageNode);
             var armoured = blockedByArmor || _shot is { Armour: true } || (damageNode != null && damageNode.IsArmour());

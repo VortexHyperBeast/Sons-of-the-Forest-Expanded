@@ -65,6 +65,7 @@ public static class Settings
     public static ConfigEntry<string> RiverLogs;
     public static ConfigEntry<bool> HomePrinters;
     public static ConfigEntry<bool> Gyrocopter;
+    public static ConfigEntry<bool> AssaultRifle;
     public static ConfigEntry<bool> Mutants;
     public static ConfigEntry<bool> Ziplines;
     public static ConfigEntry<bool> Bears;
@@ -109,6 +110,7 @@ public static class Settings
     internal static bool CartsOn => Shared("carts", Carts);
     internal static float GolfCartTorque => PowerOf(BoltNetwork.isClient ? SharedText("golfCart") : GolfCartPower.Value);
     internal static bool GyrocopterOn => Shared("gyrocopter", Gyrocopter);
+    internal static bool AssaultRifleOn => Shared("assaultRifle", AssaultRifle);
     internal static bool StorageCraftOn => Shared("storageCraft", StorageCraft);
     internal static bool KelvinOn => Shared("kelvin", Kelvin);
     internal static bool GunsOn => Shared("guns", Guns);
@@ -262,6 +264,8 @@ public static class Settings
             "Host: break a 3D printer in a bunker for its parts, take its laptop, print the blueprint on any 3D printer for 100 ml of resin, and build both at your base. They need power. Off: no new blueprints and no new parts, what is built stays.");
         Gyrocopter = category.CreateEntry("gyrocopter", true, "Gyrocopter",
             "Host: a small aircraft for two, late in the game. Its blueprint lies next to the chainsaw in the Entertainment bunker, then it is the last page of the building book. Off: hidden, nothing is lost.");
+        AssaultRifle = category.CreateEntry("assault_rifle", true, "AK-74M",
+            "Host: an automatic rifle, late in the game. One lies in the Residential bunker for every player. It uses rifle ammo. Off: nobody finds a new one, whoever has one keeps it.");
         Mutants = category.CreateEntry("old_mutants", true, "Old mutants",
             "Host: after day 20 an Armsy or a Creepy Virginia comes about every 5 days. Skinning one gives 3 mutant armours.");
         Ziplines = category.CreateEntry("cannibal_ziplines", true, "Cannibals use ziplines",
@@ -325,7 +329,7 @@ public static class Settings
 
     /// <summary>On the host: tells the guests when something changed.</summary>
     internal static void Publish(SharedState state) =>
-        state.Set(SharedName, $"characterLog={CharacterLog.Value};kelvin={Kelvin.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={KnightV.Value};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value};gyrocopter={Gyrocopter.Value};storageCraft={StorageCraft.Value};pings={Pings.Value};carryMore={CarryMore.Value};deaths={Deaths.Value};downTime={DownTime.Value};backpack={BackpackMark.Value};sharePlaces={SharePlaces.Value}");
+        state.Set(SharedName, $"characterLog={CharacterLog.Value};kelvin={Kelvin.Value};guns={Guns.Value};mapMarks={MapMarks.Value};carts={Carts.Value};golfCart={GolfCartPower.Value};knightV={KnightV.Value};fourLogs={FourLogs.Value};placedTorches={PlacedTorches.Value};knightBag={KnightBag.Value};riverLogs={RiverLogs.Value};printers={HomePrinters.Value};gyrocopter={Gyrocopter.Value};assaultRifle={AssaultRifle.Value};storageCraft={StorageCraft.Value};pings={Pings.Value};carryMore={CarryMore.Value};deaths={Deaths.Value};downTime={DownTime.Value};backpack={BackpackMark.Value};sharePlaces={SharePlaces.Value}");
 
     private static readonly string[] Powers = { "AsInTheGame", "Stronger", "MuchStronger" };
 

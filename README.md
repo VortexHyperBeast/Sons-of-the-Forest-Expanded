@@ -52,6 +52,7 @@ None of these marks says anything about co-op.
 | ✅ | **Carry four logs**, and carry more of most small things. |
 | 🟡 | **Carts that carry things:** storage on golf carts and a buildable cargo cart. |
 | 🟡 | A two-seat **gyrocopter**, found late in the game. |
+| 🧪 | An automatic **AK-74M**, found late in the game, one for every player. |
 | 🧪 | A **3D printer** at your own base. |
 | 🟡 | Carry the **Knight V** in your inventory, and never fall off it. |
 

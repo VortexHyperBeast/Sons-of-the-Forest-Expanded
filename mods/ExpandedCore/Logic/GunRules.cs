@@ -1,6 +1,6 @@
 namespace ExpandedCore;
 
-public enum Gun { None, Bullet, HeavyBullet, Buckshot, Slug }
+public enum Gun { None, Bullet, HeavyBullet, Buckshot, Slug, Assault }
 
 public enum Zone { Body, Head, Arm, Leg }
 
@@ -13,6 +13,7 @@ public static class GunRules
     public const float Kill = 10f;
 
     private const float ArmourLetsThrough = 0.35f; // About one extra shot, the piece itself is gone.
+    private const float ArmourLetsAssaultThrough = 0.5f;
     private const float ArmPart = 0.7f;
     private const float LegPart = 0.5f;
     private const float BlastFull = 8f;
@@ -84,17 +85,18 @@ public static class GunRules
         if (victim == Victim.BigMutant)
             return 0f;
         var part = zone switch { Zone.Leg => LegPart, Zone.Arm => ArmPart, _ => 1f };
-        return Body(gun, victim == Victim.BigCannibal) * part * fade * (armoured ? ArmourLetsThrough : 1f);
+        return Body(gun, victim == Victim.BigCannibal) * part * fade * (!armoured ? 1f : gun == Gun.Assault ? ArmourLetsAssaultThrough : ArmourLetsThrough);
     }
 
     private static float Body(Gun gun, bool big) => gun switch
     {
         Gun.Bullet => big ? 0.28f : 0.55f,
         Gun.HeavyBullet => big ? 0.51f : 1.01f,
+        Gun.Assault => big ? 0.6f : 1.15f, // The best of the rifles.
         _ => big ? 0.6f : 1.01f,
     };
 
-    private static float HeadOfBigMutant(Gun gun) => gun == Gun.Bullet ? 0.2f : 0.35f;
+    private static float HeadOfBigMutant(Gun gun) => gun switch { Gun.Bullet => 0.2f, Gun.Assault => 0.45f, _ => 0.35f };
 
     /// <summary>Full up close, then less and less.</summary>
     private static float Fade(float distance) =>

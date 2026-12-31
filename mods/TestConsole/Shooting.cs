@@ -24,10 +24,10 @@ internal static class Shooting
     /// <summary>Ids from public item lists. The gun's own data must know the ammo.</summary>
     private static readonly Dictionary<string, (int Gun, int Ammo)> Guns = new()
     {
-        ["pistol"] = (355, 362), ["revolver"] = (386, 362), ["rifle"] = (361, 387), ["shotgun"] = (358, 364), ["slug"] = (358, 363),
+        ["pistol"] = (355, 362), ["revolver"] = (386, 362), ["rifle"] = (361, 387), ["shotgun"] = (358, 364), ["slug"] = (358, 363), ["ak"] = (8395, 387),
     };
 
-    private const string Usage = "shoot pistol|revolver|rifle|shotgun|slug head|body|arm|leg|helmet|plate 1|1-2|lives|any [type], such as: shoot pistol body 3-4 heavy";
+    private const string Usage = "shoot pistol|revolver|rifle|shotgun|slug|ak head|body|arm|leg|helmet|plate 1|1-2|lives|any [type], such as: shoot pistol body 3-4 heavy";
 
     public static IEnumerable<Step> Shoot(string[] words)
     {
