@@ -112,6 +112,75 @@ public sealed class RescueTests
     }
 
     [Fact]
+    public void A_goal_that_is_unknown_for_a_moment_does_not_end_the_pen()
+    {
+        Assert.Equal(RescueStep.Nudge, Run(200, t => At(t % 4 < 2 ? 0 : 6, wants: t % 20 < 14, goal: t % 20 < 14 ? 50 : -1)));
+    }
+
+    [Fact]
+    public void Walking_on_in_the_same_pen_is_no_success()
+    {
+        var steps = new List<RescueStep>();
+        for (var i = 0; i < 3; i++)
+        {
+            steps.Add(Run(120, t => At(t % 4 < 2 ? 0 : 9)));
+            Assert.Null(_watch.Ended);
+            _watch.Took(steps[^1], _now, 0, 0, 0);
+        }
+
+        Assert.Equal(new[] { RescueStep.Nudge, RescueStep.Hop, RescueStep.Teleport }, steps);
+        var x = 0f;
+        Assert.Equal(RescueStep.None, Run(20, _ => At(x += 3)));
+        Assert.True(_watch.Worked);
+    }
+
+    [Fact]
+    public void Caught_in_water_skips_the_nudge_and_swimming_on_is_a_success()
+    {
+        Assert.Equal(RescueStep.Hop, Run(60, _ => At(0, trap: Trap.Water)));
+        _watch.Took(RescueStep.Hop, _now, 0, 0, 0);
+        var x = 0f;
+        Assert.Equal(RescueStep.None, Run(20, _ => At(x += 3, trap: Trap.Water)));
+        Assert.True(_watch.Worked);
+    }
+
+    [Fact]
+    public void Without_a_place_it_searches_again_and_does_not_give_up()
+    {
+        Assert.Equal(RescueStep.Hop, Run(60, _ => At(0, trap: Trap.Water)));
+        for (var i = 0; i < 10; i++)
+        {
+            _watch.NoPlace(_now);
+            var since = _now;
+            Assert.Equal(RescueStep.Teleport, Run(60, _ => At(0, trap: Trap.Water)));
+            Assert.InRange(_now - since, 30, 30 + 2 * Every);
+        }
+
+        _watch.Took(RescueStep.Teleport, _now, 0, 0, 0);
+        Assert.Equal(RescueStep.Teleport, Run(StuckWatch.NextStepAfter + Every, _ => At(0, trap: Trap.Water)));
+    }
+
+    [Theory]
+    [InlineData(1u, 1u, 2u, 1u)] // He can walk there: this ground.
+    [InlineData(1u, 3u, 1u, 1u)] // The goal is on a rock, he stands where the players are.
+    [InlineData(3u, 1u, 1u, 1u)] // He is on the rock.
+    [InlineData(3u, 1u, 2u, 1u)]
+    [InlineData(3u, null, 1u, 1u)] // No goal: to the players.
+    [InlineData(3u, null, null, 3u)]
+    [InlineData(null, null, null, null)]
+    public void The_way_out_leads_to_open_ground(uint? own, uint? goal, uint? player, uint? expected) =>
+        Assert.Equal(expected, WayOut.Ground(own, goal, player));
+
+    [Fact]
+    public void A_goal_without_a_way_to_the_players_is_closed()
+    {
+        Assert.True(WayOut.Closed(3, 1));
+        Assert.False(WayOut.Closed(1, 1));
+        Assert.False(WayOut.Closed(3, null));
+        Assert.False(WayOut.Closed(null, 1));
+    }
+
+    [Fact]
     public void Under_the_map_is_quick_and_skips_the_nudge()
     {
         var began = _now;

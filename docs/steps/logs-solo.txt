@@ -65,13 +65,24 @@ logs give 4
 core logs on
 wait 2
 core logs room 4
-# PART 6: for a picture, from here on all four are drawn
+# PART 6: how it looks. All four are drawn only here, with one's own eyes and from outside, then the same with two
 logs pick 2
-core logs show on
-wait 3
-picture logs-four
+core logs carried 4
+  core logs show on
+  wait 3
+  picture logs-four
+  picture logs-four-front from front
+  picture logs-four-right from right
+  picture logs-four-back from back
+  core logs fit
+  logs drop 1
+    wait 2
+    picture logs-three
+    picture logs-three-front from front
+    logs pick 1
 core logs show off
 wait 2
 picture logs-two
+picture logs-two-front from front
 core logs status
 core cost

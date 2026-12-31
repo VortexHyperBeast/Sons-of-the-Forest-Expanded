@@ -17,6 +17,8 @@ internal sealed class Guns : IFeature
     private const float FinishAfter = 1f;
     private const int MostLines = 60;
     private const float GuestNear = 6f;
+    private const float PushOff = 5f;
+    private const float LyingHead = 0.6f; // Metres above his feet. Crouching is about 0.8.
 
     public static readonly Type[] GameTypes =
     {
@@ -47,6 +49,7 @@ internal sealed class Guns : IFeature
         public bool Lethal;
         public bool OnlyWatched;
         public bool ByVirginia;
+        public DamageNode Pierced; // Armour that this PC still has to take off, or the body part under it.
         public bool Done;
         public float Dealt;
         public float Before;
@@ -55,6 +58,7 @@ internal sealed class Guns : IFeature
     private static readonly SafeMode Safe = new();
     private static readonly Blasts Blasts = new();
     private static readonly List<(VailActor Actor, float At)> Headshots = new();
+    private static readonly List<(NpcArmourPiece Piece, VailActor Actor, Vector3 Push, string By)> Loose = new();
     private static readonly Queue<string> Lines = new();
     private static bool _patched;
     private static int _lastBullet;
@@ -62,7 +66,7 @@ internal sealed class Guns : IFeature
     private static Hit _hit;
 
     public string Name => "guns";
-    public float Rest => Headshots.Count > 0 || LegShots.IsBusy ? 0f : 0.1f;
+    public float Rest => Headshots.Count > 0 || Loose.Count > 0 || LegShots.IsBusy ? 0f : 0.1f;
 
     /// <summary>Only tests switch it on: every hit in the log.</summary>
     public static bool Watching { get; private set; }
@@ -76,6 +80,9 @@ internal sealed class Guns : IFeature
     /// <summary>Enemies the host saw die by a gun since the test began.</summary>
     public static int OwnKills { get; private set; }
     public static int GuestKills { get; private set; }
+
+    /// <summary>Whose hits took armour off here since the test began: "Virginia", "a guest".</summary>
+    private static readonly List<string> Stripped = new();
 
     private static bool On => _patched && !Safe.Off && Settings.GunsOn && Session.Ready;
 
@@ -107,6 +114,7 @@ internal sealed class Guns : IFeature
         Safe.Reset();
         Blasts.Clear();
         Headshots.Clear();
+        Loose.Clear();
         _shot = null;
         _hit = null;
         Watching = false;
@@ -117,6 +125,7 @@ internal sealed class Guns : IFeature
     public void Update(float now)
     {
         LegShots.Update(now);
+        DropLoose();
         for (var i = Headshots.Count - 1; i >= 0; i--)
         {
             var (actor, at) = Headshots[i];
@@ -277,6 +286,10 @@ internal sealed class Guns : IFeature
             if (gun == Gun.Buckshot && !lethal)
                 share = Blasts.Add(__instance.UniqueId, sourceStimuli == null ? 0 : sourceStimuli.GetInstanceID(), share, Time.realtimeSinceStartup);
             _hit = new Hit { Actor = __instance, Share = share, Zone = zone, Armoured = armoured, Lethal = lethal, ByVirginia = byVirginia };
+            // This player's own shots take armour off in AfterImpact. Nobody does it here for guests: the game tells only guests
+            // about broken armour (CoopClientCallbacks). Virginia's bullets come here and never pass BeforeImpact as ours.
+            if (armoured && (byVirginia || !IsMe(sourceStimuli)))
+                _hit.Pierced = damageNode;
             // Bullets are not stopped by a raised arm or club, and a hit of nothing would be left out by the game.
             wasBlocked = false;
             blockedByArmor = false;
@@ -342,6 +355,13 @@ internal sealed class Guns : IFeature
                 GuestKills++;
             if (hit.Zone == Zone.Leg && !hit.OnlyWatched)
                 LegShots.Hit(__instance);
+            if (hit.Pierced != null && PieceOver(hit.Pierced, __instance) is { } piece)
+            {
+                var push = sourceStimuli == null ? Vector3.zero : (__instance.transform.position - sourceStimuli.transform.position).normalized * PushOff;
+                // Not now: with a hit of Virginia the game still works on this very piece.
+                Loose.Add((piece, __instance, push, hit.ByVirginia ? "Virginia" : "a guest"));
+            }
+
             if (Watching)
                 Note(FormattableString.Invariant($"  -> {hit.Dealt:0.#} damage{(skipped ? " (the game gave none)" : "")}, health {health:0.#}, state {__instance.GetState()._name}, dead {__instance.IsDead()}"));
         }
@@ -353,6 +373,52 @@ internal sealed class Guns : IFeature
         {
             _hit = null;
         }
+    }
+
+    /// <summary>Takes armour off that somebody else's bullet went through, and tells every guest.</summary>
+    private static void DropLoose()
+    {
+        foreach (var (piece, actor, push, by) in Loose)
+        {
+            if (piece == null || actor == null || !piece.transform.IsChildOf(actor.transform))
+                continue;
+            try
+            {
+                piece.SendArmourBreakEvent(push);
+                piece.BreakArmorPiece(push);
+                Stripped.Add(by);
+                Note($"armour of {actor.TypeId} {actor.UniqueId} taken off after a hit by {by}, off now: {piece == null || !piece.transform.IsChildOf(actor.transform)}");
+            }
+            catch (Exception e)
+            {
+                Failed(e);
+            }
+        }
+
+        Loose.Clear();
+    }
+
+    /// <summary>
+    /// The piece that a hit went through. A guest only names the body part, and two parts may share a number: the same one first.
+    /// </summary>
+    private static NpcArmourPiece PieceOver(DamageNode hit, VailActor actor)
+    {
+        if (hit.IsArmour())
+            return PieceOf(hit, actor);
+        NpcArmourPiece alike = null;
+        foreach (var piece in actor.GetComponentsInChildren<NpcArmourPiece>())
+        {
+            var node = piece.DamageNode;
+            if (node == null || Loose.Any(l => l.Piece != null && l.Piece.Pointer == piece.Pointer))
+                continue;
+            var body = BodyOf(node);
+            if (body.Pointer == hit.Pointer)
+                return piece;
+            if (alike == null && body.GetId() == hit.GetId())
+                alike = piece;
+        }
+
+        return alike;
     }
 
     // ---- both ----
@@ -454,6 +520,13 @@ internal sealed class Guns : IFeature
                 return $"{(LegShots.LastReacted ? "PASS" : "FAIL")} {LegShots.Last}";
             case "zone":
                 return $"INFO {OwnZone}";
+            case "stripped" when words.Length > 1:
+                var pieces = Stripped.Count(by => by.Contains(words[1], StringComparison.OrdinalIgnoreCase));
+                return $"{(pieces > 0 ? "PASS" : "FAIL")} {pieces} pieces of armour taken off after hits by {words[1]}";
+            case "lying":
+                return Lying(Nearest(words.Skip(1).FirstOrDefault() ?? ""));
+            case "bare" when words.Length > 1 && Enum.TryParse<Zone>(words[1], true, out var zone):
+                return Bare(Nearest(words.Skip(2).FirstOrDefault() ?? ""), zone);
             case "fell":
                 return $"{(LegShots.LastFell ? "PASS" : "FAIL")} {LegShots.Last}";
             case "on" or "off":
@@ -471,7 +544,7 @@ internal sealed class Guns : IFeature
             case "parts":
                 return Parts(words.Skip(1).FirstOrDefault() ?? "");
             default:
-                return "FAIL core guns watch, count, on, off, last, shots, kills guest 3, kills me 3, parts fat, guest, falls, fallen, fell, staggered, zone";
+                return "FAIL core guns watch, count, on, off, last, shots, kills guest 3, kills me 3, parts fat, guest, falls, fallen, fell, staggered, zone, lying, bare body, stripped guest, stripped virginia";
         }
     }
 
@@ -479,6 +552,7 @@ internal sealed class Guns : IFeature
     {
         OwnHits = OwnKills = GuestKills = 0;
         Lines.Clear();
+        Stripped.Clear();
         LegShots.ForgetLast();
     }
 
@@ -500,6 +574,30 @@ internal sealed class Guns : IFeature
     private static VailActor Nearest(string type) => VailActorManager.GetActiveActors()
         .Where(a => a != null && VictimOf(a) != Victim.Other && !a.IsDead() && a.TypeId.ToString().Contains(type, StringComparison.OrdinalIgnoreCase))
         .MinBy(a => Vector3.Distance(a.transform.position, LocalPlayer.Transform.position));
+
+    /// <summary>What this PC sees, also a guest: is the nearest enemy on the ground?</summary>
+    private static string Lying(VailActor actor)
+    {
+        if (actor == null)
+            return "FAIL no enemy near";
+        var height = LegShots.SeenHead(actor);
+        return FormattableString.Invariant($"{(height < LyingHead ? "PASS" : "FAIL")} the head of {actor.TypeId} is {height:0.00} m above his feet on this PC");
+    }
+
+    /// <summary>What this PC sees, also a guest: does the nearest enemy wear nothing there?</summary>
+    private static string Bare(VailActor actor, Zone zone)
+    {
+        if (actor == null)
+            return "FAIL no enemy near";
+        var worn = new List<string>();
+        foreach (var piece in actor.GetComponentsInChildren<NpcArmourPiece>())
+        {
+            if (piece.DamageNode != null && ZoneOf(piece.DamageNode) == zone)
+                worn.Add($"{piece.gameObject.name} (slot {piece._slotId})");
+        }
+
+        return $"{(worn.Count == 0 ? "PASS" : "FAIL")} {actor.TypeId} wears {(worn.Count == 0 ? "nothing" : string.Join(", ", worn))} on the {zone.ToString().ToLowerInvariant()} on this PC";
+    }
 
     private static string Parts(string type)
     {

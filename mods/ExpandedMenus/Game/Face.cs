@@ -22,6 +22,9 @@ internal static class Face
     /// <summary>The light on the face in lux, from the left and from the right. With 4500 from the left alone the jacket and dark skin were almost black (test-run352).</summary>
     private const float LeftLux = 6500, RightLux = 3500;
 
+    /// <summary>These two light without any reflection: it lay as a white spot over the iris (test-run420). A third, weak one gives only the glint in the eyes and on the skin, for everybody the same.</summary>
+    private const float GlossLux = 1300;
+
     /// <summary>Wide enough for the chest, too.</summary>
     private const float LightAngle = 75, LightEven = 70;
     /// <summary>Where that bone is in all others.</summary>
@@ -38,11 +41,22 @@ internal static class Face
     private static readonly List<HDAdditionalLightData> Lamps = new();
     private static Transform _coming, _jacket, _parts, _turn, _head;
     private static Quaternion _headBase;
-    private static float _askedAt, _shine, _strength = 1, _eyesOff;
+    private static float _askedAt, _shine, _strength = 1, _gloss = 1, _eyesOff;
     private static int? _asked, _shown, _failed;
     private static readonly List<SkinnedMeshRenderer> Skins = new();
     private static readonly List<(Transform Place, float Since)> Late = new();
     private static long _cost;
+
+    /// <summary>How the player turns him.</summary>
+    internal static readonly Turning Turn = new();
+
+    /// <summary>How clearly somebody is to be seen, 0 to 1.</summary>
+    internal static float Seen => _body != null ? _shine : 0;
+
+    /// <summary>The middle of the picture on the screen, 0 to 1 from the left: next to the list on a wide screen, too.</summary>
+    internal static float Across => 0.5f + (HeadAcross - 0.5f) * Mathf.Min(Aspect, 16f / 9) / Aspect;
+
+    private static float Aspect => Screen.height > 0 ? (float)Screen.width / Screen.height : 16f / 9;
 
     /// <summary>Who is to be seen, null for nobody.</summary>
     internal static int? Wanted { get; private set; }
@@ -79,11 +93,12 @@ internal static class Face
 
         Shine();
         _body.SetActive(_shine > 0);
-        var yaw = 14 + Mathf.Sin(now * 0.45f) * 22;
+        Turn.Update(now, dt);
+        var yaw = Turn.Yaw;
         _turn.localRotation = Quaternion.Euler(0, yaw, 0);
         // The head turns less than the body: it goes on looking at the player.
         if (_head)
-            _head.rotation = _turn.rotation * Quaternion.Euler(Mathf.Sin(now * 0.7f) * 1.5f, -yaw * 0.45f, Mathf.Sin(now * 0.31f) * 1.2f) * _headBase;
+            _head.rotation = _turn.rotation * Quaternion.Euler(Mathf.Sin(now * 0.7f) * 1.5f, Turning.Head(yaw), Mathf.Sin(now * 0.31f) * 1.2f) * _headBase;
     }
 
     private static float Size => 2 * Distance * Mathf.Tan(_fov * 0.5f * Mathf.Deg2Rad) / BodyHigh;
@@ -91,9 +106,10 @@ internal static class Face
 
     private static void Shine()
     {
-        var part = _shine * _shine * _strength * Bodies.Light(_shown ?? 0) * LampAway * LampAway;
+        var part = _shine * _shine * LampAway * LampAway;
+        var light = part * _strength * Bodies.Light(_shown ?? 0);
         for (var i = 0; i < Lamps.Count; i++)
-            Lamps[i].SetIntensity((i == 0 ? LeftLux : RightLux) * part, LightUnit.Candela);
+            Lamps[i].SetIntensity(i == 0 ? LeftLux * light : i == 1 ? RightLux * light : GlossLux * part * _gloss, LightUnit.Candela);
     }
 
     // ---------------------------------------------------------------- loading
@@ -358,16 +374,15 @@ internal static class Face
         var size = Size;
         var high = size * BodyHigh;
         var (right, up, ahead) = (_look * Vector3.right, _look * Vector3.up, _look * Vector3.forward);
-        var aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 16f / 9;
         // The place of the head stays the same next to the list on a wide screen.
-        var across = (HeadAcross - 0.5f) * Mathf.Min(aspect, 16f / 9);
+        var across = (HeadAcross - 0.5f) * Mathf.Min(Aspect, 16f / 9);
         var face = _at + ahead * Distance + right * (across * high) + up * ((HeadUp - 0.5f) * high);
         var body = _body.transform;
         body.localScale = Vector3.one * size;
         body.rotation = Quaternion.LookRotation(_at - face, up);
         body.position = face - body.rotation * new Vector3(0, head.y * size, 0);
 
-        for (var i = 0; i < 2; i++)
+        for (var i = 0; i < 3; i++)
         {
             if (Lamps.Count <= i)
             {
@@ -377,13 +392,15 @@ internal static class Face
                 light.SetSpotAngle(LightAngle, LightEven);
                 light.EnableShadows(false);
                 light.affectsVolumetric = false;
-                light.SetColor(i == 0 ? new Color(1, 0.94f, 0.87f) : new Color(0.88f, 0.94f, 1), -1);
+                light.affectDiffuse = i < 2;
+                light.affectSpecular = i == 2;
+                light.SetColor(i != 1 ? new Color(1, 0.94f, 0.87f) : new Color(0.88f, 0.94f, 1), -1);
                 Lamps.Add(light);
             }
 
             var lamp = Lamps[i];
             lamp.SetRange(LampAway * 2.2f);
-            var side = i == 0 ? -right * 0.45f + up * 0.38f : right * 0.7f + up * 0.12f;
+            var side = i == 0 ? -right * 0.45f + up * 0.38f : i == 1 ? right * 0.7f + up * 0.12f : -right * 0.75f + up * 0.7f;
             lamp.transform.position = face + (-ahead * 0.8f + side).normalized * LampAway;
             // Between the face and the chest.
             lamp.transform.rotation = Quaternion.LookRotation(face - up * (0.16f * size) - lamp.transform.position, up);
@@ -453,6 +470,12 @@ internal static class Face
         return $"INFO light on the face {_strength:0.##} x {LeftLux:0} and {RightLux:0} lux";
     }
 
+    internal static string Gloss(float times)
+    {
+        _gloss = Mathf.Clamp(times, 0, 20);
+        return $"INFO glint {_gloss:0.##} x {GlossLux:0} lux";
+    }
+
     internal static string Check(string name)
     {
         if (string.Equals(name, Looks.Any, StringComparison.OrdinalIgnoreCase) || string.Equals(name, "nobody", StringComparison.OrdinalIgnoreCase))
@@ -464,6 +487,15 @@ internal static class Face
         var good = string.Equals(Looks.Name(_shown.Value), name, StringComparison.OrdinalIgnoreCase) && _shine >= 1 && Skins.Count >= 3 && Skins.All(s => s && s.isVisible) && _jacket.childCount > 0
             && _eyesOff < EyeSlack && at.z > 0 && at.x is > 0.5f and < 0.85f && at.y is > 0.4f and < 0.8f;
         return $"{(good ? "PASS" : "FAIL")} {Told()}, head at {at.x:0.00} {at.y:0.00}, {at.z:0.0} m away";
+    }
+
+    /// <summary>What the player sees of him: his front or his back, measured at the body itself.</summary>
+    internal static string Side(string side)
+    {
+        if (_turn == null)
+            return "FAIL nobody is shown";
+        var off = Mathf.Abs(Mathf.DeltaAngle(_turn.localEulerAngles.y, 0));
+        return $"{((off > 90) == (side == "back") ? "PASS" : "FAIL")} turned {off:0} degrees away";
     }
 
     private static string Told() => $"{(_shown is { } n ? Looks.Name(n) : "somebody")} is shown, {Skins.Count} parts ({Skins.Count(s => s && s.isVisible)} seen), jacket {(_jacket != null && _jacket.childCount > 0 ? "on" : "missing")}, eyes {_eyesOff * 100:0.0} cm off, light {_shine:0.0}, put together in {_cost} ms";

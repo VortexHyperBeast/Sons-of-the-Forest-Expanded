@@ -64,6 +64,21 @@ for name in ["TacticalJacket"] + WANTED[:-1]:
     try:
         for part, node, binds, paths, skin, mesh in sorted(parts_of(tops[name]), key=lambda p: -len(p[2])):
             print("FACE", name, part, "node", node[:3, 3], "binds", len(binds), "paths", len(paths), "bones", len(skin.m_Bones), "materials", len(skin.m_Materials), "submeshes", len(mesh.m_SubMeshes), "vertices", mesh.m_VertexData.m_VertexCount if mesh.m_VertexData else None, "blends", [round(w, 1) for w in skin.m_BlendShapeWeights if w])
+            if "eye" in part.lower() or len(binds) < 6:
+                for ref in skin.m_Materials:
+                    try:
+                        mat = ref.deref_parse_as_object()
+                        try:
+                            shader = mat.m_Shader.deref_parse_as_object().m_ParsedForm.m_Name
+                        except Exception as e:
+                            shader = f"? {type(e).__name__}"
+                        saved = mat.m_SavedProperties
+                        print("FACE   material", mat.m_Name, "|", shader, "|", mat.m_ShaderKeywords if hasattr(mat, "m_ShaderKeywords") else getattr(mat, "m_ValidKeywords", None))
+                        print("FACE     floats", {k: round(v, 3) for k, v in saved.m_Floats if v})
+                        print("FACE     colors", {k: (round(c.r, 2), round(c.g, 2), round(c.b, 2), round(c.a, 2)) for k, c in saved.m_Colors})
+                        print("FACE     textures", [k for k, t in saved.m_TexEnvs if t.m_Texture.m_PathID])
+                    except Exception as e:
+                        print("FACE   material not read", type(e).__name__, e)
             if len(binds) != len(paths):
                 print("FACE   paths", paths)
                 continue

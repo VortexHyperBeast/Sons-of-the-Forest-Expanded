@@ -43,6 +43,12 @@ public sealed class StuckWatch
     private const float WantsFor = 8f;
     private const float LongestGap = 10f;
 
+    /// <summary>After a step out of a small place it shows sooner whether he still walks around in it.</summary>
+    private const float PennedAgainAfter = 20f;
+
+    /// <summary>When there was nowhere to put him, for example because the player swims: longer until the next search.</summary>
+    private const float NoPlaceWait = 30f;
+
     /// <summary>Between two tries to walk it may stand around for a while. The time before that still counts.</summary>
     private const float ForgetAfter = 60f;
 
@@ -60,6 +66,8 @@ public sealed class StuckWatch
     private RescueStep _done;
     private int _teleports;
     private bool _knownSpot;
+    private bool _pen;
+    private float _wait = NextStepAfter;
 
     /// <summary>Why it counts as stuck, "" when it does not.</summary>
     public string Reason { get; private set; } = "";
@@ -102,10 +110,11 @@ public sealed class StuckWatch
         {
             _knownSpot = knownSpot;
             _firstStepAt = now;
+            _pen = _pennedFor >= PennedAfter;
             return look.Trap != Trap.None || knownSpot ? RescueStep.Hop : RescueStep.Nudge;
         }
 
-        if (now - _stepAt < NextStepAfter)
+        if (now - _stepAt < _wait)
             return RescueStep.None;
         if (_done != RescueStep.Teleport)
             return _done + 1;
@@ -116,16 +125,25 @@ public sealed class StuckWatch
         return RescueStep.None;
     }
 
-    /// <summary>The step was taken (or was not possible), and the character is now here.</summary>
+    /// <summary>There was no place to put him. That is no try that failed, so it does not lead to giving up.</summary>
+    public void NoPlace(float now)
+    {
+        _done = RescueStep.Teleport;
+        _stepAt = now;
+        _wait = NoPlaceWait;
+    }
+
+    /// <summary>The step was taken, and the character is now here.</summary>
     public void Took(RescueStep step, float now, float x, float y, float z)
     {
         _done = step;
         _stepAt = now;
+        _wait = NextStepAfter;
         _placed = _still = _penned = (x, y, z);
         _underFor = 0f;
         // Ten seconds without walking are enough to see that this step did not help.
         _stillFor = StillAfter - NextStepAfter;
-        _pennedFor = 0f;
+        _pennedFor = _pen ? PennedAfter - PennedAgainAfter : 0f;
         // It may be where it wanted to go now: only a new wish to walk counts.
         _wantedAt = float.NegativeInfinity;
         if (step == RescueStep.Teleport)
@@ -169,12 +187,13 @@ public sealed class StuckWatch
             _stillFor = 0f;
         }
 
-        if (Away(_penned, look) > PennedRadius || !wants || look.GoalDistance < PennedGoal)
+        // Between two tries the goal is unknown for a moment, that is no arrival.
+        if (Away(_penned, look) > PennedRadius || idleFor > ForgetAfter || look.GoalDistance is >= 0f and < PennedGoal)
         {
             _penned = (look.X, look.Y, look.Z);
             _pennedFor = 0f;
         }
-        else
+        else if (wants)
         {
             _pennedFor += passed;
         }
@@ -193,10 +212,11 @@ public sealed class StuckWatch
 
     private bool HasRecovered(float now, Look look)
     {
-        if (look.Trap != Trap.None)
+        // Somebody who swims on is free again.
+        if (look.Trap == Trap.UnderMap)
             return false;
         // After a small step, walking around in the same small place is no success.
-        var far = _done == RescueStep.Teleport ? StillRadius * 2 : StillRadius * 3;
+        var far = _pen ? PennedRadius : _done == RescueStep.Teleport ? StillRadius * 2 : StillRadius * 3;
         if (Away(_placed, look) > far)
             return End(true, FormattableString.Invariant($"walks again {now - _firstStepAt:0} s after the first step ({Describe()})"));
         if (now - _wantedAt > WantsFor * 2 && now - _stepAt > WantsFor * 2)

@@ -1,25 +1,39 @@
 # One PC alone, new world (console host alone): console run guns-solo.txt
-# Only what changed in the guns: is he really down after a leg shot, and does a hit piece of armour come off
+# Is he really down after a leg shot, does a hit piece of armour come off, and also when Virginia hits it
+# Indented lines belong to the line above them and are skipped when it failed
 god on
 time day
 core ready
 core cannibals level off
+core virginia order quiet
 enemies clear
 goto apart
+core costreset
 core guns watch
 core guns count
-# A leg shot, three times, each on somebody else
+# A leg shot, twice, each on somebody else. "lying" is what this PC shows, "fell" what the host measured
 spawn MaleCannibal
+  track new
+  track mark
   shoot pistol leg lives
   core guns fell
+  core guns lying
+  track check any did explosion
+  track off
 enemies clear
 spawn MaleCannibal
   shoot pistol leg lives
   core guns fell
 enemies clear
+# With tactics on nobody may give him something to do before he stands again: wanted is "up again after 9 s", not much less
+core cannibals level smart
 spawn MaleCannibal
+  enemies angry
   shoot pistol leg lives
   core guns fell
+  wait 8
+  core guns last
+core cannibals level off
 enemies clear
 spawn heavy
   shoot pistol leg lives heavy
@@ -28,16 +42,30 @@ enemies clear
 # The plate has to be off after one hit, then the body is free
 spawn MaleCannibal
   armour any 2
+  ! core guns bare body
   shoot pistol plate lives
-  shoot pistol body 1-2
-enemies clear
-spawn MaleCannibal
-  armour any 2
-  shoot pistol plate lives
+  core guns bare body
   shoot pistol body 1-2
 enemies clear
 spawn MaleCannibal
   armour any 2
   shoot pistol helmet 1
 enemies clear
-core status
+# Virginia: her bullets take armour off too
+core guns count
+follow virginia
+  core virginia fit
+  until 8 virginia up
+  core virginia here
+  virginia gun pistol
+    core virginia aim body
+    core virginia unhurt on
+    spawn MaleCannibal
+      armour any 2
+      enemies angry
+      core virginia order ends
+      until 60 guns stripped virginia
+core virginia unhurt off
+enemies clear
+core cost
+core logcheck

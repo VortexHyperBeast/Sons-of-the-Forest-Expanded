@@ -27,7 +27,7 @@
 - `CoopSaveUtils.SavePlayerData()` is a guest's save, by the world's id in the folder for guests. Everything ends in `SaveGameManager.Save(dir, name, savePlayerOnly)`.
 - `PlayerStructureCraftingAction.Update` calls `OnAddIngredientToStructureAction` again and again while the key is held. `StructureCraftingNode.GetNextRequiredIngredientId()` does not ask what the player owns.
 - Things on the mat are not in the bag: `PlayerInventory.RemoveItem`, then `CraftingSystem.AddIngredient`. `_availableRecipes` = recipes with what lies there.
-- Shelves are `StructureStorage` below a `ScrewStructureWithStorage` (or `...Mobile`). What changes on the host reaches the guests, so a guest looks at their own copy.
+- Shelves are `StructureStorage` below a `ScrewStructureWithStorage` (or `...Mobile`). What changes on the host reaches the guests, so a guest looks at their own copy. The way (read): `ItemInstanceManager` tells its listeners about each thing put in or taken out unless the last argument is `true`; on the host the shelf listens and writes its contents into its network state (`HostUpdateStorageState`), each guest takes them over (`StorageChangedOnHost`). A guest's own request to the game ends in the same calls with `false`, as ours do. So always `false`, and only on the host.
 
 - Free building: `ConstructionManager.ItemManager.ConsumeModuleProfileItem` is the one place that takes the piece from the player, called when the piece is in place (`ActiveModuleInfo.PlaceActionCompleted`).
 - Pot: `CookingSurface.OpenInteractionReceiver` / `CloseInteractionReceiver` = the food bag opened and closed at a fire. `CookingPot.AddItem` puts something in on every PC for itself, `BeginCooking` tells the host. `_availableRecipes` = recipes with any of the things in it.

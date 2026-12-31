@@ -103,6 +103,14 @@ core cost
 core costreset
 wait 10
 core cost
+# Only the open map with 200 markings, without filling and opening it
+core map open
+  until 30 map screen
+  wait 2
+  core costreset
+  wait 10
+  core cost
+  core map close
 core map clear
 core map count 0
 # Left in the world for the look after loading it again

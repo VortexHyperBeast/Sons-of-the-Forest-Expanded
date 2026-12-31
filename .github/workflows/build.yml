@@ -105,6 +105,7 @@ jobs:
           ./TEST-DIVE.md
           ./TEST-FLASHLIGHT.md
           ./TEST-GOGGLES.md
+          ./TEST-GUNS.md
           ./TEST-GYRO.md
           ./TEST-ICE.md
           ./TEST-ITEMS.md
@@ -159,6 +160,8 @@ jobs:
           ./goggles-guest.txt
           ./goggles-host.txt
           ./goggles-solo.txt
+          ./guns-guest.txt
+          ./guns-host.txt
           ./guns-solo.txt
           ./gyro-guest.txt
           ./gyro-host.txt
@@ -198,6 +201,7 @@ jobs:
           ./repair-guest.txt
           ./repair-host.txt
           ./repair-solo.txt
+          ./rescue-solo.txt
           ./result-lines.txt
           ./results.ps1
           ./resume-round.cmd

@@ -21,6 +21,8 @@ internal sealed class Rescue : IFeature
     private const float SamePlayer = 3f;
     private const float ArrivedDistance = 3f;
     private const float UnderGround = 3f;
+    private const float NoFloorWithin = 60f;
+    private const float OffGround = 0.3f;
     private const float SeenDistance = 40f;
     private const float WaitUnseen = 10f;
     private const float ExplainEvery = 4f;
@@ -56,6 +58,7 @@ internal sealed class Rescue : IFeature
         public Robby Robby;
         public Vector3? FailedGoal;
         public float FailedAt = float.NegativeInfinity;
+        public float LookedAt = float.NegativeInfinity;
         public float DueSince = -1f;
         public float NextExplained;
         public string Order = "";
@@ -83,7 +86,7 @@ internal sealed class Rescue : IFeature
             Actor = null;
             Robby = null;
             FailedGoal = null;
-            FailedAt = float.NegativeInfinity;
+            FailedAt = LookedAt = float.NegativeInfinity;
             DueSince = -1f;
             Seen = "not looked at yet";
         }
@@ -113,7 +116,7 @@ internal sealed class Rescue : IFeature
             return false;
         if (BoltNetwork.isClient)
             return true;
-        foreach (var type in new[] { typeof(Rescue), typeof(Landing), typeof(StuckWatch), typeof(KelvinOrders), typeof(BadSpots) })
+        foreach (var type in new[] { typeof(Rescue), typeof(Landing), typeof(StuckWatch), typeof(WayOut), typeof(KelvinOrders), typeof(BadSpots) })
         {
             foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
             {
@@ -167,6 +170,7 @@ internal sealed class Rescue : IFeature
         var position = actor.transform.position;
         var goal = Goal(who, position);
         var look = Describe(who, position, goal, now);
+        who.LookedAt = now;
         var known = _spots.Known(position.x, position.y, position.z);
         var step = who.Watch.Next(now, look, known);
         if (who.Watch.Ended != null)
@@ -190,7 +194,7 @@ internal sealed class Rescue : IFeature
             Endnight.Utilities.PlayerLocation.IsInPlayerView(position, SeenDistance, 0f))
             return;
         who.DueSince = -1f;
-        Take(who, step, position, goal, now);
+        Take(who, step, look.Trap, position, goal, now);
     }
 
     /// <summary>Only somebody near a player has a body. The others are moved as data by the game and cannot get stuck.</summary>
@@ -242,9 +246,11 @@ internal sealed class Rescue : IFeature
         var walks = (actor._hasPath || actor._waitingForPath) && distance > ArrivedDistance;
         var follow = FollowTarget(who);
         var follows = follow != null && SameArea(follow, actor) && Vector3.Distance(follow.position, position) > FollowDistance;
-        // Swimming on the spot next to a swimming player is fine, alone it is not.
-        var swims = trap == Trap.Water && NearestPlayer(actor, position) is { } player && Vector3.Distance(player.position, position) > FollowDistance;
-        var failed = now - who.FailedAt <= LookEvery * Companions.Length;
+        // Swimming on the spot next to a player who swims or sits in a boat is fine, alone or at a bank that he cannot climb it is not.
+        var swims = trap == Trap.Water && NearestPlayer(actor, position) is { } player &&
+                    (Vector3.Distance(player.position, position) > FollowDistance || (OrderOf(who) is "none" or "follow" && !Landing.OverDeepWater(player.position)));
+        // Since the last look, whenever that was: with a fixed time some failed walks fell between two looks.
+        var failed = who.FailedAt >= who.LookedAt;
         var wants = walks || follows || swims || failed;
 
         who.Seen = FormattableString.Invariant($"{state}{(busy ? " (busy)" : "")}, {(wants ? "wants to walk" : "does not want to walk")}, goal {(distance < 0f ? "unknown" : $"{distance:0} m away")}, ") +
@@ -254,14 +260,23 @@ internal sealed class Rescue : IFeature
 
     private static bool UnderMap(VailActor actor, Vector3 position)
     {
-        if ((int)actor.AreaMask != 0 || Endnight.Environment.TerrainUtilities.GetTerrainHeight(position) - position.y < UnderGround)
+        if ((int)actor.AreaMask == 0)
+        {
+            if (Endnight.Environment.TerrainUtilities.GetTerrainHeight(position) - position.y < UnderGround)
+                return false;
+        }
+        else if (Physics.Raycast(position + Vector3.up, Vector3.down, NoFloorWithin, ProjectSettings.StandableLayerMask(), QueryTriggerInteraction.Ignore))
+        {
+            // In a cave or bunker the height of the ground above says nothing: there it is a fall without a floor.
             return false;
+        }
+
         // Under the ground, but on a floor where one can walk: a cave entrance or a cellar.
         AiUtilities.GetClosestNavMeshPoint(position, actor.GetNavGraphMask(), UnderGround, out var walkable, false);
         return !walkable;
     }
 
-    private void Take(Companion who, RescueStep step, Vector3 position, Vector3? goal, float now)
+    private void Take(Companion who, RescueStep step, Trap trap, Vector3 position, Vector3? goal, float now)
     {
         Doing = $"{step} of {who.Name}";
         if (!who.Watch.Rescuing)
@@ -274,47 +289,74 @@ internal sealed class Rescue : IFeature
             CoreLog.Info(FormattableString.Invariant($"rescue: {who.Name} is stuck: {who.Watch.Reason}, at {position.x:0.0} {position.y:0.0} {position.z:0.0}, time {times} here, order {who.Order}"));
         }
 
-        Interrupt(who.Actor);
-        string text;
+        var player = NearestPlayer(who.Actor, position);
+        Vector3? place = null;
         if (step == RescueStep.Nudge)
         {
-            text = "nudge";
+            // A new way from the same place is the same way: whoever stands beside the walkable ground is put back onto it.
+            place = Landing.Beside(who.Actor, position);
+            if (place.HasValue && Vector3.Distance(place.Value, position) < OffGround)
+                place = null;
         }
-        else
+        else if (step == RescueStep.Hop)
         {
-            var place = step == RescueStep.Hop ? Landing.Hop(who.Actor, position, goal, _spots) : Teleport(who, position, goal);
-            if (place.HasValue)
+            place = Landing.Hop(who.Actor, position, goal, player?.position, trap == Trap.Water, _spots);
+            if (!place.HasValue)
             {
-                Landing.Put(who.Actor, place.Value, goal);
-                text = FormattableString.Invariant($"{step.ToString().ToLowerInvariant()} {Vector3.Distance(place.Value, position):0.0} m to {place.Value.x:0.0} {place.Value.y:0.0} {place.Value.z:0.0}");
-            }
-            else
-            {
-                text = $"{step.ToString().ToLowerInvariant()} found no place";
+                Note(who, "hop found no place");
+                step = RescueStep.Teleport; // Waiting would not help.
             }
         }
 
-        who.Steps.Add(text);
-        CoreLog.Info($"rescue: {who.Name}: {text}");
+        if (step == RescueStep.Teleport)
+        {
+            place = Teleport(who, position, goal, player);
+            if (!place.HasValue)
+            {
+                Note(who, "teleport found no place");
+                who.Watch.NoPlace(now);
+                return;
+            }
+        }
+
+        Interrupt(who.Actor);
+        var name = step.ToString().ToLowerInvariant();
+        if (place.HasValue)
+        {
+            Landing.Put(who.Actor, place.Value, goal);
+            name += FormattableString.Invariant($" {Vector3.Distance(place.Value, position):0.0} m to {place.Value.x:0.0} {place.Value.y:0.0} {place.Value.z:0.0}");
+        }
+
+        Note(who, name);
         var at = who.Actor.transform.position;
         who.Watch.Took(step, now, at.x, at.y, at.z);
     }
 
-    private Vector3? Teleport(Companion who, Vector3 position, Vector3? goal)
+    private static void Note(Companion who, string text)
+    {
+        // The search for a place can go on for as long as the player swims.
+        if (who.Steps.LastOrDefault() == text)
+            return;
+        who.Steps.Add(text);
+        CoreLog.Info($"rescue: {who.Name}: {text}");
+    }
+
+    private Vector3? Teleport(Companion who, Vector3 position, Vector3? goal, Transform player)
     {
         var actor = who.Actor;
         // The second time the goal itself is probably the trouble.
-        var again = who.Steps.Any(s => s.StartsWith("teleport"));
+        var again = who.Steps.Any(s => s.StartsWith("teleport") && !s.EndsWith("no place"));
         var follow = FollowTarget(who);
-        if (follow != null && SameArea(follow, actor))
-            return Landing.NearPlayer(actor, follow, _spots);
-        if (goal.HasValue && !again && Vector3.Distance(goal.Value, position) > ArrivedDistance &&
+        if (follow != null && SameArea(follow, actor) && Landing.NearPlayer(actor, follow, _spots) is { } nearFollowed)
+            return nearFollowed;
+        if (follow == null && goal.HasValue && !again && !Landing.IsClosed(actor, goal.Value, player?.position) && Vector3.Distance(goal.Value, position) > ArrivedDistance &&
             Landing.NearGoal(actor, goal.Value, _spots) is { } nearGoal)
             return nearGoal;
         // Virginia does not walk up to strangers, so she is not put next to them either.
-        var player = NearestPlayer(actor, position);
-        if (player != null && (who.Robby != null || actor.GetWorldSimActor()?.GetPlayerSentimentLevel() > 0))
-            return Landing.NearPlayer(actor, player, _spots);
+        if (player != null && follow == null && (who.Robby != null || actor.GetWorldSimActor()?.GetPlayerSentimentLevel() > 0) &&
+            Landing.NearPlayer(actor, player, _spots) is { } nearPlayer)
+            return nearPlayer;
+        // The player swims or sits in a boat: at least out of here, and from there he comes by himself.
         return Landing.Around(actor, position, _spots);
     }
 
@@ -400,8 +442,8 @@ internal sealed class Rescue : IFeature
                     if (who.Actor == null || who.Actor.Pointer != __instance.Pointer)
                         continue;
                     who.FailedAt = Time.realtimeSinceStartup;
-                    if (__instance._hasMoveToTarget && __instance._moveToTarget != null)
-                        who.FailedGoal = __instance._moveToTarget.position;
+                    // Never the goal of an earlier walk: he could be put there.
+                    who.FailedGoal = __instance._hasMoveToTarget && __instance._moveToTarget != null ? __instance._moveToTarget.position : null;
                 }
             }
             catch (Exception e)

@@ -37,7 +37,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `day 5` | host | the day the characters count with |
 | `village` | host | goes to the nearest village with 4 or more living |
 | `follow kelvin`, `follow kelvin partner`, `follow virginia` | host | brings them; Kelvin gets up and follows that player, Virginia likes the player |
-| `stuck kelvin path`, `spot`, `area`, `map`, `water` (or `virginia`), `stuck off` | host | takes their steps away while they want to walk, as a rock does, until they are put out of the place: `path` needs a new path, `spot` a few metres, `area` 18 m; `map` and `water` put them there first. The player goes 40 m away. Every decision of the rescue is in `core.log` |
+| `stuck kelvin path`, `edge`, `closed`, `spot`, `area`, `map`, `water` (or `virginia`), `stuck off` | host | takes their steps away while they want to walk, as a rock does, until they are put out of the place: `path` ends when the game has a new path because of the nudge, `edge` is a step beside the walkable ground, `closed` a rock or hollow of the map without a way out (nothing is held), `spot` a few metres, `area` 18 m; `map` and `water` put them there first and take back the game's own help. The player goes 40 m away. Every decision of the rescue is in `core.log` |
 | `rescued kelvin`, `rescued kelvin hop` | host | waits up to 120 s for the core's rescue, and checks that the core (not the game) got them out, with `nudge`, `hop` or `teleport` as the last step |
 | `where kelvin` | both | where this PC sees them |
 | `kill 2` | host | nearest cannibals die, and the game counts them as killed by a player |
@@ -90,6 +90,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `logs remember`, `logs same` | both | counts all logs within 60 m (both players, ground, holders), later the number must be the same. Not the ones built into something |
 | `logs holder`, `logs store 4`, `logs take 4` | host builds, both use | a finished holder for logs, logs into it and out of it |
 | `logs plan`, `logs build 4` | host builds, both use | a blueprint that wants logs, carried logs into it |
+| `picture NAME from right`, `picture NAME from front partner` | both | a picture of this or the other player from outside (`front`, `right`, `back`, `left`), by a second camera |
 | `store holder 392`, `store put 392 5` | host | a finished shelf for this item, things into it |
 | `store open`, `store close`, `store mat 415 1`, `store craft Torch` | both | the inventory; things from the bag onto the mat; what the cog does |
 | `store empty 392`, `store fill 392` | both | none of it in the bag, or as many as fit |
@@ -109,7 +110,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `until 600 expect X` | both | asks `core expect X` (or another core check) until it says PASS, to wait for the other PC; ends at once when the host is already further |
 | `invite` | host | lets the partner (back) into the running game; the guest PC runs `console guest` |
 | `core <command>` | both | checks of Expanded Core, see `TEST-CORE.md` |
-| `menus status`, `menus errors`, `menus cave`, `menus title`, `menus press CHARACTER`, `menus point ASIAN`, `menus face Asian`, `menus light 1.5`, `menus character Asian`, `menus look Asian`, `menus bar` | each PC for itself | checks of Expanded Menus, see `TEST-MENUS.md`; `character` chooses for the next world, `look` says who the player really is, `point` moves the choice without pressing, `face` checks the picture next to the character list (`face nobody` = none), `light` makes it brighter |
+| `menus status`, `menus errors`, `menus cave`, `menus title`, `menus press CHARACTER`, `menus point ASIAN`, `menus face Asian`, `menus light 1.5`, `menus gloss 1`, `menus turn 160`, `menus side back`, `menus character Asian`, `menus look Asian`, `menus bar` | each PC for itself | checks of Expanded Menus, see `TEST-MENUS.md`; `character` chooses for the next world, `look` says who the player really is, `point` moves the choice without pressing, `face` checks the picture next to the character list (`face nobody` = none), `gloss` the glint in the eyes, `turn` turns him as the player's hand does, `side` says whether front or back is seen, `light` makes it brighter |
 | `clicks on`, `clicks report`, `clicks off` | both | writes why a mouse click in a menu worked or not |
 | `wait 60` | both | seconds, for step files |
 | `list items axe`, `list characters`, `list commands rain` | both | prints names; `commands` are the game's own, for `game` |

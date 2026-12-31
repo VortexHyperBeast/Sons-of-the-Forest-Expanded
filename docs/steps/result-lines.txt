@@ -1,6 +1,8 @@
 # Lines of the logs that go into a part's result file even when nothing failed (tools/results.ps1)
 # part or * | core or console | pattern
 kelvin-solo | core | INFO (kelvin|walks):
+rescue-solo | core | INFO rescue: (Kelvin|Virginia|worked|did not work)
+rescue-solo | console | held \(|closed ground|the game had looked
 kidnap-solo | core | INFO (kelvin|walks|kidnapping):
 cunning-solo | core | INFO (hunters|scouts|walks):
 peace-solo | core | INFO walks:
@@ -13,6 +15,8 @@ dive-solo | core | INFO hands:
 goggles-solo | console | frames (turns|compare)|ms (more|less) per frame
 river-solo | console | logs in the water|river
 solar-solo | console | battery upgrade
+logs-solo | core | INFO logs:
+logs-solo | console | metres between our logs
 storage-solo | console | places by|nothing was built in|INFO #[0-9]+ shelf |in the pot
 storage-carts-solo | core | INFO storage:
 * | console | the game wrote a world in
