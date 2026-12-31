@@ -42,6 +42,7 @@ internal static class LegShots
         public Thought Thought;
         public bool Ran;
         public float DownAt;
+        public float UpAt;
         public bool HeadLow;
         public float Prone;
         public Animator Animator;
@@ -64,6 +65,8 @@ internal static class LegShots
     public static bool LastFell { get; private set; }
     public static bool LastReacted { get; private set; }
 
+    private static readonly List<(Animator Animator, AnimatorCullingMode Before)> Seen = new();
+
     public static void Reset()
     {
         Falls.Clear();
@@ -73,6 +76,13 @@ internal static class LegShots
 
     public static void ForgetLast()
     {
+        foreach (var (animator, before) in Seen)
+        {
+            if (animator != null)
+                animator.cullingMode = before;
+        }
+
+        Seen.Clear();
         Last = "nobody was hit in the leg";
         LastFell = LastReacted = false;
     }
@@ -211,7 +221,10 @@ internal static class LegShots
             return false;
         }
 
-        fall.Ran |= fall.Thought != null && actor._activeThought != null && actor._activeThought.Pointer == fall.Thought.Pointer;
+        var acts = fall.Thought != null && actor._activeThought != null && actor._activeThought.Pointer == fall.Thought.Pointer;
+        fall.Ran |= acts;
+        if (acts && fall.Pointer == _latest)
+            LastReacted = true;
         var height = fall.Standing <= 0.1f ? 1f : HeadHeight(actor, fall.Head) / fall.Standing;
         fall.Lowest = Math.Min(fall.Lowest, height);
         // The game's own flag says which animation runs, only the head shows that he is really down.
@@ -229,11 +242,18 @@ internal static class LegShots
             }
         }
 
+        // Until the whole reaction is over nobody else may give him something to do, that would cut off his getting up. On a host
+        // who does not look at him the head tells nothing, and the lying flag ends long before he stands.
+        var over = now >= fall.Since + WatchTime;
         if (fall.DownAt > 0f)
         {
-            if (low && now < fall.DownAt + WatchTime)
+            if (low)
+                fall.UpAt = 0f;
+            else if (fall.UpAt <= 0f)
+                fall.UpAt = now;
+            if ((low || acts) && !over)
                 return false;
-            Tell(fall, fall.HeadLow, FormattableString.Invariant($"{(fall.HeadLow ? "fell" : "lies for the game, but his head stayed up,")} after {fall.DownAt - fall.Since:0.0} s, {(low ? "still down" : "up again")} after {now - fall.DownAt:0.0} s, head down to {fall.Lowest * 100f:0} % of {fall.Standing:0.00} m, lying for the game {fall.Prone:0.0} s{(fall.Animator == null ? "" : $", bones were {fall.Culling}")}"));
+            Tell(fall, fall.HeadLow, FormattableString.Invariant($"{(fall.HeadLow ? "fell" : "lies for the game, but his head stayed up,")} after {fall.DownAt - fall.Since:0.0} s, {(low ? "still down" : "up again")} after {(low ? now : fall.UpAt) - fall.DownAt:0.0} s, head down to {fall.Lowest * 100f:0} % of {fall.Standing:0.00} m, lying for the game {fall.Prone:0.0} s{(fall.Animator == null ? "" : $", bones were {fall.Culling}")}"));
             return true;
         }
 
@@ -243,7 +263,7 @@ internal static class LegShots
             return false;
         }
 
-        if (now < fall.Since + FallTime)
+        if (now < fall.Since + FallTime || (acts && !over))
             return false;
         Tell(fall, false, FormattableString.Invariant($"stayed on the feet, head down to {fall.Lowest * 100f:0} % of its height, the action {(fall.Ran ? "ran" : "did NOT run")}, state {actor.GetState()._name}, now \"{actor.GetActiveGroup()?._name}\""));
         return true;
@@ -281,6 +301,21 @@ internal static class LegShots
     private static float HeadHeight(VailActor actor, DamageNode head) => head == null ? 0f : head.transform.position.y - actor.transform.position.y;
 
     // ---- tests ----
+
+    /// <summary>The height of his head as this PC shows it, on a guest too. The bones have to move for that, see Begin.</summary>
+    public static float SeenHead(VailActor actor)
+    {
+        var animator = actor.GetAnimator();
+        if (animator != null && animator.cullingMode != AnimatorCullingMode.AlwaysAnimate)
+        {
+            if (!Seen.Any(s => s.Animator != null && s.Animator.Pointer == animator.Pointer))
+                Seen.Add((animator, animator.cullingMode));
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        }
+
+        var head = HeadOf(actor);
+        return head == null ? float.MaxValue : HeadHeight(actor, head);
+    }
 
     /// <summary>Tries every way on one enemy, one after the other.</summary>
     public static string StartTrial(VailActor actor)

@@ -1,0 +1,53 @@
+# Host, started together with guns-guest.txt: console run guns-host.txt
+# Leg shots and armour with two players: both PCs have to show the same
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core cannibals level off
+core virginia order quiet
+enemies clear
+goto apart
+core costreset
+core guns watch
+core guns count
+until 300 guns guest
+# 1: the guest shoots at a leg. He falls, and both see him lying
+spawn MaleCannibal
+  core note guns1
+  until 90 guns fell
+  until 5 guns lying
+  wait 15
+enemies clear
+# 2: this player shoots at a leg, the guest looks
+spawn MaleCannibal
+  core note guns2
+  wait 5
+  shoot pistol leg lives
+  core guns fell
+  wait 15
+enemies clear
+# 3: the guest breaks the plate, it has to be off here too
+core guns count
+spawn MaleCannibal
+  armour any 2
+    ! core guns bare body
+    core note guns3
+    until 90 guns stripped guest
+    core guns bare body
+    wait 10
+    shoot pistol body 1-2
+enemies clear
+# 4: this player breaks the plate, the guest looks
+spawn MaleCannibal
+  armour any 2
+    core note guns4
+    wait 25
+    shoot pistol plate lives
+    core guns bare body
+    wait 15
+enemies clear
+core note guns5
+core virginia order ends
+core cost
+core logcheck
