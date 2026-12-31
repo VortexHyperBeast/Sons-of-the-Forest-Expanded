@@ -67,7 +67,7 @@ Test-Step 'the newer version stays' $auto 'an older download does not replace a 
 Set-Package '0.3.0'
 Set-Content "$game/_Redloader/info.json" '{"version":"0.9.0"}'
 Test-Step 'your RedLoader is 0\.9\.0' $auto 'another RedLoader version is named'
-Remove-Item "$package/Mods/ExpandedMenus.dll"
+Remove-Item -LiteralPath "$package/Mods/ExpandedMenus.dll"
 Test-Step 'not complete' $auto 'an incomplete download'
 Set-Package '0.3.0'
 Copy-Item "$env:SystemRoot/System32/PING.EXE" "$root/SonsOfTheForest.exe"
@@ -89,7 +89,7 @@ Test-Step 'there is no SonsOfTheForest\.exe' '-Game', $saves, '-Yes' 'a wrong fo
 Test-Step 'the game was not found' '-SteamRoot', "$root/none", '-Yes' 'no game'
 Test-Cmd 'DONE: version' $(, 'y') 'install again after removal'
 $out = Invoke-Cmd "`"$package\Install.cmd`" -SteamRoot `"$root\none`" < `"$root\answers.txt`""
-Check ($out -match 'Game folder' -and $out -match 'no SonsOfTheForest\.exe in that folder') "asks for the folder when the game is not found -> $($out -replace '\s+', ' ')"
+Check ($out -match 'Drag that folder' -and $out -match 'no SonsOfTheForest\.exe in that folder') "asks for the folder when the game is not found -> $($out -replace '\s+', ' ')"
 # As a friend's PC has it: Steam's place in the registry. Only where there is no Steam at all (the build machine).
 $key = 'HKCU:\Software\Valve\Steam'
 if (-not (Test-Path $key)) {
@@ -101,7 +101,7 @@ if (-not (Test-Path $key)) {
     finally { Remove-Item $key -Recurse }
 }
 # Unzipped only Install.cmd (started from inside the zip).
-New-Item -ItemType Directory "$root/alone" | Out-Null; Copy-Item "$package/Install.cmd" "$root/alone"
+New-Item -ItemType Directory "$root/alone" | Out-Null; Copy-Item -LiteralPath "$package/Install.cmd" -Destination "$root/alone"
 $out = Invoke-Cmd "`"$root\alone\Install.cmd`" < `"$root\answers.txt`""
 Check ($out -match 'Unzip the whole download first') "Install.cmd alone says to unzip -> $($out -replace '\s+', ' ')"
 if ($script:failed) { Write-Output "$script:failed steps failed"; exit 1 }
