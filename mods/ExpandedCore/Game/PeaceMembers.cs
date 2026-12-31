@@ -42,7 +42,8 @@ internal static class PeaceMembers
             return;
         var from = new Vector3(dead.X, 0f, dead.Z);
         var homes = Tribes.HomesOf(dead.Tribe).Select(v => (Village: v, Place: v.GetCenterPosition())).ToList();
-        var chosen = PeaceRules.HomeForNew(homes.Select(h => (Tactics.Distance(h.Place.x, h.Place.z, from.x, from.z), h.Village.GetPopulation(), players.Min(p => Tactics.Distance(p.x, p.z, h.Place.x, h.Place.z)))).ToList());
+        var people = People();
+        var chosen = PeaceRules.HomeForNew(homes.Select(h => (Tactics.Distance(h.Place.x, h.Place.z, from.x, from.z), people.GetValueOrDefault(h.Village.GetFamilyId()), players.Min(p => Tactics.Distance(p.x, p.z, h.Place.x, h.Place.z)))).ToList());
         if (chosen == null)
         {
             Peace.Note("nobody new comes: every camp is full");
@@ -60,9 +61,22 @@ internal static class PeaceMembers
         (_last, _lastTribe) = (data.UniqueId, dead.Tribe);
         Done(book, dead, hours);
         Peace.Count.Joined++;
-        Peace.Note(FormattableString.Invariant($"{data.TypeId} {data.UniqueId} is new in the camp at {home.Place.x:0} {home.Place.z:0}, {homes.Count} camps, now {home.Village.GetPopulation()} people there"));
+        Peace.Note(FormattableString.Invariant($"{data.TypeId} {data.UniqueId} is new in the camp at {home.Place.x:0} {home.Place.z:0}, {homes.Count} camps, now {people.GetValueOrDefault(home.Village.GetFamilyId()) + 1} people there"));
         if (dead.Tribe == book.Ally)
             Peace.Say("Somebody new has joined the tribe of your allies.");
+    }
+
+    /// <summary>The living of each family. The village's own number only has those whom its spawners made (probably, read in the calls), so ours might be missing.</summary>
+    private static Dictionary<int, int> People()
+    {
+        var people = new Dictionary<int, int>();
+        foreach (var actor in VailWorldSimulation.Instance().GetAllActors())
+        {
+            if (actor != null && actor.FamilyId is not 0 and var family && actor.IsLiving())
+                people[family] = people.GetValueOrDefault(family) + 1;
+        }
+
+        return people;
     }
 
     private static void Done(PeaceBook book, Fallen dead, float hours)
