@@ -32,6 +32,7 @@ Fixes in nearly every part again, none of them run in the game yet. Same steps a
 - `guns-solo` is in the round now: Virginia shooting at armour, and a cannibal getting up after a leg shot while the tactics are on (`TEST-GUNS.md`).
 - New part `ak-solo` (about 7 minutes): the AK-74M in the hands, shooting, aiming, reloading, its place in the bunker (pictures `ak-*`, `TEST-AK.md`).
 - Changed parts: `peace-solo` part 16 (new members for a friendly tribe, picture `peace-new-member`), `logs-solo` (places of logs 3 and 4, pictures `logs-*`), `map-solo` (a third `core cost`, the open map alone), `menus-title` (turning the character, no white eyes).
+- New part `help-solo`: the help page (pictures `help-*`). `core parts` early in the round must show every feature on: the start of all features was changed for dedicated servers.
 - New part `rescue-solo` (about 15 minutes): Kelvin and Virginia stuck in deep water, under the map, on closed ground of the map, a step beside the walkable ground, and the new path alone. `got out before any rescue` = the game was faster, that proves nothing and is no fault of the mod.
 - New part `events-solo` (about 12 minutes): lost supplies, a tribe's wish, a night siege (pictures `events-*`, `TEST-EVENTS.md`).
 

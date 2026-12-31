@@ -7,7 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>ExpandedTestConsole</AssemblyName>
     <RootNamespace>ExpandedTestConsole</RootNamespace>
-    <Version>0.19.0</Version>
+    <Version>0.20.0</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>

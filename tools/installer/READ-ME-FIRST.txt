@@ -20,7 +20,7 @@ To remove the mod: double-click Install.cmd, type R. RedLoader stays; to remove 
 version.dll, doorstop_config.ini and the folder _Redloader from the game folder (other mods need it).
 
 Playing together: everyone needs the mod in the same version. Host from the game's own menu.
-Dedicated servers are not supported.
+A dedicated server can run the mod too, but nobody has played on one yet.
 
 What the installer does: it only writes and removes the mod's own files in the game's Mods folder.
 It does not touch save games or settings, downloads nothing and asks for no administrator rights.

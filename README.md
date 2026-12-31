@@ -41,6 +41,7 @@ None of these marks says anything about co-op.
 | 🟡 | **Peace and alliances.** Earn a tribe's respect until they fight beside you. |
 | 🟡 | **Trading** with friendly tribes, in their camps or through a visiting trader. |
 | 🟡 | **Brown bears** that warn you before they attack. |
+| 🧪 | **World events** every few days: lost supplies, a tribe's wish or a night siege. |
 | 🧪 | Old mutants return late in the game, and cannibals ride your ziplines. |
 
 ### Building, storage and vehicles
