@@ -5,15 +5,20 @@ using System.Runtime.CompilerServices;
 namespace ExpandedCore;
 
 /// <summary>
-/// Compiles what our code calls in the game before it is needed. The first call of a game method costs about 0.2 ms of compiling,
-/// so a feature that begins something with many new calls made one long frame.
+/// Compiles what our code calls before it is needed. The first call of a game method costs about 0.2 ms of compiling,
+/// so a feature that begins something with many new calls made one long frame. Three more things are only compiled at first use:
+/// what runs once before a type is used (long for the large types of the game), lists and searches of .NET over numbers and structs,
+/// which exist nowhere yet, and our own generic methods.
 /// </summary>
 public static class IlCalls
 {
     private static readonly Dictionary<short, OpCode> Codes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
         .Select(f => (OpCode)f.GetValue(null)).ToDictionary(c => c.Value);
 
-    public static IEnumerable<MethodBase> In(MethodBase method)
+    public static IEnumerable<MethodBase> In(MethodBase method) => Members(method).OfType<MethodBase>();
+
+    /// <summary>The methods a method calls and the fields it uses.</summary>
+    private static IEnumerable<MemberInfo> Members(MethodBase method)
     {
         var body = method.GetMethodBody()?.GetILAsByteArray();
         if (body == null)
@@ -27,20 +32,20 @@ public static class IlCalls
                 value = unchecked((short)(0xFE00 | body[at++]));
             if (!Codes.TryGetValue(value, out var code))
                 yield break;
-            if (code.OperandType == OperandType.InlineMethod)
+            if (code.OperandType is OperandType.InlineMethod or OperandType.InlineField)
             {
-                MethodBase called = null;
+                MemberInfo used = null;
                 try
                 {
-                    called = method.Module.ResolveMethod(BitConverter.ToInt32(body, at), typeArguments, arguments);
+                    used = method.Module.ResolveMember(BitConverter.ToInt32(body, at), typeArguments, arguments);
                 }
                 catch (Exception)
                 {
                     // Something this version of the game does not have.
                 }
 
-                if (called != null)
-                    yield return called;
+                if (used != null)
+                    yield return used;
             }
 
             at += code.OperandType switch
@@ -55,34 +60,135 @@ public static class IlCalls
         }
     }
 
-    /// <summary>Lists and searches of .NET over our own or the game's value types exist nowhere yet, unlike all others.</summary>
-    private static bool HasOwnNumbers(MethodBase method) =>
-        (method.DeclaringType is { IsGenericType: true } type ? type.GetGenericArguments() : Type.EmptyTypes)
-        .Concat(method.IsGenericMethod ? method.GetGenericArguments() : Type.EmptyTypes)
-        .Any(t => t is { IsValueType: true, IsPrimitive: false });
-
     /// <returns>How many were compiled.</returns>
-    public static int Compile(IEnumerable<MethodBase> methods, Func<Assembly, bool> wanted)
+    /// <param name="wanted">The assemblies whose methods are not compiled yet, such as those of the game.</param>
+    public static int Compile(IEnumerable<MethodBase> methods, Func<Assembly, bool> wanted) => new Walk(wanted).Go(methods);
+
+    private sealed class Walk
     {
-        var done = new HashSet<MethodBase>();
-        foreach (var called in methods.SelectMany(In))
+        private const int Most = 40000; // Never reached, but a generic method that calls itself with ever larger types would not end.
+        private const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+
+        private readonly Func<Assembly, bool> _wanted;
+        private readonly HashSet<MethodBase> _done = new();
+        private readonly HashSet<Type> _types = new();
+        private readonly Queue<MethodBase> _toRead = new();
+        private int _compiled;
+
+        public Walk(Func<Assembly, bool> wanted) => _wanted = wanted;
+
+        public int Go(IEnumerable<MethodBase> methods)
         {
-            if (called.IsAbstract || called.ContainsGenericParameters || called.DeclaringType is not { ContainsGenericParameters: false } type || !(wanted(type.Assembly) || HasOwnNumbers(called)) || !done.Add(called))
-                continue;
-            try
+            foreach (var method in methods)
             {
-                var generic = (type.IsGenericType ? type.GetGenericArguments() : Type.EmptyTypes).Concat(called.IsGenericMethod ? called.GetGenericArguments() : Type.EmptyTypes).Select(t => t.TypeHandle).ToArray();
-                if (generic.Length == 0)
-                    RuntimeHelpers.PrepareMethod(called.MethodHandle);
-                else
-                    RuntimeHelpers.PrepareMethod(called.MethodHandle, generic);
+                Read(method);
+                while (_toRead.TryDequeue(out var next))
+                    Read(next);
             }
-            catch (Exception)
+
+            return _compiled;
+        }
+
+        private void Read(MethodBase method)
+        {
+            foreach (var member in Members(method))
             {
-                done.Remove(called); // Then it is compiled when it is used, as usual.
+                if (member is MethodBase called)
+                    Add(called);
+                else
+                    AddType(member.DeclaringType);
             }
         }
 
-        return done.Count;
+        private void Add(MethodBase called)
+        {
+            if (called.ContainsGenericParameters || called.DeclaringType is not { ContainsGenericParameters: false } type)
+                return;
+            var isGeneric = type.IsGenericType || called.IsGenericMethod;
+            if (!_wanted(type.Assembly) && !HasNumbers(called))
+                return;
+            AddType(type);
+            if (called.IsAbstract || _compiled >= Most || !_done.Add(called))
+                return;
+            if (called is MethodInfo { ReturnType: { IsClass: true } made } && _wanted(made.Assembly) && !made.IsArray)
+            {
+                // The game's side hands out an address, the object of .NET for it is made then.
+                AddType(made);
+                if (made.GetConstructor(Own, null, new[] { typeof(IntPtr) }, null) is { } maker)
+                    Prepare(maker);
+            }
+
+            // What a generic method calls depends on its types, so it is not compiled either.
+            if (Prepare(called) && isGeneric)
+                _toRead.Enqueue(called);
+        }
+
+        private void AddType(Type type)
+        {
+            for (; type != null && type != typeof(object); type = type.BaseType)
+            {
+                if (type.ContainsGenericParameters || type.IsArray || type.IsPointer || type.IsByRef || !_types.Add(type))
+                    return;
+                var hasNumbers = type.IsGenericType && type.GetGenericArguments().Any(t => t.IsValueType);
+                if (type.IsGenericType)
+                {
+                    foreach (var part in type.GetGenericArguments())
+                        AddType(part);
+                }
+
+                if (!hasNumbers && !_wanted(type.Assembly))
+                    return;
+                // Compiled only. It still runs when the type is used for the first time.
+                if (type.TypeInitializer is { } first)
+                    Prepare(first);
+                if (hasNumbers && !type.IsInterface && !_wanted(type.Assembly))
+                    AddHidden(type);
+            }
+        }
+
+        /// <summary>Called through interfaces, so nothing in the code names them: steps through a list, comparing.</summary>
+        private void AddHidden(Type type)
+        {
+            foreach (var method in type.GetMethods(Own))
+            {
+                if (method.IsVirtual || !type.IsVisible)
+                    Add(method);
+            }
+
+            // .NET picks these while it runs.
+            if (type.GetProperty("Default", BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly) is not { } picks)
+                return;
+            try
+            {
+                AddType(picks.GetValue(null)?.GetType());
+            }
+            catch (Exception)
+            {
+                // Then they are compiled when they are used.
+            }
+        }
+
+        private bool Prepare(MethodBase method)
+        {
+            try
+            {
+                var generic = (method.DeclaringType is { IsGenericType: true } type ? type.GetGenericArguments() : Type.EmptyTypes)
+                    .Concat(method.IsGenericMethod ? method.GetGenericArguments() : Type.EmptyTypes).Select(t => t.TypeHandle).ToArray();
+                if (generic.Length == 0)
+                    RuntimeHelpers.PrepareMethod(method.MethodHandle);
+                else
+                    RuntimeHelpers.PrepareMethod(method.MethodHandle, generic);
+                _compiled++;
+                return true;
+            }
+            catch (Exception)
+            {
+                return false; // Then it is compiled when it is used, as usual.
+            }
+        }
+
+        private static bool HasNumbers(MethodBase method) =>
+            (method.DeclaringType is { IsGenericType: true } type ? type.GetGenericArguments() : Type.EmptyTypes)
+            .Concat(method.IsGenericMethod ? method.GetGenericArguments() : Type.EmptyTypes).Any(t => t.IsValueType);
     }
 }

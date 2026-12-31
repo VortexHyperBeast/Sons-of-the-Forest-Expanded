@@ -18,6 +18,12 @@ public readonly record struct LongFrame(double Total, double Compiling, double M
     // Compiling can wait for the disk, so it can be longer than the time the thread ran.
     public double Own => GameCleanup ? 0 : Loaded != "" ? Total - ModCleanup : Math.Max(Math.Min(Compiling, Total - ModCleanup), Total - Math.Max(ModCleanup, Waiting));
 
+    /// <summary>With what the patches took before the feature's own turn.</summary>
+    public LongFrame With(HookMeter.Parts hooks) => this with
+    {
+        Waiting = Math.Min(Total, Waiting + hooks.Waiting), Compiling = Compiling + hooks.Compiling, ModCleanup = Math.Min(Total, ModCleanup + hooks.Cleanup),
+    };
+
     public override string ToString()
     {
         var parts = new List<string> { FormattableString.Invariant($"own {Own:0.0}") };
@@ -60,13 +66,7 @@ public readonly struct LongFrameProbe
     public LongFrame Explain(double totalMs, int gameCleanups, double earlierMs = 0)
     {
         var cycles = Cycles() - _cycles;
-        var pause = 0.0;
-        if (GC.CollectionCount(0) != _cleanups)
-        {
-            foreach (var part in GC.GetGCMemoryInfo(GCKind.Any).PauseDurations)
-                pause += part.TotalMilliseconds;
-        }
-
+        var pause = GC.CollectionCount(0) != _cleanups ? LastCleanup() : 0;
         var waiting = _cyclesPerMs > 0 ? Math.Max(0, totalMs - earlierMs - cycles / _cyclesPerMs) : 0;
         return new LongFrame(totalMs, (JitInfo.GetCompilationTime(currentThread: true) - _compiling).TotalMilliseconds,
             Math.Min(pause, totalMs), waiting, gameCleanups != _gameCleanups, LoadedCode.Since(_loaded));
@@ -88,6 +88,15 @@ public readonly struct LongFrameProbe
         }
     }
 
+    /// <summary>ms the last memory clean-up of the mods took.</summary>
+    public static double LastCleanup()
+    {
+        var pause = 0.0;
+        foreach (var part in GC.GetGCMemoryInfo(GCKind.Any).PauseDurations)
+            pause += part.TotalMilliseconds;
+        return pause;
+    }
+
     /// <summary>For work inside the game's own: a mark before it...</summary>
     public static ulong Mark() => Cycles();
 
@@ -95,6 +104,12 @@ public readonly struct LongFrameProbe
     public static double WaitedSince(ulong mark, double ms) => _cyclesPerMs > 0 ? Math.Max(0, ms - (Cycles() - mark) / _cyclesPerMs) : 0;
 
     private static ulong Cycles() => OperatingSystem.IsWindows() && QueryThreadCycleTime(GetCurrentThread(), out var cycles) ? cycles : 0;
+
+    /// <summary>The number Windows gives this thread, 0 elsewhere.</summary>
+    public static long ThreadNumber() => OperatingSystem.IsWindows() ? GetCurrentThreadId() : 0;
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
 
     [DllImport("kernel32.dll")]
     private static extern IntPtr GetCurrentThread();

@@ -15,3 +15,4 @@ river-solo | console | logs in the water|river
 solar-solo | console | battery upgrade
 storage-solo | console | places by|nothing was built in|INFO #[0-9]+ shelf |in the pot
 * | console | the game wrote a world in
+* | core | INFO compiled late

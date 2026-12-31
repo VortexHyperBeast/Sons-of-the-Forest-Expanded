@@ -207,7 +207,74 @@ public sealed class CoreTests : IDisposable
         Assert.Contains(called, c => c.DeclaringType == typeof(List<int>) && c.Name == "Add");
         Assert.Contains(called, c => c.Name == "Select" && !c.ContainsGenericParameters);
         Assert.Contains(called, c => c.DeclaringType == typeof(string) && c.Name == "Concat");
-        Assert.Equal(called.Distinct().Count(), IlCalls.Compile(new[] { method }, _ => true));
-        Assert.Equal(0, IlCalls.Compile(new[] { method }, _ => false));
+        Assert.True(IlCalls.Compile(new[] { method }, _ => true) >= called.Distinct().Count());
+    }
+
+    private readonly record struct Spot(float X, float Y);
+
+    private static class Slow
+    {
+        public static readonly int Ran = Count();
+        private static int Count() => ++SlowRuns;
+    }
+
+    private static int SlowRuns;
+    private static T First<T>(IEnumerable<T> all, Func<T, bool> fits) => all.FirstOrDefault(fits);
+
+    private static float Sorts(int count)
+    {
+        var all = Enumerable.Range(0, count).Select(i => (Id: i, At: new Spot(count - i, i))).OrderBy(t => t.At.X).ToList();
+        all.Sort((a, b) => a.At.Y.CompareTo(b.At.Y));
+        var known = all.GroupBy(t => t.At).ToDictionary(g => g.Key, g => g.Count());
+        return known.Count + First(all, t => t.Id == 1).At.X + all.Where(t => t.Id > 0).Max(t => t.At.Y) + Slow.Ran;
+    }
+
+    [Fact]
+    public void Nothing_is_left_to_compile_at_the_first_use()
+    {
+        const System.Reflection.BindingFlags all = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly;
+        var ours = typeof(CoreTests).Assembly;
+        var methods = new[] { typeof(CoreTests) }.Concat(typeof(CoreTests).GetNestedTypes(all)).Where(t => !t.ContainsGenericParameters)
+            .SelectMany(t => t.GetMethods(all | System.Reflection.BindingFlags.Public)).Where(m => m.Name.Contains("Sorts")).ToList();
+        foreach (var method in methods)
+            System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(method.MethodHandle);
+        Assert.True(IlCalls.Compile(methods, a => a == ours) > 100);
+        Assert.Equal(0, SlowRuns); // Compiled, but not run.
+        var before = System.Runtime.JitInfo.GetCompiledMethodCount(currentThread: true);
+        Sorts(5);
+        Assert.InRange(System.Runtime.JitInfo.GetCompiledMethodCount(currentThread: true) - before, 0, 15);
+    }
+
+    [Fact]
+    public void Late_compiling_is_named()
+    {
+        using var late = new LateCode();
+        _ = late.Take();
+        _ = new Dictionary<Spot, Spot> { [new Spot(1, 2)] = new Spot(3, 4) };
+        var names = new List<string>();
+        for (var i = 0; i < 100 && !names.Any(n => n.Contains("Dictionary") && n.Contains("Spot")); i++)
+        {
+            Thread.Sleep(50);
+            names.AddRange(late.Take());
+        }
+
+        Assert.Contains(names, n => n.Contains("Dictionary") && n.Contains("Spot"));
+    }
+
+    [Fact]
+    public void Time_inside_the_games_work_is_summed_and_explained()
+    {
+        var meter = new HookMeter();
+        for (var i = 0; i < 2; i++)
+        {
+            var mark = HookMeter.Begin();
+            Thread.Sleep(3);
+            Assert.True(meter.End(mark) >= 2);
+        }
+
+        Assert.True(meter.Take() >= System.Diagnostics.Stopwatch.Frequency / 250);
+        Assert.Equal(0, meter.Take());
+        var frame = new LongFrame(10, 1, 0, 0, false).With(new HookMeter.Parts(20, 2, 3));
+        Assert.Equal((10, 3, 3), (frame.Waiting, frame.Compiling, frame.ModCleanup));
     }
 }

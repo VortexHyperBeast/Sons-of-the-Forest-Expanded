@@ -18,6 +18,7 @@ public static class TestCommands
     private const double AverageLimitMs = 0.2;
     /// <summary>Nobody sees a single frame that takes this much longer. Everything over 1 ms still gets a line in the log.</summary>
     private const double WorstLimitMs = 3.0;
+    private const int MostLate = 80;
 
     /// <summary>Why the last host refused this PC, null when none did.</summary>
     public static string LastRefusal { get; set; }
@@ -163,9 +164,13 @@ public static class TestCommands
         return "PASS the box is on the screen";
     }
 
+    private static LateCode _late;
+
     private static string ResetCost()
     {
         CoreMod.Features.ResetCosts();
+        _late ??= new LateCode(LongFrameProbe.ThreadNumber());
+        _ = _late.Take();
         return "PASS the time per frame is measured from now on";
     }
 
@@ -173,6 +178,8 @@ public static class TestCommands
     {
         var (average, worst, own) = (CoreMod.Features.AverageMs, CoreMod.Features.WorstMs, CoreMod.Features.WorstOwnMs);
         CoreLog.Info("time per frame:\n" + CoreMod.Features.Describe());
+        if (_late?.Take() is { Count: > 0 } late)
+            CoreLog.Info($"compiled late, the game's and the console's too: {late.Count}: {string.Join(", ", late.Distinct().Take(MostLate))}");
         // Judged like the longest frame: by our own work. What the thread stood still is told, but it is not ours to make faster.
         var averageOwn = CoreMod.Features.AverageOwnMs;
         var good = averageOwn < AverageLimitMs && own < WorstLimitMs;

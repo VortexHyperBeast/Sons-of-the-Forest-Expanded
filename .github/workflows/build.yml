@@ -1,5 +1,5 @@
 name: build
-# [skip ci] = no build, [release] = publish the packages as a pre-release, [api] = print game types
+# [skip ci] = no build, [release] = publish the packages as a pre-release, [api] = print game types, [ahead] = count what is compiled ahead
 on:
   push:
     branches: ['claude/**', main]
@@ -46,6 +46,9 @@ jobs:
         run: for d in Game net6; do dotnet run --project tools/ApiDump -c Release -- .work/refs/_Redloader/$d tools/api-lookup.txt; done
       - name: Build the mods
         run: for m in ExpandedCore ExpandedMenus ExpandedProof TestConsole; do dotnet build mods/$m -c Release || failed=1; done; [ -z "${failed:-}" ]
+      - name: Count what is compiled ahead
+        if: ${{ contains(github.event.head_commit.message, '[ahead]') }}
+        run: dotnet run --project tools/CompileAhead -c Release -- mods/ExpandedCore/bin/Release/net6.0/ExpandedCore.dll .work/refs/_Redloader/Game .work/refs/_Redloader/net6
       - name: Pack
         run: |
           add() { # add <folder> <project> <mod>

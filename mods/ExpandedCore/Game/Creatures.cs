@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using HarmonyLib;
 using Sons.Ai.Vail;
@@ -18,11 +17,7 @@ internal static class Creatures
 
     private static readonly Dictionary<IntPtr, Gate> Gates = new();
     private static readonly SafeMode Safe = new();
-    private static long _hooked;
-    private static double _waited;
-
-    /// <summary>ms of the time given by <see cref="TakeHooked"/> in which the thread did not run.</summary>
-    public static double Waited { get; private set; }
+    public static readonly HookMeter Hooked = new();
 
     /// <summary>For a gate, only while it is asked: what the action is about, or null.</summary>
     public static IStimuli About { get; private set; }
@@ -58,13 +53,6 @@ internal static class Creatures
         {
             CoreLog.Fail($"characters: bears, riders, traders and Kelvin cannot be steered: {e}");
         }
-    }
-
-    public static long TakeHooked()
-    {
-        var took = _hooked;
-        (_hooked, Waited, _waited) = (0, _waited, 0);
-        return took;
     }
 
     public static void Reset()
@@ -180,8 +168,7 @@ internal static class Creatures
     {
         if ((Moved == null && !Walks.Any) || Safe.Off)
             return;
-        var start = Stopwatch.GetTimestamp();
-        var mark = LongFrameProbe.Mark();
+        var start = HookMeter.Begin();
         try
         {
             // Kelvin's body is put behind the one who pulls him after that one moved.
@@ -193,10 +180,7 @@ internal static class Creatures
             Failed(e);
         }
 
-        var took = Stopwatch.GetTimestamp() - start;
-        _hooked += took;
-        if (took > Stopwatch.Frequency / 1000)
-            _waited += LongFrameProbe.WaitedSince(mark, took * 1000.0 / Stopwatch.Frequency);
+        Hooked.End(start);
     }
 
     // ---- tests ----

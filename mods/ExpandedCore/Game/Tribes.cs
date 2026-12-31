@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -130,7 +129,7 @@ internal sealed class Tribes : IFeature
     private static WorldData _readFrom;
     private static bool _patched;
     private static bool _raidsPatched;
-    private static long _hooked;
+    private static readonly HookMeter Hooked = new();
     private static float _nextRunner;
     private static float _bestRating;
     private static bool _changed;
@@ -155,12 +154,7 @@ internal sealed class Tribes : IFeature
     private static bool Usable => _patched && !Safe.Off && Settings.Tribes.Value && Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld;
     internal static float Hours => VailWorldSimulation.Instance().TimeInHours;
 
-    public long TakeHooked()
-    {
-        var took = _hooked;
-        _hooked = 0;
-        return took;
-    }
+    public HookMeter Hooks => Hooked;
 
     public static void Patch(HarmonyLib.Harmony harmony)
     {
@@ -928,7 +922,7 @@ internal sealed class Tribes : IFeature
     {
         if (!fromPlayer || !Usable || __instance.ClassId != VailActorClassId.Cannibal)
             return;
-        var start = Stopwatch.GetTimestamp();
+        var start = HookMeter.Begin();
         try
         {
             var id = __instance.UniqueId;
@@ -947,7 +941,7 @@ internal sealed class Tribes : IFeature
             Failed(e);
         }
 
-        _hooked += Stopwatch.GetTimestamp() - start;
+        Hooked.End(start);
     }
 
     private static Player NearestTo(Vector3 place) => Players.MinBy(p => Vector3.Distance(p.Position, place));
@@ -956,7 +950,7 @@ internal sealed class Tribes : IFeature
     {
         if (!Usable || deadActor == null || deadActor.ClassId != VailActorClassId.Cannibal || IsMuddy(deadActor.TypeId))
             return;
-        var start = Stopwatch.GetTimestamp();
+        var start = HookMeter.Begin();
         try
         {
             var id = deadActor.UniqueId;
@@ -988,7 +982,7 @@ internal sealed class Tribes : IFeature
             Failed(e);
         }
 
-        _hooked += Stopwatch.GetTimestamp() - start;
+        Hooked.End(start);
     }
 
     /// <summary>A shot, a blow, or a trap when no player hit him.</summary>

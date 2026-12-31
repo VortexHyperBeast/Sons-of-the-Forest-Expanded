@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using Endnight.Utilities;
 using HarmonyLib;
@@ -62,7 +61,7 @@ internal sealed class Kelvin : IFeature
     private static readonly Queue<string> Lines = new();
     private static readonly Dictionary<IntPtr, string> Keys = new();
     private static bool _patched;
-    private static long _hooked;
+    private static readonly HookMeter Hooked = new();
     private static float _hurtAt, _hitByPlayerAt, _runsUntil;
     private static bool _wasDown;
 
@@ -92,12 +91,7 @@ internal sealed class Kelvin : IFeature
         HelperNear = (place, reach) => People.Any(p => !p.Dying && Vector3.Distance(p.Position, place) < reach),
     });
 
-    public long TakeHooked()
-    {
-        var took = _hooked;
-        _hooked = 0;
-        return took;
-    }
+    public HookMeter Hooks => Hooked;
 
     public static void Patch(HarmonyLib.Harmony harmony)
     {
@@ -550,7 +544,7 @@ internal sealed class Kelvin : IFeature
     {
         if (!__result || !On || treeWo == null)
             return;
-        var start = Stopwatch.GetTimestamp();
+        var start = HookMeter.Begin();
         try
         {
             if (KelvinJobs.Spares(treeWo.Pointer, treeWo._position))
@@ -561,7 +555,7 @@ internal sealed class Kelvin : IFeature
             Failed(e);
         }
 
-        _hooked += Stopwatch.GetTimestamp() - start;
+        Hooked.End(start);
     }
 
     /// <summary>With practice some blows of his axe count twice.</summary>
