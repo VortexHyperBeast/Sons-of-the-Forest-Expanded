@@ -1,4 +1,11 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-# "callers <regex>" prints which methods call them
-fields Sons\.Crafting\.Structures\.ScrewStructureWithStorageBase.*::(AttachedBaseStructureWithStorage|StorageChangedOnHost|ModifyItemCountFromClientRequest|.*AttachedBaseStructureWithStorage.*)
-fields Sons\.Inventory\.InWorldLayoutItemGroup::(TryRemoveItem|TryAddItem|OnEnable)
+# "callers <regex>" prints which methods call them, "fields <regex>" also numbers, fields and branches
+fields Sons\.Inventory\.ItemInstance::(\.ctor|TryAddModule.*|AddModule.*|Initialize.*|Create.*|InitModules.*|BuildModules.*|HasModules)
+fields Sons\.Gameplay\.Cooking\.CookingSurfaceHookPoint::(IsAvailable|Cook|Update|OnCookingItemRenderableLoaded|SetPerishableStateMp|Clear|Initialize)
+fields Sons\.Inventory\.PerishableItemInstanceModule::.*
+Sons\.Gameplay\.GrabBag\.GrabBagController.*DisplayClass.*::.*
+callers FireCookEvent::(get_ItemInstance|get_ItemId)
+.*::OnEvent\(FireCookEvent\)
+callers Sons\.Inventory\.PerishableItemInstanceModule::\.ctor
+.*CoopServerCallbacks::.*Cook.*
+Sons\.Gameplay\.Cooking\.CookingPot::ReturnAllIngredientsToPlayer

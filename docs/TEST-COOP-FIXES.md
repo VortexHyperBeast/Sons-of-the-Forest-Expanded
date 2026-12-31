@@ -14,3 +14,5 @@ Nothing of this has run in the game. Steps 1 to 3 can be tried on one PC, the re
 10. The guest dies on a slope: the backpack on the host's map is where it really lies.
 11. The guest sees a bear as a bear, also right after it appeared, and can open the boxes of a cart the host just built.
 12. The guest puts printer parts into a printer blueprint and cancels it: the parts are in the guest's bag.
+13. A log swims down a river, the host opens the inventory: it goes on just as fast.
+14. The guest looks at a shelf while the host crafts from it (R in the inventory), then the other way round: what was taken disappears for both, nothing stays that cannot be picked up.
