@@ -192,7 +192,7 @@ internal sealed class Tribes : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         if (BoltNetwork.isClient)
             return true;

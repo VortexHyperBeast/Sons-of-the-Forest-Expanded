@@ -55,7 +55,7 @@ internal sealed class Pings : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         _ready = true;
         _ = Target();

@@ -59,7 +59,7 @@ internal sealed class Trading : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld || !MapArt.Ready())
+        if (!Session.Ready || !PlayerView.MayPrepare || !MapArt.Ready())
             return false;
         Doing = "builds the window";
         TradeScreen.Build();

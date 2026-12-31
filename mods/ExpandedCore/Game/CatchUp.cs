@@ -95,7 +95,7 @@ internal sealed class CatchUp : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         if (HiddenPlaces.Mine is not { } mine || mine == null || mine._pointsOfInterest == null)
             throw new InvalidOperationException("the game's list of places was not found");

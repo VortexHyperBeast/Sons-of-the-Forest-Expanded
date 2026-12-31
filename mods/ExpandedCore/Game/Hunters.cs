@@ -73,13 +73,13 @@ internal sealed class Hunters : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         if (BoltNetwork.isClient)
             return true;
         foreach (var (x, z) in HunterRules.Points(0f, 0f, 1f, 0f, 1).Append(HunterRules.Around(0f, 0f, 5f, 5f, true)).Append(HunterRules.Behind(1f, 1f, 0f, 0f)))
             _ = x + z;
-        _ = TreeNear(LocalPlayer.Transform.position, 5f);
+        _ = TreeNear(PlayerView.Here, 5f);
         var book = new HabitBook();
         book.Saw(1, Habit.UpClose, 0f);
         _ = (HabitBook.Read(book.ToString()).Expects(1, 1f), new Headway().IsStuck(0f, 0f, true, 0f));

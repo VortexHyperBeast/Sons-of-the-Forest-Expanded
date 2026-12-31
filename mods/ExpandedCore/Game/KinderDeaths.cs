@@ -69,7 +69,7 @@ internal sealed class KinderDeaths : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         FindBag();
         SetLoss(Settings.DeathLoss);

@@ -88,7 +88,7 @@ internal sealed class MapMarks : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld || !MapArt.Ready())
+        if (!Session.Ready || !PlayerView.MayPrepare || !MapArt.Ready())
             return false;
         _doing = "builds the zoomed map";
         MapScreen.Build();

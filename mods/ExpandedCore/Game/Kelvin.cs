@@ -121,7 +121,7 @@ internal sealed class Kelvin : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld || !MapArt.Ready())
+        if (!Session.Ready || !PlayerView.MayPrepare || !MapArt.Ready())
             return false;
         Doing = "builds the window";
         KelvinScreen.Build();
@@ -129,8 +129,8 @@ internal sealed class Kelvin : IFeature
             return true;
         FindPeople();
         Falls.Warm();
-        Homestead.Warm(LocalPlayer.Transform.position);
-        _ = Wild.Enemies(LocalPlayer.Transform.position, Sees).Count;
+        Homestead.Warm(PlayerView.Here);
+        _ = Wild.Enemies(PlayerView.Here, Sees).Count;
         KelvinRevive.Prepare();
         _ = KelvinBook.Read(new KelvinBook().ToString()).Favourite;
         return true;

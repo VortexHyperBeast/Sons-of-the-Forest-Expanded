@@ -364,7 +364,7 @@ internal sealed partial class Gyros : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld || LocalPlayer.Transform == null || !MapArt.Ready())
+        if (!Session.Ready || !PlayerView.MayPrepare || LocalPlayer.Transform == null || !MapArt.Ready())
             return false;
         _inWorldSince = Time.realtimeSinceStartup;
         _doing = "makes the model";
@@ -376,7 +376,7 @@ internal sealed partial class Gyros : IFeature
         // What the first outline, the first seat and the first flight need cost 10 to 40 ms each (measured).
         GyroPlacer.Warm();
         GyroRide.Warm();
-        var trial = new GyroFlight(new GyroSolid()) { Position = LocalPlayer.Transform.position.ToPlain() + Numerics.Vector3.UnitY * 30f, Velocity = Numerics.Vector3.UnitZ * 20f, Power = 1f };
+        var trial = new GyroFlight(new GyroSolid()) { Position = PlayerView.Here.ToPlain() + Numerics.Vector3.UnitY * 30f, Velocity = Numerics.Vector3.UnitZ * 20f, Power = 1f };
         trial.Update(new GyroInput(1f, 0.1f, 0.1f), 0.1f);
         return true;
     }

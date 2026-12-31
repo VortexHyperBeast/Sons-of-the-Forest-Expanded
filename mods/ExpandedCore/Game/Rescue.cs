@@ -112,7 +112,7 @@ internal sealed class Rescue : IFeature
     /// <summary>The first look at a character is slow: everything it needs is compiled before that.</summary>
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         if (BoltNetwork.isClient)
             return true;

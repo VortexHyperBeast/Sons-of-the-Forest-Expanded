@@ -228,7 +228,7 @@ internal sealed class Peace : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         Cloth.Prepare();
         PeaceCall.Prepare();

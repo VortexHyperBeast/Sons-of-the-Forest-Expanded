@@ -51,12 +51,12 @@ internal sealed class Kidnapping : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         if (!BoltNetwork.isClient && Tribes.Book != null)
         {
             // The first look costs compiling.
-            var here = LocalPlayer.Transform.position;
+            var here = PlayerView.Here;
             _ = (Taker(here).Actor, KidnapRules.Camp(CampsOf(Tribes.Book.TribeAt(here.x, here.z)).Select(c => Vector3.Distance(c, here)).ToList()));
         }
 

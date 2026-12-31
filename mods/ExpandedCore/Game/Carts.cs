@@ -200,7 +200,7 @@ internal sealed class Carts : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld || !MapArt.Ready())
+        if (!Session.Ready || !PlayerView.MayPrepare || !MapArt.Ready())
             return false;
         _doing = "builds the crates";
         // The list of blueprints was not there when the world began to load.

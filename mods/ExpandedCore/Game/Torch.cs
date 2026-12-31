@@ -79,7 +79,7 @@ internal sealed class Torch : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
         _lighterId = PlayerInventory.GetPrimaryLighterId();
         foreach (var item in ItemDatabaseManager.Items)

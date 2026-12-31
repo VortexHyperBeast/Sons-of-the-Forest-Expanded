@@ -19,9 +19,15 @@ internal static class PlayerView
 
     /// <summary>
     /// The player is in a loaded world, whatever is open: inventory, building book, menu, the scene after dying. What the host decides for everybody
-    /// has to go on then, because the world does. Only buttons, prompts and windows need the plain view.
+    /// has to go on then, because the world does. On a dedicated server nobody sits: there it is the world alone. Only buttons, prompts and windows need the plain view.
     /// </summary>
-    public static bool IsThere => LocalPlayer._instance != null && LocalPlayer.Transform != null && !IsLoading;
+    public static bool IsThere => Server.IsDedicated ? Server.WorldIsUp : LocalPlayer._instance != null && LocalPlayer.Transform != null && !IsLoading;
+
+    /// <summary>For <see cref="IFeature.Prepare"/>: the world has loaded.</summary>
+    public static bool MayPrepare => Server.IsDedicated ? Server.WorldIsUp : LocalPlayer.IsInWorld;
+
+    /// <summary>A place to try things out at while the world loads: that of the player, or on a dedicated server just anywhere.</summary>
+    public static Vector3 Here => Server.IsDedicated ? Vector3.zero : LocalPlayer.Transform.position;
 
     /// <summary>For tests: "windows close" closes all windows of this mod.</summary>
     public static string Test(string text)

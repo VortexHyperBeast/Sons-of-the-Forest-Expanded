@@ -82,7 +82,7 @@ internal sealed class Repairs : IFeature
 
     public bool Prepare()
     {
-        if (!LocalPlayer.IsInWorld)
+        if (!PlayerView.MayPrepare)
             return false;
         FindDamage();
         Warm();
