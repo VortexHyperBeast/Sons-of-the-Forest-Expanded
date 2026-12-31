@@ -17,7 +17,7 @@ Each thread reads only its own part: `git fetch origin test-results && git show 
 `core cost` over its limit is a NOTE and the part stays OK; only `basics-solo` (idle) fails for it. Single long frames of our own (3 ms or more) are listed in each part and the longest in the overview.
 
 ## New since the last round (test-run420: 2 h 50 min, 3 of 36 parts OK, no real crash)
-Fixes in nearly every part again, none of them run in the game yet. Expect about 3 hours (estimated). Same steps as above; besides that:
+Fixes in nearly every part again, none of them run in the game yet. Expect about 3 and a half hours (estimated). Same steps as above; besides that:
 - `console round new` clears `off.txt`: torch, placed torches and goggles were off for the second half of the last round, because the game had been closed by hand. To close it by hand is a pause now, no crash.
 - Look closely at: everybody who is led must walk now (`creatures`, `kelvin`, `virginia`, `trade`, `peace`, `kidnap`, `cunning`; the lines `walks:`); nobody falls off the Knight V (`knightv`, `deaths` part 3); the Knight V in the open inventory (picture `knightbag-open`); the torch in the fist (`torch-left`, `torch-axe`); the gyrocopter takes off, flies and lands by itself (`gyro-*`); each part of the printer runs by itself; a log placed and a soup cooked from storage (`storage`, picture `storage-pot`).
 - Not in the round, after it if there is time: save this test world and load it again, then `console run knightbag-reload.txt`. Only a world of this test, never another save.
@@ -25,6 +25,8 @@ Fixes in nearly every part again, none of them run in the game yet. Expect about
 - New part `storage-carts-solo` (5 minutes): carts as storage, meat from storage onto a fire without a pot (picture `storage-grill`).
 - Less compiling while playing: in every part the lines `long frame` and `compiled late`; `compiled N calls ahead in X ms` in `core.log` should come before the world loads.
 - `guns-solo` is in the round now: Virginia shooting at armour, and a cannibal getting up after a leg shot while the tactics are on (`TEST-GUNS.md`).
+- New part `ak-solo` (about 7 minutes): the AK-74M in the hands, shooting, aiming, reloading, its place in the bunker (pictures `ak-*`, `TEST-AK.md`).
+- Changed parts: `peace-solo` part 16 (new members for a friendly tribe, picture `peace-new-member`), `logs-solo` (places of logs 3 and 4, pictures `logs-*`), `map-solo` (a third `core cost`, the open map alone), `menus-title` (turning the character, no white eyes).
 - New part `rescue-solo` (about 15 minutes): Kelvin and Virginia stuck in deep water, under the map, on closed ground of the map, a step beside the walkable ground, and the new path alone. `got out before any rescue` = the game was faster, that proves nothing and is no fault of the mod.
 
 ## Only the newest batch
