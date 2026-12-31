@@ -91,6 +91,7 @@ internal sealed class ThermalView
             _material.SetTexture("_UnlitColorMap", null);
         // The first one found was one that adds its light instead of covering, and that fades in fog (test-run420). A warm body shows through fog.
         _material.DisableKeyword(Fog);
+        _material.DisableKeyword("_EMISSIVE_COLOR_MAP"); // The game ships no version with it and without fog.
         foreach (var (name, value) in Covers)
         {
             if (_material.HasProperty(name))
