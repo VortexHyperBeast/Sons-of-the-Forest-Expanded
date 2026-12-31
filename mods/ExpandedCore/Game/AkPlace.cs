@@ -66,7 +66,8 @@ internal static class AkPlace
         };
         Worlds.Saving += () =>
         {
-            if (Host)
+            // What was loaded and not read yet stays as it is: an empty list would give everybody a second one.
+            if (Host && _readFrom == null)
                 Worlds.Data.Parts[DataName] = Finds.Write();
         };
         Worlds.Loaded += () => _readFrom = Worlds.Data.Parts.GetValueOrDefault(DataName) ?? "";

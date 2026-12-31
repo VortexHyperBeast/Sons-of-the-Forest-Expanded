@@ -258,7 +258,10 @@ internal sealed class Ak : IFeature
         var bullets = BulletHandler.instance.Bullets;
         var before = bullets.Count;
         controller.TriggerFireWeapon(); // Shakes the gamepad.
+        var loaded = ammo._currentCount;
         controller.FireWeapon();
+        if (ammo._currentCount == loaded)
+            controller.OnAmmoSpent(); // In case the game leaves this to the animation, which is stopped below.
         // The game's animation of the hunting rifle must not begin: it would shoot a second time.
         controller.ClearTriggeredAttack();
         _mine.Shoot();
@@ -483,8 +486,7 @@ internal sealed class Ak : IFeature
         if (!Safe.Error(Time.realtimeSinceStartup))
             return;
         CoreLog.Fail("ak: too many errors, it is a plain rifle until the main menu");
-        _mine?.Undress();
-        _mine = null;
+        PutAway();
         foreach (var one in Others.Values)
             one.Undress();
         Others.Clear();
