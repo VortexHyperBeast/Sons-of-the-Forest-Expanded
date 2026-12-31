@@ -1,11 +1,8 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also numbers, fields and branches
 fields Sons\.Inventory\.ItemInstance::(\.ctor|TryAddModule.*|AddModule.*|Initialize.*|Create.*|InitModules.*|BuildModules.*|HasModules)
-fields Sons\.Gameplay\.Cooking\.CookingSurfaceHookPoint::(IsAvailable|Cook|Update|OnCookingItemRenderableLoaded|SetPerishableStateMp|Clear|Initialize)
-fields Sons\.Inventory\.PerishableItemInstanceModule::.*
-Sons\.Gameplay\.GrabBag\.GrabBagController.*DisplayClass.*::.*
-callers FireCookEvent::(get_ItemInstance|get_ItemId)
-.*::OnEvent\(FireCookEvent\)
-callers Sons\.Inventory\.PerishableItemInstanceModule::\.ctor
-.*CoopServerCallbacks::.*Cook.*
-Sons\.Gameplay\.Cooking\.CookingPot::ReturnAllIngredientsToPlayer
+fields Sons\.Ai\.Vail\.VailActor::(InterruptCurrentAction|ClearPath|EndPath|FindPath|CancelFindPath|CheckForMovementProgress|CheckSnapToNavMesh|TrySnapToNavMesh|SnapToNavMesh|UpdateSwimmingState|IsInSwimmableWater|CalcDepthInWater|UpdatePathState|OnNavMeshPathFound|ResetWaypointProgress|Revive)
+fields Sons\.Ai\.Vail\.VailActor\.MoveState::(CheckDrown|UpdateWaterDepth|UpdateFalling|Move|KeepAboveTerrain|ClearFalling|SetOnGround)
+fields Sons\.Ai\.AiUtilities::(GetClosestNavMeshPoint|GetNearestNode)
+fields Sons\.Ai\.Vail\.ProjectSettings::(GetNoProgressTimeout|GetMovementStuckMaxDistance|GetFindPathTimeout|StandableLayerMask)
+callers Sons\.Ai\.Vail\.VailActor::(CheckSnapToNavMesh|TrySnapToNavMesh|SnapToNavMesh|UpdateSwimmingState|FindPath)
