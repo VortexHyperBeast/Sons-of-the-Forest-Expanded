@@ -86,7 +86,7 @@ There is **no player release yet**. The pre-releases on the Releases page are te
 3. Unzip `ExpandedCore.zip` into the game folder, so that its `Mods` folder joins RedLoader's.
 4. Start the game. RedLoader's first start takes a few minutes.
 
-**In multiplayer every player needs the mod, in the same version.** Host from the game's own menu. Dedicated servers are not supported.
+**In multiplayer every player needs the mod, in the same version.** Host from the game's own menu: that is the tested way. A dedicated server can run the mod too, but nobody has played on one yet: [how to](docs/DEDICATED-SERVER.md).
 
 ## Controls
 
