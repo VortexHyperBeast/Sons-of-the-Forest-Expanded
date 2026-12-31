@@ -4,7 +4,7 @@ First **solo** on one PC, and only when that works **co-op** on both. `console X
 
 ## Solo, one PC
 1. `console host alone`, then `console run ak-solo.txt` (about 7 minutes; part of the solo round).
-2. Save this test world with the AK in the hand, back to the main menu, load **this same test world**: `console core ak status` shows it owned with the same rounds, `console hold AK-74M`, `console core ak held`.
+2. Save this test world with the AK in the hand, back to the main menu, load **this same test world**: `console core ak status` shows it owned with the same rounds, `console hold 8395`, `console core ak held`.
 3. `console core ak place found` after loading shows the same place.
 
 ## Co-op, both PCs (after the solo part)

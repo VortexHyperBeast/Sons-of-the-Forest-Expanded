@@ -77,6 +77,13 @@ internal sealed class Ak : IFeature
         Patch(harmony, typeof(RangedWeaponController), nameof(RangedWeaponController.SetIsReloading), nameof(BeforeReloading), null);
         Patch(harmony, typeof(RangedWeaponController), nameof(RangedWeaponController.OnFireWeaponNetwork), null, nameof(OthersShot));
         Patch(harmony, typeof(CoopPlayerRemoteSetup), nameof(CoopPlayerRemoteSetup.AddHeldItem), nameof(BeforeOthersHold), null);
+        foreach (var method in AccessTools.GetDeclaredMethods(typeof(InventoryProps)))
+        {
+            // Also when the game puts it into the hand while it loads a world.
+            if (method.Name == nameof(InventoryProps.EquipItemAsProp))
+                harmony.Patch(method, new HarmonyMethod(typeof(Ak).GetMethod(nameof(BeforeHold), BindingFlags.NonPublic | BindingFlags.Static)));
+        }
+
         _patched = true;
     }
 
@@ -221,7 +228,7 @@ internal sealed class Ak : IFeature
         if (_testAims)
         {
             // What the game does while the button is held (read in its calls, the animator's name is a guess).
-            controller._IsAiming_k__BackingField = true;
+            _mine.Weapon.IsAiming = true;
             LocalPlayer.Animator.SetBool("aimWeapon", true);
         }
 
@@ -319,6 +326,8 @@ internal sealed class Ak : IFeature
                 return false;
             var clip = AkRules.ReloadFor(_mine.Weapon._ammo._currentCount, UnityEngine.Random.value < 0.3f);
             _mine.Reload(clip);
+            __instance._isReloading = true;
+            __instance._timeSinceReload = Time.time;
             __instance._canAim = false;
             _state = $"{clip}:{++_reloads}";
             return false;
@@ -459,6 +468,18 @@ internal sealed class Ak : IFeature
         }
     }
 
+    private static void BeforeHold(InventoryProps __instance)
+    {
+        try
+        {
+            AkItem.TeachHands(__instance);
+        }
+        catch (Exception e)
+        {
+            Failed(e);
+        }
+    }
+
     private static void Failed(Exception e)
     {
         CoreLog.Fail($"ak: {e}");
@@ -557,7 +578,7 @@ internal sealed class Ak : IFeature
                 _testAims = words[1] == "on";
                 if (!_testAims)
                 {
-                    _mine.Controller._IsAiming_k__BackingField = false;
+                    _mine.Weapon.IsAiming = false;
                     LocalPlayer.Animator.SetBool("aimWeapon", false);
                 }
 

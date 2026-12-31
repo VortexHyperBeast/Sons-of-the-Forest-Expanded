@@ -7,7 +7,7 @@ core cannibals level off
 enemies clear
 goto apart
 core ak give
-hold AK-74M
+hold 8395
   until 20 ak held
 core note ak1
 # The guest holds one: seen on this PC, then he reloads

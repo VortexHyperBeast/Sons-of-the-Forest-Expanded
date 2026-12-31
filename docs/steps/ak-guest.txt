@@ -5,7 +5,7 @@ core ready
 until 180 expect ak1
   goto partner
   core ak give
-  hold AK-74M
+  hold 8395
     until 20 ak held
     until 20 ak others
     picture ak-host

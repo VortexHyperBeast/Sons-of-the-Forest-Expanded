@@ -10,7 +10,7 @@ goto apart
 # PART 1: in the hands
 core ak give
 core costreset
-hold AK-74M
+hold 8395
   until 20 ak held
   wait 1
   picture ak-held
@@ -49,11 +49,11 @@ hold AK-74M
   wait 1
   core ak held
 # PART 5: away and back
-  hold Rifle
+  hold 361
     wait 2
     core ak gone
     picture ak-gone
-  hold AK-74M
+  hold 8395
     until 10 ak held
 core cost
 # PART 6: damage. One in the head for everybody

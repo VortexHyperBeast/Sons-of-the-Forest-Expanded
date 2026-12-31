@@ -272,11 +272,9 @@ internal static class AkPlace
             case "found":
                 return _spot is { } at ? FormattableString.Invariant($"PASS it lies at {at.x:0.0} {at.y:0.0} {at.z:0.0}, shown {IsShown}, this player has one {_have}, {Finds.Count} taken") : $"FAIL no place yet, looks for {string.Join(", ", Marks)}";
             case "entrance":
-                var ground = Terrain.activeTerrain;
-                if (ground == null)
+                if (!UnityEngine.Physics.Raycast(new Vector3(Entrance.x, 700f, Entrance.y), Vector3.down, out var ground, 1000f, UnityEngine.Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                     return "FAIL no ground";
-                var there = new Vector3(Entrance.x, 0f, Entrance.y);
-                there.y = ground.SampleHeight(there) + ground.transform.position.y + 1.5f;
+                var there = ground.point + Vector3.up * 1.5f;
                 LocalPlayer.Transform.position = there;
                 return FormattableString.Invariant($"PASS at {there.x:0} {there.y:0} {there.z:0}");
             case "goto" when _spot is { } spot:
