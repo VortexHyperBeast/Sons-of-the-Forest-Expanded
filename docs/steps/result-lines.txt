@@ -14,4 +14,6 @@ goggles-solo | console | frames (turns|compare)|ms (more|less) per frame
 river-solo | console | logs in the water|river
 solar-solo | console | battery upgrade
 storage-solo | console | places by|nothing was built in|INFO #[0-9]+ shelf |in the pot
+storage-carts-solo | core | INFO storage:
 * | console | the game wrote a world in
+* | core | INFO compiled (late|[0-9]+ calls ahead)

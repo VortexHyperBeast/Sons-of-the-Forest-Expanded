@@ -66,6 +66,21 @@ public sealed class RiverTests
     }
 
     [Fact]
+    public void A_flat_piece_of_a_river_is_known_by_its_name()
+    {
+        Assert.True(RiverRules.IsRiver("_StreamAColliderDeep0028_"));
+        Assert.False(RiverRules.IsRiver("_LakePZone_NavCut-163"));
+        Assert.False(RiverRules.IsRiver(null));
+        Assert.True(RiverRules.IsFlat(0f, 0.002f));
+        Assert.True(RiverRules.IsFlat(float.NaN, 0f));
+        Assert.False(RiverRules.IsFlat(0f, -0.02f));
+        var rules = new RiverRules();
+        for (var t = 0f; t < 20f; t += Frame)
+            Assert.True(rules.Flow(0f, 1f, 0f, 0f, Frame));
+        Assert.Equal(1f, rules.DirectionZ, 3);
+    }
+
+    [Fact]
     public void Still_water_has_no_direction_but_a_short_flat_piece_of_a_river_keeps_it()
     {
         Assert.False(new RiverRules().Flow(0f, 0f, 0f, 0f, Frame));

@@ -106,7 +106,7 @@ internal sealed class Repairs : IFeature
 
     public void Update(float now)
     {
-        if (Due.Count == 0 && now < _nextPass || BoltNetwork.isClient || !LocalPlayer.IsInWorld)
+        if (Due.Count == 0 && now < _nextPass || BoltNetwork.isClient || !PlayerView.IsThere)
             return;
         if (_readFrom != Worlds.Data)
         {

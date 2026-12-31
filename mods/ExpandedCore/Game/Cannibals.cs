@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using HarmonyLib;
 using Endnight.Utilities;
@@ -128,7 +127,7 @@ internal sealed class Cannibals : IFeature
     private static int Waited;
     private static bool _patched;
     private static bool _ours;
-    private static long _hooked;
+    private static readonly HookMeter Hooked = new();
     private static float _seriousAt = -1f;
     /// <summary>How the last fight began, and why the last call brought nobody. For tests.</summary>
     private static string _beganWith = "", _whyNobody = "";
@@ -150,12 +149,7 @@ internal sealed class Cannibals : IFeature
     internal static Cunning Level => Levels.Of(Settings.Cannibals.Value);
     private static bool Usable => _patched && !Safe.Off && Session.Ready && !BoltNetwork.isClient;
 
-    public long TakeHooked()
-    {
-        var took = _hooked;
-        _hooked = 0;
-        return took;
-    }
+    public HookMeter Hooks => Hooked;
 
     public static void Patch(HarmonyLib.Harmony harmony)
     {
@@ -263,7 +257,7 @@ internal sealed class Cannibals : IFeature
 
     public void Update(float now)
     {
-        if (!Usable || (Level == Cunning.Off && !Watching) || !LocalPlayer.IsInWorld || Time.timeScale == 0f)
+        if (!Usable || (Level == Cunning.Off && !Watching) || !PlayerView.IsThere || Time.timeScale == 0f)
         {
             if (Members.Count > 0)
                 Forget();
@@ -842,7 +836,7 @@ internal sealed class Cannibals : IFeature
     {
         if (_ours || Members.Count == 0 || !Members.TryGetValue(__instance.Pointer, out var member))
             return;
-        var start = Stopwatch.GetTimestamp();
+        var start = HookMeter.Begin();
         try
         {
             Change(member, ref group, ref stimuli, ref thought, isFollowingSequence);
@@ -854,7 +848,7 @@ internal sealed class Cannibals : IFeature
                 CoreLog.Fail("cannibals: too many errors, as in the game until the main menu");
         }
 
-        _hooked += Stopwatch.GetTimestamp() - start;
+        Hooked.End(start);
     }
 
     private static void Change(Member member, ref Group group, ref IStimuli stimuli, ref Thought thought, bool following)

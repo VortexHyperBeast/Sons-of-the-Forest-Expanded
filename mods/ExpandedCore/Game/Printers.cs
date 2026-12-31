@@ -146,7 +146,8 @@ internal sealed class Printers : IFeature
 
     public void Update(float now)
     {
-        if (!LocalPlayer.IsInWorld || !Session.Ready)
+        // The host's printers go on for the others while this player has something open.
+        if (!PlayerView.IsThere || !Session.Ready || (!Registered && !LocalPlayer.IsInWorld))
             return;
         if (!Registered)
         {
@@ -170,6 +171,8 @@ internal sealed class Printers : IFeature
             HomePrinters.UpdateLinks();
             _doing = "looking at the bunkers";
             BunkerPrinters.Update();
+            if (!LocalPlayer.IsInWorld)
+                return;
             foreach (var laptop in BunkerPrinters.KnownLaptops)
                 PrinterPaper.Offer(laptop);
             PrinterPaper.WatchInventory();
@@ -182,7 +185,8 @@ internal sealed class Printers : IFeature
                 HomePrinters.RestoreMissing();
         }
 
-        HomePrinters.Focus();
+        if (LocalPlayer.IsInWorld)
+            HomePrinters.Focus();
     }
 
     /// <summary>Usually long done by now.</summary>

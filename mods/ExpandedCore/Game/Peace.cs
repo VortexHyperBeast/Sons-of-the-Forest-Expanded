@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using HarmonyLib;
 using Sons.Ai.Vail;
@@ -133,7 +132,7 @@ internal sealed class Peace : IFeature
     private static bool _changed;
     private static bool _published;
     private static int _sendGuards = -1;
-    private static long _hooked;
+    private static readonly HookMeter Hooked = new();
     private static Vector3? _testCamp;
 
     private float _nextLook, _nextHelp, _nextTask, _nextSave, _nextNews;
@@ -146,15 +145,10 @@ internal sealed class Peace : IFeature
     public string Doing { get; private set; } = "";
     internal static Counts Count { get; private set; } = new();
     private static bool Watching { get; set; }
-    private static bool Usable => _patched && !Safe.Off && Settings.Peace.Value && Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld;
+    private static bool Usable => _patched && !Safe.Off && Settings.Peace.Value && Session.Ready && !BoltNetwork.isClient && PlayerView.IsThere;
     internal static IEnumerable<Kept> Allies => People.Values.Where(p => p.Bond == Bond.Allied);
 
-    public long TakeHooked()
-    {
-        var took = _hooked;
-        _hooked = 0;
-        return took;
-    }
+    public HookMeter Hooks => Hooked;
 
     public static void Patch(HarmonyLib.Harmony harmony)
     {
@@ -314,7 +308,7 @@ internal sealed class Peace : IFeature
 
     public void Update(float now)
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.IsThere)
             return;
         Doing = "cloth and map";
         Cloth.Update(now, Session.State.Get(ClothsName));
@@ -942,7 +936,7 @@ internal sealed class Peace : IFeature
     {
         if (People.Count == 0 || group == null || thought == null || !People.TryGetValue(__instance.Pointer, out var kept))
             return true;
-        var start = Stopwatch.GetTimestamp();
+        var start = HookMeter.Begin();
         var may = true;
         try
         {
@@ -961,10 +955,9 @@ internal sealed class Peace : IFeature
             Failed(e);
         }
 
-        var took = Stopwatch.GetTimestamp() - start;
-        _hooked += took;
-        if (took > Stopwatch.Frequency / 200)
-            CoreLog.Info(FormattableString.Invariant($"peace: looking at \"{group._name}\" of {kept.Name} took {took * 1000.0 / Stopwatch.Frequency:0.0} ms"));
+        var took = Hooked.End(start);
+        if (took > 5.0)
+            CoreLog.Info(FormattableString.Invariant($"peace: looking at \"{group._name}\" of {kept.Name} took {took:0.0} ms"));
         return may;
     }
 
@@ -1072,7 +1065,7 @@ internal sealed class Peace : IFeature
     {
         if (deadActor == null || !Usable || _book == null || Tribes.Book == null || deadActor.ClassId is not (VailActorClassId.Cannibal or VailActorClassId.Creepy))
             return;
-        var start = Stopwatch.GetTimestamp();
+        var start = HookMeter.Begin();
         try
         {
             Died(deadActor, killedByPlayer);
@@ -1082,7 +1075,7 @@ internal sealed class Peace : IFeature
             Failed(e);
         }
 
-        _hooked += Stopwatch.GetTimestamp() - start;
+        Hooked.End(start);
     }
 
     private static void Died(WorldSimActor dead, bool byPlayer)

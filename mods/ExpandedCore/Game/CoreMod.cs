@@ -234,14 +234,14 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             }
         }
 
-        // The game's side of the calls, many more. The start does not wait for it; .NET's own libraries are compiled already.
+        // The game's side of the calls, many more, and lists of .NET over numbers. The start does not wait for it; the rest of .NET is compiled already.
         new Thread(() =>
         {
             var clock = Stopwatch.StartNew();
             try
             {
-                var count = IlCalls.Compile(methods, a => a != ours && a.GetName().Name is { } name && !name.StartsWith("System.") && name != "netstandard");
-                CoreLog.Info($"compiled {count} calls into the game ahead in {clock.ElapsedMilliseconds} ms");
+                var count = IlCalls.Compile(methods, a => a == ours || a.GetName().Name is { } name && !name.StartsWith("System.") && name != "netstandard");
+                CoreLog.Info($"compiled {count} calls ahead in {clock.ElapsedMilliseconds} ms");
             }
             catch (Exception e)
             {

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reflection;
 using Endnight.Utilities;
 using HarmonyLib;
@@ -62,14 +61,14 @@ internal sealed class Kelvin : IFeature
     private static readonly Queue<string> Lines = new();
     private static readonly Dictionary<IntPtr, string> Keys = new();
     private static bool _patched;
-    private static long _hooked;
+    private static readonly HookMeter Hooked = new();
     private static float _hurtAt, _hitByPlayerAt, _runsUntil;
     private static bool _wasDown;
 
     private float _nextThought, _nextPeople, _nextEnemies, _nextFeel, _nextSave;
     private float _fightSeen = -1f;
     private WorldData _readFrom;
-    private string _shown;
+    private readonly NewsReader _heard = new();
     private Stat _fear, _anger;
 
     public string Name => "kelvin";
@@ -92,12 +91,7 @@ internal sealed class Kelvin : IFeature
         HelperNear = (place, reach) => People.Any(p => !p.Dying && Vector3.Distance(p.Position, place) < reach),
     });
 
-    public long TakeHooked()
-    {
-        var took = _hooked;
-        _hooked = 0;
-        return took;
-    }
+    public HookMeter Hooks => Hooked;
 
     public static void Patch(HarmonyLib.Harmony harmony)
     {
@@ -156,7 +150,7 @@ internal sealed class Kelvin : IFeature
         Lines.Clear();
         Book = new KelvinBook();
         _readFrom = null;
-        _shown = null;
+        _heard.Reset();
         _wasDown = Watching = false;
         _hurtAt = _hitByPlayerAt = _runsUntil = 0f;
         _fightSeen = -1f;
@@ -165,7 +159,7 @@ internal sealed class Kelvin : IFeature
 
     public void Update(float now)
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.IsThere)
             return;
         Doing = "is pulled";
         KelvinRevive.Follow();
@@ -550,7 +544,7 @@ internal sealed class Kelvin : IFeature
     {
         if (!__result || !On || treeWo == null)
             return;
-        var start = Stopwatch.GetTimestamp();
+        var start = HookMeter.Begin();
         try
         {
             if (KelvinJobs.Spares(treeWo.Pointer, treeWo._position))
@@ -561,7 +555,7 @@ internal sealed class Kelvin : IFeature
             Failed(e);
         }
 
-        _hooked += Stopwatch.GetTimestamp() - start;
+        Hooked.End(start);
     }
 
     /// <summary>With practice some blows of his axe count twice.</summary>
@@ -599,14 +593,8 @@ internal sealed class Kelvin : IFeature
 
     private void ShowNews()
     {
-        var news = Session.State.Get(SharedName);
-        if (news == _shown)
-            return;
-        // What happened before this player came is over.
-        var first = _shown == null && BoltNetwork.isClient;
-        _shown = news;
-        var text = news?.Split('|', 2).ElementAtOrDefault(1);
-        if (first || string.IsNullOrEmpty(text) || (text == HelpingText && !(NearMe() < 10f)))
+        var text = _heard.Next(Session.State.Get(SharedName), BoltNetwork.isClient);
+        if (text == null || (text == HelpingText && !(NearMe() < 10f)))
             return;
         SonsTools.ShowMessage(text, 6f);
     }

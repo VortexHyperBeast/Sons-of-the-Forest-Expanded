@@ -83,7 +83,7 @@ internal sealed class Scouts : IFeature
         if (now < _nextLook)
             return;
         _nextLook = now + LooksEvery;
-        if (!Usable || !LocalPlayer.IsInWorld || Time.timeScale == 0f)
+        if (!Usable || !PlayerView.IsThere || Time.timeScale == 0f)
         {
             if (_phase != Scouting.None)
                 Leave();

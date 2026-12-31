@@ -80,7 +80,7 @@ internal sealed class Kidnapping : IFeature
 
     public void Update(float now)
     {
-        if (now < _nextLook || !Session.Ready || !LocalPlayer.IsInWorld)
+        if (now < _nextLook || !Session.Ready || !PlayerView.IsThere)
             return;
         _nextLook = now + LooksEvery;
         if (now >= _nextMap)

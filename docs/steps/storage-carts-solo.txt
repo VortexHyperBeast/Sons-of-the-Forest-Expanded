@@ -1,0 +1,95 @@
+# One PC alone, new world (console host alone): console run storage-carts-solo.txt, about 5 minutes
+# Carts as storage, and a fire without a pot. 392 stick, 415 cloth, 433 raw meat, 78 log
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core tribes off
+core cannibals level off
+core scouts off
+enemies clear
+goto apart
+core costreset
+core storage on
+core storage count
+store empty 392
+store empty 415
+store empty 433
+core carts make
+wait 3
+core carts go cargo
+wait 1
+# PART 1: what is in a cargo cart counts as storage, not from far away
+give 392 5
+core carts put cargo 392 5
+until 5 carts has cargo 392 5
+  core storage has 392 5
+  store far
+    core storage has 392 0
+    store back
+    core storage has 392 5
+# PART 2: cloth on the mat, the stick comes from the cart
+  give 415 1
+  store open
+    store mat 415 1
+      until 8 storage offers 1
+      core storage take torch
+        until 8 storage none
+        wait 1
+        core storage mat 392 1
+        store craft Torch
+        core carts has cargo 392 4
+  store close
+# PART 3: a full bag: the sticks go back into the cart
+  store fill 392
+    core storage ask 392:2
+      until 8 storage none
+      wait 1
+      core carts has cargo 392 4
+  store empty 392
+# PART 4: a blueprint gets its sticks from the cart
+  store plan 392 6
+    store hold 10
+      core carts has cargo 392 0
+      core storage bag 392 0
+      store built 392 4
+# PART 5: the last log is built in (pretended), the next ones come from the cart
+core carts give 78 2
+  core carts put cargo 78 2
+  until 5 carts has cargo 78 2
+    core storage used 78
+    until 5 storage prompt
+    core storage next
+      until 8 storage none
+      wait 1
+      core storage bag 78 2
+      core carts has cargo 78 0
+      logs dropall
+# PART 6: raw meat in the cart, a fire without a pot: the line offers it, one key lays it on the fire
+give 433 2
+core carts put cargo 433 2
+until 5 carts has cargo 433 2
+  core storage food 433 2
+  core ice fire
+    core ice light
+    store grill
+      until 8 storage grill 1
+      until 5 storage prompt
+      picture storage-grill
+      core storage lay 433
+        until 8 storage none
+        store fire 433 2
+        core storage laid 2
+        core storage bag 433 0
+        core carts has cargo 433 0
+        core storage nogrill
+# PART 7: raw meat in the bag is laid on by hand: nothing is offered for it
+      give 433 1
+      wait 4
+      core storage nogrill
+      store leave
+      wait 1
+      core storage noprompt
+core storage status
+core cost
+core tribes off

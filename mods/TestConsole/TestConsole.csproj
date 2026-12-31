@@ -7,7 +7,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>ExpandedTestConsole</AssemblyName>
     <RootNamespace>ExpandedTestConsole</RootNamespace>
-    <Version>0.18.4</Version>
+    <Version>0.18.5</Version>
     <DebugType>portable</DebugType>
     <PathMap>$(MSBuildThisFileDirectory)=/</PathMap>
     <GenerateDependencyFile>false</GenerateDependencyFile>
@@ -16,6 +16,7 @@
   <ItemGroup>
     <!-- What is a head: the same rule as in the core. -->
     <Compile Include="../ExpandedCore/Logic/GunRules.cs" LinkBase="Core" />
+    <Compile Include="../ExpandedCore/Logic/RiverRules.cs" LinkBase="Core" />
     <Compile Include="../ExpandedCore/Logic/RepairPlan.cs" LinkBase="Core" />
     <Compile Include="../ExpandedCore/Logic/TestNotes.cs" LinkBase="Core" />
     <Compile Include="../ExpandedCore/Logic/FrameStats.cs" LinkBase="Core" />

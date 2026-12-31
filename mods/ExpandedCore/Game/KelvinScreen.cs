@@ -138,6 +138,13 @@ internal static class KelvinScreen
         Fill();
     }
 
+    /// <summary>What the host answered to a guest.</summary>
+    public static void Say(string problem)
+    {
+        if (IsOpen)
+            _window.Say(problem);
+    }
+
     private static void Fill()
     {
         _nextFill = Time.unscaledTime + 0.3f;

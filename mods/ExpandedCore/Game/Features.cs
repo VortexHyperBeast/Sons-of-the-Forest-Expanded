@@ -11,10 +11,10 @@ internal interface IFeature
     string Doing => "";
 
     /// <summary>Time its patches took inside the game's own work since the last call, in ticks of the stopwatch.</summary>
-    long TakeHooked() => 0;
+    long TakeHooked() => Hooks?.Take() ?? 0;
 
-    /// <summary>Of the time that <see cref="TakeHooked"/> gave last: ms in which the thread did not run. Asked after a long frame only.</summary>
-    double HookWaited => 0;
+    /// <summary>Measures the patches, null when it has none worth measuring.</summary>
+    HookMeter Hooks => null;
 
     /// <summary>Of the last <see cref="Update"/>: ms of work that is the game's own and would take as long without the mod, such as writing the world.
     /// It is shown apart and does not count as the feature's.</summary>
@@ -132,7 +132,7 @@ internal sealed class Features
 
             var frame = probe.Explain(ms, Il2CppSystem.GC.CollectionCount(0), hooked * 1000.0 / Stopwatch.Frequency);
             if (hooked >= LongTicks)
-                frame = frame with { Waiting = frame.Waiting + Math.Min(entry.Feature.HookWaited, ms) };
+                frame = frame.With(entry.Feature.Hooks?.Last ?? default);
             entry.Cost.Own(frame.Own);
             var text = $"{(hooked >= LongTicks ? "inside the game's work" : entry.Feature.Doing)} {frame}".TrimStart();
             if (longest)

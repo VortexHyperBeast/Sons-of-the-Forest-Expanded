@@ -59,7 +59,7 @@ internal sealed class Ice : IFeature
         var passed = Every;
         _next = now + Every;
         // Time.timeScale is 0 in a paused game alone: then nothing melts.
-        if (BoltNetwork.isClient || !Settings.MeltCollectors.Value || !Session.Ready || !LocalPlayer.IsInWorld || Time.timeScale == 0f)
+        if (BoltNetwork.isClient || !Settings.MeltCollectors.Value || !Session.Ready || !PlayerView.IsThere || Time.timeScale == 0f)
             return;
         if (_since < 0f)
             _since = now;

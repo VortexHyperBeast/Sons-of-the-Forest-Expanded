@@ -11,6 +11,7 @@ namespace ExpandedCore;
 internal static class Cloth
 {
     private const float LookEvery = 0.5f;
+    internal const int Tries = 10;
     private const float Thin = 0.062f, Thick = 0.092f; // Metres from the middle of the arm.
     private const float AlongArm = 0.42f;
 
@@ -29,7 +30,7 @@ internal static class Cloth
     }
 
     private static readonly Dictionary<IntPtr, Worn> All = new();
-    private static readonly HashSet<IntPtr> WithoutArms = new();
+    private static readonly Dictionary<IntPtr, int> WithoutArms = new(); // How often none were found: a body can still be loading.
     private static readonly Material[] Stripes = new Material[TribeBook.Most];
     private static Mesh _mesh;
     private static Material _dark;
@@ -80,7 +81,7 @@ internal static class Cloth
             return;
         foreach (var actor in VailActorManager.GetActiveActors())
         {
-            if (actor == null || actor.ClassId != VailActorClassId.Cannibal || All.ContainsKey(actor.Pointer) || WithoutArms.Contains(actor.Pointer))
+            if (actor == null || actor.ClassId != VailActorClassId.Cannibal || All.ContainsKey(actor.Pointer) || WithoutArms.GetValueOrDefault(actor.Pointer) >= Tries)
                 continue;
             if (TribeOf(actor) is { } tribe)
             {
@@ -103,8 +104,8 @@ internal static class Cloth
         worn.Bands.AddRange(Bands(actor._animator, actor.transform, tribe, GunRules.IsBig(actor.TypeId.ToString()) ? Thick : Thin));
         if (worn.Bands.Count == 0)
         {
-            WithoutArms.Add(actor.Pointer);
-            CoreLog.Fail($"peace: no arms found on {actor.TypeId}, he wears no cloth");
+            if ((WithoutArms[actor.Pointer] = WithoutArms.GetValueOrDefault(actor.Pointer) + 1) >= Tries)
+                CoreLog.Fail($"peace: no arms found on {actor.TypeId}, he wears no cloth");
             return;
         }
 

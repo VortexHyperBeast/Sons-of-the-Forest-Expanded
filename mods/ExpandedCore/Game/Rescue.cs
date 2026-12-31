@@ -136,7 +136,7 @@ internal sealed class Rescue : IFeature
 
     public void Update(float now)
     {
-        if (now < _nextLook || !Settings.Rescue.Value || BoltNetwork.isClient || !Session.Ready || !LocalPlayer.IsInWorld)
+        if (now < _nextLook || !Settings.Rescue.Value || BoltNetwork.isClient || !Session.Ready || !PlayerView.IsThere)
             return;
         _nextLook = now + LookEvery;
         if (Time.timeScale == 0f || VailWorldSimulation._instance == null || VailWorldSimulation._instance.IsPaused)

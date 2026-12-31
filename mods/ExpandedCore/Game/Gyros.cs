@@ -385,7 +385,7 @@ internal sealed partial class Gyros : IFeature
     /// The world goes on for everybody while this player has the book, the inventory or a food bag open, for which <see cref="LocalPlayer.IsInWorld"/> is
     /// false: the host still answers its guests, and what flies keeps flying.
     /// </summary>
-    private static bool IsThere => LocalPlayer._instance != null && LocalPlayer.Transform != null && !PlayerView.IsLoading;
+    private static bool IsThere => PlayerView.IsThere;
 
     public void Update(float now)
     {
@@ -517,6 +517,8 @@ internal sealed partial class Gyros : IFeature
             flight.Power = 0f; // Nobody holds the lever: it rolls out, or glides down.
         if (piloted || !flight.Resting)
             flight.Update(piloted ? Controls(now) : default, seconds);
+        if (flight.Health < view.Health)
+            CoreLog.Info(FormattableString.Invariant($"gyrocopter: condition {view.Health:0} to {flight.Health:0} by a hit of {flight.LastHit:0.0} m/s at a speed of {view.Velocity.Length():0.0}, last touched: {view.Solid.Met}"));
         (view.Pose, view.Velocity, view.Health) = (flight.Pose, flight.Velocity, flight.Health);
         var hurt = flight.TakeRiderDamage();
         if (piloted)

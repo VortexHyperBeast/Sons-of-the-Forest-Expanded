@@ -5,6 +5,7 @@ using TheForest.Items.Special;
 using TheForest.Utils;
 using UdpKit;
 using UnityEngine;
+using Freshness = Sons.Items.Core.PerishableItemData.State;
 using Types = Sons.Items.Core.Types;
 
 namespace ExpandedCore;
@@ -202,13 +203,44 @@ internal static class CartItems
         return gone;
     }
 
-    /// <summary>One out of the bag, a plain one first. What is special about it, such as how fresh it is, is lost.</summary>
+    /// <summary>Raw or a little old. What was dried, cooked or has gone bad is not for a pot or a fire.</summary>
+    public static bool IsRaw(ItemInstance instance) =>
+        instance != null && instance.TryGetModule<PerishableItemInstanceModule>(out var state) && state._currentState is Freshness.None or Freshness.Raw or Freshness.Stale;
+
+    private static readonly Dictionary<string, bool> RawKeys = new();
+
+    /// <summary>The same for something in a cart. Reading how fresh it is costs time, and it never changes there.</summary>
+    public static bool IsRawKey(string key)
+    {
+        if (Cart.SpecialOf(key) is not { Length: > 0 } special)
+            return true;
+        if (RawKeys.TryGetValue(key, out var raw))
+            return raw;
+        if (RawKeys.Count > 500)
+            RawKeys.Clear();
+        return RawKeys[key] = IsRaw(Read(Cart.ItemOf(key), special));
+    }
+
+    public static int RawInBag(int item) => InArms(item) ? 0 : PlainInBag(item) + Specials(item).Count(IsRaw);
+
+    /// <summary>One raw piece out of the bag, as fresh as it is. Null when there is none.</summary>
+    public static ItemInstance TakeRaw(int item)
+    {
+        var had = InBag(item);
+        var special = Specials(item).FirstOrDefault(IsRaw);
+        if (had == 0 || special == null && PlainInBag(item) <= 0)
+            return null;
+        LocalPlayer.Inventory.RemoveItem(item, 1, false, false, had == 1, special, false);
+        return InBag(item) < had ? special ?? new ItemInstance(item) : null;
+    }
+
+    /// <summary>One out of the bag, a plain one first, then a raw one. What is special about it, such as how fresh it is, is lost.</summary>
     public static bool TakeOne(int item)
     {
         var had = InBag(item);
         if (had == 0)
             return false;
-        var special = PlainInBag(item) > 0 ? null : Specials(item).FirstOrDefault();
+        var special = PlainInBag(item) > 0 ? null : Specials(item).OrderBy(i => IsRaw(i) ? 0 : 1).FirstOrDefault();
         LocalPlayer.Inventory.RemoveItem(item, 1, false, false, had == 1, special, false);
         return InBag(item) < had;
     }
