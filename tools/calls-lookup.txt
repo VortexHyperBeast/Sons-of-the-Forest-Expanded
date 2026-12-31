@@ -1,11 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also numbers, fields and branches
-fields Construction\.ConstructionManager\.ActiveModuleInfo::.*
-fields Construction\.ConstructionManager\.StagedModuleInfo::.*
-fields Construction\.ConstructionModule::(TryActivate|Activated|TrySecondStepActivation|get_.*)
-Construction\.PlaceOnGroundModule::.*
-Construction\.PlaceBeamStandingOnGround.*::.*
-callers Construction\.IConstructionModule::(TryActivate|TrySecondStepActivation)
-callers Construction\.ConstructionManager::(BeginPlaceAction|PlaceActionCompleted|get_ActivationInputMode)
-Construction\.Anim\.PlayerBuildingModeAction::.*
-.*\.ItemStorageController::.*
+fields Sons\.Gameplay\.Cooking\.CookingSurface::.*
+Sons\.Gameplay\.Cooking\.CookingSurfaceHookPoint::.*
+fields Sons\.Gameplay\.GrabBag\.GrabBagController::.*
+Construction\.CookingFireNew::(GrabEnter|GrabExit|OnInteractWithFire|.*[Cc]ook.*|.*[Ii]tem.*|.*Receiver.*)
+callers Sons\.Gameplay\.Cooking\.CookingSurface::.*

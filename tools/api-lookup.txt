@@ -1,6 +1,7 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Construction\.ConstructionManager/InputModes
-.*\.ItemStorageController
-.*\.CookingRecipe
-Construction\.ModuleState
+names .*Cook.*
+names .*Grill.*
+Construction\.CookingFireNew
+Sons\.Gameplay\.Cooking\.(CookingSurface|CookingSurfaceHookPoint|CookingPot|CookableItem.*|CookingNode.*|CookingCog)
+.*\.(GrabBagController|GrabBagItem.*|CookingSurfaceNode|CoopCooking.*|PerishableItemInstanceModule|CookableItemData|CookedItem.*)
