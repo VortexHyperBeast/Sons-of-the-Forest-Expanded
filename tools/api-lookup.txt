@@ -1,15 +1,11 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Weapon\.(RangedWeapon|RangedWeaponController|RifleWeaponController|BaseRangedWeaponController|CompactPistolWeaponController|HeldControllerBase|WeaponControllerBase|AmmoController|RangedWeaponItemInstanceModule|ProjectileInfo|HeldItemIdentifier|ItemRenderable|RifleController|Ammo)
-Sons\.Item\.(HeldItemIdentifier|ItemRenderable)
-names .*(Rifle|RangedWeapon|WeaponModule|HeldController|WeaponAnim|AmmoClip|Muzzle|Recoil|ProjectileInfo|HeldItem).*
-Sons\.Items\.Core\.(ItemData|ItemDatabaseManager|Types|EquipmentSlot|ItemUiData|RangedWeaponData|AmmoData)
-SonsSdk\.ItemTools
-SonsSdk\.ItemTools/(ItemBuilder|ItemHookAdder)
-Sons\.Animation\.PlayerAnimatorControl
-TheForest\.Items\.Inventory\.PlayerInventory
-Sons\.Inventory\.(ItemInstance|ItemInstanceManager)
-Sons\.Player\.InventoryProps
-Sons\.Weapon\.ProjectileImpactData
-.*ItemAnimatorHashes?
-members .*(Recoil|FireRate|RateOfFire|Reload|MuzzleVelocity|BulletSpread|Accuracy|HeldPrefab|CurrentAmmo|MaxAmmo).*
+Sons\.Weapon\.(RifleAnimatorController|Weapon|MuzzleFlash|IHeldItem|FireAudio|WeaponMods|AnimationEventReceiver)
+Sons\.Inventory\.RangedWeaponItemInstanceModule(/.*)?
+.*\.(PropDefinition|PropDefinitionOverride|AmmoProperties|ItemRenderable|ItemRenderableTag|ItemUiData|WeaponMods|Ammo|FireAudio|AnimationEventReceiver|FieldOfViewChangeSettings|AttackState|AnimatorVariables|CompatibleAmmoIdsForList|WeaponMod|PlayerAnimatorControl|ItemAssetReference|CoopPlayerRemoteSetup|BoltPlayerRangedAttackEvent|HeldItemIdentifier)
+(ProjectileInfo|BulletInfo|WeaponType|RangedStyle|weaponInfo|AmmoProperties|PropDefinition)
+.*/(CompatibleAmmoIdsForList|WeaponType|RangedStyle|GuiType|QuickSelectSlotTypes|AnimatorVariables|AttackState|EPrefabType)
+names .*(FireWeapon|CoopItem|PlayerFireWeapon|ShotFired|PropDefinition|FirstLook|QuickSelect).*
+BulletBallistics.*\.(Bullet|Weapon|BulletInfo|DefaultMagazineController|PhysicsBullet)
+Endnight\.Rendering\.AssetReferenceRenderable
+.*\.InventoryLayoutItemGroup

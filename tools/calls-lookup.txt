@@ -1,5 +1,10 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also numbers, fields and branches
-fields Sons\.Weapon\.RifleWeaponController::.*
-fields Sons\.Weapon\.RangedWeaponController::.*
-fields Sons\.Weapon\.RangedWeapon::.*
+fields Sons\.Weapon\.RifleAnimatorController::.*
+fields Sons\.Weapon\.RangedWeapon::(Shoot|ShootInternal|GetProjectileDamageMultiplier|Start|OnRenderableLoaded|FindProjectileTransformInRenderable|SimulateTrajectory|LateUpdate|SetupModifiedScreenPosition)
+fields Sons\.Player\.InventoryProps::(GetPropDefinitionForItem|TryCreateHeldInstance|InitializeCallback|InitializeHeldItem|InitializeWeaponInfo|SetupInitializeCallback|GetHeldLocatorParent)
+fields Sons\.Inventory\.ItemInstance::(CheckForWeaponModule|SetItemObject|RefreshItemObject|GetFirstLookPostfix)
+fields Sons\.Inventory\.RangedWeaponItemInstanceModule::.*
+fields .*CoopPlayerRemoteSetup::.*(Fire|Ranged|Held|Equip|Item).*
+fields .*Ammo::.*
+callers Sons\.Weapon\.RangedWeaponController::(OnFireWeaponNetwork|FireWeapon|RangeShootCallback|SendFireWeaponEvent|PlayFireAnimNetwork)
