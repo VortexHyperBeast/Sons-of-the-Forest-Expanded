@@ -33,6 +33,7 @@ internal sealed class Tribes : IFeature
     private const float Away = 55f;
     private const float SeesArmour = 25f;
     private const float Home = 45f;
+    private const float FightsHere = 60f;
     private const float InSight = 30f;
     private const float Panic = 97f; // From 90 on the game lets them flee by itself.
     private const float LongestRun = 90f;
@@ -80,6 +81,8 @@ internal sealed class Tribes : IFeature
         public Stat Anger;
         public Vector3 Position;
         public readonly HashSet<string> Judged = new();
+        public float StrongestSeen; // Armour, and how likely he ran at the sight of it.
+        public float RanAtMost;
         public readonly Dictionary<string, float> SawAt = new(); // When he last saw a player.
         public readonly Dictionary<string, Story> Stories = new();
         public Way Way;
@@ -109,10 +112,12 @@ internal sealed class Tribes : IFeature
         public int Refused;
         public int Allowed;
         public int Larger;
+        /// <summary>Raids that grew because several players are there.</summary>
+        public int ForPlayers;
         /// <summary>Both features moved the same one. Must stay 0.</summary>
         public int Quarrels;
 
-        public override string ToString() => $"kills {Kills}, seen by {Saw}, ran {Runs} (pushed {Pushed}, game took {PushTook}), got away {GotAway}, came home {Arrived}, stopped {Stopped}, raids refused {Refused}, let through {Allowed}, made larger {Larger}, quarrels with the fight {Quarrels}";
+        public override string ToString() => $"kills {Kills}, seen by {Saw}, ran {Runs} (pushed {Pushed}, game took {PushTook}), got away {GotAway}, came home {Arrived}, stopped {Stopped}, raids refused {Refused}, let through {Allowed}, made larger {Larger}, for several players {ForPlayers}, quarrels with the fight {Quarrels}";
     }
 
     private static readonly SafeMode Safe = new();
@@ -632,7 +637,7 @@ internal sealed class Tribes : IFeature
         if (Peace.IsAtPeace(member.Tribe))
             return;
         var opinion = GroupOpinion(member.Tribe);
-        var fear = TribeRules.ScaredByStories(opinion.Fear, member.Nerves);
+        var fear = TribeRules.ScaredByStories(opinion.Fear, opinion.Hatred, member.Nerves);
         var anger = TribeRules.AngryByStories(opinion.Hatred);
         Raise(member.Fear, fear);
         Raise(member.Anger, anger);
@@ -721,7 +726,8 @@ internal sealed class Tribes : IFeature
     private static void Judge(Member member, Player player, float now)
     {
         var opinion = _book.Of(member.Tribe, player.Key, Hours);
-        var scared = TribeRules.ScaredByArmour(player.Armour, member.Nerves, Rallied(member));
+        var scared = TribeRules.ScaredByMoreArmour(player.Armour, member.StrongestSeen, member.Nerves, Rallied(member));
+        member.StrongestSeen = Math.Max(member.StrongestSeen, player.Armour);
         if (scared > 0f)
         {
             StoryOf(member, player.Key).Armour = Math.Max(StoryOf(member, player.Key).Armour, player.Armour);
@@ -731,7 +737,9 @@ internal sealed class Tribes : IFeature
         }
 
         var alone = Alone(member);
-        var runs = Roll(TribeRules.RunsOnSight(player.Armour, opinion.Fear, opinion.Hatred, alone, member.Brute));
+        var chance = TribeRules.RunsOnSight(player.Armour, opinion.Fear, opinion.Hatred, alone, member.Brute);
+        var runs = Roll(TribeRules.RunsAfterAll(chance, member.RanAtMost));
+        member.RanAtMost = Math.Max(member.RanAtMost, chance);
         if (scared > 0f || opinion.Mood != Mood.Calm)
             Note(FormattableString.Invariant($"{member.Name} sees a player: armour {player.Armour * 100f:0} %, fear +{scared:0}, his tribe is {opinion.Mood}, alone {alone}, runs {runs}"));
         if (runs)
@@ -753,6 +761,7 @@ internal sealed class Tribes : IFeature
             return;
         var atHome = Villages.Any(v => Vector3.Distance(v.Place, kill.Place) < Home);
         var saw = new List<Member>();
+        var fighting = Players.Count(p => Vector3.Distance(p.Position, kill.Place) < FightsHere);
         foreach (var member in Members.Values)
         {
             if (member.Id == kill.Id || !HasBody(member) || member.Actor.IsDead() || member.Actor.IsSleeping())
@@ -773,7 +782,7 @@ internal sealed class Tribes : IFeature
             story.Kills++;
             story.Cruel += kill.Cruel ? 1 : 0;
             story.AtHome += atHome ? 1 : 0;
-            var scared = TribeRules.ScaredByKill(member.Nerves, Rallied(member), kill.Cruel);
+            var scared = TribeRules.ScaredByKill(member.Nerves, Rallied(member), kill.Cruel, fighting);
             Raise(member.Fear, scared);
             Note(FormattableString.Invariant($"{member.Name} saw a kill{(kill.Cruel ? " of somebody who fled" : "")}{(atHome ? " in the village" : "")}: fear +{scared:0} = {member.Fear?._currentValue ?? -1f:0}"));
             saw.Add(member);
@@ -1072,6 +1081,9 @@ internal sealed class Tribes : IFeature
         }
     }
 
+    /// <summary>For how many players a raid is made. One when cannibals fight as in the game.</summary>
+    private static int Together() => Cannibals.Level == Cunning.Off ? 1 : TribeRules.PlayersTogether(Wild.PlayersOutside().Select(p => (p.x, p.z)).ToList());
+
     /// <summary>The number belongs to all raids of this kind, so it is put back right after.</summary>
     private static void BeforeParty(VailWorldEvents.RunningEvent evt, out (VailWorldEventData.SearchPartyEvent Event, int Least, int Most) __state)
     {
@@ -1085,15 +1097,19 @@ internal sealed class Tribes : IFeature
                 return;
             var (tribe, opinion) = _raiding is { } known ? (known, GroupOpinion(known)) : Raiders();
             _raiding = null;
-            var least = TribeRules.RaidSize(party.spawnCount, opinion.Fear, opinion.Hatred);
+            var players = Together();
+            var least = TribeRules.RaidSize(party.spawnCount, players, opinion.Fear, opinion.Hatred);
             Peace.Comes(tribe);
-            if (tribe < 0 || least == party.spawnCount)
+            if (least == party.spawnCount)
                 return;
             __state = (party, party.spawnCount, party.spawnCountMax);
-            Note($"raid \"{party.name}\" by the {_book.NameOf(tribe)} ({opinion.Mood}): {least} instead of {party.spawnCount}");
+            Note($"raid \"{party.name}\" by {(tribe < 0 ? "an unknown tribe" : "the " + _book.NameOf(tribe))} ({opinion.Mood}) against {players} players: {least} instead of {party.spawnCount}");
+            if (TribeRules.MoodOf(opinion.Fear, opinion.Hatred) is Mood.Hateful or Mood.AfraidAndHateful)
+                Count.Larger++;
+            if (players > 1)
+                Count.ForPlayers++;
             party.spawnCount = least;
-            party.spawnCountMax = TribeRules.RaidSize(party.spawnCountMax, opinion.Fear, opinion.Hatred);
-            Count.Larger++;
+            party.spawnCountMax = TribeRules.RaidSize(party.spawnCountMax, players, opinion.Fear, opinion.Hatred);
         }
         catch (Exception e)
         {
@@ -1209,6 +1225,8 @@ internal sealed class Tribes : IFeature
                 return Check(Count.Runs > 0 && Count.Quarrels == 0);
             case "larger":
                 return Check(Count.Larger >= number);
+            case "forplayers":
+                return Check(Count.ForPlayers >= number, $"a raid of 5 would be {TribeRules.RaidSize(5, Together(), 0f, 0f)} against {Together()} players now; {Count}");
             case "knows":
                 // Of the host or a guest, by whoever brought the news.
                 var of = Players.Where(p => p.Key == HostKey == (words.ElementAtOrDefault(1) != "guest")).ToList();
@@ -1230,7 +1248,11 @@ internal sealed class Tribes : IFeature
 
                 // Whoever is here already hears of it too.
                 foreach (var member in Members.Values)
+                {
                     member.Judged.Clear();
+                    (member.StrongestSeen, member.RanAtMost) = (0f, 0f);
+                }
+
                 Write();
                 return $"PASS every tribe is {mood}";
             case "raid":
@@ -1240,7 +1262,7 @@ internal sealed class Tribes : IFeature
                 var saved = Worlds.Data.Parts[DataName];
                 return Check(TribeBook.Load(saved, out var onTheWay)?.Save(onTheWay) == saved, $"{saved.Length} characters, {onTheWay.Count} on the way");
             default:
-                return "FAIL core tribes on, off, watch, unwatch, count, last, status, armour, saw, ran, away, home, stopped, stop, knows host, knows guest, news X, force calm|afraid|hateful|afraidandhateful, raid, refused, allowed, larger, apart, saved";
+                return "FAIL core tribes on, off, watch, unwatch, count, last, status, armour, saw, ran, away, home, stopped, stop, knows host, knows guest, news X, force calm|afraid|hateful|afraidandhateful, raid, refused, allowed, larger, forplayers, apart, saved";
         }
     }
 

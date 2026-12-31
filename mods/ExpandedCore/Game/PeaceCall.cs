@@ -107,7 +107,7 @@ internal static class PeaceCall
     {
         var pressed = _pressed;
         _pressed = false;
-        // On a gamepad only in the big map: outside of it both sticks belong to Virginia and Kelvin. Holding is as clear as pressing a key twice.
+        // On a gamepad only in the big map: outside of it a press of the stick is running. Holding is as clear as pressing a key twice.
         var held = MapScreen.IsOpen && Gamepad.current is { } pad && pad.leftStickButton.isPressed;
         if (!held)
             (_stickSince, _stickUsed) = (now, false);
@@ -374,7 +374,7 @@ internal static class PeaceCall
         var players = Tribes.PlayerPlaces;
         var nearest = players.Count == 0 ? float.MaxValue : players.Min(p => Vector3.Distance(p, camp));
         if (!plea.Fights && nearest < PleaRules.BeginsWithin)
-            plea = Begin(book, plea, camp, players.Count);
+            plea = Begin(book, plea, camp, players.Count(p => Vector3.Distance(p, camp) < PleaRules.CameWithin));
         else if (plea.Fights)
             plea = plea with { Attackers = plea.Attackers.Where(id => Stands(id, camp, players)).ToList() };
         // Nobody left is not the same as nobody there yet.

@@ -42,13 +42,13 @@ One PC, a new world: `console host alone`, then `console run kelvin-solo.txt` (8
 - `virginia guns`: PASS when she used both guns, the shotgun near and the pistol far.
 - `virginia-death-solo` (last part of the first world): enemies and falls never kill her, nor do a few hits or hits in a fight; 4 hits of a player on the ground do. By hand: hit her with an axe on the ground, a message warns after the first hit; save, load: she is still dead. Then the same as a guest.
 - Co-op: `virginia-host.txt` and `virginia-guest.txt` together: the guest tells her to hold, the host lets her shoot, both see the same order.
-- By hand: H and both sticks (Kelvin's list must not open while looking at her); the order is still there after saving and loading, with the message "Virginia still holds her fire."
+- By hand: H and LB held (Kelvin's list must not open while looking at her); the order is still there after saving and loading, with the message "Virginia still holds her fire."
 
 ## Pictures
 `kelvin-helps`: he sits next to the place, not in the ground. `kelvin-pulls`, `kidnap-pulls`: Kelvin (the second time lying) behind the one who walks, not floating. `kelvin-window`: names readable, not cut off, eight rows on each side at most. `kidnap-prisoner`: sits on the ground in a camp. `hunters-hide`, `scout`, `raid-wall`: only to look at.
 
 ## Only by hand
 - A real revive in co-op, seen from both sides; the pulled player's camera.
-- The window with a mouse and a gamepad (both sticks); Esc must not open the game's menu.
+- The window with a mouse and a gamepad (LB held); Esc must not open the game's menu.
 - Is Kelvin too brave too soon? Are searchers and scouts fair?
 - Save and load with a prisoner, a list and courage: `core kidnap status`, `core kelvin status` say the same as before.

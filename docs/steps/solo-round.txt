@@ -1,50 +1,57 @@
 # The combined round on one PC: console round (docs/TEST-SOLO.md)
 # step file | features it tests, by their names in off.txt. After a crash these are left out and the round goes on
 # "title" = in the main menu, "new world" = the parts below begin in a fresh one
-title
-menus-title | menus
+# What was never proven comes first, so that a round that is cut short tells the most. The first two worlds = short-round.txt, keep them the same
 new world
 basics-solo |
-menus-solo | menus
-goggles-solo | goggles
-retest-solo | guns, cannibals, tribes
-guns-solo | guns, virginia, cannibals
-peace-solo | peace, tribes, cannibals, map
-trade-solo | trading, peace, tribes, map
-virginia-solo | virginia
 kelvin-solo | kelvin
-rescue-solo | rescue
 kidnap-solo | kidnapping, kelvin, tribes, peace, map
-cunning-solo | hunters, scouts, cannibals, tribes, peace
+trade-solo | trading, peace, tribes, map
 storage-solo | craft from storage
 storage-carts-solo | craft from storage, carts
+goggles-solo | goggles
+logs-solo | logs
+new world
+ak-solo | ak-74, guns
+gyro-solo | gyrocopter
+printer-solo | printers
+river-solo | river logs
+# Last in its world: it ends on day 22 with old mutants
+creatures-solo | bears, ziplines, old mutants
+# Changed since the last round
+new world
+peace-solo | peace, tribes, cannibals, map
+help-solo |
+rescue-solo | rescue
+cunning-solo | hunters, scouts, cannibals, tribes, peace
+virginia-solo | virginia
+guns-solo | guns, virginia, cannibals
+knightbag-solo | knight v in the inventory
+knightv-solo | knight v
+torch-solo | torch, placed torches
+solar-solo | solar panel sound
+# Last in its world: she is dead
+virginia-death-solo | virginia
+# Mostly proven
+new world
+retest-solo | cannibals, tribes
 save-solo | save for everyone
 team-solo | team, pings, map
 carry-solo | carry more, save backups, save for everyone
 catchup-solo | catch up, team
-solar-solo | solar panel sound
-knightbag-solo | knight v in the inventory
-knightv-solo | knight v
-logs-solo | logs
-dive-solo | diving gear
 map-solo | map
-flashlight-solo | flashlight
-torch-solo | torch, placed torches
-virginia-death-solo | virginia
-new world
 carts-solo | carts, logs
-gyro-solo | gyrocopter
-ak-solo | ak-74, guns
-printer-solo | printers
 repair-solo | repairs
 traps-solo | traps, repairs
-river-solo | river logs
-new world
-creatures-solo | bears, ziplines, old mutants
+dive-solo | diving gear
+flashlight-solo | flashlight
+menus-solo | menus
+# Last in its world: the player dies
+deaths-solo | kinder deaths, map, carry more
+title
+menus-title | menus
 new world
 ice-solo | ice
-new world
 view-solo | view distance
+# Last in its world: it scatters hundreds of things
 items-solo | items
-new world
-deaths-solo | kinder deaths, map, carry more

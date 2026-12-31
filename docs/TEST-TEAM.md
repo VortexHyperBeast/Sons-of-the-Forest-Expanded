@@ -27,7 +27,7 @@ One PC, a new world: `console host alone`, then `console run team-solo.txt` (3 m
 Rows, pings and found places on both PCs, a guest on the ground (message, red row, helped up), a guest's backpack on the host's map.
 
 ## Only by hand
-- P while walking, on the ground and in the big map; the right stick in the big map; does P do something else in the game?
+- O (gamepad: RB held) while walking and on the ground, O or the right stick in the big map.
 - "Bring back a world" in the main menu (MODS, this mod), with mouse and gamepad. **Only a copy of a test world.** The new save loads.
 - A real newcomer on day 3 or later: kit, strength, places, going to a friend who is far away. Is the ground there loaded in time?
 - Carry x2, save, load again: nothing is lost, on the host and on the guest.

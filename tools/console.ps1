@@ -11,6 +11,8 @@ Runs in Windows PowerShell 5.1 and needs Expanded Proof to be installed (ally.ps
   .\console.ps1 run steps.txt           one command per line, goes on after a FAIL
   .\console.ps1 round [new]              the combined round (solo-round.txt): starts the game and new worlds by itself, goes on after a
                                         crash without the feature that was tested, and where it stopped when started again; "new" begins again
+  .\console.ps1 round short             the same with only the parts that matter most (short-round.txt), about an hour, from the beginning
+  .\console.ps1 round rest              after "round short": all other parts of the combined round, nothing twice
   .\console.ps1 round batch             the same with the newest features only (batch-round.txt), from the beginning; "round" goes on with it
   .\console.ps1 pause                   stop the running round: its files are written, the game is closed, "round" goes on later with the same part.
                                         pause-round.cmd and resume-round.cmd do it with a double-click. Closing the game by hand pauses too
@@ -26,6 +28,8 @@ param(
     [string]$Value = '',
     [string]$Game = 'C:\Program Files (x86)\Steam\steamapps\common\Sons Of The Forest',
     [int]$Seconds = 0,
+    # Seconds the game gets after a command that changed something, before the next one. Commands that only look need none.
+    [double]$Settle = 1.2,
     [switch]$NoStart
 )
 $ErrorActionPreference = 'Stop'
@@ -66,9 +70,42 @@ function Get-LogLines([string]$File = $Log) {
     try { (New-Object IO.StreamReader($stream)).ReadToEnd() -split "`r?`n" } finally { $stream.Dispose() }
 }
 
+# Only the whole lines written since the last look: at the end of a round the log is some megabytes long.
+function Get-NewLogLines([ref]$From) {
+    if (-not (Test-Path -LiteralPath $Log)) { return @() }
+    for ($try = 1; ; $try++) {
+        try { $stream = [IO.File]::Open($Log, 'Open', 'Read', 'ReadWrite'); break }
+        catch [IO.IOException] { if ($try -ge 20) { throw }; Start-Sleep -Milliseconds 50 }
+    }
+    try {
+        # Shorter than before: somebody deleted it, and it began anew.
+        if ($stream.Length -lt $From.Value) { $From.Value = [long]0 }
+        $length = [int]($stream.Length - $From.Value)
+        if ($length -eq 0) { return @() }
+        $null = $stream.Seek($From.Value, 'Begin')
+        $bytes = New-Object byte[] $length
+        $got = 0
+        while ($got -lt $length) { $n = $stream.Read($bytes, $got, $length - $got); if ($n -eq 0) { break }; $got += $n }
+    }
+    finally { $stream.Dispose() }
+    # The game may be in the middle of its last line.
+    $end = $got - 1
+    while ($end -ge 0 -and $bytes[$end] -ne 10) { $end-- }
+    if ($end -lt 0) { return @() }
+    $From.Value += [long]($end + 1)
+    return @([Text.Encoding]::UTF8.GetString($bytes, 0, $end) -split "`r?`n")
+}
+
+# These only look, or wait by themselves.
+$OnlyLooks = '^(wait|frames|picture|film|track|report|core (cost|costreset|ready|status|parts|logcheck|note|expect)\b|core \w+ (status|count|list|watch|unwatch|last|limits|fps)\b)'
+$script:Changed = [DateTime]::MinValue
+
 # Sends one command, shows its log lines as they come and returns $true for PASS.
 function Send-GameCommand([string]$Text, [int]$Limit) {
     New-Item -ItemType Directory -Force -Path $Commands | Out-Null
+    $rest = ($script:Changed.AddSeconds($Settle) - [DateTime]::UtcNow).TotalMilliseconds
+    if ($rest -gt 0) { Start-Sleep -Milliseconds ([int]$rest) }
+    $from = [long]$(if (Test-Path -LiteralPath $Log) { (Get-Item -LiteralPath $Log).Length } else { 0 })
     $id = [DateTime]::UtcNow.Ticks
     $draft = Join-Path $Commands "$id.tmp"
     $command = Join-Path $Commands "$id.cmd"
@@ -77,18 +114,21 @@ function Send-GameCommand([string]$Text, [int]$Limit) {
     Set-Content -LiteralPath $alive -Value ''
     Set-Content -LiteralPath $draft -Value $Text -Encoding UTF8
     Move-Item -LiteralPath $draft -Destination $command
-    $shown = 0
-    $end = (Get-Date).AddSeconds($Limit)
+    $end = (Get-Date).AddSeconds($Limit); $look = Get-Date
     try {
         while ((Get-Date) -lt $end) {
             if (Test-Paused) { $script:LastFail = "${Text}: paused"; return $false }
-            $lines = @(Get-LogLines | Where-Object { $_ -match " #$id " })
-            for (; $shown -lt $lines.Count; $shown++) {
-                $line = $lines[$shown] -replace " #$id", ''
+            foreach ($line in @(Get-NewLogLines ([ref]$from))) {
+                if ($line -notmatch " #$id ") { continue }
+                $line = $line -replace " #$id", ''
                 Write-Host $line
                 if ($line -match '^\S+ \S+ PASS ') { return $true }
                 if ($line -match '^\S+ \S+ FAIL ') { $script:LastFail = $line -replace '^\S+ \S+ FAIL ', ''; return $false }
             }
+            Start-Sleep -Milliseconds 100
+            # Asking for the game's process is slow, once a second is enough.
+            if ((Get-Date) -lt $look) { continue }
+            $look = (Get-Date).AddSeconds(1)
             # "host" waits for a game that is only starting, but not in a round: there the menu is open already.
             if (($Text -notmatch '^(host|guest)' -or $script:InRound) -and (Test-GameGone)) {
                 $script:LastFail = "${Text}: the game is gone"
@@ -101,13 +141,13 @@ function Send-GameCommand([string]$Text, [int]$Limit) {
                 return $false
             }
             (Get-Item -LiteralPath $alive).LastWriteTimeUtc = [DateTime]::UtcNow
-            Start-Sleep -Milliseconds 300
         }
         $script:LastFail = "${Text}: no result within $Limit s"
         Write-Host "FAIL $script:LastFail"
         return $false
     }
     finally {
+        if ($Text -notmatch $OnlyLooks) { $script:Changed = [DateTime]::UtcNow }
         # Also after Ctrl+C: a command nobody waits for must not run later by surprise.
         Remove-Item -LiteralPath $command, $alive -ErrorAction SilentlyContinue
     }
@@ -477,16 +517,16 @@ switch ($Action) {
     }
     'round' {
         Assert-Installed
-        if ($Value -notin '', 'new', 'batch') { Stop-With 'round to go on, round new for everything, round batch for the newest features only' }
+        if ($Value -notin '', 'new', 'short', 'rest', 'batch') { Stop-With 'round to go on, round new for everything, round short for what matters most, round rest for the others after it, round batch for the newest features only' }
         if (Test-RoundRunning) { Stop-With 'round: one is running already in another window' }
         if (-not $Seconds) { $Seconds = 120 }
         New-Item -ItemType Directory -Force -Path $Data | Out-Null
         Remove-Item -LiteralPath $PauseFile -ErrorAction SilentlyContinue
         if ($Value) {
-            Set-Content -LiteralPath (Join-Path $Data 'round-list.txt') -Value $(if ($Value -eq 'batch') { 'batch-round.txt' } else { 'solo-round.txt' }) -Encoding ASCII
+            Set-Content -LiteralPath (Join-Path $Data 'round-list.txt') -Value $(switch ($Value) { 'batch' { 'batch-round.txt' } 'short' { 'short-round.txt' } default { 'solo-round.txt' } }) -Encoding ASCII
         }
         Set-Content -LiteralPath $RunningFile -Value $PID -Encoding ASCII
-        try { Invoke-Round ([bool]$Value) } finally { Remove-Item -LiteralPath $RunningFile -ErrorAction SilentlyContinue }
+        try { Invoke-Round ($Value -in 'new', 'short', 'batch') } finally { Remove-Item -LiteralPath $RunningFile -ErrorAction SilentlyContinue }
     }
     'pause' {
         if (-not (Test-RoundRunning)) { Stop-With 'pause: no round is running' }

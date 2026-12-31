@@ -126,7 +126,7 @@ public sealed class TribeTests
         Assert.Equal(0f, TribeRules.RunsAfterKill(5, 1f, true, true));
         Assert.Equal(0f, TribeRules.RunsOnSight(1f, 100f, 0f, true, true));
         Assert.True(TribeRules.Nerves(true, 100f) < TribeRules.Nerves(false, 0f));
-        Assert.True(TribeRules.ScaredByKill(1f, true, false) < TribeRules.ScaredByKill(1f, false, false));
+        Assert.True(TribeRules.ScaredByKill(1f, true, false, 1) < TribeRules.ScaredByKill(1f, false, false, 1));
     }
 
     [Fact]
@@ -145,9 +145,53 @@ public sealed class TribeTests
         Assert.Equal(0f, TribeRules.StaysAway(20f, 0f));
         Assert.True(TribeRules.StaysAway(80f, 0f) > TribeRules.StaysAway(80f, 80f));
         Assert.Equal(0f, TribeRules.StaysAway(0f, 90f));
-        Assert.Equal(5, TribeRules.RaidSize(5, 80f, 0f));
-        Assert.Equal(8, TribeRules.RaidSize(5, 80f, 80f));
-        Assert.Equal(7, TribeRules.RaidSize(5, 0f, 80f));
-        Assert.Equal(0, TribeRules.RaidSize(0, 80f, 80f));
+        Assert.Equal(0, TribeRules.RaidSize(0, 4, 80f, 80f));
+    }
+
+    [Theory]
+    [InlineData(5, 80f, 0f, new[] { 5, 6, 8, 9 })]
+    [InlineData(5, 0f, 80f, new[] { 6, 8, 10, 11 })]
+    [InlineData(5, 80f, 80f, new[] { 7, 9, 11, 12 })]
+    [InlineData(2, 0f, 0f, new[] { 2, 3, 3, 4 })]
+    [InlineData(1, 0f, 0f, new[] { 1, 1, 2, 2 })]
+    [InlineData(12, 0f, 90f, new[] { 13, 14, 14, 14 })]
+    [InlineData(20, 90f, 90f, new[] { 20, 20, 20, 20 })] // Never fewer than the game sends.
+    public void Larger_raids_for_more_players(int size, float fear, float hatred, int[] come) =>
+        Assert.Equal(come, Enumerable.Range(1, 4).Select(n => TribeRules.RaidSize(size, n, fear, hatred)));
+
+    [Fact]
+    public void A_raid_is_made_for_those_who_are_together()
+    {
+        Assert.Equal(1, TribeRules.PlayersTogether(Array.Empty<(float, float)>()));
+        Assert.Equal(1, TribeRules.PlayersTogether(new[] { (0f, 0f), (500f, 0f), (0f, 900f), (900f, 900f) }));
+        Assert.Equal(4, TribeRules.PlayersTogether(new[] { (0f, 0f), (50f, 0f), (0f, 60f), (30f, 30f) }));
+        // Three at home, one far away: nobody knows to whom it goes.
+        Assert.Equal(2, TribeRules.PlayersTogether(new[] { (0f, 0f), (50f, 0f), (0f, 60f), (900f, 900f) }));
+    }
+
+    [Fact]
+    public void Four_players_do_not_scare_four_times()
+    {
+        // Three looks at strong armour are as bad as one, in any order.
+        float strongest = 0f, fear = 0f;
+        foreach (var armour in new[] { 0.5f, 1f, 1f, 0.2f })
+        {
+            fear += TribeRules.ScaredByMoreArmour(armour, strongest, 1f, false);
+            strongest = Math.Max(strongest, armour);
+        }
+
+        Assert.Equal(TribeRules.ScaredByArmour(1f, 1f, false), fear, 3);
+        // The same for running away at the sight: 0.3 and then 0.5 is 0.5 together.
+        Assert.Equal(0.5f, 1f - (1f - TribeRules.RunsAfterAll(0.3f, 0f)) * (1f - TribeRules.RunsAfterAll(0.5f, 0.3f)), 3);
+        Assert.Equal(0f, TribeRules.RunsAfterAll(0.5f, 0.5f));
+    }
+
+    [Fact]
+    public void Each_death_scares_less_against_several_players_and_hatred_beats_fear()
+    {
+        var fears = Enumerable.Range(1, 5).Select(n => TribeRules.ScaredByKill(1f, false, false, n)).ToList();
+        Assert.Equal(28f, fears[0]); // Alone as before.
+        Assert.True(fears[0] > fears[1] && fears[1] > fears[2] && fears[2] > fears[3] && fears[3] > 10f && fears[3] == fears[4]);
+        Assert.True(TribeRules.ScaredByStories(80f, 80f, 1f) < 0.7f * TribeRules.ScaredByStories(80f, 0f, 1f));
     }
 }

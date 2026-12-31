@@ -250,7 +250,7 @@ internal sealed class Rescue : IFeature
         var swims = trap == Trap.Water && NearestPlayer(actor, position) is { } player &&
                     (Vector3.Distance(player.position, position) > FollowDistance || (OrderOf(who) is "none" or "follow" && !Landing.OverDeepWater(player.position)));
         // Since the last look, whenever that was: with a fixed time some failed walks fell between two looks.
-        var failed = who.FailedAt >= who.LookedAt;
+        var failed = float.IsFinite(who.FailedAt) && who.FailedAt >= who.LookedAt;
         var wants = walks || follows || swims || failed;
 
         who.Seen = FormattableString.Invariant($"{state}{(busy ? " (busy)" : "")}, {(wants ? "wants to walk" : "does not want to walk")}, goal {(distance < 0f ? "unknown" : $"{distance:0} m away")}, ") +

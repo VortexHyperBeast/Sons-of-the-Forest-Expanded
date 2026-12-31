@@ -24,7 +24,7 @@ public sealed class MenusMod : SonsMod, IOnUpdateReceiver
         Core.Safe(() => SettingsRegistry.CreateSettings(this, null, typeof(Config)));
         // Each on its own: when a game update changes one menu, the others still work.
         int good = 0, bad = 0;
-        foreach (var type in new[] { typeof(UiHooks), typeof(Characters) }.SelectMany(t => t.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)))
+        foreach (var type in new[] { typeof(UiHooks), typeof(Characters), typeof(HelpPage) }.SelectMany(t => t.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic)))
         {
             if (type.GetCustomAttribute<HarmonyPatch>() == null)
                 continue;
@@ -44,6 +44,7 @@ public sealed class MenusMod : SonsMod, IOnUpdateReceiver
         SdkEvents.OnPauseMenuClosed.Subscribe(Resumed);
         Config.Character.OnValueChanged.Subscribe((_, _) => Title.Changed());
         AppDomain.CurrentDomain.SetData("ExpandedMenus.check", (Func<string, string>)Check.Run);
+        AppDomain.CurrentDomain.SetData("ExpandedMenus.help", (Func<string, string>)HelpPage.Command);
         _ready = true;
         Core.Log($"loaded: Expanded Menus {Manifest.Version}, {good} hooks, {bad} failed");
         // The first main menu may already be up.
@@ -55,6 +56,7 @@ public sealed class MenusMod : SonsMod, IOnUpdateReceiver
         if (!_ready)
             return;
         Core.InGame = scene is ESonsScene.Game or ESonsScene.Loading;
+        Core.Safe(HelpPage.CloseNow);
         if (scene == ESonsScene.Title)
         {
             Characters.Forget();
@@ -74,6 +76,7 @@ public sealed class MenusMod : SonsMod, IOnUpdateReceiver
         Core.Safe(Title.Tick);
         Core.Safe(Face.Tidy);
         Core.Safe(Loading.Tick);
+        Core.Safe(HelpPage.Tick);
         Core.Safe(PauseBar.Tick);
         Core.Safe(() => Characters.Update(Time.unscaledTime));
     }

@@ -1,4 +1,4 @@
-# Fire melts water collectors, alone: console run ice-solo.txt (about 7 minutes). Stand on open, flat ground.
+# Fire melts water collectors, alone: console run ice-solo.txt (about 6 minutes). Stand on open, flat ground.
 god on
 core ready
 game season winter
@@ -15,7 +15,7 @@ core ice frozen
 until 90 ice thawed
 core ice status
 # If it is snowing, water comes; "game season" cannot make snow, so only look
-wait 60
+wait 30
 core ice status
 core ice out
 wait 60
@@ -27,6 +27,7 @@ until 30 ice light
 until 90 ice thawed
 game season summer
 core ice out
-wait 150
+# In winter it would freeze after 120 s
+wait 130
 core ice thawed
 core cost

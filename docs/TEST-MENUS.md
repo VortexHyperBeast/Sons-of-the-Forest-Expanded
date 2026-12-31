@@ -34,3 +34,11 @@
     In the character list: hold the left mouse button beside the list and drag (he follows the hand, the choice in the list stays), right stick, arrow keys left and right. Let go: after 4 seconds he turns back slowly. A click on a name still chooses. The line below him changes between "Drag to turn" and "Right stick: turn".
 14. A page with the list of saves: only look, open and delete nothing.
 15. Switch "Modern menus" off in MODS, start again: the menus and the blue cave of the game.
+
+## The help page (new, not run in the game yet)
+Files: `mods/ExpandedCore/Logic/HelpBook.cs` (what it says), `Logic/Controls.cs` (the one list of keys and buttons), `Game/Help.cs` (what is on), `mods/ExpandedMenus/Look/HelpPage.cs` (draws it).
+16. `console run help-solo.txt`: all PASS. Three pictures: the list of keys, the group of Kelvin and Virginia, the same scrolled. Expected: groups on the left with a red mark at the chosen one, on the right each feature with a title, a text that wraps and small plates with the key and the Xbox button. Nothing cut off or on top of each other.
+17. By hand, keyboard and mouse: F10 in the world opens and closes it. Pause menu, HELP in the bar: opens it; Escape closes only the page, the pause menu is still there; Escape again goes back to the game. Q, E, arrows, wheel, a click on a group, BACK.
+18. By hand, gamepad: pause menu, RB until HELP, A. LB, RB or the D-pad change the group, both sticks scroll, B closes only the page. Afterwards A in the pause bar presses what is marked, and the player walks as before. The same with HELP in the main menu.
+19. Change a key in MODS, open the page: the new key is there.
+20. Two PCs: the host switches bears off (`core bears off`). Guest, 2 seconds later: `core help hasnot Brown bears` = PASS. The guest's own flashlight switch only counts on the guest's page.

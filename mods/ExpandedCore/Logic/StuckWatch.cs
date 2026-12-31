@@ -131,6 +131,7 @@ public sealed class StuckWatch
         _done = RescueStep.Teleport;
         _stepAt = now;
         _wait = NoPlaceWait;
+        _placed = _still; // Nobody was put anywhere: an older place would look as if he had walked away from it.
     }
 
     /// <summary>The step was taken, and the character is now here.</summary>

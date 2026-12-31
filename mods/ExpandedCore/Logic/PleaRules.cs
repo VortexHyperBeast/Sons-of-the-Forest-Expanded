@@ -41,12 +41,15 @@ public static class PleaRules
     public const float Nearest = 120f, Furthest = 1200f;
     public const float BeginsWithin = 95f;
     private const float LeftBehind = 220f;
-    public const int Defenders = 2, MostAttackers = 6;
+    public const int Defenders = 2, MostAttackers = 7;
     /// <summary>Whoever is this far from the camp, with no player near him, has given up.</summary>
     public const float GaveUp = 100f;
 
-    /// <summary>A few more against several players.</summary>
-    public static int Attackers(int players) => Math.Clamp(2 + players, 3, MostAttackers);
+    /// <summary>Whoever is this close to the camp when the fight begins counts as somebody who came.</summary>
+    public const float CameWithin = 200f;
+
+    /// <summary>A few more against several players: with their two defenders four players had an easy time against six.</summary>
+    public static int Attackers(int players) => players switch { <= 1 => 3, 2 => 4, 3 => 6, _ => MostAttackers };
 
     /// <param name="distances">From each camp to the player who is nearest to it.</param>
     /// <returns>The number of the camp that asks, -1 for none.</returns>
