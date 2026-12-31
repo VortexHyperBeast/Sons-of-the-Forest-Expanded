@@ -48,6 +48,13 @@ public sealed class MapView
 
     public (float X, float Z) ToWorld(float screenX, float screenY) => (X + screenX / Scale, Z + screenY / Scale);
 
+    /// <param name="spare">Meters around it that count as well.</param>
+    public bool Sees(Reach reach, float spare)
+    {
+        var (x, z) = (_halfWidth / Scale + spare, _halfHeight / Scale + spare);
+        return reach.LowX <= X + x && reach.HighX >= X - x && reach.LowZ <= Z + z && reach.HighZ >= Z - z;
+    }
+
     /// <summary>Never show nothing but the outside of the map.</summary>
     private void Limit()
     {

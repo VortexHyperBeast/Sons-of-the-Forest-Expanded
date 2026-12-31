@@ -6,6 +6,7 @@ using Sons.Input;
 using TheForest.Utils;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using UnityEngine.UI;
 
 namespace ExpandedCore;
@@ -29,6 +30,9 @@ internal static class MapScreen
     private const float StrokeTolerance = 1.5f;
     private const float MessageTime = 4f;
     private const float PinsEvery = 1f;
+    private const float PeopleEvery = 0.5f;
+    private const float Unseen = 0.05f; // Of a unit of the screen.
+    private const float UnseenTurn = 0.2f; // Degrees.
     private const float LongestLetGo = 1.5f;
     private const float RepeatAfter = 0.4f, RepeatEvery = 0.06f;
     private const int MostStrokePoints = 2000;
@@ -54,15 +58,45 @@ internal static class MapScreen
         public string Typed;
     }
 
+    private enum Look
+    {
+        Normal,
+        Over,
+        Chosen,
+    }
+
+    /// <summary>A pin or a player: what was last written to it, so that only changes are written.</summary>
+    private sealed class Spot
+    {
+        public RawImage Picture;
+        public RectTransform Box;
+        public Written Place, Turn;
+        public bool Shown = true; // As it was made.
+
+        public void Show(bool on)
+        {
+            if (Shown == on)
+                return;
+            Shown = on;
+            Picture.gameObject.SetActive(on);
+        }
+
+        public void MoveTo((float X, float Y) place)
+        {
+            if (Place.Changes(place.X, place.Y, 0f, Unseen))
+                Box.anchoredPosition = At(place.X, place.Y);
+        }
+    }
+
     private sealed class Button
     {
         public string Name;
-        public Rect Area;
+        public Area Area;
         public Action Click;
         public Graphic Back;
         public Func<bool> Chosen;
         public bool Key; // On the keyboard for the gamepad.
-        public Color Color = Normal;
+        public Look Look;
         public bool Shown = true;
     }
 
@@ -74,8 +108,9 @@ internal static class MapScreen
     private static readonly List<Button> Buttons = new();
     private static readonly Queue<Hands> Pretended = new();
     private static readonly List<GameObject> IslandPieces = new();
-    private static readonly List<RawImage> PinPictures = new();
-    private static readonly List<RawImage> People = new();
+    private static readonly List<Spot> PinSpots = new();
+    private static readonly List<Spot> People = new();
+    private static readonly List<Transform> Others = new();
     private static readonly List<(float X, float Z)> Stroke = new();
     private static readonly List<RectTransform> StrokePieces = new();
 
@@ -94,7 +129,7 @@ internal static class MapScreen
     private static Vector2 _at;
     private static bool _pad;
     private static bool _open, _letGo;
-    private static float _openedAt, _closedAt, _nextPins;
+    private static float _openedAt, _closedAt, _nextPins, _nextPeople;
     private static (Vector2 Middle, float Height)? _from;
     private static string _message;
     private static float _messageUntil;
@@ -251,7 +286,7 @@ internal static class MapScreen
         Buttons.Add(new Button { Name = name, Area = Around(x, y, size, size), Click = click, Back = back, Chosen = chosen });
     }
 
-    private static Rect Around(float x, float y, float width, float height) => new(x - width / 2f, y - height / 2f, width, height);
+    private static Area Around(float x, float y, float width, float height) => new(x, y, width, height);
 
     // ---- opening and closing ----
 
@@ -279,7 +314,9 @@ internal static class MapScreen
         (_open, _letGo) = (true, false);
         _openedAt = Time.unscaledTime;
         _from = MapDevice.SeenAt(gps);
-        _nextPins = 0f;
+        _nextPins = _nextPeople = 0f;
+        ReadFrame();
+        ForgetDrawn();
         _selected = _dragged = 0;
         _pressedMap = _typing = false;
         _message = null;
@@ -343,6 +380,7 @@ internal static class MapScreen
             return;
         }
 
+        ReadFrame();
         // Knocked down, or the game put the GPS away.
         if (_gps == null || !_gps.isActiveAndEnabled)
         {
@@ -377,97 +415,138 @@ internal static class MapScreen
         return (keys != null && keys.escapeKey.isPressed) || (pad != null && (pad.buttonEast.isPressed || pad.buttonSouth.isPressed)) || UnityEngine.Input.GetMouseButton(0);
     }
 
-    private static float UnitsPerPixel => High / Screen.height;
+    private static float UnitsPerPixel => High / _screenHigh;
+
+    /// <summary>The buttons of the pad and the keyboard, looked up once: the way to each of them is a call into the game as well.</summary>
+    private sealed class PadButtons
+    {
+        public readonly IntPtr Pad;
+        public readonly AxisControl MoveX, MoveY, PanX, PanY;
+        public readonly ButtonControl ZoomIn, ZoomOut, South, East, West, North, ToolBack, ToolForth, SymbolBack, SymbolForth, ColorBack, ColorForth;
+
+        public PadButtons(Gamepad pad)
+        {
+            Pad = pad.Pointer;
+            (MoveX, MoveY, PanX, PanY) = (pad.leftStick.x, pad.leftStick.y, pad.rightStick.x, pad.rightStick.y);
+            (ZoomIn, ZoomOut) = (pad.rightTrigger, pad.leftTrigger);
+            (South, East, West, North) = (pad.buttonSouth, pad.buttonEast, pad.buttonWest, pad.buttonNorth);
+            (ToolBack, ToolForth) = (pad.leftShoulder, pad.rightShoulder);
+            (SymbolBack, SymbolForth, ColorBack, ColorForth) = (pad.dpad.left, pad.dpad.right, pad.dpad.up, pad.dpad.down);
+        }
+    }
+
+    private sealed class KeyButtons
+    {
+        public readonly IntPtr Keys;
+        public readonly ButtonControl Escape, Enter, PadEnter, Backspace, Delete, Ctrl, Z;
+
+        public KeyButtons(Keyboard keys)
+        {
+            Keys = keys.Pointer;
+            (Escape, Enter, PadEnter, Backspace, Delete, Ctrl, Z) = (keys.escapeKey, keys.enterKey, keys.numpadEnterKey, keys.backspaceKey, keys.deleteKey, keys.ctrlKey, keys.zKey);
+        }
+    }
+
+    private static PadButtons _padButtons;
+    private static KeyButtons _keyButtons;
 
     private static Hands ReadHands()
     {
         var hands = new Hands { Typed = "" };
-        var time = Time.unscaledDeltaTime;
-        var pad = Gamepad.current;
-        if (pad != null)
+        if (Gamepad.current is { } current)
         {
-            var move = Stick(pad.leftStick.x.ReadValue(), pad.leftStick.y.ReadValue());
-            var pan = Stick(pad.rightStick.x.ReadValue(), pad.rightStick.y.ReadValue());
-            var zoom = pad.rightTrigger.ReadValue() - pad.leftTrigger.ReadValue();
-            hands.Press = pad.buttonSouth.wasPressedThisFrame;
-            hands.Hold = pad.buttonSouth.isPressed;
-            hands.Release = pad.buttonSouth.wasReleasedThisFrame;
-            hands.Cancel = pad.buttonEast.wasPressedThisFrame;
-            hands.Erase = hands.Backspace = pad.buttonWest.wasPressedThisFrame;
-            hands.Undo = hands.Enter = pad.buttonNorth.wasPressedThisFrame;
-            hands.ToolStep = Step(pad.leftShoulder, pad.rightShoulder);
-            hands.SymbolStep = Step(pad.dpad.left, pad.dpad.right);
-            hands.ColorStep = Step(pad.dpad.up, pad.dpad.down);
-            hands.Pan = -pan * (1100f * time);
-            hands.Zoom = Mathf.Abs(zoom) > 0.1f ? zoom * time * 7f : 0f;
-            if (move != Vector2.zero || pan != Vector2.zero || hands.Zoom != 0f || hands.Press || hands.Cancel || hands.Erase || hands.Undo || hands.ToolStep != 0 || hands.SymbolStep != 0 || hands.ColorStep != 0)
+            if (_padButtons == null || _padButtons.Pad != current.Pointer)
+                _padButtons = new PadButtons(current);
+            var pad = _padButtons;
+            var time = Time.unscaledDeltaTime;
+            var move = Stick(pad.MoveX.ReadValue(), pad.MoveY.ReadValue());
+            var pan = Stick(pad.PanX.ReadValue(), pad.PanY.ReadValue());
+            var zoom = pad.ZoomIn.ReadValue() - pad.ZoomOut.ReadValue();
+            hands.Press = pad.South.wasPressedThisFrame;
+            hands.Hold = pad.South.isPressed;
+            hands.Release = pad.South.wasReleasedThisFrame;
+            hands.Cancel = pad.East.wasPressedThisFrame;
+            hands.Erase = hands.Backspace = pad.West.wasPressedThisFrame;
+            hands.Undo = hands.Enter = pad.North.wasPressedThisFrame;
+            hands.ToolStep = Step(pad.ToolBack, pad.ToolForth);
+            hands.SymbolStep = Step(pad.SymbolBack, pad.SymbolForth);
+            hands.ColorStep = Step(pad.ColorBack, pad.ColorForth);
+            hands.Pan = At(-pan.X * 1100f * time, -pan.Y * 1100f * time);
+            hands.Zoom = Math.Abs(zoom) > 0.1f ? zoom * time * 7f : 0f;
+            if (move.X != 0f || move.Y != 0f || pan.X != 0f || pan.Y != 0f || hands.Zoom != 0f || hands.Press || hands.Cancel || hands.Erase || hands.Undo || hands.ToolStep != 0 || hands.SymbolStep != 0 || hands.ColorStep != 0)
                 _pad = true;
-            _at += move * (950f * time);
+            _at = At(_at.x + move.X * 950f * time, _at.y + move.Y * 950f * time);
         }
 
         Vector2 mouse = UnityEngine.Input.mousePosition;
-        if (mouse != _lastMouse || UnityEngine.Input.GetMouseButtonDown(0))
+        var clicked = UnityEngine.Input.GetMouseButtonDown(0);
+        _mouseMoved = default;
+        if (mouse.x != _lastMouse.x || mouse.y != _lastMouse.y || clicked)
         {
             // The first frame only says where the mouse has been all the time.
-            if (_lastMouse != NoMouse)
+            if (_mouseKnown)
+            {
                 _pad = false;
-            _mouseMoved = _lastMouse == NoMouse ? Vector2.zero : mouse - _lastMouse;
-            _lastMouse = mouse;
-        }
-        else
-        {
-            _mouseMoved = Vector2.zero;
+                _mouseMoved = At(mouse.x - _lastMouse.x, mouse.y - _lastMouse.y);
+            }
+
+            (_lastMouse, _mouseKnown) = (mouse, true);
         }
 
-        var keys = Keyboard.current;
         if (!_pad)
         {
-            _at = (mouse - new Vector2(Screen.width, Screen.height) / 2f) * UnitsPerPixel / _body.localScale.x;
-            hands.Press |= UnityEngine.Input.GetMouseButtonDown(0);
+            var units = UnitsPerPixel;
+            _at = At((mouse.x - _screenWide / 2f) * units / _bodyScale, (mouse.y - _screenHigh / 2f) * units / _bodyScale);
+            hands.Press |= clicked;
             hands.Hold |= UnityEngine.Input.GetMouseButton(0);
             hands.Release |= UnityEngine.Input.GetMouseButtonUp(0);
             hands.Zoom += UnityEngine.Input.mouseScrollDelta.y;
-            if (UnityEngine.Input.GetMouseButton(1) || UnityEngine.Input.GetMouseButton(2))
-                hands.Pan += _mouseMoved * UnitsPerPixel;
+            if ((_mouseMoved.x != 0f || _mouseMoved.y != 0f) && (UnityEngine.Input.GetMouseButton(1) || UnityEngine.Input.GetMouseButton(2)))
+                hands.Pan = At(hands.Pan.x + _mouseMoved.x * units, hands.Pan.y + _mouseMoved.y * units);
         }
 
-        if (keys != null)
+        if (Keyboard.current is { } keyboard)
         {
-            hands.Cancel |= keys.escapeKey.wasPressedThisFrame;
-            hands.Enter |= keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame;
-            hands.Backspace |= Repeats(keys.backspaceKey);
-            hands.Erase |= keys.deleteKey.wasPressedThisFrame;
-            hands.Undo |= keys.ctrlKey.isPressed && keys.zKey.wasPressedThisFrame;
+            if (_keyButtons == null || _keyButtons.Keys != keyboard.Pointer)
+                _keyButtons = new KeyButtons(keyboard);
+            var keys = _keyButtons;
+            hands.Cancel |= keys.Escape.wasPressedThisFrame;
+            hands.Erase |= keys.Delete.wasPressedThisFrame;
+            hands.Undo |= keys.Ctrl.isPressed && keys.Z.wasPressedThisFrame;
+            // Enter and backspace only do something while typing.
             if (_typing)
+            {
+                hands.Enter |= keys.Enter.wasPressedThisFrame || keys.PadEnter.wasPressedThisFrame;
+                hands.Backspace |= Repeats(keys.Backspace);
                 hands.Typed = UnityEngine.Input.inputString ?? "";
+            }
         }
 
-        _at = new Vector2(Mathf.Clamp(_at.x, -BodyWidth / 2f, BodyWidth / 2f), Mathf.Clamp(_at.y, -BodyHeight / 2f, BodyHeight / 2f));
+        _at = At(Math.Clamp(_at.x, -BodyWidth / 2f, BodyWidth / 2f), Math.Clamp(_at.y, -BodyHeight / 2f, BodyHeight / 2f));
         hands.Cursor = _at;
         return hands;
     }
 
-    private static readonly Vector2 NoMouse = new(-9999f, -9999f);
-    private static Vector2 _lastMouse = NoMouse, _mouseMoved;
+    private static Vector2 _lastMouse, _mouseMoved;
+    private static bool _mouseKnown;
 
-    private static Vector2 Stick(float x, float y)
+    private static (float X, float Y) Stick(float x, float y)
     {
         const float dead = 0.18f;
-        var stick = new Vector2(x, y);
-        var far = stick.magnitude;
+        var far = MathF.Sqrt(x * x + y * y);
         if (far < dead)
-            return Vector2.zero;
+            return (0f, 0f);
         // Slow near the middle: small places need a calm cursor.
-        var strength = Mathf.Min(1f, (far - dead) / (1f - dead));
-        return stick / far * (strength * strength);
+        var strength = Math.Min(1f, (far - dead) / (1f - dead));
+        return (x / far * strength * strength, y / far * strength * strength);
     }
 
-    private static int Step(UnityEngine.InputSystem.Controls.ButtonControl back, UnityEngine.InputSystem.Controls.ButtonControl forth) =>
+    private static int Step(ButtonControl back, ButtonControl forth) =>
         (forth.wasPressedThisFrame ? 1 : 0) - (back.wasPressedThisFrame ? 1 : 0);
 
-    private static bool Repeats(UnityEngine.InputSystem.Controls.ButtonControl key)
+    private static bool Repeats(ButtonControl key)
     {
-        var now = Time.unscaledTime;
+        var now = _now;
         if (key.wasPressedThisFrame)
         {
             _backspaceAt = now + RepeatAfter;
@@ -501,11 +580,14 @@ internal static class MapScreen
 
     private static void Work(Hands hands)
     {
-        var place = InMap(hands.Cursor);
-        if (hands.Pan != Vector2.zero)
+        if (hands.Pan.x != 0f || hands.Pan.y != 0f)
             _view.Pan(hands.Pan.x, hands.Pan.y);
         if (hands.Zoom != 0f && OnMap(hands.Cursor))
-            _view.ZoomAt(place.x, place.y, Mathf.Pow(WheelStep, hands.Zoom));
+        {
+            var place = InMap(hands.Cursor);
+            _view.ZoomAt(place.x, place.y, MathF.Pow(WheelStep, hands.Zoom));
+        }
+
         if (hands.ToolStep != 0)
             Choose((Tool)Wrap((int)_tool + hands.ToolStep, 5));
         if (hands.SymbolStep != 0)
@@ -534,7 +616,7 @@ internal static class MapScreen
             if (OnMap(hands.Cursor))
                 PressMap(hands.Cursor);
             else
-                Buttons.FirstOrDefault(b => !b.Key && b.Area.Contains(hands.Cursor))?.Click();
+                Buttons.FirstOrDefault(b => !b.Key && b.Area.Contains(hands.Cursor.x, hands.Cursor.y))?.Click();
         }
 
         if (_open && _pressedMap && hands.Hold)
@@ -757,7 +839,7 @@ internal static class MapScreen
             Backspace();
         Letter(hands.Typed ?? "");
         if (hands.Press)
-            Buttons.FirstOrDefault(b => b.Key && b.Area.Contains(hands.Cursor))?.Click();
+            Buttons.FirstOrDefault(b => b.Key && b.Area.Contains(hands.Cursor.x, hands.Cursor.y))?.Click();
         if (!_typing)
             return;
         if (hands.Cancel)
@@ -787,68 +869,135 @@ internal static class MapScreen
 
     // ---- drawing ----
 
+    // Everything here runs in every frame, and each call into the game costs: so numbers are worked out without Unity's own
+    // helpers, and only what has changed is written.
+
+    private static float _now, _screenWide, _screenHigh, _bodyScale = 1f;
+    private static Written _bodyDrawn, _viewDrawn, _ringDrawn, _cursorDrawn, _buttonsDrawn, _hintDrawn;
+    private static bool? _typeShown, _cursorShown, _ringShown;
+    private static string _typeSaid, _hintSaid, _messageSaid;
+    private static int _countSaid;
+
+    private static Vector2 At(float x, float y) => new() { x = x, y = y };
+
+    private static void ReadFrame() => (_now, _screenWide, _screenHigh) = (Time.unscaledTime, Screen.width, Screen.height);
+
+    /// <summary>When the map opens everything is written once.</summary>
+    private static void ForgetDrawn()
+    {
+        _bodyDrawn.Forget();
+        _viewDrawn.Forget();
+        _ringDrawn.Forget();
+        _cursorDrawn.Forget();
+        _buttonsDrawn.Forget();
+        _hintDrawn.Forget();
+        _typeShown = _cursorShown = _ringShown = null;
+        _typeSaid = _hintSaid = _messageSaid = null;
+        _countSaid = -1;
+    }
+
     private static void Draw()
     {
-        var part = Mathf.Clamp01((Time.unscaledTime - _openedAt) / OpenTime);
-        var ease = 1f - (1f - part) * (1f - part) * (1f - part);
-        var full = Mathf.Min(1f, High * Screen.width / Screen.height / (BodyWidth + 30f));
-        var (middle, small) = _from is { } seen ? (seen.Middle * High, Mathf.Clamp(seen.Height, 0.05f, 1f)) : (Vector2.zero, 0.4f);
-        _body.localScale = Vector3.one * Mathf.Lerp(small, full, ease);
-        _body.anchoredPosition = Vector2.Lerp(middle, Vector2.zero, ease);
-        _fade.alpha = Mathf.Lerp(0.3f, 1f, ease);
-
-        var origin = _view.ToScreen(0f, 0f);
-        foreach (var box in new[] { _island, _marksBox, _strokeBox })
+        var part = Math.Clamp((_now - _openedAt) / OpenTime, 0f, 1f);
+        // Changes while it opens, and with the size of the window.
+        if (_bodyDrawn.Changes(part, _screenWide, _screenHigh))
         {
-            box.localScale = new Vector3(_view.Zoom, _view.Zoom, 1f);
-            box.anchoredPosition = new Vector2(origin.X, origin.Y);
+            var ease = 1f - (1f - part) * (1f - part) * (1f - part);
+            var full = Mathf.Min(1f, High * _screenWide / _screenHigh / (BodyWidth + 30f));
+            var (middle, small) = _from is { } seen ? (seen.Middle * High, Mathf.Clamp(seen.Height, 0.05f, 1f)) : (Vector2.zero, 0.4f);
+            _bodyScale = Mathf.Lerp(small, full, ease);
+            _body.localScale = Vector3.one * _bodyScale;
+            _body.anchoredPosition = Vector2.Lerp(middle, Vector2.zero, ease);
+            _fade.alpha = Mathf.Lerp(0.3f, 1f, ease);
+        }
+
+        var moved = _viewDrawn.Changes(_view.X, _view.Z, _view.Zoom);
+        if (moved)
+        {
+            var origin = _view.ToScreen(0f, 0f);
+            var (scale, place) = (new Vector3 { x = _view.Zoom, y = _view.Zoom, z = 1f }, At(origin.X, origin.Y));
+            (_island.localScale, _island.anchoredPosition) = (scale, place);
+            (_marksBox.localScale, _marksBox.anchoredPosition) = (scale, place);
+            (_strokeBox.localScale, _strokeBox.anchoredPosition) = (scale, place);
+            _marks.SetView(_view, _view.Scale / _view.Zoom);
         }
 
         _marks.Update();
-        _marks.SetUnit(1f / _view.Zoom);
-        DrawPins();
+        DrawPins(moved);
         DrawPeople();
+        DrawRing();
+        DrawButtons();
 
-        var chosen = MapLayer.Marks.GetValueOrDefault(_selected);
-        _ring.gameObject.SetActive(chosen != null && !(_dragged == _selected && _moved));
-        if (chosen != null)
-        {
-            var place = _view.ToScreen(chosen.X, chosen.Z);
-            _ring.rectTransform.anchoredPosition = new Vector2(place.X, place.Y);
-        }
+        SetActive(_typeBox, ref _typeShown, _typing);
+        if (_cursorShown != _pad)
+            SetActive(_cursor.gameObject, ref _cursorShown, _pad);
+        if (_pad && _cursorDrawn.Changes(_at.x, _at.y))
+            _cursor.rectTransform.anchoredPosition = _at;
+        DrawTexts();
+    }
 
+    private static void DrawRing()
+    {
+        var chosen = _selected == 0 || (_dragged == _selected && _moved) ? null : MapLayer.Marks.GetValueOrDefault(_selected);
+        if (_ringShown != (chosen != null))
+            SetActive(_ring.gameObject, ref _ringShown, chosen != null);
+        if (chosen == null)
+            return;
+        var place = _view.ToScreen(chosen.X, chosen.Z);
+        if (_ringDrawn.Changes(place.X, place.Y))
+            _ring.rectTransform.anchoredPosition = At(place.X, place.Y);
+    }
+
+    private static void DrawButtons()
+    {
+        // The one under the cursor is lit, and so are the chosen tool, symbol and color.
+        if (!_buttonsDrawn.Changes(_at.x, _at.y, (((int)_tool * 100 + _shape) * 100 + _color) * 2 + (_typing ? 1 : 0)))
+            return;
         foreach (var button in Buttons)
         {
-            if (button.Key && !(_typing && _keysBox.activeSelf))
+            if (button.Key && !_typing)
                 continue;
-            var color = button.Chosen?.Invoke() == true ? Chosen : button.Key == _typing && button.Area.Contains(_at) ? Over : Normal;
-            if (color == button.Color)
+            var look = button.Chosen?.Invoke() == true ? Look.Chosen : button.Key == _typing && button.Area.Contains(_at.x, _at.y) ? Look.Over : Look.Normal;
+            if (look == button.Look)
                 continue;
-            button.Color = color;
-            button.Back.color = color;
+            button.Look = look;
+            button.Back.color = look == Look.Chosen ? Chosen : look == Look.Over ? Over : Normal;
+        }
+    }
+
+    private static void DrawTexts()
+    {
+        if (_typing)
+            SetText(_typeText, ref _typeSaid, _now % 1f < 0.5f ? _typed + "|" : _typed);
+        var count = MapLayer.Marks.Count;
+        if (count != _countSaid)
+        {
+            _countSaid = count;
+            _count.text = $"{count} of {MarkBook.MostMarks}";
         }
 
-        SetActive(_typeBox, _typing);
-        SetActive(_keysBox, _typing);
-        SetActive(_cursor.gameObject, _pad);
-        if (_pad)
-            _cursor.rectTransform.anchoredPosition = _at;
-        if (_typing)
-            SetText(_typeText, _typed + (Time.unscaledTime % 1f < 0.5f ? "|" : ""));
-        SetText(_count, $"{MapLayer.Marks.Count} of {MarkBook.MostMarks}");
-        SetText(_hint, _message != null && Time.unscaledTime < _messageUntil ? _message : Hint());
+        var message = _message != null && _now < _messageUntil ? _message : null;
+        // The hint is only put together anew when one of the things it depends on is another one.
+        if (!_hintDrawn.Changes((int)_tool, _selected == 0 ? 0f : 1f, (_typing ? 1f : 0f) + (_pad ? 2f : 0f)) && ReferenceEquals(message, _messageSaid))
+            return;
+        _messageSaid = message;
+        SetText(_hint, ref _hintSaid, message ?? Hint());
     }
 
-    private static void SetActive(GameObject what, bool on)
+    private static void SetActive(GameObject what, ref bool? shown, bool on)
     {
-        if (what.activeSelf != on)
-            what.SetActive(on);
+        if (shown == on)
+            return;
+        shown = on;
+        what.SetActive(on);
     }
 
-    private static void SetText(Text where, string text)
+    private static void SetText(Text where, ref string said, string text)
     {
-        if (where.text != text)
-            where.text = text;
+        if (said == text)
+            return;
+        said = text;
+        where.text = text;
     }
 
     private static string Hint()
@@ -871,62 +1020,98 @@ internal static class MapScreen
     }
 
     /// <summary>The game's own pins: beacons, companions, found places.</summary>
-    private static void DrawPins()
+    private static void DrawPins(bool moved)
     {
-        if (Time.unscaledTime >= _nextPins)
+        if (_now >= _nextPins)
         {
-            _nextPins = Time.unscaledTime + PinsEvery;
+            _nextPins = _now + PinsEvery;
+            moved = true;
             Pins.Clear();
             Pins.AddRange(MapDevice.Pins(_gps));
             for (var i = 0; i < Pins.Count; i++)
             {
-                if (i == PinPictures.Count)
-                    PinPictures.Add(MapArt.Symbol(_pinsBox, "pin", MapArt.Plain, Color.white, 0f, 0f, 34f));
-                PinPictures[i].texture = Pins[i].Icon;
-                PinPictures[i].uvRect = new Rect(0f, 0f, 1f, 1f);
-                PinPictures[i].color = Pins[i].Color;
+                if (i == PinSpots.Count)
+                    PinSpots.Add(NewSpot("pin", MapArt.Plain, 34f));
+                var picture = PinSpots[i].Picture;
+                picture.texture = Pins[i].Icon;
+                picture.uvRect = new Rect(0f, 0f, 1f, 1f);
+                picture.color = Pins[i].Color;
             }
 
-            for (var i = 0; i < PinPictures.Count; i++)
-                SetActive(PinPictures[i].gameObject, i < Pins.Count);
+            for (var i = 0; i < PinSpots.Count; i++)
+                PinSpots[i].Show(i < Pins.Count);
         }
 
-        for (var i = 0; i < Pins.Count; i++)
-        {
-            var place = _view.ToScreen(Pins[i].Position.x, Pins[i].Position.z);
-            PinPictures[i].rectTransform.anchoredPosition = new Vector2(place.X, place.Y);
-        }
+        for (var i = 0; moved && i < Pins.Count; i++)
+            PinSpots[i].MoveTo(_view.ToScreen(Pins[i].Position.x, Pins[i].Position.z));
     }
 
     private static readonly List<MapDevice.Pin> Pins = new();
+    private static bool _newSpot;
 
-    /// <summary>Everybody in the game, this player on top and brighter.</summary>
-    private static void DrawPeople()
+    private static Spot NewSpot(string name, int symbol, float size)
     {
-        var count = 0;
-        var me = LocalPlayer.Transform;
-        foreach (var location in PlayerLocation._players)
-        {
-            if (location != null && !location.transform.IsChildOf(me) && !me.IsChildOf(location.transform))
-                DrawPerson(count++, location.transform, new Color(1f, 0.85f, 0.35f));
-        }
-
-        DrawPerson(count++, me, Color.white);
-        for (var i = count; i < People.Count; i++)
-            SetActive(People[i].gameObject, false);
+        _newSpot = true;
+        var picture = MapArt.Symbol(_pinsBox, name, symbol, Color.white, 0f, 0f, size);
+        return new Spot { Picture = picture, Box = picture.rectTransform };
     }
 
-    private static void DrawPerson(int number, Transform who, Color color)
+    /// <summary>Everybody in the game, this player on top and brighter. Who is there is asked now and then, where they are in every frame.</summary>
+    private static void DrawPeople()
     {
-        if (number == People.Count)
-            People.Add(MapArt.Symbol(_pinsBox, "player", Symbols.Find("player"), color, 0f, 0f, 44f));
-        var (picture, position) = (People[number], who.position);
-        var place = _view.ToScreen(position.x, position.z);
-        SetActive(picture.gameObject, true);
-        picture.color = color;
-        picture.rectTransform.anchoredPosition = new Vector2(place.X, place.Y);
-        picture.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -who.eulerAngles.y);
-        picture.rectTransform.SetAsLastSibling();
+        if (_now >= _nextPeople)
+            FindPeople();
+        for (var i = 0; i < Others.Count; i++)
+        {
+            // Somebody left just now.
+            if (Others[i] == null)
+            {
+                FindPeople();
+                break;
+            }
+        }
+
+        for (var i = 0; i < Others.Count; i++)
+            DrawPerson(People[i], Others[i]);
+        DrawPerson(People[Others.Count], LocalPlayer.Transform);
+        if (!_newSpot)
+            return;
+        // New pictures lie on top of the older ones, but players belong above the pins and this player above all.
+        _newSpot = false;
+        foreach (var spot in People)
+            spot.Box.SetAsLastSibling();
+    }
+
+    private static void FindPeople()
+    {
+        _nextPeople = _now + PeopleEvery;
+        var me = LocalPlayer.Transform;
+        Others.Clear();
+        foreach (var location in PlayerLocation._players)
+        {
+            if (location == null)
+                continue;
+            var who = location.transform;
+            if (!who.IsChildOf(me) && !me.IsChildOf(who))
+                Others.Add(who);
+        }
+
+        while (People.Count <= Others.Count)
+            People.Add(NewSpot("player", Symbols.Find("player"), 44f));
+        for (var i = 0; i < People.Count; i++)
+        {
+            People[i].Show(i <= Others.Count);
+            People[i].Picture.color = i < Others.Count ? new Color(1f, 0.85f, 0.35f) : Color.white;
+        }
+    }
+
+    private static void DrawPerson(Spot spot, Transform who)
+    {
+        var position = who.position;
+        spot.MoveTo(_view.ToScreen(position.x, position.z));
+        var turn = -who.eulerAngles.y;
+        if (spot.Turn.Changes(turn, 0f, 0f, UnseenTurn))
+            spot.Box.localRotation = Quaternion.Euler(0f, 0f, turn);
     }
 
     // ---- tests: they go through the same code as a player's hands ----
@@ -944,7 +1129,7 @@ internal static class MapScreen
                 Close();
                 return "PASS closed";
             case "screen":
-                return $"{(IslandPieces.Count > 0 && _marks.Complete && _marks.Count == MapLayer.Shown.Count ? "PASS" : "FAIL")} {IslandPieces.Count} picture(s) of the island, {_marks.Count} of {MapLayer.Shown.Count} markings, {Pins.Count} of the game's pins, {People.Count(p => p.gameObject.activeSelf)} player(s), "
+                return $"{(IslandPieces.Count > 0 && _marks.Complete && _marks.Count == MapLayer.Shown.Count ? "PASS" : "FAIL")} {IslandPieces.Count} picture(s) of the island, {_marks.Count} of {MapLayer.Shown.Count} markings, {Pins.Count} of the game's pins, {People.Count(p => p.Shown)} player(s), "
                     + FormattableString.Invariant($"tool {_tool}, zoom {_view.Zoom:0.0}, middle {_view.X:0} {_view.Z:0}, says \"{_hint.text}\"");
             case "zoom":
                 _view.Look(rest.Length > 2 ? MapMarks.Whole(rest[1]) : _view.X, rest.Length > 2 ? MapMarks.Whole(rest[2]) : _view.Z, float.Parse(rest[0], CultureInfo.InvariantCulture));
@@ -975,8 +1160,8 @@ internal static class MapScreen
         var button = Buttons.FirstOrDefault(b => b.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         if (button == null || button.Key != _typing)
             return $"FAIL no button \"{name}\" now";
-        Pretended.Enqueue(new Hands { Cursor = button.Area.center, Press = true, Hold = true });
-        Pretended.Enqueue(new Hands { Cursor = button.Area.center, Release = true });
+        Pretended.Enqueue(new Hands { Cursor = new Vector2(button.Area.X, button.Area.Y), Press = true, Hold = true });
+        Pretended.Enqueue(new Hands { Cursor = new Vector2(button.Area.X, button.Area.Y), Release = true });
         return "PASS pressed";
     }
 

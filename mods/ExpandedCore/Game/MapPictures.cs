@@ -13,6 +13,7 @@ internal sealed class MapPictures
     private const double BudgetMs = 0.4;
     private const float SymbolSize = 46f;
     private const int TextSize = 26;
+    private const float MostHalfSymbol = 70f; // With the label below it.
     private const float LineWidth = 6f;
 
     private sealed class Picture
@@ -20,6 +21,10 @@ internal sealed class MapPictures
         public Mark Mark;
         public RectTransform Root;
         public bool Active = true;
+        public Reach Reach;
+        public float Half; // Of its size, in its own pixels.
+        public float Fitted; // The unit it was last made for.
+        public bool Moved; // Dragged by the player, so it is not where its mark says.
         public readonly List<RectTransform> Pieces = new();
     }
 
@@ -30,6 +35,7 @@ internal sealed class MapPictures
     private int _version = -1;
     private float _unit = 1f;
     private Quaternion _upright = Quaternion.identity;
+    private System.Numerics.Quaternion _uprightNow = System.Numerics.Quaternion.Identity;
     private readonly bool _onlyNear;
     private (float X, float Z, float Meters)? _near;
     private int _active;
@@ -85,19 +91,35 @@ internal sealed class MapPictures
     /// <summary>How big one pixel of a picture is in the parent: pictures keep their size when the map is zoomed.</summary>
     public void SetUnit(float unit)
     {
-        if (Mathf.Abs(unit - _unit) < _unit * 0.001f)
+        if (Math.Abs(unit - _unit) < _unit * 0.001f)
             return;
         _unit = unit;
         foreach (var picture in _pictures.Values)
             Fit(picture);
     }
 
-    /// <summary>The GPS turns its map with the player, texts and symbols have to stay readable.</summary>
-    public void SetUpright(Quaternion turn)
+    /// <summary>The same for the zoomed map: only what is in sight now gets its new size, the others when they come into sight.</summary>
+    /// <param name="perMeter">Units of the parent per meter.</param>
+    public void SetView(MapView view, float perMeter)
     {
-        if (Quaternion.Angle(turn, _upright) < 0.5f)
+        _unit = 1f / view.Zoom;
+        foreach (var picture in _pictures.Values)
+        {
+            if (Math.Abs(picture.Fitted - _unit) < _unit * 0.001f)
+                continue;
+            // As big as it still is: one from a smaller zoom may reach far into the sight.
+            if (picture.Moved || view.Sees(picture.Reach, picture.Half * Math.Max(picture.Fitted, _unit) / perMeter))
+                Fit(picture);
+        }
+    }
+
+    /// <summary>The GPS turns its map with the player, texts and symbols have to stay readable.</summary>
+    public void SetUpright(System.Numerics.Quaternion to)
+    {
+        if (Upright.Angle(to, _uprightNow) < 0.5f)
             return;
-        _upright = turn;
+        _uprightNow = to;
+        var turn = _upright = new Quaternion { x = to.X, y = to.Y, z = to.Z, w = to.W };
         foreach (var picture in _pictures.Values)
         {
             if (picture.Active && picture.Mark.Kind != MarkKind.Line)
@@ -131,8 +153,10 @@ internal sealed class MapPictures
     /// <summary>Moves a picture before the host has answered, while it is dragged.</summary>
     public void Preview(string key, float x, float z)
     {
-        if (_pictures.TryGetValue(key, out var picture))
-            picture.Root.anchoredPosition = _place(x, z);
+        if (!_pictures.TryGetValue(key, out var picture))
+            return;
+        picture.Moved = true;
+        picture.Root.anchoredPosition = _place(x, z);
     }
 
     public void EndPreview(string key)
@@ -154,7 +178,9 @@ internal sealed class MapPictures
     private void Add(string key, Mark mark)
     {
         var place = _place(mark.X, mark.Z);
-        var picture = new Picture { Mark = mark, Root = MapArt.Box(Parent, key, place.x, place.y) };
+        var picture = new Picture { Mark = mark, Root = MapArt.Box(Parent, key, place.x, place.y), Reach = Reach.Of(mark) };
+        // Rather too big than too small: no letter is wider than it is high.
+        picture.Half = Math.Max(MostHalfSymbol, mark.Text.Length * TextSize / 2f + 10f);
         var color = MapArt.Colors[mark.Color];
         switch (mark.Kind)
         {
@@ -199,6 +225,7 @@ internal sealed class MapPictures
 
     private void Fit(Picture picture)
     {
+        picture.Fitted = _unit;
         if (picture.Mark.Kind != MarkKind.Line)
         {
             picture.Root.localScale = new Vector3(_unit, _unit, 1f);

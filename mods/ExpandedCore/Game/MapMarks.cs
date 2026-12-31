@@ -1,4 +1,5 @@
 using System.Globalization;
+using Sons.Gameplay.GPS;
 using Sons.Weapon;
 using SonsSdk;
 using SotfExpanded.Shared;
@@ -108,17 +109,19 @@ internal sealed class MapMarks : IFeature
             return;
         }
 
+        GPSTrackerSystem gps = null; // Asked once per frame, it is several calls into the game.
         if (MapDevice.SomeOn)
         {
             _doing = "draws on the GPS";
             MapDevice.Update(now);
-            WatchButton(now);
+            gps = MapDevice.InHand;
+            WatchButton(now, MapScreen.IsBusy ? null : gps);
         }
 
         if (_wantOpen)
         {
             _wantOpen = false;
-            if (MapDevice.InHand is { } gps)
+            if (gps != null)
             {
                 _doing = "opens the zoomed map";
                 MapScreen.Open(gps);
@@ -131,7 +134,7 @@ internal sealed class MapMarks : IFeature
             MapScreen.Update(now);
         }
 
-        _idle = MapDevice.InHand == null;
+        _idle = gps == null;
     }
 
     public void Reset()
@@ -231,9 +234,9 @@ internal sealed class MapMarks : IFeature
     }
 
     /// <summary>The button that changes the zoom of the GPS opens the big map when it is held. That way it needs no new button, also on a gamepad.</summary>
-    private static void WatchButton(float now)
+    /// <param name="gps">In the hand, null when there is none or the big map is open.</param>
+    private static void WatchButton(float now, GPSTrackerSystem gps)
     {
-        var gps = MapScreen.IsBusy ? null : MapDevice.InHand;
         if (gps == null)
         {
             _heldBefore = false;
