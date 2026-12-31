@@ -175,7 +175,11 @@ internal static class MapDevice
             LookAround(device, parent, now);
         device.Pictures.Update();
         if (device.Pictures.SomeActive)
-            device.Pictures.SetUpright(Quaternion.Inverse(parent.rotation) * device.Screen.rotation);
+        {
+            // Worked out here: Unity's own operators are calls into the game.
+            var (map, screen) = (parent.rotation, device.Screen.rotation);
+            device.Pictures.SetUpright(Upright.Between(new(map.x, map.y, map.z, map.w), new(screen.x, screen.y, screen.z, screen.w)));
+        }
     }
 
     private static void LookAround(Device device, RectTransform parent, float now)
