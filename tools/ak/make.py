@@ -2,7 +2,7 @@
 """Makes mods/ExpandedCore/Ak/ from the two downloads of "FPS AK-74m animations" (see tools/ak/README.md for what is in them).
 python3 -I tools/ak/make.py <folder of the glTF zip> <folder of the original zip> <mods/ExpandedCore/Ak>
 Needs numpy, scipy and pillow. The result is in Unity's directions (x to the right, y up, z along the barrel) and in metres."""
-import json, struct, sys
+import json, struct, sys, wave
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -18,7 +18,7 @@ PARTS = [85, 86, 88, 90, 92]  # body, bolt, trigger, safety, magazine
 SPARE = 94  # the second magazine
 HANDS = [(30, [(51, 52, 53, 54), (32, 33, 34, 35), (37, 38, 39, 40), (42, 43, 44, 45), (47, 48, 49, 50)]),
          (58, [(79, 80, 81, 82), (60, 61, 62, 63), (65, 66, 67, 68), (70, 71, 72, 73), (75, 76, 77, 78)])]
-CLIPS = [('hold', 'Rig|AK_Idle'), ('draw', 'Rig|AK_Draw'), ('shot', 'Rig|AK_Shot'), ('reload', 'Rig|AK_Reload'), ('reload2', 'Rig|AK_Reload_var2'), ('reloadEmpty', 'Rig|AK_Reload_full')]
+CLIPS = [('hold', 'Rig|AK_Idle'), ('shot', 'Rig|AK_Shot'), ('reload', 'Rig|AK_Reload'), ('reload2', 'Rig|AK_Reload_var2'), ('reloadEmpty', 'Rig|AK_Reload_full')]
 
 
 def read(i):
@@ -142,3 +142,35 @@ pick('ak74m_Normal.png', 2048).convert('RGB').save(OUT / 'ak-bumps.jpg', quality
 # Unity's mask: red metal, green light in corners, blue unused, alpha how smooth.
 metal, corners, rough = (pick(f'ak74m_{n}.png', 1024).convert('L') for n in ('Metallic', 'AO', 'Roughness'))
 Image.merge('RGBA', (metal, corners, Image.new('L', metal.size), rough.point(lambda v: 255 - v))).save(OUT / 'ak-mask.png', optimize=True)
+
+# The game has no sounds for a magazine, so these three are made up here: short bursts of noise and a few ringing tones of steel.
+RATE = 44100; rng = np.random.default_rng(74)
+
+
+def click(length, tones, noise, fade, low=0.25):
+    t = np.arange(int(length * RATE)) / RATE; hiss = rng.normal(size=len(t)); soft = np.convolve(hiss, np.ones(9) / 9, 'same')
+    sound = (hiss * (1 - low) + soft * 3 * low) * np.exp(-t / noise) * 0.5
+    for hz, loud in tones:
+        sound = sound + loud * np.sin(2 * np.pi * hz * t + rng.uniform(0, 6)) * np.exp(-t / fade * (0.7 + hz / 4000))
+    return sound * np.minimum(1, t / 0.0008)
+
+
+def scrape(length, loud):
+    t = np.arange(int(length * RATE)) / RATE; n = np.convolve(rng.normal(size=len(t)), np.ones(5) / 5, 'same')
+    return n * loud * np.sin(np.pi * t / length) ** 1.5
+
+
+def sound(name, length, pieces):
+    whole = np.zeros(int(length * RATE))
+    for at, piece in pieces:
+        i = int(at * RATE); piece = piece[:len(whole) - i]; whole[i:i + len(piece)] += piece
+    whole = whole / abs(whole).max() * 0.8 * np.minimum(1, (len(whole) - np.arange(len(whole))) / 400)
+    with wave.open(str(OUT / name), 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes((whole * 32767).astype('<i2').tobytes())
+
+
+steel = [(1150, .22), (1890, .2), (2740, .16), (4120, .1), (5630, .06)]; dull = [(420, .3), (760, .22), (1330, .12)]
+sound('ak-out.wav', 0.42, [(0, click(.12, steel, .006, .02)), (.05, scrape(.16, .25)), (.17, click(.2, dull, .012, .035, .6))])
+sound('ak-in.wav', 0.40, [(0, click(.15, dull, .010, .03, .6)), (.06, scrape(.12, .22)), (.17, click(.2, steel + dull, .009, .03, .4))])
+sound('ak-bolt.wav', 0.46, [(0, click(.1, steel, .006, .02)), (.02, scrape(.13, .4)), (.13, click(.1, steel + dull, .010, .025, .4)), (.23, scrape(.06, .4)), (.28, click(.17, steel + dull, .012, .04, .45))])
+sound('ak-dry.wav', 0.12, [(0, click(.12, [(2300, .3), (3700, .2)], .004, .012))])

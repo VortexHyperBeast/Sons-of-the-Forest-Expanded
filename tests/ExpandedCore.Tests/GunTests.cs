@@ -23,6 +23,7 @@ public sealed class GunTests
     [InlineData(Gun.HeavyBullet, 1, 2)]
     [InlineData(Gun.Buckshot, 1, 2)]
     [InlineData(Gun.Slug, 1, 2)]
+    [InlineData(Gun.Assault, 1, 2)]
     public void Body_shots_and_one_more_with_armour(Gun gun, int regular, int big)
     {
         Assert.Equal(regular, Shots(gun, Victim.Cannibal));
@@ -37,9 +38,19 @@ public sealed class GunTests
     [InlineData(Victim.SmallMutant)]
     public void One_headshot_kills_with_every_gun_also_with_a_helmet(Victim victim)
     {
-        foreach (var gun in new[] { Gun.Bullet, Gun.HeavyBullet, Gun.Buckshot, Gun.Slug })
+        foreach (var gun in new[] { Gun.Bullet, Gun.HeavyBullet, Gun.Buckshot, Gun.Slug, Gun.Assault })
         foreach (var distance in new[] { 1f, 100f })
             Assert.Equal(1, Shots(gun, victim, armoured: true, Zone.Head, distance));
+    }
+
+    [Fact]
+    public void The_ak_is_the_best_of_the_rifles()
+    {
+        foreach (var victim in new[] { Victim.Cannibal, Victim.BigCannibal, Victim.SmallMutant })
+        foreach (var zone in new[] { Zone.Body, Zone.Arm, Zone.Leg })
+        foreach (var armoured in new[] { false, true })
+            Assert.True(GunRules.Share(Gun.Assault, zone, victim, armoured, 50f) > GunRules.Share(Gun.HeavyBullet, zone, victim, armoured, 50f));
+        Assert.True(GunRules.Share(Gun.Assault, Zone.Head, Victim.BigMutant, false, 50f) > GunRules.Share(Gun.HeavyBullet, Zone.Head, Victim.BigMutant, false, 50f));
     }
 
     [Fact]

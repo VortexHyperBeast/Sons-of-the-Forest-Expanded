@@ -1,10 +1,6 @@
 # Game types to print in the build log when the commit message has [api]
-# "names <regex>" prints only the type names, "body <regex>" what the loader's own methods call ("Type::Method")
-Ballistics\.(Bullet|BulletData|BulletHandler|TrajectoryData).*
-.*\.?ItemUiData
-.*\.?ProjectileTransformConstraint
-Sons\.Gameplay\.PickUp
-.*\.CoopDynamicPickup(WithInstanceModules)?
-(Sons\.Animation\.)?PlayerAnimatorControl
-members TheForest\.Utils\.LocalPlayer.*(Running|Sprint|Rotator|CamTr|MainCam|Aim|Animator).*
-members .*FirstPersonCharacter.*([Rr]unning|[Cc]rouch|[Ss]print).*
+# "names <regex>" prints only the type names
+Construction\.ConstructionManager/InputModes
+.*\.ItemStorageController
+.*\.CookingRecipe
+Construction\.ModuleState

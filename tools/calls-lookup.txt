@@ -1,7 +1,11 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also numbers, fields and branches
-fields Sons\.Weapon\.RangedWeapon::(ShootInternal|Shoot|SetupModifiedScreenPosition|GetProjectileTransform)
-fields Ballistics\.(BulletData::\.ctor|Bullet::.*)
-fields .*ProjectileTransformConstraint::.*
-fields .*CoopDynamicPickup(WithInstanceModules)?::.*
-callers .*PlayerInventory::CacheProjectileItemInstance
+fields Construction\.ConstructionManager\.ActiveModuleInfo::.*
+fields Construction\.ConstructionManager\.StagedModuleInfo::.*
+fields Construction\.ConstructionModule::(TryActivate|Activated|TrySecondStepActivation|get_.*)
+Construction\.PlaceOnGroundModule::.*
+Construction\.PlaceBeamStandingOnGround.*::.*
+callers Construction\.IConstructionModule::(TryActivate|TrySecondStepActivation)
+callers Construction\.ConstructionManager::(BeginPlaceAction|PlaceActionCompleted|get_ActivationInputMode)
+Construction\.Anim\.PlayerBuildingModeAction::.*
+.*\.ItemStorageController::.*

@@ -257,6 +257,8 @@ internal sealed class Guns : IFeature
             var gun = GunRules.GunOf((int)impactType, subImpactType);
             if (gun == Gun.None || __instance.IsDead())
                 return;
+            if (gun == Gun.HeavyBullet && fromPlayer && sourceStimuli != null && Ak.IsShotBy(sourceStimuli.transform.root))
+                gun = Gun.Assault;
             var victim = VictimOf(__instance);
             var zone = ZoneOf(damageNode);
             var armoured = blockedByArmor || _shot is { Armour: true } || (damageNode != null && damageNode.IsArmour());
@@ -266,6 +268,8 @@ internal sealed class Guns : IFeature
                 Note(FormattableString.Invariant($"hit {__instance.TypeId} {__instance.UniqueId} ({victim}) by {(byVirginia ? "Virginia" : IsMe(sourceStimuli) ? "the host" : "a guest")}, {gun}, part {(damageNode == null ? "unknown" : NameOf(damageNode))} = {zone}, armour {armoured}, blocked {wasBlocked}, {distance:0} m, the game's damage {damage:0.#}, health {__instance.GetHealth():0.#} of {__instance.GetMaxHealth():0.#}, {(share > 0f ? $"ours {Math.Min(share, 1f) * 100f:0} %" : "left to the game")}"));
             if (share <= 0f)
             {
+                if (On && gun == Gun.Assault)
+                    damage *= AkRules.MoreDamage; // Mutants and bosses.
                 if (Watching)
                     _hit = new Hit { Actor = __instance, OnlyWatched = true, ByVirginia = byVirginia };
                 return;

@@ -75,6 +75,7 @@
     <Reference Include="$(Refs)/Game/com.rlabrecque.steamworks.net.dll" Private="false" />
     <EmbeddedResource Include="Resources/*.png" />
     <EmbeddedResource Include="gyro-page.png" LogicalName="ExpandedCore.gyro-page.png" />
+    <EmbeddedResource Include="Ak/*" LogicalName="Ak.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Bear/*" LogicalName="Bear.%(Filename)%(Extension)" />
     <None Update="manifest.json" CopyToOutputDirectory="Always" />
   </ItemGroup>

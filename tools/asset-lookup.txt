@@ -4,4 +4,4 @@
 # "lights <file regex>" the numbers of its lights and cameras
 # The next line says which bundles are downloaded too, the one after it which files to name
 # bundles .*(playervariation|playera|tacticaljacketwearable|hoodiewearable).*\.bundle$
-keys rifle
+^zzz$

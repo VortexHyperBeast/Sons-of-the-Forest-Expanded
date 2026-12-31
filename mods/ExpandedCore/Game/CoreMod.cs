@@ -118,6 +118,11 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         Parts.Add("river logs", () => new RiverLogs(), RiverLogs.Patch);
         Parts.Add("printers", () => new Printers(), _ => Printers.Init(), patches: new[] { typeof(Printers), typeof(HomePrinters), typeof(PrinterPlans) });
         Parts.Add("gyrocopter", () => new Gyros(), _ => Gyros.Init(folder), patches: new[] { typeof(GyroPage) });
+        Parts.Add("ak-74", () => new Ak(), harmony =>
+        {
+            Ak.Patch(harmony);
+            Ak.Init(folder);
+        });
         Parts.Add("save for everyone", () => new SaveForAll(), _ => SaveForAll.Init(folder), patches: new[] { typeof(SaveForAll) });
         Parts.Add("craft from storage", () => new StorageCraft(), _ => StorageCraft.Init(), () =>
         {
@@ -179,12 +184,16 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
     {
         if (_ready)
             Parts.Do("printers", Printers.BeforeLoad);
+        if (_ready)
+            Parts.Do("ak-74", AkItem.Register);
     }
 
     public void OnGameActivated()
     {
         if (_ready)
             Parts.Do("printers", Printers.GameStarted);
+        if (_ready)
+            Parts.Do("ak-74", Ak.Loading);
     }
 
     public void OnUpdate()
