@@ -1,11 +1,12 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
-# "callers <regex>" prints which methods call them, "fields <regex>" also numbers, fields and branches
-fields Sons\.Inventory\.ItemInstance::(\.ctor|TryAddModule.*|AddModule.*|Initialize.*|Create.*|InitModules.*|BuildModules.*|HasModules)
-fields Sons\.Gameplay\.Cooking\.CookingSurfaceHookPoint::(IsAvailable|Cook|Update|OnCookingItemRenderableLoaded|SetPerishableStateMp|Clear|Initialize)
-fields Sons\.Inventory\.PerishableItemInstanceModule::.*
-Sons\.Gameplay\.GrabBag\.GrabBagController.*DisplayClass.*::.*
-callers FireCookEvent::(get_ItemInstance|get_ItemId)
-.*::OnEvent\(FireCookEvent\)
-callers Sons\.Inventory\.PerishableItemInstanceModule::\.ctor
-.*CoopServerCallbacks::.*Cook.*
-Sons\.Gameplay\.Cooking\.CookingPot::ReturnAllIngredientsToPlayer
+# "callers <regex>" prints which methods call them
+.*::OnEvent\(?.*VailArmorBreak.*
+.*VailArmorBreakEvent::.*
+callers .*VailArmorBreakEvent::(Raise|Create|get_SlotId|get_Slot.*|get_Velocity|get_Target)
+Sons\.Wearable\.Armour\.NpcArmourSystem::(SetupArmor|OnEnable|SetCurrentTier|Sons_Ai_Vail_IArmorSystem_BreakArmorSlot|Sons\.Ai\.Vail\.IArmorSystem\.BreakArmorSlot|RemoveInactiveArmorPieces|SetupActiveArmorPieces|SeasonChanged)
+Sons\.Wearable\.Armour\.NpcArmourSystem.*ArmourSlotInfo::.*
+callers Sons\.Wearable\.Armour\.NpcArmourSystem::(SetupArmor|SetCurrentTier)
+callers Sons\.Wearable\.Armour\.NpcArmourSystem.*ArmourSlotInfo::BreakArmorPiece
+callers .*IArmorSystem.*::.*BreakArmorSlot
+VailRagdollEvent::Raise
+callers VailRagdollEvent::(Raise|Create)
