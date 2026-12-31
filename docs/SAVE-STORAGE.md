@@ -11,9 +11,9 @@
 - Host settings: `save_for_everyone`, `guests_save_world` (both on).
 
 ## Craft from nearby storage (`StorageCraft.cs`, `StorageBenches.cs`, `StorageBuild.cs`, `StoragePrompt.cs`, `Stores.cs`, rules `Logic/StorageRules.cs`)
-- Crafting: the player lays something on the mat. If a recipe with it can be finished with things from shelves within 20 m, a line at the bottom offers it: R (left stick pressed) takes what is missing and lays everything on the mat, X (right stick pressed) shows the next recipe. The cog is clicked as always.
+- Crafting: the player lays something on the mat. If a recipe with it can be finished with things from shelves within 20 m, a line at the bottom offers it: F (left stick pressed) takes what is missing and lays everything on the mat, Y (right stick pressed) shows the next recipe. The cog is clicked as always.
 - Building: hold the build key at a blueprint. When the next thing it wants is not in the bag, it comes from the shelf, as many as are missing and fit. Logs too, as many as the player can carry.
-- Houses of free logs: when the last log (plank, stone, stick...) in the hands was built in and more lie within 20 m, a line offers the next ones for 25 s: R (left stick held 0.6 s, a press is running) takes as many as the arms hold, or up to 10 of what lies in the bag. Never by itself: the player may be done.
+- Houses of free logs: when the last log (plank, stone, stick...) in the hands was built in and more lie within 20 m, a line offers the next ones for 25 s: F (RB held) takes as many as the arms hold, or up to 10 of what lies in the bag. Never by itself: the player may be done.
 - Cooking: the pot is on the fire, the food bag open, something in the pot. The line offers recipes that use **everything** that is in it, soups only when there is water. R takes what is missing and puts it into the pot, the bag first. The cog is clicked as always. Raw and slightly old food is taken, never dried, cooked or rotten food. How fresh a piece was is lost, as in the game's own pot; if the player closes the bag too early, the food is in the backpack as fresh.
 - Fire without a pot, food bag open: the line offers raw food from storage for the free places ("cook 2 Meat from storage"), only what this fire takes. R lays it on, X shows the next food. Whoever has the same food raw in the bag is not offered it: the bag comes first.
 - **Cargo carts and golf carts are storage** for all of this, as shelves are, wherever the cart stands within 20 m. Things go back into the cart when they did not fit. Piles of a broken cart do not count, they are for picking up. No setting of its own: `craft_from_storage` and the carts' setting.
@@ -21,7 +21,7 @@
 - The bag comes first. Weapons, tools and special things (a gun with a scope) are never taken from storage.
 - Only the host takes things out, one request after the other, all or nothing for crafting, from the nearest shelf first, within 25 m of where it sees the player. It remembers what it gave until the player says that it arrived. What does not fit goes back; if somebody leaves in between, everything goes back; if the shelf is full or gone, it lies on the ground.
 - Shelves are looked at only while something lies on the mat (when it changes and every 2 s) or while the build key is held (3 times a second), never otherwise.
-- Host setting `craft_from_storage` (on); keys `storage_key`, `storage_next_key` for each player.
+- Host setting `craft_from_storage` (on); keys `storage_take_key`, `storage_other_key` for each player.
 
 ## What the game does (read)
 - `CoopSaveUtils.SavePlayerData()` is a guest's save, by the world's id in the folder for guests. Everything ends in `SaveGameManager.Save(dir, name, savePlayerOnly)`.
@@ -39,6 +39,6 @@ Free-form furniture and drying racks as storage (the first is not kept the same 
 
 ## Only a run can tell
 - Do the keys R and X do something else in the open inventory? Does the line cover something?
-- Does the line after the last log come at the right moment, and does holding the left stick disturb? Does R do something else at the fire?
+- Does the line after the last log come at the right moment, and does holding RB disturb?
 - Does a shelf look right on both PCs after things were taken?
 - Does the host's own save keep its name after a guest has saved?

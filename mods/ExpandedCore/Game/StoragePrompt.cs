@@ -9,15 +9,14 @@ internal static class StoragePrompt
 {
     private const float FromBottom = 74f, Wide = 1100f, High = 46f;
 
-    /// <summary>Outside of the inventory a press of the left stick is running, so there it has to be held.</summary>
-    private const float HoldStick = 0.6f;
+    /// <summary>Outside of the inventory a press of the left stick is running, so there it is RB, held.</summary>
+    private static readonly PadHold Hold = new();
 
     private static GameObject _root;
     private static RectTransform _panel;
     private static Text _text;
     private static string _shown = "";
     private static bool _take, _next, _hold;
-    private static float _heldSince = float.MaxValue;
 
     /// <summary>Our own value, for <see cref="IFeature.Rest"/>: <see cref="Visible"/> asks the game.</summary>
     public static bool IsShown { get; private set; }
@@ -50,7 +49,7 @@ internal static class StoragePrompt
         _hold = hold;
         IsShown = true;
         var pad = Sons.Input.InputSystem.IsGamePad;
-        var text = $"[{(pad ? hold ? "Hold left stick" : "Left stick" : KeyOf(Settings.StorageKey))}]  {what}";
+        var text = $"[{(pad ? hold ? "Hold RB" : "Left stick" : KeyOf(Settings.StorageKey))}]  {what}";
         if (of > 1)
             text += $"     [{(pad ? "Right stick" : KeyOf(Settings.StorageNextKey))}]  {which + 1} of {of}";
         if (text != _shown)
@@ -66,7 +65,6 @@ internal static class StoragePrompt
     public static void Hide()
     {
         _take = _next = IsShown = false;
-        _heldSince = float.MaxValue;
         if (Visible)
             _root.SetActive(false);
     }
@@ -74,26 +72,20 @@ internal static class StoragePrompt
     private static string KeyOf(RedLoader.KeybindConfigEntry key) => (key.Value ?? "").Split('/')[^1].ToUpperInvariant();
 
     /// <summary>The keys of the keyboard call these at any time, so they only count while the line is there.</summary>
-    public static void TakeKey() => _take = Visible;
+    public static void TakeKey() => _take = Visible && !Typing;
 
-    public static void NextKey() => _next = Visible;
+    public static void NextKey() => _next = Visible && !Typing;
 
-    public static bool TakePressed() => Once(ref _take) || StickPressed();
+    private static bool Typing => Sons.Input.InputSystem.GetState(Sons.Input.InputState.Chat) || Sons.Input.InputSystem.GetState(Sons.Input.InputState.Console) || Sons.Input.InputSystem.GetState(Sons.Input.InputState.TextInput);
 
-    private static bool StickPressed()
+    public static bool TakePressed() => Once(ref _take) || PadPressed();
+
+    private static bool PadPressed()
     {
-        if (Gamepad.current is not { } pad)
-            return false;
         if (!_hold)
-            return pad.leftStickButton.wasPressedThisFrame;
-        if (!pad.leftStickButton.isPressed)
-            _heldSince = float.MaxValue;
-        else if (pad.leftStickButton.wasPressedThisFrame)
-            _heldSince = Time.realtimeSinceStartup;
-        if (Time.realtimeSinceStartup - _heldSince < HoldStick)
-            return false;
-        _heldSince = float.MaxValue;
-        return true;
+            return Gamepad.current is { } pad && pad.leftStickButton.wasPressedThisFrame;
+        var (held, alone) = Bumpers.Right;
+        return Hold.Look(held, held && alone && Bumpers.Free, Time.realtimeSinceStartup);
     }
 
     public static bool NextPressed() => Once(ref _next) || Gamepad.current is { } pad && pad.rightStickButton.wasPressedThisFrame;

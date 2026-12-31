@@ -2,7 +2,6 @@ using Sons.Ai.Vail;
 using SonsSdk;
 using TheForest.Utils;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using InputSystem = Sons.Input.InputSystem;
 
@@ -25,7 +24,7 @@ internal static class VirginiaOrder
     private static string _shown = "";
     private static float _nextLook, _stareUntil;
     private static float _changedAt = float.NegativeInfinity;
-    private static bool _padHeld;
+    private static readonly PadHold Hold = new();
 
     /// <summary>On the host: she may not shoot.</summary>
     public static bool Holds { get; private set; }
@@ -33,7 +32,7 @@ internal static class VirginiaOrder
     /// <summary>What every PC knows. Null: the host has none of this.</summary>
     private static bool? Known => VirginiaRules.OrderOf(Session.State.Get(SharedName));
 
-    /// <summary>This player looks at her, so both sticks of a gamepad mean her and not Kelvin.</summary>
+    /// <summary>This player looks at her, so LB of a gamepad means her and not Kelvin.</summary>
     public static bool IsMeant { get; private set; }
 
     public static bool Visible => _root != null && _root.activeSelf;
@@ -51,7 +50,7 @@ internal static class VirginiaOrder
     public static void Reset()
     {
         Hide();
-        Holds = _padHeld = IsMeant = false;
+        Holds = IsMeant = false;
         (_nextLook, _stareUntil, _changedAt) = (0f, 0f, float.NegativeInfinity);
     }
 
@@ -133,11 +132,9 @@ internal static class VirginiaOrder
             Look(known.Value);
         }
 
-        var pad = Gamepad.current;
-        var held = pad != null && pad.leftStickButton.isPressed && pad.rightStickButton.isPressed;
-        if (held && !_padHeld && IsMeant)
+        var (held, alone) = Bumpers.Left;
+        if (Hold.Look(held, held && alone && IsMeant && Bumpers.Free, now))
             Press();
-        _padHeld = held;
     }
 
     private static void Look(bool holds)
@@ -155,8 +152,8 @@ internal static class VirginiaOrder
         var (away, straight) = (way.magnitude, Vector3.Dot(way.normalized, eye.forward));
         var close = away < PromptWithin && straight > PromptLook;
         IsMeant = close || (away < VirginiaRules.HearsAt && straight > PadLook);
-        if (close && her.IsArmed() && !her.IsDying())
-            Show($"[{(InputSystem.IsGamePad ? "Both sticks" : (Settings.HoldFireKey.Value ?? "").Split('/')[^1].ToUpperInvariant())}]  {(holds ? "Virginia, you may shoot" : "Virginia, hold your fire")}");
+        if (close && her.IsArmed() && !her.IsDying() && (!InputSystem.IsGamePad || Bumpers.Free))
+            Show($"[{(InputSystem.IsGamePad ? "Hold LB" : (Settings.HoldFireKey.Value ?? "").Split('/')[^1].ToUpperInvariant())}]  {(holds ? "Virginia, you may shoot" : "Virginia, hold your fire")}");
         else
             Hide();
     }

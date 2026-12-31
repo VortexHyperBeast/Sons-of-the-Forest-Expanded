@@ -92,19 +92,19 @@ There is **no player release yet**. The pre-releases on the Releases page are te
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
-| Virginia: hold your fire | `H` | Look at her, press both sticks |
-| Kelvin's list (next to him) | `K` | Press both sticks |
+| Virginia: hold your fire | `H` | Look at her, hold `LB` |
+| Kelvin's list (next to him) | `K` | Hold `LB` |
 | Big GPS map (GPS in hand) | `N` or hold zoom | Hold zoom |
-| Show a place to friends | `P` | Right stick in the big map |
+| Show a place to friends | `O` | Hold `RB`; right stick in the big map |
 | Call your allies | `U` twice | Hold left stick in the big map |
-| Goggles: night vision / thermal | `N` | Both bumpers |
+| Goggles: night vision / thermal | `N` | `LB` and `RB` together |
 | Torch in the left hand | `J` | Choose it in the inventory |
-| Take missing things from storage | `R` | Left stick |
-| Next recipe from storage | `X` | Right stick |
+| Take missing things from storage | `F` | Left stick; hold `RB` while building |
+| Next recipe from storage | `Y` | Right stick |
 | Help page: everything the mod can do | `F10` | Help in the pause menu |
 | Bug report (no names or folders in it) | `F8` | |
 
-Trading and storing the Knight V use the game's own interact button. Keys can be changed in the settings.
+Trading and storing the Knight V use the game's own interact button. Keys can be changed in the settings. The whole list: [docs/CONTROLS.md](docs/CONTROLS.md).
 
 ## Host settings
 
