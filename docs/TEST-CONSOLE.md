@@ -90,6 +90,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `logs remember`, `logs same` | both | counts all logs within 60 m (both players, ground, holders), later the number must be the same. Not the ones built into something |
 | `logs holder`, `logs store 4`, `logs take 4` | host builds, both use | a finished holder for logs, logs into it and out of it |
 | `logs plan`, `logs build 4` | host builds, both use | a blueprint that wants logs, carried logs into it |
+| `picture NAME from right`, `picture NAME from front partner` | both | a picture of this or the other player from outside (`front`, `right`, `back`, `left`), by a second camera |
 | `store holder 392`, `store put 392 5` | host | a finished shelf for this item, things into it |
 | `store open`, `store close`, `store mat 415 1`, `store craft Torch` | both | the inventory; things from the bag onto the mat; what the cog does |
 | `store empty 392`, `store fill 392` | both | none of it in the bag, or as many as fit |

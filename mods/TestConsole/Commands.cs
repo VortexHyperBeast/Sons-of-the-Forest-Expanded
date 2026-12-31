@@ -121,6 +121,8 @@ internal static class Commands
             case "goggles":
                 return Goggles.Run(rest);
             case "picture":
+                if (rest.Length is 3 or 4 && rest[1] == "from")
+                    return SideView.Picture(rest[0], rest[2], rest.Length == 4 && rest[3] == "partner");
                 return rest.Length == 3 && rest[1] == "at" ? Goggles.PictureOf(rest[0], rest[2]) : Goggles.Picture(rest.FirstOrDefault());
             case "film":
                 return rest.Length == 4 && int.TryParse(rest[1], out var shots) && shots is > 1 and <= 12 && rest[2] == "at" ? Goggles.FilmOf(rest[0], shots, rest[3]) : throw new CommandFailed("film NAME 6 at Moose");

@@ -47,6 +47,18 @@ internal sealed class Logs : IFeature
                 var copy = UnityEngine.Object.Instantiate(usual[i % usual.Length], usual[i % usual.Length].transform.parent);
                 copy.SetActive(false);
                 copy.name = $"ExpandedLog{i + 1}";
+                // The game's second log hangs below its first one: a copy of the first would bring a second one along.
+                if (copy.GetComponent<Renderer>() != null)
+                {
+                    for (var c = copy.transform.childCount - 1; c >= 0; c--)
+                    {
+                        var child = copy.transform.GetChild(c).gameObject;
+                        child.SetActive(false);
+                        child.transform.SetParent(null, false);
+                        UnityEngine.Object.Destroy(child);
+                    }
+                }
+
                 foreach (var collider in copy.GetComponentsInChildren<Collider>(true))
                     collider.enabled = false;
                 _drawn.AddRange(copy.GetComponentsInChildren<Renderer>(true));
@@ -69,40 +81,91 @@ internal sealed class Logs : IFeature
             }
         }
 
-        /// <summary>Once, when both logs of the game lie on the shoulder.</summary>
+        /// <summary>Once, when both logs of the game lie on the shoulder. They hang on the same hand, so ours move along by themselves.</summary>
         public void Place(Vector3 head)
         {
-            if (Placed || Usual.Length < 2 || !Usual[0].activeInHierarchy || !Usual[1].activeInHierarchy)
+            if (Placed || Usual.Length != 2 || !Usual[0].activeInHierarchy || !Usual[1].activeInHierarchy)
                 return;
-            var (first, along) = Lies(Usual[0]);
-            var (second, _) = Lies(Usual[1]);
-            var way = LogPile.Step(ToPlain(first), ToPlain(second), ToPlain(along), ToPlain(head));
-            var step = new Vector3(way.X, way.Y, way.Z);
-            for (var i = Usual.Length; i < More.Length; i++)
-            {
-                var below = More[i - Usual.Length].transform;
-                var copy = More[i].transform;
-                copy.localRotation = below.localRotation;
-                copy.position = below.position + step;
-            }
-
+            var (first, along, _, _) = Lies(Usual[0]);
+            var second = Lies(Usual[1]).Middle;
+            if (LogPile.OnTop(ToPlain(first), ToPlain(second), ToPlain(along), ToPlain(head)) is not { } places)
+                return;
+            Put(More[2], Usual[0], places.Third, along);
+            Put(More[3], Usual[1], places.Fourth, along);
             Placed = true;
-            CoreLog.Info(FormattableString.Invariant($"logs: the game's two are {Vector3.Distance(first, second):0.00} m apart, {second.y - first.y:0.00} m of it up; ours lie {step.magnitude:0.00} m from them, {step.y:0.00} m of it up"));
+            var (third, fourth) = (Lies(More[2]).Middle, Lies(More[3]).Middle);
+            CoreLog.Info(FormattableString.Invariant($"logs: the game's two are {Vector3.Distance(first, second):0.00} m apart, {second.y - first.y:0.00} m of it up; the third is {Vector3.Distance(third, second):0.00} m from the second, {third.y - second.y:0.00} up, the fourth {Vector3.Distance(fourth, second):0.00} m, {fourth.y - second.y:0.00} up"));
         }
 
-        /// <summary>The middle of a log and its direction.</summary>
-        private static (Vector3 Middle, Vector3 Along) Lies(GameObject log)
+        private static void Put(GameObject copy, GameObject like, LogPile.Place place, Vector3 along)
+        {
+            var turn = Quaternion.AngleAxis(place.Turned, along);
+            var (middle, _, _, _) = Lies(like);
+            copy.transform.rotation = turn * like.transform.rotation;
+            copy.transform.position = new Vector3(place.Middle.X, place.Middle.Y, place.Middle.Z) + turn * (like.transform.position - middle);
+        }
+
+        /// <summary>The middle of a log, its direction, half its length and half its thickness.</summary>
+        private static (Vector3 Middle, Vector3 Along, float Half, float Thick) Lies(GameObject log)
         {
             var renderer = log.GetComponentInChildren<Renderer>(true);
             if (renderer == null)
-                return (log.transform.position, log.transform.forward);
+                return (log.transform.position, log.transform.forward, 0f, 0f);
             var box = renderer.localBounds;
             var size = Vector3.Scale(box.size, renderer.transform.lossyScale);
             var longest = size.x >= size.y && size.x >= size.z ? Vector3.right : size.y >= size.z ? Vector3.up : Vector3.forward;
-            return (renderer.transform.TransformPoint(box.center), renderer.transform.TransformDirection(longest));
+            var sides = new[] { Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z) }.OrderBy(v => v).ToArray();
+            return (renderer.transform.TransformPoint(box.center), renderer.transform.TransformDirection(longest), sides[2] / 2f, (sides[0] + sides[1]) / 4f);
+        }
+
+        /// <summary>For tests: do the four lie together, and is there room for the head and the right hand, measured on the real bones.</summary>
+        public string Fits(Transform body)
+        {
+            if (!Placed)
+                return "FAIL the third and fourth log are not placed yet";
+            var drawn = More.Count(l => l.activeInHierarchy && !l.GetComponent<Renderer>().forceRenderingOff);
+            var logs = More.Select(Lies).ToList();
+            var (parts, bad) = (new List<string>(), new List<string>());
+            foreach (var (name, room) in new[] { ("Head", 0.08f), ("RightForeArm", 0.02f), ("RightHand", 0.02f), ("RightHandMiddle1", 0.01f) })
+            {
+                var bone = Bone(body, name);
+                if (bone == null)
+                {
+                    bad.Add($"no {name}");
+                    continue;
+                }
+
+                var clear = logs.Skip(2).Min(l => LogPile.Clear(ToPlain(l.Middle), ToPlain(l.Along), l.Half, ToPlain(bone.position)) - l.Thick);
+                parts.Add(FormattableString.Invariant($"{name} {clear:0.00}"));
+                if (clear < room)
+                    bad.Add($"in {name}");
+            }
+
+            foreach (var (a, b) in new[] { (1, 2), (1, 3), (2, 3) })
+            {
+                var apart = LogPile.Clear(ToPlain(logs[a].Middle), ToPlain(logs[a].Along), 10f, ToPlain(logs[b].Middle));
+                parts.Add(FormattableString.Invariant($"{a + 1} to {b + 1} {apart:0.00}"));
+                if (apart < logs[a].Thick * 1.6f || apart > logs[a].Thick * 2.15f)
+                    bad.Add($"{a + 1} and {b + 1} do not touch");
+            }
+
+            if (drawn != More.Length)
+                bad.Add($"only {drawn} drawn");
+            return FormattableString.Invariant($"{(bad.Count == 0 ? "PASS" : "FAIL " + string.Join(", ", bad) + ";")} metres between our logs and the {string.Join(", ", parts)}, logs {logs[0].Thick * 2f:0.00} thick, {drawn} drawn");
         }
 
         private static System.Numerics.Vector3 ToPlain(Vector3 v) => new(v.x, v.y, v.z);
+    }
+
+    private static Transform Bone(Transform body, string name)
+    {
+        foreach (var part in body.GetComponentsInChildren<Transform>(true))
+        {
+            if (part.name == name)
+                return part;
+        }
+
+        return null;
     }
 
     private static readonly Dictionary<int, Pile> Others = new();
@@ -216,10 +279,16 @@ internal sealed class Logs : IFeature
                 logs._visuals = pile.More;
             }
 
-            if (!pile.Placed && pile.Usual[0] != null)
-                pile.Place(entity.transform.position + Vector3.up * 1.7f);
+            if (!pile.Placed && pile.Usual.Length == 2 && pile.Usual[1] != null && pile.Usual[1].activeInHierarchy)
+                pile.Place(HeadOf(entity.transform));
             pile.Show(Settings.ShowFourLogs.Value);
         }
+    }
+
+    private static Vector3 HeadOf(Transform body)
+    {
+        var head = Bone(body, "Head");
+        return head != null ? head.position + Vector3.up * 0.07f : body.position + Vector3.up * 1.7f;
     }
 
     private static CoopHeldOnlyItemsController.HeldOnlyItemData LogsOf(BoltEntity player)
@@ -307,10 +376,20 @@ internal sealed class Logs : IFeature
             case "partner":
                 var partner = Partner();
                 return partner == null ? "FAIL no other player" : $"{(partner.Value.Count == number ? "PASS" : "FAIL")} the partner carries {partner.Value.Count}, {partner.Value.Drawn} drawn";
+            case "fit" when words.LastOrDefault() == "partner":
+                foreach (var entity in MultiplayerUtilities._playerEntities)
+                {
+                    if (entity != null && !entity.isOwner && Others.TryGetValue(entity.GetInstanceID(), out var pile))
+                        return pile.Fits(entity.transform);
+                }
+
+                return "FAIL no other player with logs";
+            case "fit":
+                return _pile.Fits(LocalPlayer.Transform);
             case "saved":
                 return Saved();
             default:
-                return "FAIL core logs status, on, off, show on, show off, room 4, carried 4, partner 4, saved";
+                return "FAIL core logs status, on, off, show on, show off, room 4, carried 4, partner 4, fit, fit partner, saved";
         }
     }
 
