@@ -2,7 +2,7 @@
 """Prints how the logs lie on the shoulder of the player and of the other players as others see them: places, sizes, the bones around
 them and the clips of carrying. Read from the free dedicated server, printed as short lines ("AI ..."), nothing is kept.
   carry-lookup.py <server folder>"""
-import collections, glob, os, re, sys
+import collections, glob, os, re, struct, sys, zlib
 import numpy as np
 import UnityPy
 
@@ -11,11 +11,8 @@ data = glob.glob(os.path.join(root, "*_Data"))[0]
 files = [os.path.join(data, f) for f in ("globalgamemanagers.assets", "resources.assets")] + glob.glob(os.path.join(data, "sharedassets*.assets"))
 files += [f for f in glob.glob(os.path.join(data, "level*")) if not f.endswith(".resS")]
 env = UnityPy.load(*[f for f in files if os.path.exists(f)])
-scripts = {}
 FILES = {os.path.basename(o.assets_file.name).lower(): o.assets_file for o in env.objects}
 np.set_printoptions(precision=3, suppress=True)
-WANTED = ("HeldOnlyItemController", "CoopHeldOnlyItemsController")
-BONES = re.compile(r"(Head|Neck|Spine|Chest|Shoulder|Clavicle|Arm|Hand|Hips|Elbow|Wrist)[A-Za-z0-9_]*$", re.I)
 
 
 def deref(owner, p):
@@ -55,21 +52,6 @@ def local(t):
     return m
 
 
-def chain(go):
-    """From the top down to this object: names and matrices to the top."""
-    t, names, steps = transform_of(go), [], []
-    while t is not None:
-        node = tree(t)
-        names.append(go_of(t).peek_name())
-        steps.append(local(node))
-        t = deref(t, node["m_Father"])
-    m, places = np.eye(4), []
-    for s in reversed(steps):
-        m = m @ s
-        places.append(m)
-    return list(reversed(names)), places
-
-
 def top_of(go):
     t = transform_of(go)
     while True:
@@ -77,14 +59,6 @@ def top_of(go):
         if up is None:
             return go_of(t)
         t = up
-
-
-def script(obj):
-    mono = obj.parse_monobehaviour_head()
-    key = (obj.assets_file.name, mono.m_Script.m_FileID, mono.m_Script.m_PathID)
-    if key not in scripts:
-        scripts[key] = mono.m_Script.deref_parse_as_object().m_ClassName
-    return scripts[key], mono.m_GameObject
 
 
 def flat(m):
@@ -102,53 +76,73 @@ def bounds(go, m):
                 print("AI box", type(e).__name__, e)
 
 
-def show(go, up, path, everything):
-    """Every bone near the shoulders, and below what is called a log everything, with its matrix to the top."""
+def curves(obj):
+    """The first frame of a clip: hash of the path below the animator to its place, turn and size."""
+    clip = obj.parse_as_object()
+    data = clip.m_MuscleClip.m_Clip.data
+    values, streamed = {}, data.m_StreamedClip
+    raw = b"".join(struct.pack("<I", v & 0xffffffff) for v in streamed.data)
+    at, frames = 0, []
+    while at + 8 <= len(raw):
+        time, count = struct.unpack_from("<fi", raw, at)
+        at += 8
+        for _ in range(count):
+            index, _, _, _, value = struct.unpack_from("<iffff", raw, at)
+            at += 20
+            if index not in values or time <= 0:
+                values[index] = value
+        frames.append(time)
+    first = streamed.curveCount
+    for i in range(data.m_DenseClip.m_CurveCount):
+        values[first + i] = data.m_DenseClip.m_SampleArray[i]
+    first += data.m_DenseClip.m_CurveCount
+    for i, v in enumerate(data.m_ConstantClip.data):
+        values[first + i] = v
+    found, at, kinds = collections.defaultdict(dict), 0, collections.Counter()
+    for b in clip.m_ClipBindingConstant.genericBindings:
+        size = {1: 3, 2: 4, 3: 3, 4: 3}.get(b.attribute, 1) if b.typeID == 4 else 1
+        kinds[(b.typeID, b.attribute if b.typeID == 4 else "other")] += 1
+        if b.typeID == 4:
+            found[b.path & 0xffffffff][b.attribute] = [values.get(at + i) for i in range(size)]
+        at += size
+    print("AI pose", obj.peek_name(), "curves", len(values), "of", at, dict(kinds), "frames", len(frames))
+    return found
+
+
+def posed(node, pose):
+    node = dict(node)
+    for attribute, field, names in ((1, "m_LocalPosition", "xyz"), (2, "m_LocalRotation", "xyzw"), (3, "m_LocalScale", "xyz")):
+        if attribute in pose and None not in pose[attribute]:
+            node[field] = dict(zip(names, pose[attribute]))
+    return local(node)
+
+
+def show(go, up, path, log, pose, held):
+    """The bones and what lies on the shoulder, each with its matrix to the top."""
     t = transform_of(go)
-    node, m, name = tree(t), up @ local(tree(t)), go.peek_name()
-    log = everything or re.search(r"\blogs?\b|log[^a-z]|Log(?![a-z])|held", name)
-    kinds = [p.type.name for p in parts(go) if p.type.name not in ("Transform", "MonoBehaviour")]
-    if log or BONES.search(name) and "Finger" not in path:
-        print("AI at", path + "/" + name, "on" if tree(go)["m_IsActive"] else "off", kinds, flat(m))
-    if log:
+    node, name = tree(t), go.peek_name()
+    here = path + "/" + name if path is not None else ""
+    m = up @ posed(node, pose.get(zlib.crc32(here[1:].encode()), {})) if here else np.eye(4)
+    log = log or name == "HeldLogVisOverride"
+    if log and "Mesh" in str([p.type.name for p in parts(go)]) and re.match("Log(Held|PlankHeld)", name):
+        print("AI", held, "held", name, flat(m))
         bounds(go, m)
+    elif re.fullmatch(r"(Hips|Spine\d?|Neck\d?|Head|(Left|Right)(UpLeg|Leg|Foot|Shoulder|Arm|ForeArm|Hand|HandMiddle[14]|HandWeapon)|LogHeldParent|MainCamNew|.*Cam(era)?.*)", name):
+        print("AI", held, "bone", name, flat(m), "" if here and zlib.crc32(here[1:].encode()) in pose else "rest")
     for c in node["m_Children"]:
         child = deref(t, c)
         if child is not None:
-            show(go_of(child), m, (path + "/" + name)[-90:], bool(log) and "Mesh" not in str(kinds))
+            show(go_of(child), m, here, log, pose, held)
 
 
-done = set()
-counts = collections.Counter()
+clips = {o.peek_name(): o for o in env.objects if o.type.name == "AnimationClip" and (o.peek_name() or "") in ("PlayerACarryLog", "PlayerACarrySplitLog")}
 for obj in list(env.objects):
-    if obj.type.name == "MonoBehaviour":
-        try:
-            kind, where = script(obj)
-        except Exception as e:
-            counts[type(e).__name__] += 1
-            continue
-        if kind not in WANTED:
-            continue
-        go = deref(obj, {"m_FileID": where.m_FileID, "m_PathID": where.m_PathID})
-        try:
-            names, _ = chain(go)
-            top = top_of(go)
-            print("AI ##", kind, "/".join(names), "in", obj.assets_file.name)
-            key = (top.assets_file.name, top.path_id)
-            if key not in done:
-                done.add(key)
-                show(top, np.eye(4), "", False)
-        except Exception as e:
-            print("AI failed", kind, type(e).__name__, e)
-    elif obj.type.name in ("AnimationClip", "Avatar"):
-        try:
-            name = obj.peek_name() or ""
-            if obj.type.name == "Avatar" and re.search("player", name, re.I) or re.search(r"(carry|carried|hold|held|idle|walk).*log|log.*(carry|carried|hold|held|idle|walk)", name, re.I):
-                extra = ""
-                if obj.type.name == "AnimationClip":
-                    clip = obj.parse_as_object()
-                    extra = (bool(clip.m_Legacy), clip.m_SampleRate, len(clip.m_ClipBindingConstant.genericBindings) if clip.m_ClipBindingConstant else None, clip.m_MuscleClipSize)
-                print("AI clip", obj.type.name, name, obj.assets_file.name, obj.path_id, extra)
-        except Exception as e:
-            print("AI clip failed", type(e).__name__, e)
-print("AI unread", dict(counts))
+    if obj.type.name == "GameObject" and obj.peek_name() == "PlayerAnimator":
+        top = top_of(obj).peek_name()
+        print("AI ## animator below", top, obj.assets_file.name)
+        for name, clip in clips.items():
+            try:
+                show(obj, np.eye(4), None, False, curves(clip), f"{top} {name}")
+            except Exception as e:
+                import traceback
+                print("AI failed", traceback.format_exc().replace("\n", " | "))
