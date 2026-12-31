@@ -79,12 +79,14 @@ None of these marks says anything about co-op.
 
 ## Installation
 
-There is **no player release yet**. The pre-releases on the Releases page are test builds. This is how the mod installs:
+There is **no player release yet**. The pre-releases on the Releases page are test builds. This is how the mod installs (Windows, Steam):
 
 1. **Back up your saves** and turn Steam Cloud off for the game.
-2. Install [RedLoader](https://github.com/ToniMacaroni/RedLoader) **0.8.6**, following its instructions.
-3. Unzip `ExpandedCore.zip` into the game folder, so that its `Mods` folder joins RedLoader's.
+2. Unzip `ExpandedCore.zip` into a folder of its own and double-click `Install.cmd`. It finds the game, installs or updates the mod, and can remove it again. It does not touch saves or settings.
+3. If it says that [RedLoader](https://github.com/ToniMacaroni/RedLoader) **0.8.6** is missing, install that from its official page and run `Install.cmd` again.
 4. Start the game. RedLoader's first start takes a few minutes.
+
+More in `READ-ME-FIRST.txt` inside the zip.
 
 **In multiplayer every player needs the mod, in the same version.** Host from the game's own menu. Dedicated servers are not supported.
 
