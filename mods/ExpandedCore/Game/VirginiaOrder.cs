@@ -85,7 +85,7 @@ internal static class VirginiaOrder
 
     public static void Build()
     {
-        if (_root != null)
+        if (_root != null || Server.IsDedicated)
             return;
         _root = new GameObject("Expanded Virginia prompt") { layer = LayerMask.NameToLayer("UI") };
         _root.SetActive(false);

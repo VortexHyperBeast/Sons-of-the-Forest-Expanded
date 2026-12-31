@@ -426,10 +426,10 @@ internal sealed class Guns : IFeature
     private static bool IsMine(IImpactSender sender)
     {
         var source = sender?.GetSourceStimuli();
-        return source != null && source.transform.root == LocalPlayer.Transform.root;
+        return IsMe(source);
     }
 
-    private static bool IsMe(MonoBehaviourStimuli source) => source != null && source.transform.root == LocalPlayer.Transform.root;
+    private static bool IsMe(MonoBehaviourStimuli source) => source != null && !Server.IsDedicated && source.transform.root == LocalPlayer.Transform.root;
 
     internal static Victim VictimOf(VailActor actor) => actor.ClassId switch
     {

@@ -253,7 +253,7 @@ internal sealed class Carts : IFeature
         _doing = "";
         if (!_patched || !Session.Ready || !PlayerView.IsThere)
             return;
-        var me = LocalPlayer.Transform.position;
+        var me = PlayerView.Here;
         if (now >= _nextLook || (me - _lookedFrom).sqrMagnitude > JumpedOver * JumpedOver)
         {
             _lookedFrom = me;

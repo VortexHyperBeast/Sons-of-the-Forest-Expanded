@@ -43,7 +43,7 @@ internal static class CartScreen
 
     public static void Build()
     {
-        if (_window != null)
+        if (_window != null || Server.IsDedicated)
             return;
         _window = new ItemWindow("Expanded crates window", BodyWidth, BodyHeight, 890);
         MapArt.Picture(_window.Body, "line", MapArt.Plain, ItemWindow.Edge, 0f, -10f, 3f, 660f);

@@ -113,6 +113,16 @@ internal sealed class Ak : IFeature
 
     public void Update(float now)
     {
+        if (Server.IsDedicated)
+        {
+            if (!On || !Session.Ready || now < _nextOthers)
+                return;
+            _nextOthers = now + OthersEvery;
+            Tell();
+            AkPlace.UpdateHost();
+            return;
+        }
+
         if (!On || !Session.Ready || LocalPlayer._instance == null || LocalPlayer.Inventory == null)
             return;
         if (Recoil.IsBusy)
@@ -163,7 +173,7 @@ internal sealed class Ak : IFeature
     {
         if (!_ready || player == null)
             return false;
-        if (player == LocalPlayer.Transform.root)
+        if (!Server.IsDedicated && player == LocalPlayer.Transform.root)
             return _mine != null;
         var setup = player.GetComponentInChildren<CoopPlayerRemoteSetup>();
         return setup != null && setup._currentHeldItems != null && setup._currentHeldItems.Contains(AkItem.Id);

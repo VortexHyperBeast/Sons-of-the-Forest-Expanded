@@ -342,7 +342,7 @@ internal sealed class StorageCraft : IFeature
     private static void PutBack(Stores.Store store, Things things, Vector3? player)
     {
         _count.Back += things.Count;
-        Stores.GiveBack(store, things, player ?? LocalPlayer.Transform.position);
+        Stores.GiveBack(store, things, player ?? PlayerView.Here);
     }
 
     /// <summary>Who left before the things arrived does not have them.</summary>

@@ -66,7 +66,8 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
         catch (Exception e)
         {
             CoreLog.Fail($"start: {e}");
-            Box.Show("Sons of the Forest Expanded", "The mod could not start and does nothing now. UserData/ExpandedCore/core.log says why.");
+            if (!Server.IsDedicated)
+                Box.Show("Sons of the Forest Expanded", "The mod could not start and does nothing now. UserData/ExpandedCore/core.log says why.");
         }
     }
 
@@ -111,23 +112,23 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             Carts.Patch(harmony);
             Carts.Init();
         }, inGame: CartBlueprint.AddToGame);
-        Parts.Add("knight v", () => new KnightV(), patches: new[] { typeof(KnightV) });
-        Parts.Add("logs", () => new Logs(), patches: new[] { typeof(Logs) });
-        Parts.Add("flashlight", () => new Flashlight(), Flashlight.Patch);
-        Parts.Add("goggles", () => new Goggles(), afterSettings: () => Settings.GoggleKey.Notify(Goggles.SwitchKey));
+        Parts.Add("knight v", () => new KnightV(), patches: new[] { typeof(KnightV) }, personal: true);
+        Parts.Add("logs", () => new Logs(), patches: new[] { typeof(Logs) }, personal: true);
+        Parts.Add("flashlight", () => new Flashlight(), Flashlight.Patch, personal: true);
+        Parts.Add("goggles", () => new Goggles(), afterSettings: () => Settings.GoggleKey.Notify(Goggles.SwitchKey), personal: true);
         Parts.Add("torch", () => new Torch(), harmony =>
         {
             Torch.Patch(harmony);
             Torch.ListenToGuests();
         }, () => Settings.TorchKey.Notify(Torch.Switch));
         Parts.Add("placed torches", () => new PlacedTorches(), PlacedTorches.Patch);
-        Parts.Add("knight v in the inventory", () => new KnightBag(), patches: new[] { typeof(KnightBag) });
-        Parts.Add("hands", () => new Hands());
-        Parts.Add("diving gear", () => new DiveGear(), patches: new[] { typeof(DiveGear) });
+        Parts.Add("knight v in the inventory", () => new KnightBag(), patches: new[] { typeof(KnightBag) }, personal: true);
+        Parts.Add("hands", () => new Hands(), personal: true);
+        Parts.Add("diving gear", () => new DiveGear(), patches: new[] { typeof(DiveGear) }, personal: true);
         Parts.Add("ice", () => new Ice(), Ice.Patch);
-        Parts.Add("solar panel sound", () => new SolarSound(), SolarSound.Patch);
+        Parts.Add("solar panel sound", () => new SolarSound(), SolarSound.Patch, personal: true);
         Parts.Add("items", () => new ItemLimits());
-        Parts.Add("view distance", () => new ViewDistance(), ViewDistance.Patch);
+        Parts.Add("view distance", () => new ViewDistance(), ViewDistance.Patch, personal: true);
         Parts.Add("river logs", () => new RiverLogs(), RiverLogs.Patch);
         Parts.Add("printers", () => new Printers(), _ => Printers.Init(), patches: new[] { typeof(Printers), typeof(HomePrinters), typeof(PrinterPlans) });
         Parts.Add("gyrocopter", () => new Gyros(), _ => Gyros.Init(folder), patches: new[] { typeof(GyroPage) });

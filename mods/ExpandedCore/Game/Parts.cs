@@ -27,7 +27,8 @@ internal sealed class Parts
     /// <param name="afterSettings">Once its settings are there.</param>
     /// <param name="inGame">Each time a world is being loaded.</param>
     /// <param name="patches">Classes that hold patches with attributes, for this feature alone.</param>
-    public void Add(string name, Func<IFeature> make, Action<Patcher> start = null, Action afterSettings = null, Action inGame = null, Type[] patches = null)
+    /// <param name="personal">Only does something for the player at this PC, so a dedicated server leaves it out.</param>
+    public void Add(string name, Func<IFeature> make, Action<Patcher> start = null, Action afterSettings = null, Action inGame = null, Type[] patches = null, bool personal = false)
     {
         patches ??= Type.EmptyTypes;
         _claimed.UnionWith(patches);
@@ -36,6 +37,9 @@ internal sealed class Parts
             _off.Add(name);
             return;
         }
+
+        if (personal && Server.IsDedicated)
+            return;
 
         try
         {

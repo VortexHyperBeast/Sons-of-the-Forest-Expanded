@@ -228,7 +228,9 @@ internal sealed class SaveForAll : IFeature
         if (text != SaveTalk.Wish || !Settings.SaveForEveryone.Value)
             return;
         CoreLog.Info($"save for everyone: {who} has saved and wants the world saved");
-        if (!Settings.GuestSaves.Value)
+        if (Server.IsDedicated)
+            Session.Tell(who, SaidName, "You were saved. The server saves the world by itself every few minutes.");
+        else if (!Settings.GuestSaves.Value)
             Session.Tell(who, SaidName, "Only you were saved. Ask the host to save the world.");
         else if (_round == null && _wish == null && now - _roundBegan >= WishAgainAfter)
             _wish = new Wish { Who = who, Since = now, Until = now + GoodMomentWithin, StoodSince = now };

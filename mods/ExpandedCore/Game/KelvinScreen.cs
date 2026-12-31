@@ -27,7 +27,7 @@ internal static class KelvinScreen
 
     public static void Build()
     {
-        if (_window != null)
+        if (_window != null || Server.IsDedicated)
             return;
         _window = new ItemWindow("Expanded Kelvin window", Wide, High, 892);
         MapArt.Words(_window.Body, "title", "Kelvin's list", 32, ItemWindow.Words, 0f, 345f, Wide - 60f, 44f, TextAnchor.MiddleCenter);

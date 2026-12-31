@@ -26,7 +26,7 @@ internal static class GyroHud
 
     public static void Build()
     {
-        if (_panel != null)
+        if (_panel != null || Server.IsDedicated)
             return;
         _panel = new GameObject("Expanded gyro text") { layer = LayerMask.NameToLayer("UI") };
         _panel.SetActive(false);

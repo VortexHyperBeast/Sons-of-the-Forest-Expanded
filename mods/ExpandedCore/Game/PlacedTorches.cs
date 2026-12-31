@@ -61,7 +61,7 @@ internal sealed class PlacedTorches : IFeature
                 Set(torch, on);
         }
 
-        if (Seen.Count == 0 || !LocalPlayer.IsInWorld)
+        if (Seen.Count == 0 || !PlayerView.MayPrepare)
             return;
         foreach (var fire in Seen)
         {

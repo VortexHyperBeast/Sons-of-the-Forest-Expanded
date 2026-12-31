@@ -154,6 +154,17 @@ public class TeamTests : IDisposable
     }
 
     [Fact]
+    public void A_server_joins_found_places_without_knowing_them()
+    {
+        Assert.Equal("5", CatchUpRules.Join(null, "5"));
+        Assert.Equal("7f", CatchUpRules.Join("5a", "25"));
+        Assert.Equal("123", CatchUpRules.Join("5a", "123")); // The game has more places now.
+        Assert.Null(CatchUpRules.Join("5a", ""));
+        Assert.Null(CatchUpRules.Join("5a", "x1"));
+        Assert.Null(CatchUpRules.Join("5a", null));
+    }
+
+    [Fact]
     public void One_copy_of_each_day_stays()
     {
         var copies = new[] { "20260101-100000", "20260101-120000", "20260102-100000", "20260103-100000", "20260103-110000", "20260103-120000", "20260103-130000" };

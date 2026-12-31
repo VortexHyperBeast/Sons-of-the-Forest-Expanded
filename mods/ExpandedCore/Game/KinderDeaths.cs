@@ -71,6 +71,8 @@ internal sealed class KinderDeaths : IFeature
     {
         if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
+        if (Server.IsDedicated)
+            return true;
         FindBag();
         SetLoss(Settings.DeathLoss);
         return true;
@@ -94,6 +96,12 @@ internal sealed class KinderDeaths : IFeature
         if (now < _nextLook || !PlayerView.IsThere)
             return;
         _nextLook = now + LookEvery;
+        if (Server.IsDedicated)
+        {
+            Forget();
+            return;
+        }
+
         Doing = "looks for a dropped backpack";
         SetLoss(Settings.DeathLoss);
         MoreTime();

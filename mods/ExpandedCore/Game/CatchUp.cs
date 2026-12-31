@@ -18,7 +18,7 @@ namespace ExpandedCore;
 /// </summary>
 internal sealed class CatchUp : IFeature
 {
-    private const string PlacesName = "places", NewName = "newcomer", GivenPart = "catch-up", PlacesPart = "places";
+    private const string PlacesName = "places", NewName = "newcomer", GivenPart = "catch-up", PlacesPart = "places", ServerPart = "places-server";
     private const float LookEvery = 0.5f, FirstLook = 12f, OfferLasts = 150f, FarFrom = 100f, HoldFor = 1.2f, HighUp = 8f, AskAgain = 30f;
     private const int AtOnce = 6;
 
@@ -97,6 +97,14 @@ internal sealed class CatchUp : IFeature
     {
         if (!Session.Ready || !PlayerView.MayPrepare)
             return false;
+        // Nobody has the game's list of places on a dedicated server: there only what the guests send is put together.
+        if (Server.IsDedicated)
+        {
+            if (Worlds.Data.Parts.TryGetValue(ServerPart, out var before))
+                MergeUnseen(before);
+            return true;
+        }
+
         if (HiddenPlaces.Mine is not { } mine || mine == null || mine._pointsOfInterest == null)
             throw new InvalidOperationException("the game's list of places was not found");
         Names.Clear();
@@ -238,6 +246,8 @@ internal sealed class CatchUp : IFeature
     /// <summary>On the host: found by one is found by all.</summary>
     private static bool Merge(string text)
     {
+        if (Server.IsDedicated)
+            return MergeUnseen(text);
         if (!Settings.SharePlacesOn || Names.Count == 0 || CatchUpRules.Unpack(text, Names.Count) is not { } found)
             return false;
         for (var i = 0; i < Names.Count; i++)
@@ -252,6 +262,18 @@ internal sealed class CatchUp : IFeature
         return true;
     }
 
+    /// <summary>On a dedicated server: the texts of the guests, without knowing what the places are called.</summary>
+    private static bool MergeUnseen(string text)
+    {
+        var known = _shared ?? Worlds.Data.Parts.GetValueOrDefault(ServerPart);
+        if (!Settings.SharePlacesOn || CatchUpRules.Join(known, text) is not { } all)
+            return false;
+        Worlds.Data.Parts[ServerPart] = all;
+        if (all != _shared)
+            Session.State.Set(PlacesName, all);
+        return true;
+    }
+
     // ---- newcomers ----
 
     private static bool IsNew() => CatchUpRules.IsNew(LocalPlayer.Vitals.CurrentStrengthLevel, Finds.Count(id => LocalPlayer.Inventory.AmountOf(id) > 0));
@@ -259,10 +281,12 @@ internal sealed class CatchUp : IFeature
     /// <summary>On the host. Once for each player in each world.</summary>
     private static bool Welcome(string who, string key, int day)
     {
-        if (!Settings.CatchUp.Value || key == null || day < CatchUpRules.FromDay || LocalPlayer.Vitals == null || !Given.Add(key))
+        if (!Settings.CatchUp.Value || key == null || day < CatchUpRules.FromDay || (!Server.IsDedicated && LocalPlayer.Vitals == null) || !Given.Add(key))
             return false;
         CoreLog.Info($"catch up: {who} is new on day {day}");
-        return Session.Tell(who, NewName, string.Create(CultureInfo.InvariantCulture, $"{day};{LocalPlayer.Vitals.CurrentStrengthLevel}"));
+        // A server has no strength to give half of.
+        var strength = Server.IsDedicated ? 0 : LocalPlayer.Vitals.CurrentStrengthLevel;
+        return Session.Tell(who, NewName, string.Create(CultureInfo.InvariantCulture, $"{day};{strength}"));
     }
 
     private static void Receive(string text)

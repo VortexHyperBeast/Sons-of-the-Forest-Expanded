@@ -46,7 +46,7 @@ internal static class TeamPanel
 
     public static void Build()
     {
-        if (_root != null)
+        if (_root != null || Server.IsDedicated)
             return;
         All.Clear();
         _root = new GameObject("Expanded team panel") { layer = LayerMask.NameToLayer("UI") };

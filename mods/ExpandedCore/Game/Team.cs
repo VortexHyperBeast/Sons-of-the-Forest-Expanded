@@ -75,6 +75,8 @@ internal sealed class Team : IFeature
     {
         if (!Session.Ready || !PlayerView.MayPrepare || !MapArt.Ready())
             return false;
+        if (Server.IsDedicated)
+            return true;
         TeamPanel.Build();
         _ = MyName;
         _ = Mate.Read(Me()?.ToString());
@@ -96,7 +98,7 @@ internal sealed class Team : IFeature
         {
             _nextLook = now + LookEvery;
             Doing = "tells how this player is";
-            if (BoltNetwork.isRunning && Session.Ready && PlayerView.IsThere)
+            if (BoltNetwork.isRunning && Session.Ready && PlayerView.IsThere && !Server.IsDedicated)
                 Tell(now);
             if (!BoltNetwork.isClient && Others.Count > 0)
                 Forget();
@@ -165,7 +167,7 @@ internal sealed class Team : IFeature
         if (friend.Mate?.Net != mate.Net)
             (friend.Body, friend.NextFind) = (null, 0f);
         (friend.Mate, friend.ToldAt) = (mate, Time.realtimeSinceStartup);
-        if (mate.State == MateState.Down && !wasDown && Settings.TeamPanel.Value != nameof(PanelShown.Off) && PlayerView.IsThere)
+        if (mate.State == MateState.Down && !wasDown && Settings.TeamPanel.Value != nameof(PanelShown.Off) && PlayerView.IsThere && !Server.IsDedicated)
             SonsTools.ShowMessage($"{mate.Name} is down, {WordsTo(friend.Place)}", 6f);
     }
 

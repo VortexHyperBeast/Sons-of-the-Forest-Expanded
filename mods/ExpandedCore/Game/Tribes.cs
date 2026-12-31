@@ -140,6 +140,7 @@ internal sealed class Tribes : IFeature
     private float _nextSave;
     private float _lastLook;
     private PlayerArmourSystem _armour;
+    private bool _soughtArmour;
     private readonly NewsReader _heard = new();
 
     public string Name => "tribes";
@@ -233,6 +234,7 @@ internal sealed class Tribes : IFeature
         _book = null;
         _readFrom = null;
         _armour = null;
+        _soughtArmour = false;
         _heard.Reset();
         _changed = false;
         _raiding = null;
@@ -453,10 +455,24 @@ internal sealed class Tribes : IFeature
 
     // ---- armour ----
 
+    /// <summary>It knows what each piece is worth. On a dedicated server only the original of the player has it, if the server loads that at all.</summary>
+    private PlayerArmourSystem FindArmour()
+    {
+        if (!Server.IsDedicated)
+            return LocalPlayer.GameObject.GetComponentInChildren<PlayerArmourSystem>(true);
+        if (_soughtArmour || Players.Count == 0)
+            return null;
+        _soughtArmour = true; // It looks through everything, so once.
+        var found = Resources.FindObjectsOfTypeAll<PlayerArmourSystem>().FirstOrDefault(a => a != null && a._armourPieces is { Count: > 0 });
+        if (found == null)
+            CoreLog.Info("tribes: the server does not know what armour is worth, nobody is afraid of it");
+        return found;
+    }
+
     private void ReadArmour()
     {
         if (_armour == null)
-            _armour = LocalPlayer.GameObject.GetComponentInChildren<PlayerArmourSystem>(true);
+            _armour = FindArmour();
         if (_armour == null)
             return;
         if (_bestRating <= 0f)

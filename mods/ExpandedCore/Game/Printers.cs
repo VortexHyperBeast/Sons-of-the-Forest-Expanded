@@ -147,7 +147,7 @@ internal sealed class Printers : IFeature
     public void Update(float now)
     {
         // The host's printers go on for the others while this player has something open.
-        if (!PlayerView.IsThere || !Session.Ready || (!Registered && !LocalPlayer.IsInWorld))
+        if (!PlayerView.IsThere || !Session.Ready || (!Registered && !PlayerView.MayPrepare))
             return;
         if (!Registered)
         {

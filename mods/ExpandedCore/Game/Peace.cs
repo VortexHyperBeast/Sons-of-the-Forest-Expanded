@@ -311,11 +311,15 @@ internal sealed class Peace : IFeature
     {
         if (!Session.Ready || !PlayerView.IsThere)
             return;
-        Doing = "cloth and map";
-        Cloth.Update(now, Session.State.Get(ClothsName));
-        PeaceMap.Update(now, Session.State.Get(CampsName), Session.State.Get(CrowdsName), Session.State.Get(GuardsName), Session.State.Get(PleaName));
-        AllyCloth.Update(now);
-        PeaceCall.Input(now);
+        if (!Server.IsDedicated)
+        {
+            Doing = "cloth and map";
+            Cloth.Update(now, Session.State.Get(ClothsName));
+            PeaceMap.Update(now, Session.State.Get(CampsName), Session.State.Get(CrowdsName), Session.State.Get(GuardsName), Session.State.Get(PleaName));
+            AllyCloth.Update(now);
+            PeaceCall.Input(now);
+        }
+
         if (BoltNetwork.isClient)
             return;
         if (!Usable || Tribes.Book == null)

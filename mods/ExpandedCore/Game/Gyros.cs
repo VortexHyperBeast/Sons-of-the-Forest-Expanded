@@ -209,6 +209,9 @@ internal sealed partial class Gyros : IFeature
     {
         if (Views.Count == 0)
             return false;
+        // Its players are anywhere.
+        if (Server.IsDedicated)
+            return true;
         var me = LocalPlayer.Transform.position;
         foreach (var view in Views.Values)
         {
@@ -281,6 +284,9 @@ internal sealed partial class Gyros : IFeature
     /// <summary>Somebody took away what one stood on. Only near this player, elsewhere the world is not solid.</summary>
     private static void CheckFloors()
     {
+        // A server cannot tell what is solid around it: the next flight finds out.
+        if (Server.IsDedicated)
+            return;
         foreach (var view in Views.Values)
         {
             if (!view.Data.Built || view.Data.Moving || view.Falling || view.Data.Seats[Gyro.Pilot] != null || (view.Position - LocalPlayer.Transform.position).sqrMagnitude > FloorKnownWithin * FloorKnownWithin)
@@ -364,7 +370,7 @@ internal sealed partial class Gyros : IFeature
 
     public bool Prepare()
     {
-        if (!Session.Ready || !PlayerView.MayPrepare || LocalPlayer.Transform == null || !MapArt.Ready())
+        if (!Session.Ready || !PlayerView.MayPrepare || !PlayerView.IsThere || !MapArt.Ready())
             return false;
         _inWorldSince = Time.realtimeSinceStartup;
         _doing = "makes the model";

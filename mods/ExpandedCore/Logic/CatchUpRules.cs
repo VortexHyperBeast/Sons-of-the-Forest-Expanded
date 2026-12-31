@@ -54,6 +54,17 @@ public static class CatchUpRules
         return new string(letters);
     }
 
+    /// <summary>What is found in either of two such texts. For a server that does not know the places itself.</summary>
+    /// <returns>The new one alone when nothing was known or the game's list has another length now; null when it is no such text.</returns>
+    public static string Join(string known, string fresh)
+    {
+        if (string.IsNullOrEmpty(fresh) || fresh.Length > 500 || Unpack(fresh, fresh.Length * 4) is not { } found)
+            return null;
+        if (Unpack(known, found.Length) is not { } before)
+            return fresh;
+        return Pack(found.Zip(before, (a, b) => a || b).ToList());
+    }
+
     /// <returns>Null when it does not fit to this number of places.</returns>
     public static bool[] Unpack(string text, int count)
     {

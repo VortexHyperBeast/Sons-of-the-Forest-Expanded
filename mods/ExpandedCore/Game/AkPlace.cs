@@ -78,14 +78,19 @@ internal static class AkPlace
         LocalPlayer.Inventory.AddItem(AkItem.Rounds, AkRules.FoundRounds, true, false, null);
     }
 
+    /// <summary>What was found and taken, from the world. All that a dedicated server has to do here.</summary>
+    public static void UpdateHost()
+    {
+        if (!Host || _readFrom == null)
+            return;
+        Finds.Read(_readFrom);
+        _readFrom = null;
+        Share();
+    }
+
     public static void Update(float now)
     {
-        if (Host && _readFrom != null)
-        {
-            Finds.Read(_readFrom);
-            _readFrom = null;
-            Share();
-        }
+        UpdateHost();
 
         if (_have || !Settings.AssaultRifleOn || (!_test && LocalPlayer.Inventory.Owns(AkItem.Id)))
         {
