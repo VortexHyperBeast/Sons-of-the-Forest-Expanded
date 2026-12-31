@@ -89,6 +89,7 @@ public static class Settings
     public static ConfigEntry<bool> MeltCollectors;
     public static ConfigEntry<string> SolarSound;
     public static KeybindConfigEntry ReportKey;
+    public static KeybindConfigEntry HelpKey;
     public static ConfigEntry<string> ItemsLogs;
     public static ConfigEntry<string> ItemsSticks;
     public static ConfigEntry<string> ItemsRocks;
@@ -132,9 +133,12 @@ public static class Settings
     internal static RiverSpeed RiverSpeed => RiverSpeeds.Of(BoltNetwork.isClient ? SharedText("riverLogs") : RiverLogs.Value);
     internal static bool PrintersOn => Shared("printers", HomePrinters);
 
+    /// <summary>All entries by their names in the file.</summary>
+    internal static ConfigCategory Category { get; private set; }
+
     internal static void Init()
     {
-        var category = ConfigSystem.CreateFileCategory("ExpandedCore", "Sons of the Forest Expanded", "ExpandedCore.cfg");
+        var category = Category = ConfigSystem.CreateFileCategory("ExpandedCore", "Sons of the Forest Expanded", "ExpandedCore.cfg");
         OnlyAllowed = category.CreateEntry("only_allowed_players", false, "Only allowed players",
             "Host: only players on your list may join. When you switch it on in a running game, everybody who is playing is added to the list. More: \"Allow players in game\" in this mod's menu.");
         Backups = category.CreateEntry("backups", true, "Back up worlds",
@@ -324,6 +328,8 @@ public static class Settings
             return entry;
         }
 
+        HelpKey = category.CreateKeybindEntry("help_key", EInputKey.f10, "Help page",
+            "Everything this mod can do, with its keys and buttons. Also in the pause menu and in the main menu.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
             "Saves a small report to UserData/ExpandedCore/reports. It holds no names, accounts or folders.");
     }

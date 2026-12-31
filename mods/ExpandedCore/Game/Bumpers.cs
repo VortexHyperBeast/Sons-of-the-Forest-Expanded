@@ -18,7 +18,7 @@ internal static class Bumpers
     public static bool InCart => Carts.Around.Any(c => c.Alive && c.HasMe);
 
     /// <summary>On foot or on the ground, no window, nothing in the arms that the bumpers turn.</summary>
-    public static bool Free => LocalPlayer.IsInWorld && Time.timeScale > 0f && (Sons.Input.InputSystem.InputMapping.@default.enabled || Team.IsDown)
+    public static bool Free => LocalPlayer.IsInWorld && Time.timeScale > 0f && !Sons.Input.InputSystem.GetState(InputState.Console) && (Sons.Input.InputSystem.InputMapping.@default.enabled || Team.IsDown)
                                && !MapScreen.IsBusy && !TradeScreen.IsBusy && !CartScreen.IsBusy && !KelvinScreen.IsOpen
                                && !InCart && !GyroPlacer.Active && CartItems.Carried().Item == 0;
 }

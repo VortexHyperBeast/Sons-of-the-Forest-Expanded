@@ -24,6 +24,8 @@ public static class PauseBar
         public RectTransform Rt;
         public TextMeshProUGUI T;
         public GameObject Src;
+        // A page of ours instead of a button of the game.
+        public Action Go;
         public float Hover;
         public bool Over, Right;
     }
@@ -70,6 +72,7 @@ public static class PauseBar
 
     public static void Hide()
     {
+        Own(false);
         if (_bar) _bar.gameObject.SetActive(false);
     }
 
@@ -128,6 +131,12 @@ public static class PauseBar
                 if (b.name == "BackButton") continue;
                 Tabs.Add(MakeTab(band.transform, b.gameObject, false));
             }
+        if (HelpPage.Available)
+        {
+            var help = MakeTab(band.transform, null, false);
+            help.Go = () => HelpPage.Open();
+            Tabs.Add(help);
+        }
         var quit = panel.Find("BottomMenuPanel/RightPanel/QuitButton");
         if (quit) _quit = MakeTab(band.transform, quit.gameObject, true);
         var back = left ? left.Find("BackButton") : null;
@@ -193,9 +202,9 @@ public static class PauseBar
     {
         foreach (var t in Tabs)
         {
-            var on = t.Src && t.Src.activeSelf;
+            var on = t.Go != null || t.Src && t.Src.activeSelf;
             t.T.gameObject.SetActive(on);
-            if (on) t.T.text = Name(t.Src);
+            if (on) t.T.text = t.Go != null ? "Help" : Name(t.Src);
         }
         if (_quit != null && _quit.Src) _quit.T.text = Name(_quit.Src);
         var shown = Tabs.Where(t => t.T.gameObject.activeSelf).ToList();
@@ -243,8 +252,24 @@ public static class PauseBar
         return System.Text.RegularExpressions.Regex.Replace(s ?? "", "<[^>]*>", "").Trim();
     }
 
+    // The help tab is chosen with the gamepad: the game keeps one of its own buttons selected, and A must not press that one.
+    static bool _ours;
+
+    static void Own(bool on)
+    {
+        if (_ours == on) return;
+        _ours = on;
+        if (EventSystem.current) EventSystem.current.sendNavigationEvents = !on;
+    }
+
     static void Press(Tab t)
     {
+        if (t?.Go != null)
+        {
+            Own(false);
+            t.Go();
+            return;
+        }
         if (t?.Src && t.Src.GetComponent<Button>() is { } b && b.interactable) b.onClick.Invoke();
     }
 
@@ -253,9 +278,13 @@ public static class PauseBar
     {
         if (!_bar) return;
         var pm = PauseMenu._instance;
-        var up = pm && PauseMenu.IsActive && pm.Pointer == _menu && !pm._optionsMenuActive && !pm._playersMenuActive && !pm._saveMenuActive && !pm._loadMenuActive;
+        var up = pm && PauseMenu.IsActive && pm.Pointer == _menu && !pm._optionsMenuActive && !pm._playersMenuActive && !pm._saveMenuActive && !pm._loadMenuActive && !HelpPage.IsBusy;
         if (_bar.gameObject.activeSelf != up) _bar.gameObject.SetActive(up);
-        if (!up) return;
+        if (!up)
+        {
+            Own(false);
+            return;
+        }
         if (_fresh && _bar.gameObject.activeInHierarchy)
         {
             _fresh = false;
@@ -270,7 +299,7 @@ public static class PauseBar
         foreach (var t in shown.Append(_quit).Append(_back))
         {
             if (t == null) continue;
-            t.Over = Application.isFocused && RectTransformUtility.RectangleContainsScreenPoint(t.Rt, p, null) || sel && t.Src && sel == t.Src;
+            t.Over = Application.isFocused && RectTransformUtility.RectangleContainsScreenPoint(t.Rt, p, null) || !_ours && sel && t.Src && sel == t.Src;
         }
 
         // Q / E and the shoulders step through the tabs, Enter opens the page. (A gamepad's A presses what is selected, as usual.)
@@ -281,18 +310,23 @@ public static class PauseBar
             var step = 0;
             if (k != null && k.qKey.wasPressedThisFrame || pad != null && pad.leftShoulder.wasPressedThisFrame) step = -1;
             if (k != null && k.eKey.wasPressedThisFrame || pad != null && pad.rightShoulder.wasPressedThisFrame) step = 1;
+            // (On the help tab the stick's way through the game's buttons is closed, so the D-pad steps too.)
+            if (_ours && pad != null && step == 0) step = (pad.dpad.right.wasPressedThisFrame ? 1 : 0) - (pad.dpad.left.wasPressedThisFrame ? 1 : 0);
             if (step != 0)
             {
                 _at = _at < 0 ? step > 0 ? 0 : shown.Count - 1 : (_at + step + shown.Count) % shown.Count;
-                if (pad != null && pad.wasUpdatedThisFrame && EventSystem.current) EventSystem.current.SetSelectedGameObject(shown[_at].Src);
+                if (pad != null && pad.wasUpdatedThisFrame && EventSystem.current && shown[_at].Src) EventSystem.current.SetSelectedGameObject(shown[_at].Src);
             }
-            if (_at >= 0 && _at < shown.Count && k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame)) Press(shown[_at]);
+            var a = _ours && pad != null && pad.buttonSouth.wasPressedThisFrame;
+            if (_at >= 0 && _at < shown.Count && (a || k != null && (k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame))) Press(shown[_at]);
         }
 
         // The mark under the tab in hand: the one pointed at, else the one chosen with the keys.
         var over = shown.FindIndex(t => t.Over);
         if (over >= 0) _at = over;
         var cur = _at >= 0 && _at < shown.Count ? shown[_at] : null;
+        // (Last: a page that A just opened has closed that way itself.)
+        if (!HelpPage.IsBusy) Own(cur?.Go != null && Sons.Input.InputSystem.IsGamePad);
         _mark.gameObject.SetActive(cur != null);
         var goalX = cur?.Rt.anchoredPosition.x ?? _markX;
         var goalW = cur != null ? cur.Rt.sizeDelta.x - 24 : _markW;
@@ -317,6 +351,7 @@ public static class PauseBar
     // The world left: the next pause menu is a new one.
     public static void Clear()
     {
+        Own(false);
         Tabs.Clear();
         _quit = _back = null;
         _bar = null;

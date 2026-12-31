@@ -188,8 +188,10 @@ internal sealed class Session : IFeature
         if (now < _nextSettings)
             return;
         _nextSettings = now + SettingsEvery;
-        if (!BoltNetwork.isClient)
-            Settings.Publish(State);
+        if (BoltNetwork.isClient)
+            return;
+        Settings.Publish(State);
+        Help.Publish(State);
     }
 
     // ---- host ----

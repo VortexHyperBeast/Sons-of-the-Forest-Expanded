@@ -103,6 +103,7 @@ More in `READ-ME-FIRST.txt` inside the zip.
 | Torch in the left hand | `J` | Choose it in the inventory |
 | Take missing things from storage | `F` | Left stick; hold `RB` while building |
 | Next recipe from storage | `Y` | Right stick |
+| Help page: everything the mod can do | `F10` | Help in the pause menu |
 | Bug report (no names or folders in it) | `F8` | |
 
 Trading and storing the Knight V use the game's own interact button. Keys can be changed in the settings. The whole list: [docs/CONTROLS.md](docs/CONTROLS.md).

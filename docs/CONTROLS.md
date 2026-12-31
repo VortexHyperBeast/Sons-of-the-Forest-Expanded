@@ -20,7 +20,7 @@ Every key and button of the mod, when it works, and why it does not clash. The h
 | Take the gyrocopter's page, the AK-74; put the Knight V away | `E` | `A` | The line or sign is there |
 | Printer at home: next printer | `X` | `X` | At a laptop with more than one printer |
 | Bug report | `F8` (`report_key`) | Button in the mod's settings | |
-| Help page | `F10` (`help_key`) | From the pause menu | Being built in a thread of its own |
+| Help page | `F10` (`help_key`) | HELP in the pause menu | In the world, the pause menu and the main menu; not in another window |
 
 `LB` and `RB` held (0.4 s) count only alone, on foot or on the ground, without a window, with nothing in the arms and not while the gyrocopter is being placed (`Bumpers.cs`, `Logic/PadHold.cs`).
 
@@ -59,6 +59,9 @@ Every key and button of the mod, when it works, and why it does not clash. The h
 | All of it | Right button | `X` |
 | Page, scroll | Click, wheel | `LB` `RB`, `LT` `RT` |
 | Close | `E` or `Esc` (Kelvin's list also `K`) | `B` |
+
+## Help page
+`Q` `E`, `LB` `RB` or up and down: group. Wheel, `W` `S` or a stick: scroll. `Esc`, `F10` or `B`: close, only the page.
 
 ## Menus
 Pause menu: `Q` `E` or `LB` `RB` between the tabs, `Enter` or `A` opens. Character choice: arrow keys, `A` `D`, the mouse or the right stick turn the character.
