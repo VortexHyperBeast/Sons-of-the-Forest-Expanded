@@ -1,3 +1,4 @@
+using TheForest.Utils;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -76,7 +77,7 @@ internal static class StoragePrompt
 
     public static void NextKey() => _next = Visible && !Typing;
 
-    private static bool Typing => Sons.Input.InputSystem.GetState(Sons.Input.InputState.Chat) || Sons.Input.InputSystem.GetState(Sons.Input.InputState.Console) || Sons.Input.InputSystem.GetState(Sons.Input.InputState.TextInput);
+    private static bool Typing => Sons.Input.InputSystem.GetState(InputState.Chat) || Sons.Input.InputSystem.GetState(InputState.Console) || Sons.Input.InputSystem.GetState(InputState.TextInput);
 
     public static bool TakePressed() => Once(ref _take) || PadPressed();
 
