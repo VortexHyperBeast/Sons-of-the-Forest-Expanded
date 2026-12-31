@@ -7,8 +7,6 @@ core costreset
 core solar set quieter30
 core solar place
   wait 5
-# Does the game itself update the panel's sound (nothing but the placing so far)
-  core solar game
 # The grid hum is the game's own, if the panel is on a grid: copy the lines
   core solar report plain
 # The battery upgrade's hum
@@ -28,4 +26,6 @@ core solar place
     core solar battery
     wait 3
     core solar report
+# Did the game itself update a panel's sound (the test's own calls are not counted). Last, so that it skips nothing
+core solar game
 core cost

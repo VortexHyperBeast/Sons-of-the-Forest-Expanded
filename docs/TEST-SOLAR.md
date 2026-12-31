@@ -11,7 +11,7 @@ The game starts both in `SolarPanel.UpdateSfx`, which the panel's `Refresh` call
 What test-run420 proved: the game's method starts the battery loop when the **test** calls it, and the volume it wrote was read back right. It did not show that the game calls it, and never looked at the grid loop (which stayed at full volume).
 
 ## Solo: `console host alone`, then `console run solar-solo.txt`
-1. `core solar game` PASS: the game itself updates the panel's sound.
+1. `core solar game` (near the end) PASS: the game itself updates the panel's sound.
 2. Every `core solar` line says PASS. For every loop that plays, "after" is "before" x 0.0316 at Quieter30, equal at AsInGame, 0 when Silent.
 3. **Copy the first `report plain`**: it says whether the grid loop plays on a fresh panel, or why not (no grid, not at work). If it never plays, the loop still has to be measured on a wired panel.
 4. `core cost` (the whole mod's time; the solar line itself is about 0.005 ms).
