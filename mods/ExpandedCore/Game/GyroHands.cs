@@ -223,7 +223,8 @@ internal sealed partial class Gyros
             GetOff(_ridden, tell: true);
     }
 
-    private static float Height(View view) => view.Mine ? view.Flight.Height : view.Pose.Position.Y - view.Solid.Floor(view.Pose.Position).Height;
+    /// <summary>A parked one is solid, the look down would find itself.</summary>
+    private static float Height(View view) => view.Mine ? view.Flight.Height : !view.Moves ? 0f : view.Pose.Position.Y - view.Solid.Floor(view.Pose.Position).Height;
 
     /// <param name="tell">False: the host knows it already.</param>
     /// <param name="placed">The game has put the player somewhere already.</param>
@@ -281,7 +282,7 @@ internal sealed partial class Gyros
             if (view.Health <= 0f)
                 text += "\nThe engine is broken. Glide down and repair it with Duct Tape.";
             else if (_seat == Gyro.Pilot && now < _ridingSince + HelpFor)
-                text = $"{GyroHud.Key(keys.PrimaryAction)} more power   {GyroHud.Key(keys.SecondaryAction)} less   {GyroHud.Key(keys.Drop)} get off, in the air hold it\nGive full power, let it roll, and pull back a little.\n{text}";
+                text = $"{GyroHud.Key(keys.PrimaryAction)} more power   {GyroHud.Key(keys.SecondaryAction)} less   {GyroHud.Key(keys.Drop)} get off, in the air hold it\nGive full power on even ground or downhill, let it roll, and pull back a little.\n{text}";
             _hudText = text;
         }
 
