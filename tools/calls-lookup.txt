@@ -2,3 +2,7 @@
 # "callers <regex>" prints which methods call them, "fields <regex>" also numbers, fields and branches
 fields Sons\.Ai\.Vail\.VailZoneBase::(GetPopulation|SpawnActor|OnAddActor)
 callers Sons\.Ai\.Vail\.VailWorldSimulation::FamilyCount
+.*\.PauseMenu::.*
+callers .*\.PauseMenu::(Close|Open|Toggle|Hide|Show|OnBack|Resume).*
+Sons\.Input\.InputActionMapState::.*
+Sons\.Input\.InputSystem::(SetState|GetState|RefreshState|Apply.*)
