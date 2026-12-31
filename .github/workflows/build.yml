@@ -130,14 +130,14 @@ jobs:
           ./TEST-TRAPS.md
           ./TEST-VIEW-RIVER.md
           ./THIRD-PARTY-NOTICES.md
+          ./ak-guest.txt
+          ./ak-host.txt
+          ./ak-solo.txt
           ./ally.ps1
           ./basics-solo.txt
           ./batch-round.txt
           ./build.txt
           ./carry-solo.txt
-          ./ak-guest.txt
-          ./ak-host.txt
-          ./ak-solo.txt
           ./carts-guest.txt
           ./carts-host.txt
           ./carts-solo.txt
