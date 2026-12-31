@@ -3,7 +3,7 @@
   "id": "ExpandedMenus",
   "name": "Expanded Menus",
   "author": "VortexHyperBeast",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Clean, modern menus and a choice of your character before you join. Menu look based on Modern UI by sotf-mods.com (MIT).",
   "loaderVersion": "0.8.6",
   "platform": "Client",
