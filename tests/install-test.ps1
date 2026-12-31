@@ -31,10 +31,19 @@ function Test-Step([string]$Expect, [string[]]$Arguments, [string]$What) {
     $out = (& $shell -NoProfile -ExecutionPolicy Bypass -File "$package/install.ps1" @Arguments 2>&1 | Out-String).Trim()
     Check ($out -match $Expect) "$What -> $($out -replace '\s+', ' ')"
 }
+# Windows PowerShell mangles quotes on their way to cmd, so the whole line goes over as it is.
+function Invoke-Cmd([string]$Line) {
+    $info = New-Object Diagnostics.ProcessStartInfo 'cmd.exe', "/s /c `"$Line 2>&1`""
+    $info.UseShellExecute = $false; $info.RedirectStandardOutput = $true
+    $process = [Diagnostics.Process]::Start($info)
+    $text = $process.StandardOutput.ReadToEnd()
+    $process.WaitForExit()
+    return $text.Trim()
+}
 # The real double-click way: cmd starts Install.cmd, the answers come from a file.
 function Test-Cmd([string]$Expect, [string[]]$Answers, [string]$What) {
     $input_ = Join-Path $root 'answers.txt'; Set-Content $input_ $Answers -Encoding ASCII
-    $out = (cmd.exe /s /c "`"`"$package\Install.cmd`" -SteamRoot `"$steam`" < `"$input_`"`"" 2>&1 | Out-String).Trim()
+    $out = Invoke-Cmd "`"$package\Install.cmd`" -SteamRoot `"$steam`" < `"$input_`""
     Check ($out -match $Expect) "$What -> $($out -replace '\s+', ' ')"
 }
 function Get-Installed { @($files | Where-Object { Test-Path -LiteralPath "$game/$_" }).Count }
@@ -79,7 +88,7 @@ Test-Step 'not installed, nothing was changed' ($auto + '-Action', 'remove') 're
 Test-Step 'there is no SonsOfTheForest\.exe' '-Game', $saves, '-Yes' 'a wrong folder'
 Test-Step 'the game was not found' '-SteamRoot', "$root/none", '-Yes' 'no game'
 Test-Cmd 'DONE: version' $(, 'y') 'install again after removal'
-$out = (cmd.exe /s /c "`"`"$package\Install.cmd`" -SteamRoot `"$root\none`" < `"$root\answers.txt`"`"" 2>&1 | Out-String)
+$out = Invoke-Cmd "`"$package\Install.cmd`" -SteamRoot `"$root\none`" < `"$root\answers.txt`""
 Check ($out -match 'Game folder' -and $out -match 'no SonsOfTheForest\.exe in that folder') 'asks for the folder when the game is not found'
 # As a friend's PC has it: Steam's place in the registry. Only where there is no Steam at all (the build machine).
 $key = 'HKCU:\Software\Valve\Steam'
@@ -93,7 +102,7 @@ if (-not (Test-Path $key)) {
 }
 # Unzipped only Install.cmd (started from inside the zip).
 New-Item -ItemType Directory "$root/alone" | Out-Null; Copy-Item "$package/Install.cmd" "$root/alone"
-$out = (cmd.exe /s /c "`"`"$root\alone\Install.cmd`" < `"$root\answers.txt`"`"" 2>&1 | Out-String)
+$out = Invoke-Cmd "`"$root\alone\Install.cmd`" < `"$root\answers.txt`""
 Check ($out -match 'Unzip the whole download first') 'Install.cmd alone says to unzip'
 if ($script:failed) { Write-Output "$script:failed steps failed"; exit 1 }
 Write-Output 'all steps passed'
