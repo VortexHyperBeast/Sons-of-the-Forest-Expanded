@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Sons.Ai.Vail;
 using Sons.Gameplay;
 using UnityEngine;
@@ -18,11 +19,15 @@ internal static class KelvinJobs
     private const float LongestRest = 150f;
     private const float BaseWithin = 25f;
     private const float RemembersTree = 60f;
+    private const double MostTreesMs = 2;
     private const int FillHolder = (int)Robby.DropLocationType.FillHolder, GiveToMe = (int)Robby.DropLocationType.GiveToMe;
 
     public sealed record Choice(JobStep Step, string Name);
 
     private static readonly Dictionary<IntPtr, (bool Spared, float Until)> Trees = new();
+    private static int _treesFrame;
+    private static double _treesMs;
+    private static bool _treesFree;
     private static JobList _list = new();
     private static string _owner; // Key of the player who started it.
     private static bool _ours, _repair, _skips;
@@ -309,17 +314,26 @@ internal static class KelvinJobs
     // ---- trees ----
 
     /// <summary>He does not cut trees at the walls, at a tree symbol on the map, or next to enemies.</summary>
-    public static bool Spares(IntPtr tree, Vector3 place)
+    /// <param name="all">Look at every tree, however long it takes: for tests.</param>
+    public static bool Spares(IntPtr tree, Vector3 place, bool all = false)
     {
         if (Kelvin.EnemyFrom(place) < KelvinRules.KeepsFromEnemies)
             return true;
         var now = Time.realtimeSinceStartup;
         if (Trees.TryGetValue(tree, out var known) && now < known.Until)
             return known.Spared;
+        if (_treesFrame != Time.frameCount)
+            (_treesFrame, _treesMs, _treesFree) = (Time.frameCount, 0, false);
+        // The game asks for every tree around him in one frame. Once he has one to cut, the rest can wait for his next search.
+        if (!all && _treesFree && _treesMs > MostTreesMs)
+            return true;
+        var clock = Stopwatch.GetTimestamp();
         if (Trees.Count > 400)
             Trees.Clear();
         var spared = IsMarked(place) || Homestead.IsNear(place + Vector3.up, KelvinRules.KeepsFromBase);
         Trees[tree] = (spared, now + RemembersTree);
+        _treesMs += (Stopwatch.GetTimestamp() - clock) * 1000.0 / Stopwatch.Frequency;
+        _treesFree |= !spared;
         if (spared)
             Kelvin.Count.Spared++;
         return spared;
@@ -396,7 +410,7 @@ internal static class KelvinJobs
         {
             if (near[i] == null)
                 continue;
-            if (Spares(near[i].Pointer, near[i]._position))
+            if (Spares(near[i].Pointer, near[i]._position, true))
                 spared++;
             else
                 can++;

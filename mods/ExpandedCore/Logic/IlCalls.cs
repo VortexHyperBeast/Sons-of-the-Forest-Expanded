@@ -67,12 +67,14 @@ public static class IlCalls
     private sealed class Walk
     {
         private const int Most = 40000; // Never reached, but a generic method that calls itself with ever larger types would not end.
+        private static readonly string[] Hidden = { "GetEnumerator", "MoveNext", "get_Current", "Dispose", "get_Count", "CopyTo", "Equals", "GetHashCode", "Compare", "CompareTo" };
         private const BindingFlags Own = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
         private readonly Func<Assembly, bool> _wanted;
         private readonly HashSet<MethodBase> _done = new();
         private readonly HashSet<Type> _types = new();
         private readonly Queue<MethodBase> _toRead = new();
+        private Assembly _ours;
         private int _compiled;
 
         public Walk(Func<Assembly, bool> wanted) => _wanted = wanted;
@@ -81,6 +83,7 @@ public static class IlCalls
         {
             foreach (var method in methods)
             {
+                _ours = method.Module.Assembly;
                 Read(method);
                 while (_toRead.TryDequeue(out var next))
                     Read(next);
@@ -118,8 +121,8 @@ public static class IlCalls
                     Prepare(maker);
             }
 
-            // What a generic method calls depends on its types, so it is not compiled either.
-            if (Prepare(called) && isGeneric)
+            // What a generic method calls depends on its types, so it is not compiled either. Our constructors are not among the methods asked for.
+            if (Prepare(called) && (isGeneric || (called.IsConstructor && type.Assembly == _ours)))
                 _toRead.Enqueue(called);
         }
 
@@ -139,8 +142,8 @@ public static class IlCalls
                 if (!hasNumbers && !_wanted(type.Assembly))
                     return;
                 // Compiled only. It still runs when the type is used for the first time.
-                if (type.TypeInitializer is { } first)
-                    Prepare(first);
+                if (type.TypeInitializer is { } first && Prepare(first) && type.Assembly == _ours)
+                    _toRead.Enqueue(first);
                 if (hasNumbers && !type.IsInterface && !_wanted(type.Assembly))
                     AddHidden(type);
             }
@@ -151,7 +154,7 @@ public static class IlCalls
         {
             foreach (var method in type.GetMethods(Own))
             {
-                if (method.IsVirtual || !type.IsVisible)
+                if (method.IsVirtual && (!type.IsVisible || Hidden.Any(name => method.Name.EndsWith(name))))
                     Add(method);
             }
 
