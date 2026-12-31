@@ -105,6 +105,7 @@ New feature: a class that is an `IFeature`, added in `CoreMod.AddParts` with its
 
 - Heads, arms and clothes of players are loaded one by one (`Addressables.InstantiateAsync` with the number in `PlayerRace` or `ClothingPiece`) and come without bones: `SkinnedMeshBoneRemapCache.CachedBonePaths` has their names, `sharedMesh.bindposes` where they were. All fit one body, feet at 0, face along z (checked in the files of the server).
 - The title scene is shown at a fixed exposure of 10.5 without depth of field; its lights have 400 to 24000 candela.
+- Loose things count for the game's limit (`SpawnedObjectManager`) only through the script `SpawnedObjectTag` on them, which puts them on the list in `OnEnable` (read). Things made by `items scatter` were never counted, and `items clear` could not remove them (round of test-run420): the higher limits of `ItemLimits.cs` are **unproven**. Cause open; `items scatter` now says how many things carry the script.
 - `VailWorldSimulation._actors` = everybody, with or without a body; `Wild.Find` looks through it, so not often (read).
 - `StructureDestructionManager._structureHealth` only has pieces that were hit; all others are whole (read).
 - `SaveGameManager.Save` never throws: whether a save was written shows only in the file (read). A guest's save is `CoopSaveUtils.SavePlayerData()`.
