@@ -1,4 +1,6 @@
-Sons\.Physics\.WaterLevelSensor
-.*\.FloatController
-.*Water(Zone|Volume|Utilit|Surface|Sensor|Level|Data).*
-.*Stream(Zone|Collider|Builder|Data|Water).*
+# Game types to print in the build log when the commit message has [api]
+# "names <regex>" prints only the type names
+Construction\.ConstructionManager/InputModes
+.*\.ItemStorageController
+.*\.CookingRecipe
+Construction\.ModuleState

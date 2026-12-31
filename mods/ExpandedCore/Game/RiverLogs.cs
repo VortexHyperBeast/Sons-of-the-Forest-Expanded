@@ -34,6 +34,8 @@ internal sealed class RiverLogs : IFeature
         public bool InRiver;
         public float Last;
         public RiverRules Rules = new();
+        public IntPtr StreamOf; // The water it was in at the last look.
+        public Vector3 Stream; // Down that river, zero in a lake.
 
         // For tests.
         public Vector3 From;
@@ -205,6 +207,8 @@ internal sealed class RiverLogs : IFeature
             return null;
         var flow = log.Water.CachedWaterSurfaceVelocity;
         var normal = log.Water.CachedWaterNormal;
+        if (RiverRules.IsFlat(normal.x, normal.z) && Flat(flow) < 0.05f)
+            flow = DownTheRiver(log);
         if (!log.Rules.Flow(flow.x, flow.z, normal.x, normal.z, seconds))
             return null;
         if (!log.InRiver)
@@ -234,6 +238,26 @@ internal sealed class RiverLogs : IFeature
         if (log.Rules.Steer(speed.x, speed.y, speed.z, wanted, log.Physics.drag, seconds, surface - place.y) is { } next)
             log.Physics.velocity = new Vector3(next.X, next.Y, next.Z);
         return null;
+    }
+
+    /// <summary>Some pieces of a river are flat, also several in a row. There its box still looks down the river.</summary>
+    private static Vector3 DownTheRiver(Floating log)
+    {
+        var water = log.Water.LastWaterCollider;
+        if (water == null)
+            return Vector3.zero;
+        if (water.Pointer != log.StreamOf)
+        {
+            log.StreamOf = water.Pointer;
+            var way = RiverRules.IsRiver(water.name) ? water.transform.forward : Vector3.zero;
+            way.y = 0f;
+            log.Stream = way.normalized;
+        }
+
+        // It may still name the river when the log already is in the lake behind it.
+        if (log.Stream == Vector3.zero || water.bounds.SqrDistance(log.Physics.position) > 1f)
+            return Vector3.zero;
+        return log.Stream;
     }
 
     private static float Depth(Vector3 place, float surface) => surface - Endnight.Environment.TerrainUtilities.GetTerrainHeight(place);
@@ -293,7 +317,7 @@ internal sealed class RiverLogs : IFeature
     {
         var logs = Swimming.Where(l => l.InRiver && l.Physics != null).ToList();
         var now = logs.Count == 0 ? new[] { "no log of this PC in a river" } : logs.Take(6).Select(l => FormattableString.Invariant(
-            $"log at {Flat(l.Physics.velocity):0.0} m/s, best {l.Best:0.0}, {Flat(l.Physics.position - l.From):0} m from its start in {l.Last - l.Since:0} s, height {l.Physics.position.y - l.From.y:0.0} m, {l.Water.CachedWaterHeight - l.Physics.position.y:0.0} m under the surface, water {Depth(l.Physics.position, l.Water.CachedWaterHeight):0.0} m deep, fastest up {l.Highest:0.0} m/s{(l.Rules.Jammed ? ", lies against something" : "")}"));
+            $"log at {Flat(l.Physics.velocity):0.0} m/s, best {l.Best:0.0}, {Flat(l.Physics.position - l.From):0} m from its start in {l.Last - l.Since:0} s, height {l.Physics.position.y - l.From.y:0.0} m, {l.Water.CachedWaterHeight - l.Physics.position.y:0.0} m under the surface, in "{(l.Water.LastWaterCollider == null ? "?" : l.Water.LastWaterCollider.name)}", water {Depth(l.Physics.position, l.Water.CachedWaterHeight):0.0} m deep, fastest up {l.Highest:0.0} m/s{(l.Rules.Jammed ? ", lies against something" : "")}"));
         return string.Join("; ", now.Concat(Ended));
     }
 

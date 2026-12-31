@@ -75,7 +75,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `base hurt 10` | host | everything built within 40 m has 10 % health, only the number |
 | `base away 200` | both | goes 200 m away from the remembered building, if possible to where no hill is in between |
 | `base seen`, `base seen NAME` | both | looks at the remembered building for 6 s and asks `core view seen` meanwhile; with a name also takes a picture |
-| `river`, `river log 2` | both | goes into the nearest flowing water; drops logs in front of this player |
+| `river`, `river log 2` | both | goes to one of 8 known rivers, the first that is deep enough for 16 m; lays logs onto it |
 | `hours 4` | host | the clock goes on by 4 hours at once |
 | `trap place spring` | host | builds that trap, 8 to 25 m away; kinds: animal, spring, mace, spin, grind, bone, swatter, uber, spear, radio |
 | `trap trigger mace`, `trap hand mace` | host, both | the nearest one goes off with nobody in it; is reset as by hand |
