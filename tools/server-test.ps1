@@ -56,6 +56,7 @@ function Tell-Logs([int]$tail) {
 function Run([string]$what, [int]$most) {
     Write-Output "==== $what"
     $before = (Lines $log).Count
+    Get-ChildItem $data -Recurse -File -Filter 'sotf_log*.txt' | Remove-Item
     $game = Start-Process "$server/SonsOfTheForestDS.exe" "-userdatapath `"$data`"" -WorkingDirectory $server -PassThru
     $end = (Get-Date).AddMinutes($most); $up = $null; $quiet = 0; $size = 0; $used = 0.0; $said = Get-Date; $again = $false
     while ((Get-Date) -lt $end -and -not $game.HasExited) {
