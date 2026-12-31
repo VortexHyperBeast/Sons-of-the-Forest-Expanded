@@ -198,7 +198,7 @@ until 10 peace kept 1
   wait 8
   ! core peace joined 1
   hours 13
-  until 30 peace joined 1
+  until 50 peace joined 1
     core peace member
     core peace saved
     # To him, so that he gets a body: he must still be of the tribe and leave the player alone

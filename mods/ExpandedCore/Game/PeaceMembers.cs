@@ -12,6 +12,7 @@ namespace ExpandedCore;
 internal static class PeaceMembers
 {
     private const float LookEvery = 5f;
+    private const float TryAgain = 30f;
 
     private static float _nextLook;
     /// <summary>For tests: the last one who came.</summary>
@@ -34,6 +35,8 @@ internal static class PeaceMembers
         var hours = Tribes.Hours;
         if (book.Due(hours) is not { } dead)
             return;
+        // The villages are only looked through while somebody can come.
+        _nextLook = now + TryAgain;
         var players = Tribes.PlayerPlaces;
         if (players.Count == 0)
             return;

@@ -39,5 +39,5 @@ Gestures, a horn as an item to craft. War is declared by attacking, there is no 
 - Does food dropped by a guest count? Does it have a `PickUp` with physics on the host?
 - Do guards walk to the players and stay with them, without jerking?
 - U is free in the game (from a list of its keys on the web). Is the horn heard from where it was blown?
-- Does a new member stay in his village, also after loading, and does the game count him there? Does the game itself fill up its villages too (then they get slightly fuller, never over 12 by us)?
+- Does a new member stay in his village, also after loading, and does the game count him there? The game fills its villages by itself too, slowly and up to a number of its own per village (`CannibalVillage.Tick`, `_spawnRatePerDay`, `_maxPopulation`, read): ours come besides that and also into a village that is full for the game, but never beyond 12.
 - Is the cloth on a player's arms in the right place, and does it stay out of the own view?
