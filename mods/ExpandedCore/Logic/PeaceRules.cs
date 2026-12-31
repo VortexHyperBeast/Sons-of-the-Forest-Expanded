@@ -81,6 +81,33 @@ public static class PeaceRules
     /// <summary>Seconds without a look at the player before a warning counts as over.</summary>
     public const float Hesitates = 4f;
     private const float KeepsDistance = 25f;
+    /// <summary>So many dead of one tribe are remembered, the others stay gone.</summary>
+    public const int MostFallen = 10;
+    /// <summary>No camp gets more people than the largest one of the game has.</summary>
+    public const int MostInCamp = 12;
+    /// <summary>Metres to every player when somebody new appears in a camp.</summary>
+    public const float JoinsAway = 130f;
+
+    /// <summary>Hours until somebody new comes for one who died, and between two of them.</summary>
+    public static float JoinsAfter(Bond bond) => bond switch { Bond.Allied => 24f, Bond.Friendly => 48f, _ => float.PositiveInfinity };
+
+    /// <summary>The camp where somebody new lives: the nearest to where the other one died that has room and that no player is close to.</summary>
+    /// <param name="camps">Metres to where he died, people who live there, metres to the nearest player.</param>
+    /// <returns>Which one, -1 when a player is too close right now, null when there is no room anywhere.</returns>
+    public static int? HomeForNew(IReadOnlyList<(float Away, int People, float Player)> camps)
+    {
+        int? found = null;
+        for (var i = 0; i < camps.Count; i++)
+        {
+            if (camps[i].People >= MostInCamp)
+                continue;
+            found ??= -1;
+            if (camps[i].Player >= JoinsAway && (found < 0 || camps[i].Away < camps[found.Value].Away))
+                found = i;
+        }
+
+        return found;
+    }
 
     public static Bond Of(float respect) => respect >= FriendlyFrom ? Bond.Friendly : respect >= ToleratedFrom ? Bond.Tolerated : respect >= WaryFrom ? Bond.Wary : Bond.Hostile;
 

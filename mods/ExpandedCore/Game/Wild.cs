@@ -78,13 +78,14 @@ internal static class Wild
     }
 
     /// <summary>A new character of the game's own world: it walks about, is saved and gets a body when a player comes near.</summary>
-    public static WorldSimActor Spawn(VailActorTypeId type, Vector3 place)
+    /// <param name="family">0 for a new one of his own.</param>
+    public static WorldSimActor Spawn(VailActorTypeId type, Vector3 place, int family = 0)
     {
         var prefab = SonsSdk.ActorTools.GetPrefab(type);
         if (prefab == null)
             throw new InvalidOperationException($"the game has no {type}");
         var world = VailWorldSimulation.Instance();
-        var data = world.SpawnActor(prefab, place, GraphMask.everything, null, State.World, VailWorldSimulation.NewFamily(), 0);
+        var data = world.SpawnActor(prefab, place, GraphMask.everything, null, State.World, family == 0 ? VailWorldSimulation.NewFamily() : family, 0);
         if (data == null)
             return null;
         data.SetKeepAboveTerrain(true);

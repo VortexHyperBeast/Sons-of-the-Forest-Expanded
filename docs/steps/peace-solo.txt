@@ -1,4 +1,4 @@
-# One PC alone, new world (console host alone): console run peace-solo.txt, about 22 minutes
+# One PC alone, new world (console host alone): console run peace-solo.txt, about 25 minutes
 # Indented lines belong to the line above them and are skipped when it failed
 god on
 time day
@@ -183,7 +183,34 @@ core peace plea
   until 20 peace ignored
 core peace ally
 core peace saved
+# PART 16: an ally dies: a day later somebody new lives in a camp of the tribe
+enemies clear
+# Forgets the dead of the parts before
+core peace make hostile
+core peace make allied
+core peace count
+spawn MaleCannibal 1
+until 10 peace kept 1
+  core peace lose
+  until 10 peace fell 1
+  core peace saved
+  hours 12
+  wait 8
+  ! core peace joined 1
+  hours 13
+  until 30 peace joined 1
+    core peace member
+    core peace saved
+    # To him, so that he gets a body: he must still be of the tribe and leave the player alone
+    core peace visit
+    until 60 peace kept 1
+    until 15 peace cloth 1
+    core peace member
+    core peace quiet
+    picture peace-new-member at MaleCannibal
+core peace last
 core cost
+goto apart
 enemies clear
 core peace unwatch
 core tribes unwatch

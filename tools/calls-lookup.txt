@@ -1,6 +1,9 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also numbers, fields and branches
-fields Sons\.Ai\.Vail\.CannibalVillage::(GetPopulation|GetFamilyId|Spawn.*|Populate.*|Repopulate.*|Update.*|Add.*|On.*|Initialize.*)
-callers Sons\.Ai\.Vail\.VailWorldSimulation::(SpawnActor|NewFamily|RemoveActor|OnActorDied)
-Sons\.Ai\.Vail\.VailWorldSimulation::(SpawnActor|NewFamily|RemoveActor|OnActorDied|.*Repop.*|.*Respawn.*)
-callers Sons\.Ai\.Vail\.CannibalVillage::(GetPopulation|GetFamilyId)
+fields Sons\.Characters\.VailSpawner::(UpdateVillageSavedSpawner|SpawnWorldSimActor|SpawnAtSpawnPoints|.*Respawn.*)
+callers Sons\.Characters\.VailSpawner::UpdateVillageSavedSpawner
+callers .*::get_RespawnVillages
+fields .*\.CannibalVillage::.*
+callers .*\.CannibalVillage::(GetPopulation|GetFamilyId)
+fields Sons\.Ai\.Vail\.VailWorldSimulation::(RemoveExtraActors|get_RespawnVillages|.*GetPopulation.*|.*Family.*)
+fields Sons\.Ai\.Vail\.WorldSimActor::(get_IsTemporaryActor|Spawn)

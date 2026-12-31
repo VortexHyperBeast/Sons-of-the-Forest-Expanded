@@ -1,6 +1,6 @@
 # Peace with tribes (step 7)
 
-One PC, a new world: `console host alone`, then `console run peace-solo.txt` (about 22 minutes; part of `console round`). In co-op only when that works: `peace-host.txt` and `peace-guest.txt` together. Nothing of it has run in the game yet.
+One PC, a new world: `console host alone`, then `console run peace-solo.txt` (about 25 minutes; part of `console round`). In co-op only when that works: `peace-host.txt` and `peace-guest.txt` together. Nothing of it has run in the game yet.
 
 | Part | Right when |
 |---|---|
@@ -19,6 +19,7 @@ One PC, a new world: `console host alone`, then `console run peace-solo.txt` (ab
 | 13 | the player wears two bands and can take them off; a rival who sees them gets angry |
 | 14 | a red cross "Camp attacked" on the map; allies fight the attackers; "helped 1" and a gift |
 | 15 | nobody comes: "ignored 1", still allies |
+| 16 | an ally dies: nobody new after 12 hours, somebody after 25 (`joined 1` and the message); `member`: he is of the right tribe, also with a body, and wears the cloth |
 
 `peace-player-arms`: nothing dark hangs in the own view. `peace-cloth-partner` (co-op): the partner wears the bands over the jacket. `peace-camp-fight`: a fight at the camp.
 
@@ -31,3 +32,5 @@ Pictures: `peace-cloth`, `peace-cloth-big`: a dark band with one bright stripe a
 - Mercy in a real fight: beat one, walk away. Does it feel right that peace takes about six good deeds?
 - The names of the messages, and whether too many come.
 - Save, load again: `core peace status` says the same as before.
+- Save between the death of an ally and the new one, load: `core peace fell 0` still names him, and somebody comes. After saving again the new one is still in his camp.
+- In co-op (not in the step files): the guest gets the message "Somebody new has joined...", and sees the new one with his cloth when both visit the camp.

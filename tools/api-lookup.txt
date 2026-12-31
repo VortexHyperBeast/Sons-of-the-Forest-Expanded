@@ -1,5 +1,4 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Ai\.Vail\.CannibalVillage
-Sons\.Ai\.Vail\.WorldSimActor
-names .*Repop.*
+.*\.CannibalVillage
+Sons\.Characters\.VailSpawner
