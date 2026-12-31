@@ -47,7 +47,7 @@ internal sealed class Goggles : IFeature
     private static ColorAdjustments _colors;
     private static readonly List<Graphic> TheirEdge = new();
     private static readonly ThermalView Heat = new();
-    private static readonly BothPressed Bumpers = new();
+    private static readonly BothPressed BothBumpers = new();
     private static float _gameExposure;
     private static Look _shown;
     private static bool _on;
@@ -127,7 +127,7 @@ internal sealed class Goggles : IFeature
         if (!on)
             return;
         var pad = Gamepad.current;
-        if (pad != null && Bumpers.Look(pad.leftShoulder.isPressed, pad.rightShoulder.isPressed) && Playing)
+        if (pad != null && BothBumpers.Look(pad.leftShoulder.isPressed, pad.rightShoulder.isPressed) && Playing && !Bumpers.InCart)
             Switch();
         if (Wanted != _shown)
         {

@@ -16,6 +16,7 @@ internal sealed class Pings : IFeature
 
     private static readonly PingBook Book = new();
     private static readonly Dictionary<string, Ping> Shown = new();
+    private static readonly PadHold Hold = new();
     private static bool _pressed;
     private static bool _ready;
     private static string _said = "";
@@ -68,6 +69,10 @@ internal sealed class Pings : IFeature
         var pressed = _pressed;
         _pressed = false;
         if (MapScreen.IsOpen && Gamepad.current is { } pad && pad.rightStickButton.wasPressedThisFrame)
+            pressed = true;
+        // A line that offers something comes first, RB says yes to it.
+        var (held, alone) = Bumpers.Right;
+        if (Hold.Look(held, held && alone && !StoragePrompt.IsShown && CatchUp.Offer == null && Bumpers.Free, now))
             pressed = true;
         if (pressed && !CatchUp.TakeKey())
         {

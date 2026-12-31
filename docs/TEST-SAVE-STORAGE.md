@@ -45,10 +45,10 @@ Pictures: `storage-prompt`, `storage-logs`, `storage-pot`: one line at the botto
 `storage`: the guest makes a torch from the host's shelf; both want three of five sticks and only the first gets them; the guest builds with the last two; the guest takes a stick and meat out of a cart, and the meat lies on the fire. `save`: 2/2; a guest on the ground is waited for by name; a guest's save saves the world.
 
 ## Only by hand
-- Build a wall of free logs next to a full log holder: after the last log the line comes, R (left stick held) brings the next ones, and the house goes on.
+- Build a wall of free logs next to a full log holder: after the last log the line comes, F (RB held) brings the next ones, and the house goes on.
 - Cook: pot with water on the fire, open the food bag, one piece of meat in, the rest of a recipe on a shelf near by. R, then the cog. As the guest too.
 - Fire without a pot, meat in a shelf or a cart near by: open the food bag, R: the meat lies on the fire, cooks and can be taken off. X shows the next food. As the guest too.
 - A golf cart with sticks on the roof next to a blueprint: hold the build key. Then drive away and look that the numbers in it are right.
-- The keys in the inventory with keyboard and gamepad: R / left stick, X / right stick.
+- The keys in the inventory with keyboard and gamepad: F / left stick, Y / right stick.
 - Save in the pause menu as the host, and at a bed as the guest. The host's save keeps its name.
 - Load the "(shared)" save **of a test world**: everybody and everything is there.

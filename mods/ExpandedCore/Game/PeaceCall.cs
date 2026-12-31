@@ -107,7 +107,7 @@ internal static class PeaceCall
     {
         var pressed = _pressed;
         _pressed = false;
-        // On a gamepad only in the big map: outside of it both sticks belong to Virginia and Kelvin. Holding is as clear as pressing a key twice.
+        // On a gamepad only in the big map: outside of it a press of the stick is running. Holding is as clear as pressing a key twice.
         var held = MapScreen.IsOpen && Gamepad.current is { } pad && pad.leftStickButton.isPressed;
         if (!held)
             (_stickSince, _stickUsed) = (now, false);

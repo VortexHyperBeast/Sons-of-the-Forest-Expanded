@@ -10,7 +10,7 @@
 - Skills (trees, carrying, repairs, first aid), 5 levels, by doing: some blows of the axe count twice, work tires him less.
 - Remembers how each player treats him (by a hash, no account). Used to friendly tribes after a while next to them.
 - Spares trees within 3 m of a base, within 25 m of a tree symbol on the map, and near enemies.
-- List: next to him `K` or both sticks pressed; up to 8 of the game's own orders, once or again and again. A new order of a player ends it. Nothing to do for 3 minutes in a base: he does "maintain base" (`kelvin_routine`).
+- List: next to him `K` or LB held; up to 8 of the game's own orders, once or again and again. A new order of a player ends it. Nothing to do for 3 minutes in a base: he does "maintain base" (`kelvin_routine`).
 
 ## Kidnapping (`Logic/KidnapRules.cs`)
 - Kelvin down, no player within 12 m for 10 s, a hostile one within 20 m: 25 to 75 % by the tribe's hatred, at most every 5 days.
