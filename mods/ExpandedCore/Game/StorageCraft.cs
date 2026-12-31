@@ -84,18 +84,18 @@ internal sealed class StorageCraft : IFeature
 
     public void Update(float now)
     {
+        if (Session.Ready && !BoltNetwork.isClient && PlayerView.IsThere && Out.Count > 0 && now >= _nextSweep)
+        {
+            _nextSweep = now + SweepEvery;
+            Doing = "takes back";
+            TakeBack();
+        }
+
         // Not only in the plain view: the crafting mat is in the inventory, the pot behind the food bag.
         if (!Session.Ready || !PlayerView.IsPlaying)
         {
             StoragePrompt.Hide();
             return;
-        }
-
-        if (!BoltNetwork.isClient && Out.Count > 0 && now >= _nextSweep)
-        {
-            _nextSweep = now + SweepEvery;
-            Doing = "takes back";
-            TakeBack();
         }
 
         if (_waiting != null && now - _waiting.Since > LongestAnswer)
