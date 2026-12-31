@@ -23,6 +23,13 @@ menus point BLACK 3
   wait 4
   picture menus-black3
   menus face Black 3
+  menus gloss 0
+  wait 1
+  picture menus-gloss-none
+  menus gloss 3
+  wait 1
+  picture menus-gloss-more
+menus gloss 1
 menus point LATIN 1
   wait 4
   menus face Latin 1
@@ -47,6 +54,15 @@ menus point ASIAN
   wait 1
   picture menus-light-brighter
 menus light 1
+# Turned by hand he shows his back, and turns to the player again when left alone
+menus point ASIAN
+  wait 4
+  menus turn 160
+  wait 1
+  menus side back
+  picture menus-back
+  wait 9
+  menus side front
 menus point AS IN THE GAME
   wait 2
   menus face nobody

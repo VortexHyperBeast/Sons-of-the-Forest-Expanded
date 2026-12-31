@@ -35,6 +35,8 @@ internal static class Check
                 return rest is "front" or "back" ? Face.Side(rest) : "FAIL menus side front or back";
             case "light":
                 return float.TryParse(rest, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var times) ? Face.Brightness(times) : "FAIL menus light 1.5";
+            case "gloss":
+                return float.TryParse(rest, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var glint) ? Face.Gloss(glint) : "FAIL menus gloss 1";
             case "character":
                 if (rest == "")
                     return $"INFO {Looks.Clean(Config.Character.Value)}";
@@ -50,7 +52,7 @@ internal static class Check
             case "bar":
                 return PauseBar.Visible ? "PASS the pause bar is shown" : "FAIL the pause bar is not shown";
             default:
-                return "FAIL menus status, errors, cave, title, press X, point X, face X (or nobody), turn X, side front (or back), light X, character [X], look X or bar";
+                return "FAIL menus status, errors, cave, title, press X, point X, face X (or nobody), turn X, side front (or back), light X, gloss X, character [X], look X or bar";
         }
     }
 }

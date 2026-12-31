@@ -1,4 +1,4 @@
-# Test of the menus (Expanded Menus 0.2.1)
+# Test of the menus (Expanded Menus 0.3.0)
 `console X` and `ally X` as in `TEST-ROUND7.md`; a single line runs with `console do <line>`. Only new worlds, never an existing save. Pictures small and few. One report at the end: passed, failed, FAIL lines of `UserData/ExpandedMenus/menus.log`.
 
 ## Part 1: main menu, one PC
@@ -13,6 +13,8 @@
 `menus-title.txt` checks all eight: head, jacket, eyes in their place, on the screen, drawn. What only a picture shows:
 - `menus press CHARACTER`, `menus point ASIAN`, wait 5 seconds, picture. Expected: right of the list, in front of the arms, somebody from the chest up in the dark tactical jacket, arms down, skin and hair clearly visible, turning slowly and looking at the camera. The red cave is behind.
 - The same with `menus point BLACK 3` and `menus point WHITE 2` (sunglasses are his own, from the game). Three pictures are enough.
+- New in 0.3.0, eyes: `menus-black3` must show a dark iris with at most a small glint, not white eyes. `menus-gloss-none` and `menus-gloss-more` are to compare; report the best number for `menus gloss X`.
+- New in 0.3.0, turning: `menus turn 160`, then `menus side back`, and `menus side front` after 9 seconds. `menus-back`: the back of the jacket and the head from behind, no holes. A small line below him says how to turn him.
 - Too dark or too bright: `menus light 2` or `menus light 0.5` changes it at once. Report the number that looks right.
 - Look for: missing or white eyes, a hole between head and jacket, bent arms, somebody hidden by a rock.
 
@@ -29,5 +31,6 @@
 
 ## By hand, when somebody sits in front of it
 13. Mouse and gamepad: list, character list (B or Escape goes back), settings, host, server list, loading screen, a message box, pause bar with LB and RB.
+    In the character list: hold the left mouse button beside the list and drag (he follows the hand, the choice in the list stays), right stick, arrow keys left and right. Let go: after 4 seconds he turns back slowly. A click on a name still chooses. The line below him changes between "Drag to turn" and "Right stick: turn".
 14. A page with the list of saves: only look, open and delete nothing.
 15. Switch "Modern menus" off in MODS, start again: the menus and the blue cave of the game.
