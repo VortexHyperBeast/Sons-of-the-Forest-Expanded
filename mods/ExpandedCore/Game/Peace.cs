@@ -146,7 +146,7 @@ internal sealed class Peace : IFeature
     public string Doing { get; private set; } = "";
     internal static Counts Count { get; private set; } = new();
     private static bool Watching { get; set; }
-    private static bool Usable => _patched && !Safe.Off && Settings.Peace.Value && Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld;
+    private static bool Usable => _patched && !Safe.Off && Settings.Peace.Value && Session.Ready && !BoltNetwork.isClient && PlayerView.IsThere;
     internal static IEnumerable<Kept> Allies => People.Values.Where(p => p.Bond == Bond.Allied);
 
     public long TakeHooked()
@@ -314,7 +314,7 @@ internal sealed class Peace : IFeature
 
     public void Update(float now)
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.IsThere)
             return;
         Doing = "cloth and map";
         Cloth.Update(now, Session.State.Get(ClothsName));

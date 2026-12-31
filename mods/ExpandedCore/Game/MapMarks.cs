@@ -97,7 +97,7 @@ internal sealed class MapMarks : IFeature
     public void Update(float now)
     {
         _doing = "";
-        if (!BoltNetwork.isClient && !BlockedLoad.Active && LocalPlayer.IsInWorld)
+        if (!BoltNetwork.isClient && !BlockedLoad.Active && PlayerView.IsThere)
             Keep();
         if (!Settings.MapMarks.Value || !LocalPlayer.IsInWorld)
         {

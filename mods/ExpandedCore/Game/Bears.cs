@@ -97,7 +97,7 @@ internal sealed class Bears : IFeature
     public string Name => Us;
     float IFeature.Rest => Here.Count > 0 ? 0f : 0.1f;
     public string Doing { get; private set; } = "";
-    private static bool InGame => Session.Ready && LocalPlayer.IsInWorld;
+    private static bool InGame => Session.Ready && PlayerView.IsThere;
     private static bool Decides => InGame && !BoltNetwork.isClient && Creatures.Patched && Settings.Bears.Value;
 
     public Bears() => Creatures.Moved += AfterMoves;
@@ -687,6 +687,9 @@ internal sealed class Bears : IFeature
     {
         if (!BoltNetwork.isRunning)
             return;
+        // A body gets its network number a moment after it appears. Without it a guest would see a moose for ever.
+        foreach (var bear in Here.Where(b => b.Net == "" && b.Actor != null))
+            bear.Net = Wild.NetOf(bear.Actor);
         var text = BearNews.Pack(Here.Where(b => b.Net != "").Select(b => new BearNews(b.Net, b.Act, b.Number, Math.Max(0, _records.IndexOf(b.Record)))));
         if (Session.State.Get(NewsName) != text)
             Session.State.Set(NewsName, text);

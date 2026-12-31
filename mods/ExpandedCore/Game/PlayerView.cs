@@ -17,6 +17,12 @@ internal static class PlayerView
     /// <summary>The world is not there yet.</summary>
     public static bool IsLoading => LocalPlayer.CurrentView is PlayerInventory.PlayerViews.Loading or PlayerInventory.PlayerViews.PlaneCrash;
 
+    /// <summary>
+    /// The player is in a loaded world, whatever is open: inventory, building book, menu, the scene after dying. What the host decides for everybody
+    /// has to go on then, because the world does. Only buttons, prompts and windows need the plain view.
+    /// </summary>
+    public static bool IsThere => LocalPlayer._instance != null && LocalPlayer.Transform != null && !IsLoading;
+
     /// <summary>For tests: "windows close" closes all windows of this mod.</summary>
     public static string Test(string text)
     {
