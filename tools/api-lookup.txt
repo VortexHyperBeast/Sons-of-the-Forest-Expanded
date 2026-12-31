@@ -1,6 +1,15 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Construction\.ConstructionManager/InputModes
-.*\.ItemStorageController
-.*\.CookingRecipe
-Construction\.ModuleState
+Sons\.Weapon\.(RangedWeapon|RangedWeaponController|RifleWeaponController|BaseRangedWeaponController|CompactPistolWeaponController|HeldControllerBase|WeaponControllerBase|AmmoController|RangedWeaponItemInstanceModule|ProjectileInfo|HeldItemIdentifier|ItemRenderable|RifleController|Ammo)
+Sons\.Item\.(HeldItemIdentifier|ItemRenderable)
+names .*(Rifle|RangedWeapon|WeaponModule|HeldController|WeaponAnim|AmmoClip|Muzzle|Recoil|ProjectileInfo|HeldItem).*
+Sons\.Items\.Core\.(ItemData|ItemDatabaseManager|Types|EquipmentSlot|ItemUiData|RangedWeaponData|AmmoData)
+SonsSdk\.ItemTools
+SonsSdk\.ItemTools/(ItemBuilder|ItemHookAdder)
+Sons\.Animation\.PlayerAnimatorControl
+TheForest\.Items\.Inventory\.PlayerInventory
+Sons\.Inventory\.(ItemInstance|ItemInstanceManager)
+Sons\.Player\.InventoryProps
+Sons\.Weapon\.ProjectileImpactData
+.*ItemAnimatorHashes?
+members .*(Recoil|FireRate|RateOfFire|Reload|MuzzleVelocity|BulletSpread|Accuracy|HeldPrefab|CurrentAmmo|MaxAmmo).*
