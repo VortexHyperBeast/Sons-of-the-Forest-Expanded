@@ -114,7 +114,7 @@ internal sealed class RiverLogs : IFeature
 
     public void Update(float now)
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.IsThere)
             return;
         var wanted = RiverRules.Wanted(Settings.RiverSpeed);
         for (var checks = Math.Min(ChecksPerFrame, All.Count); checks > 0 && All.Count > 0; checks--)
