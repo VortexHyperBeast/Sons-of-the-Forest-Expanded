@@ -22,6 +22,8 @@ Fixes in nearly every part again, none of them run in the game yet. Expect about
 - Look closely at: everybody who is led must walk now (`creatures`, `kelvin`, `virginia`, `trade`, `peace`, `kidnap`, `cunning`; the lines `walks:`); nobody falls off the Knight V (`knightv`, `deaths` part 3); the Knight V in the open inventory (picture `knightbag-open`); the torch in the fist (`torch-left`, `torch-axe`); the gyrocopter takes off, flies and lands by itself (`gyro-*`); each part of the printer runs by itself; a log placed and a soup cooked from storage (`storage`, picture `storage-pot`).
 - Not in the round, after it if there is time: save this test world and load it again, then `console run knightbag-reload.txt`. Only a world of this test, never another save.
 
+- New part `storage-carts-solo` (5 minutes): carts as storage, meat from storage onto a fire without a pot (picture `storage-grill`).
+
 ## Only the newest batch
 `console round batch` instead of `console round new` in step 2 runs only the parts in `batch-round.txt`, about an hour and a half (estimated, not measured). All else is the same; `console round` without a word goes on with the round that was begun last. After fixes run it again from the beginning with `console round batch`. A new batch: put its parts into `docs/steps/batch-round.txt`.
 

@@ -29,5 +29,28 @@ until 120 expect storage3
   wait 3
   store hold 10
   store built 392 2
+until 120 expect storage4
+  goto partner
+  wait 5
+  store empty 392
+  store empty 433
+  give 415 1
+  core storage food 433 2
+  store open
+    store mat 415 1
+      until 8 storage offers 1
+      core storage take torch
+        until 8 storage none
+        wait 1
+        core storage mat 392 1
+        store craft Torch
+  store close
+  store grill
+    until 8 storage grill 1
+    core storage lay 433
+      until 8 storage none
+      store fire 433 2
+      core storage laid 2
+    store leave
 core storage status
 core cost

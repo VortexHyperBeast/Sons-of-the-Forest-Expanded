@@ -65,6 +65,14 @@ public sealed class StorageTests
     public void Free_building_gets_an_armful(bool inArms, int bag, int room, int storage, int fetched) =>
         Assert.Equal(fetched, StorageRules.ForFreeBuilding(inArms, bag, room, storage));
 
+    [Theory]
+    [InlineData(3, 0, 10, 8, 3)] // Only as many as there are free places.
+    [InlineData(3, 1, 10, 8, 0)] // Raw food in the bag is laid on by hand.
+    [InlineData(3, 0, 1, 8, 1)]
+    [InlineData(0, 0, 10, 8, 0)]
+    public void A_fire_gets_food_for_its_free_places(int places, int bag, int room, int storage, int fetched) =>
+        Assert.Equal(fetched, StorageRules.ForGrill(places, bag, room, storage));
+
     [Fact]
     public void The_pot_only_offers_what_uses_everything_in_it()
     {

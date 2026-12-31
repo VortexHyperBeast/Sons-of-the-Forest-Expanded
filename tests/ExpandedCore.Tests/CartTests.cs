@@ -213,4 +213,33 @@ public sealed class CartTests
         Assert.Equal(CartKind.Cargo, book.Moved(77, "c", (0f, 0f, 0f)).Kind);
         Assert.Equal(2, book.Carts.Count);
     }
+
+    [Fact]
+    public void CraftingTakesPlainOnesFirstAndNeverWhatMayNotBeUsed()
+    {
+        var book = new CartBook();
+        var cart = book.Add(CartKind.Golf, "", (0f, 0f, 0f));
+        book.Put(cart.Id, "433", 2, 40);
+        book.Put(cart.Id, "433~raw", 2, 40);
+        book.Put(cart.Id, "433~rotten", 3, 40);
+        book.Put(cart.Id, "43", 5, 40);
+        bool Raw(string key) => !key.EndsWith("rotten");
+        Assert.Equal(4, cart.CountOf(433, Raw));
+        Assert.Equal(1, book.TakeAny(cart.Id, 433, 1, Raw));
+        Assert.Equal((1, 2), (cart.Things["433"], cart.Things["433~raw"]));
+        Assert.Equal(3, book.TakeAny(cart.Id, 433, 9, Raw));
+        Assert.Equal((3, 3, 5), (cart.CountOf(433), cart.Things["433~rotten"], cart.CountOf(43)));
+        Assert.Equal(0, book.TakeAny(77, 433, 1, Raw));
+    }
+
+    [Fact]
+    public void NothingIsCraftedFromAPile()
+    {
+        var book = new CartBook();
+        var cart = book.Add(CartKind.Cargo, "", (0f, 0f, 0f));
+        book.Put(cart.Id, "392", 5, 40);
+        book.Wrecked(cart.Id);
+        Assert.Equal(0, book.TakeAny(cart.Id, 392, 1, _ => true));
+        Assert.Equal(5, cart.CountOf(392));
+    }
 }

@@ -57,6 +57,9 @@ public sealed class Cart
     /// <summary>All of this item, special or not.</summary>
     public int CountOf(int item) => _things.Where(t => ItemOf(t.Key) == item).Sum(t => t.Value);
 
+    /// <summary>Those of this item that may be used: how fresh meat is stands in the key.</summary>
+    public int CountOf(int item, Func<string, bool> may) => _things.Where(t => ItemOf(t.Key) == item && may(t.Key)).Sum(t => t.Value);
+
     internal void Add(string key, int count)
     {
         var now = _things.GetValueOrDefault(key) + count;
@@ -191,6 +194,23 @@ public sealed class CartBook
             Remove(id);
         else
             Changed?.Invoke(id, cart);
+        return got;
+    }
+
+    /// <summary>For crafting, building and cooking: any of this item that may be used, plain ones first. Piles are for picking up only.</summary>
+    /// <returns>How many left the cart.</returns>
+    public int TakeAny(int id, int item, int count, Func<string, bool> may)
+    {
+        if (!_carts.TryGetValue(id, out var cart) || cart.Kind == CartKind.Pile)
+            return 0;
+        var got = 0;
+        foreach (var key in cart.Things.Keys.Where(k => Cart.ItemOf(k) == item && may(k)).OrderBy(k => k.Length).ToList())
+        {
+            if (got >= count)
+                break;
+            got += Take(id, key, count - got);
+        }
+
         return got;
     }
 

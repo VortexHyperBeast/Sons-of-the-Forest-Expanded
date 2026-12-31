@@ -606,6 +606,46 @@ internal sealed class Carts : IFeature
         return asked;
     }
 
+    // ---- crafting, building and cooking with what is in them ----
+
+    /// <summary>The host looks into its book, guests at what they were told.</summary>
+    internal static Cart Usable(int id)
+    {
+        var cart = BoltNetwork.isClient ? Shown.GetValueOrDefault(id) : _readFrom != null ? Book.Carts.GetValueOrDefault(id) : null;
+        return Settings.CartsOn && cart is { Kind: not CartKind.Pile } ? cart : null;
+    }
+
+    /// <summary>Carts with something in them. The host knows the last place also of one that sleeps far away from it, next to a guest.</summary>
+    internal static List<(int Id, Vector3 At)> UsableNear(Vector3 place, float reach)
+    {
+        var found = new List<(int, Vector3)>();
+        foreach (var id in (BoltNetwork.isClient ? Shown.Keys : Book.Carts.Keys))
+        {
+            if (Usable(id) is not { Empty: false } cart)
+                continue;
+            Vector3 at;
+            if (ObjectOf(id) is { } thing)
+                at = thing.Root.position;
+            else if (!BoltNetwork.isClient)
+                at = new Vector3(cart.Place.X, cart.Place.Y, cart.Place.Z);
+            else
+                continue;
+            if (Vector3.Distance(at, place) <= reach)
+                found.Add((id, at));
+        }
+
+        return found;
+    }
+
+    /// <summary>Only on the host.</summary>
+    internal static int TakeAny(int id, int item, int count, Func<string, bool> may) =>
+        BoltNetwork.isClient || Usable(id) == null ? 0 : Book.TakeAny(id, item, count, may);
+
+    /// <summary>Only on the host.</summary>
+    /// <returns>How many fitted.</returns>
+    internal static int PutBack(int id, int item, int count) =>
+        BoltNetwork.isClient || Usable(id) is not { } cart ? 0 : Book.Put(id, Cart.Key(item), count, CartItems.MostOf(cart.Kind, item));
+
     /// <summary>What this cart could be hitched to, 0 for nothing.</summary>
     public static int PullerFor(int id)
     {

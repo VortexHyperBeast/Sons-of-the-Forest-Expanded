@@ -14,6 +14,7 @@ kelvin-solo | kelvin
 kidnap-solo | kidnapping, kelvin, tribes, peace, map
 cunning-solo | hunters, scouts, cannibals, tribes, peace
 storage-solo | craft from storage
+storage-carts-solo | craft from storage, carts
 save-solo | save for everyone
 team-solo | team, pings, map
 carry-solo | carry more, save backups, save for everyone
