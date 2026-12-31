@@ -89,7 +89,7 @@ Test-Step 'there is no SonsOfTheForest\.exe' '-Game', $saves, '-Yes' 'a wrong fo
 Test-Step 'the game was not found' '-SteamRoot', "$root/none", '-Yes' 'no game'
 Test-Cmd 'DONE: version' $(, 'y') 'install again after removal'
 $out = Invoke-Cmd "`"$package\Install.cmd`" -SteamRoot `"$root\none`" < `"$root\answers.txt`""
-Check ($out -match 'Game folder' -and $out -match 'no SonsOfTheForest\.exe in that folder') 'asks for the folder when the game is not found'
+Check ($out -match 'Game folder' -and $out -match 'no SonsOfTheForest\.exe in that folder') "asks for the folder when the game is not found -> $($out -replace '\s+', ' ')"
 # As a friend's PC has it: Steam's place in the registry. Only where there is no Steam at all (the build machine).
 $key = 'HKCU:\Software\Valve\Steam'
 if (-not (Test-Path $key)) {
@@ -103,6 +103,6 @@ if (-not (Test-Path $key)) {
 # Unzipped only Install.cmd (started from inside the zip).
 New-Item -ItemType Directory "$root/alone" | Out-Null; Copy-Item "$package/Install.cmd" "$root/alone"
 $out = Invoke-Cmd "`"$root\alone\Install.cmd`" < `"$root\answers.txt`""
-Check ($out -match 'Unzip the whole download first') 'Install.cmd alone says to unzip'
+Check ($out -match 'Unzip the whole download first') "Install.cmd alone says to unzip -> $($out -replace '\s+', ' ')"
 if ($script:failed) { Write-Output "$script:failed steps failed"; exit 1 }
 Write-Output 'all steps passed'
