@@ -211,8 +211,11 @@ internal static class Stuck
         return actor != null ? actor : throw new CommandFailed($"{type} has no body near the player");
     }
 
+    /// <summary>All ground that one can walk between has the same number.</summary>
+    private static uint? AreaAt(Vector3 place) => AiUtilities.GetNearestNode(place, (Pathfinding.GraphMask)AiUtilities.TerrainNavGraphMask, false)?.node?.Area;
+
     private static bool OnPlayersGround(VailActorTypeId type) =>
-        ExpandedCore.Wild.AreaAt(Body(type).transform.position) == ExpandedCore.Wild.AreaAt(LocalPlayer.Transform.position);
+        AreaAt(Body(type).transform.position) == AreaAt(LocalPlayer.Transform.position);
 
     /// <summary>A place on the ground, a step away from where one can walk, as beside a rock or a trunk.</summary>
     private static Vector3 FindEdge(VailActor actor)
@@ -232,7 +235,7 @@ internal static class Stuck
     /// <summary>Walkable ground of this map without a way to where the player is.</summary>
     private static Vector3 FindClosed(VailActor actor)
     {
-        var open = ExpandedCore.Wild.AreaAt(LocalPlayer.Transform.position);
+        var open = AreaAt(LocalPlayer.Transform.position);
         foreach (var ground in Around(actor.transform.position, 10f, 300f, 5f))
         {
             var node = AiUtilities.GetNearestNode(ground + Vector3.up * 3f, actor.GetNavGraphMask(), false);
