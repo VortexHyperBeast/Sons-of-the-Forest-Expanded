@@ -65,7 +65,7 @@ internal sealed class Virginia : IFeature
     private float _nextThought;
     private float _nextPlayers;
     private WorldData _readFrom;
-    private string _shown;
+    private readonly NewsReader _heard = new();
     private bool _wasOn;
 
     public string Name => "virginia";
@@ -144,7 +144,7 @@ internal sealed class Virginia : IFeature
         Players.Clear();
         Lines.Clear();
         _readFrom = null;
-        _shown = null;
+        _heard.Reset();
         Watching = false;
         _testLiking = null;
         _testUnhurt = VirginiaFight.TestBody = false;
@@ -170,7 +170,7 @@ internal sealed class Virginia : IFeature
         if (now < _nextThought)
             return;
         _nextThought = now + ThinkEvery;
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.IsThere)
             return;
         Doing = "shows a message";
         ShowNews();
@@ -356,14 +356,8 @@ internal sealed class Virginia : IFeature
 
     private void ShowNews()
     {
-        var news = Session.State.Get(SharedName);
-        if (news == _shown)
-            return;
-        // What happened before this player came is over.
-        var first = _shown == null && BoltNetwork.isClient;
-        _shown = news;
-        var text = news?.Split('|', 2).ElementAtOrDefault(1);
-        if (first || string.IsNullOrEmpty(text) || (text == HelpingText && !NearHer(HelpingSeen)) || (text == UneasyText && !NearHer(UneasySeen)))
+        var text = _heard.Next(Session.State.Get(SharedName), BoltNetwork.isClient);
+        if (text == null || (text == HelpingText && !NearHer(HelpingSeen)) || (text == UneasyText && !NearHer(UneasySeen)))
             return;
         SonsTools.ShowMessage(text, 6f);
     }

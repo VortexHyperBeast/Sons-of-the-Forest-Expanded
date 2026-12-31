@@ -45,7 +45,7 @@ internal sealed class Trading : IFeature
     public float Rest => TradeScreen.IsBusy || TraderLook.Any || _staring ? 0f : 0.1f;
     public string Doing { get; private set; } = "";
     internal static TradeBook Book { get; } = new();
-    private static bool Usable => Settings.Trading.Value && Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld && Peace.Book != null;
+    private static bool Usable => Settings.Trading.Value && Session.Ready && !BoltNetwork.isClient && PlayerView.IsThere && Peace.Book != null;
 
     internal static void Init()
     {
@@ -112,7 +112,7 @@ internal sealed class Trading : IFeature
 
     public void Update(float now)
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.IsThere)
             return;
         Doing = "sack, map and prompt";
         Stare();

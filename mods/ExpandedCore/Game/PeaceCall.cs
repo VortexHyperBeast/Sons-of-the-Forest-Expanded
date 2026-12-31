@@ -155,7 +155,7 @@ internal static class PeaceCall
 
     private static void HearPlea(string text)
     {
-        if (PeaceNews.Place(text) is not { } at || !LocalPlayer.IsInWorld)
+        if (PeaceNews.Place(text) is not { } at || !PlayerView.IsThere)
             return;
         var me = LocalPlayer.Transform.position;
         SonsTools.ShowMessage($"Your allies are attacked in their camp, {Bearing.Words(me.x, me.z, at.X, at.Z)}. Help them within {PleaRules.Waits / 60f:0} minutes!"

@@ -32,7 +32,7 @@ internal sealed class Mutants : IFeature
     public string Name => "old mutants";
     public float Rest => 0.1f;
     public string Doing { get; private set; } = "";
-    private static bool Decides => Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld && Settings.Mutants.Value;
+    private static bool Decides => Session.Ready && !BoltNetwork.isClient && PlayerView.IsThere && Settings.Mutants.Value;
 
     public bool Prepare()
     {
@@ -61,7 +61,7 @@ internal sealed class Mutants : IFeature
 
     public void Update(float now)
     {
-        if (now < _nextLook || !Session.Ready || !LocalPlayer.IsInWorld || Time.timeScale == 0f)
+        if (now < _nextLook || !Session.Ready || !PlayerView.IsThere || Time.timeScale == 0f)
             return;
         _nextLook = now + LookEvery;
         Doing = "bodies";

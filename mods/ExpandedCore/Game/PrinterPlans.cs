@@ -6,6 +6,7 @@ using Sons.Weapon;
 using SonsSdk;
 using SonsSdk.Building;
 using SonsSdk.Networking;
+using TheForest.Utils;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -318,7 +319,12 @@ internal static class PrinterPlans
                     if (link?.Ingredient == null || link.Ingredient.ItemId != item)
                         continue;
                     for (var i = 0; i < link.AppliedCount; i++)
+                    {
+                        // What a guest puts on the ground is not in the host's save and goes with the guest: into the bag, if it fits.
+                        if (BoltNetwork.isClient && CartItems.Room(item) > 0 && LocalPlayer.Inventory.AddItem(item, 1, true, false, null))
+                            continue;
                         HomePrinters.Drop(item, __instance.transform.position + Vector3.up * (0.4f + 0.3f * i));
+                    }
                 }
             }
             catch (Exception e)

@@ -19,7 +19,7 @@ namespace ExpandedCore;
 internal sealed class CatchUp : IFeature
 {
     private const string PlacesName = "places", NewName = "newcomer", GivenPart = "catch-up", PlacesPart = "places";
-    private const float LookEvery = 0.5f, FirstLook = 12f, OfferLasts = 150f, FarFrom = 100f, HoldFor = 1.2f, HighUp = 8f;
+    private const float LookEvery = 0.5f, FirstLook = 12f, OfferLasts = 150f, FarFrom = 100f, HoldFor = 1.2f, HighUp = 8f, AskAgain = 30f;
     private const int AtOnce = 6;
 
     /// <summary>Weapons and tools one has to find: who has one of them has played here before.</summary>
@@ -30,7 +30,8 @@ internal sealed class CatchUp : IFeature
     private static readonly HashSet<string> AllFound = new();
     private static readonly List<string> Names = new();
     private static bool[] _mine;
-    private static string _shared, _asked;
+    private static string _shared, _asked, _kit;
+    private static float _askedAt;
     private static int _next;
     private static bool _wholeRound, _placesLeft;
     private static float _offerLeft, _held;
@@ -57,7 +58,8 @@ internal sealed class CatchUp : IFeature
             if (Allowed(who))
                 Welcome(who, Session.KeyOf(who), VailWorldSimulation.Instance().DaysPassed);
         });
-        Session.OnAnswer(NewName, Receive);
+        // The host gives it only once, so it waits until this player can take it.
+        Session.OnAnswer(NewName, text => _kit = text);
         Session.State.Changed += (name, value) =>
         {
             if (name != PlacesName)
@@ -117,7 +119,8 @@ internal sealed class CatchUp : IFeature
         AllFound.Clear();
         Names.Clear();
         _mine = null;
-        _shared = _asked = null;
+        _shared = _asked = _kit = null;
+        _askedAt = 0f;
         _next = 0;
         _wholeRound = _placesLeft = _checked = false;
         _offerLeft = _held = _nextLook = 0f;
@@ -137,6 +140,14 @@ internal sealed class CatchUp : IFeature
         _nextLook = now + LookEvery;
         if (_since < 0f)
             _since = now;
+        if (_kit != null)
+        {
+            Doing = "the kit for a newcomer";
+            var text = _kit;
+            _kit = null;
+            Receive(text);
+        }
+
         if (!_checked && now - _since > FirstLook && InPlay)
         {
             Doing = "looks whether this player is new";
@@ -186,13 +197,14 @@ internal sealed class CatchUp : IFeature
         if (!_mine.Where((found, i) => found && !shared[i]).Any())
             return;
         var text = CatchUpRules.Pack(_mine);
-        if (text == _asked)
+        // The host may not have been ready for it.
+        if (text == _asked && Time.realtimeSinceStartup - _askedAt < AskAgain)
             return;
         if (!BoltNetwork.isClient)
             Merge(text);
         else if (!Session.Ask(PlacesName, text))
             return;
-        _asked = text;
+        (_asked, _askedAt) = (text, Time.realtimeSinceStartup);
     }
 
     /// <summary>What others found, for this player.</summary>
@@ -256,7 +268,7 @@ internal sealed class CatchUp : IFeature
     private static void Receive(string text)
     {
         var parts = (text ?? "").Split(';');
-        if (parts.Length != 2 || !int.TryParse(parts[0], out var day) || !int.TryParse(parts[1], out var host) || !LocalPlayer.IsInWorld)
+        if (parts.Length != 2 || !int.TryParse(parts[0], out var day) || !int.TryParse(parts[1], out var host))
             return;
         var kit = 0;
         foreach (var (item, count) in CatchUpRules.Kit(day))

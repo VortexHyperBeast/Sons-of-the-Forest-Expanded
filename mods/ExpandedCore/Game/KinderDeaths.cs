@@ -27,7 +27,7 @@ internal sealed class KinderDeaths : IFeature
     private static PlayerRetrieveDroppedInventoryAction _bag;
     private static IntPtr _timer;
     private static float _usualTime;
-    private static string _told;
+    private static string _told, _seen;
     private static bool _tellMe;
     private static int _merged;
     private float _nextLook;
@@ -84,14 +84,14 @@ internal sealed class KinderDeaths : IFeature
         Limits.Clear();
         _bag = null;
         _timer = IntPtr.Zero;
-        _told = null;
+        _told = _seen = null;
         _tellMe = false;
         _nextLook = 0f;
     }
 
     public void Update(float now)
     {
-        if (now < _nextLook || !LocalPlayer.IsInWorld)
+        if (now < _nextLook || !PlayerView.IsThere)
             return;
         _nextLook = now + LookEvery;
         Doing = "looks for a dropped backpack";
@@ -176,7 +176,10 @@ internal sealed class KinderDeaths : IFeature
             text = Mark.Words(Mathf.RoundToInt(place.x), Mathf.RoundToInt(place.z), Orange, $"Backpack of {Team.MyName}").ToString();
         }
 
-        if (text != (_told ?? ""))
+        // It can still be rolling: told once it lies still, or the host would drop the last place among too many.
+        var rests = text == _seen;
+        _seen = text;
+        if (text != (_told ?? "") && rests)
         {
             if (BoltNetwork.isClient ? !Session.Ask(TalkName, text) : !Place(Session.Myself, text))
                 return;
@@ -185,7 +188,7 @@ internal sealed class KinderDeaths : IFeature
         }
 
         // Once this player is awake again.
-        if (!_tellMe || Team.IsDown || LocalPlayer.IsInMidAction || Mark.Read(_told) is not { } mark)
+        if (!_tellMe || !LocalPlayer.IsInWorld || Team.IsDown || LocalPlayer.IsInMidAction || Mark.Read(_told) is not { } mark)
             return;
         _tellMe = false;
         SonsTools.ShowMessage($"Your backpack is on the map: {Team.WordsTo(new Vector3(mark.X, 0f, mark.Z))}. {(_loss == DeathLoss.AsInTheGame ? "" : "Weapons and tools are still with you.")}", 10f);

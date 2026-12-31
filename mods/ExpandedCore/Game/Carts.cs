@@ -251,7 +251,7 @@ internal sealed class Carts : IFeature
     public void Update(float now)
     {
         _doing = "";
-        if (!_patched || !Session.Ready || !LocalPlayer.IsInWorld)
+        if (!_patched || !Session.Ready || !PlayerView.IsThere)
             return;
         var me = LocalPlayer.Transform.position;
         if (now >= _nextLook || (me - _lookedFrom).sqrMagnitude > JumpedOver * JumpedOver)
@@ -270,6 +270,9 @@ internal sealed class Carts : IFeature
             _nextLook = whole ? now + (calm ? LookEveryFar : LookEvery) : now;
         }
 
+        // The host keeps the carts for everybody, but only the plain view has a prompt.
+        if (!LocalPlayer.IsInWorld)
+            return;
         CartTow.KeepDriving();
         Stare();
         _doing = "prompt";
@@ -388,8 +391,12 @@ internal sealed class Carts : IFeature
     {
         foreach (var thing in Objects)
         {
-            if (thing.Alive && thing.Kind != CartKind.Pile && Book.Carts.TryGetValue(thing.Id, out var cart))
-                cart.Place = thing.Place;
+            if (!thing.Alive || thing.Kind == CartKind.Pile || !Book.Carts.TryGetValue(thing.Id, out var cart))
+                continue;
+            cart.Place = thing.Place;
+            // It can get its network number after it was found, and guests know a cart by nothing else.
+            if (thing.Net is { Length: > 0 } net)
+                Book.SetNet(cart, net);
         }
     }
 
@@ -474,7 +481,12 @@ internal sealed class Carts : IFeature
         _doing = "finds the carts";
         foreach (var thing in Objects)
         {
-            if (thing.Id != 0 || thing.Kind == CartKind.Pile || thing.Net is not { Length: > 0 } net)
+            if (thing.Kind == CartKind.Pile || thing.Net is not { Length: > 0 } net)
+                continue;
+            // Another one by now, after the host had to give it a new number.
+            if (thing.Id != 0 && Shown.TryGetValue(thing.Id, out var known) && known.Net != "" && known.Net != net)
+                thing.Id = 0;
+            if (thing.Id != 0)
                 continue;
             if (Shown.Values.FirstOrDefault(c => c.Net == net && c.Kind == thing.Kind) is not { } cart)
                 continue;

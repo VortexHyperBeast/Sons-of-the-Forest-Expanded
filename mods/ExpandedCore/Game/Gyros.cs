@@ -385,7 +385,7 @@ internal sealed partial class Gyros : IFeature
     /// The world goes on for everybody while this player has the book, the inventory or a food bag open, for which <see cref="LocalPlayer.IsInWorld"/> is
     /// false: the host still answers its guests, and what flies keeps flying.
     /// </summary>
-    private static bool IsThere => LocalPlayer._instance != null && LocalPlayer.Transform != null && !PlayerView.IsLoading;
+    private static bool IsThere => PlayerView.IsThere;
 
     public void Update(float now)
     {

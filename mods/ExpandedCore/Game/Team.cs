@@ -96,7 +96,7 @@ internal sealed class Team : IFeature
         {
             _nextLook = now + LookEvery;
             Doing = "tells how this player is";
-            if (BoltNetwork.isRunning && Session.Ready && LocalPlayer.IsInWorld)
+            if (BoltNetwork.isRunning && Session.Ready && PlayerView.IsThere)
                 Tell(now);
             if (!BoltNetwork.isClient && Others.Count > 0)
                 Forget();
@@ -165,7 +165,7 @@ internal sealed class Team : IFeature
         if (friend.Mate?.Net != mate.Net)
             (friend.Body, friend.NextFind) = (null, 0f);
         (friend.Mate, friend.ToldAt) = (mate, Time.realtimeSinceStartup);
-        if (mate.State == MateState.Down && !wasDown && Settings.TeamPanel.Value != nameof(PanelShown.Off) && LocalPlayer.IsInWorld)
+        if (mate.State == MateState.Down && !wasDown && Settings.TeamPanel.Value != nameof(PanelShown.Off) && PlayerView.IsThere)
             SonsTools.ShowMessage($"{mate.Name} is down, {WordsTo(friend.Place)}", 6f);
     }
 

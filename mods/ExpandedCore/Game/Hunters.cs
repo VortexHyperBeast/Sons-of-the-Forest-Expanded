@@ -112,7 +112,7 @@ internal sealed class Hunters : IFeature
         if (now < _nextLook)
             return;
         _nextLook = now + LooksEvery;
-        if (!Usable || !LocalPlayer.IsInWorld || Time.timeScale == 0f)
+        if (!Usable || !PlayerView.IsThere || Time.timeScale == 0f)
         {
             if (Errands.Count > 0)
                 Stop();
