@@ -314,7 +314,7 @@ internal sealed class Goggles : IFeature
             Set(_light.limitMax, Brightest);
             Set(_colors.postExposure, _grade.After);
             _colors.colorFilter.overrideState = true;
-            _colors.colorFilter.value = new Color(_grade.Red, _grade.Green, _grade.Blue);
+            _colors.colorFilter.value = new Color(_grade.Red, _grade.Green, _grade.Blue).gamma; // The engine makes it linear (read in the calls).
             _colors.saturation.overrideState = _grade.Saturation != null;
             _colors.saturation.value = _grade.Saturation ?? 0f;
         }

@@ -64,7 +64,8 @@ public static class GoggleRules
     }
 
     // How much the goggles multiply the light in a dark forest at the usual brightness, as a power of 2: the look of test-run352, which was good.
-    private const float NightGain = 1.885f;
+    // Made of the game's limit of -3.15, our 2 steps and its green filter of 0.104, which is 0.0105 in linear light.
+    private const float NightGain = -1.42f;
     private const float PerStep = 0.5f;
 
     /// <summary>
@@ -76,8 +77,8 @@ public static class GoggleRules
     {
         var steps = Math.Clamp(brightness, 0, MostBrightness) - UsualBrightness;
         // Thermal: dimmer and nearly grey, so that the warm ones stand out.
-        var after = (thermal ? 0f : 1f) + steps * 0.1f;
-        var gain = NightGain - (thermal ? 0.6f : 0f) + steps * PerStep;
+        var after = (thermal ? 0.6f : 1.5f) + steps * 0.1f;
+        var gain = NightGain + steps * PerStep;
         return thermal ? new Grade(after - gain, after, 0.45f, 0.6f, 0.55f, -45f) : new Grade(after - gain, after, 0f, 1f, 0f, null);
     }
 
@@ -129,7 +130,7 @@ public static class GoggleRules
 
 /// <param name="Darkest">The lowest light the camera adapts to: the lower, the brighter the dark becomes.</param>
 /// <param name="After">Brighter afterwards, as a power of 2.</param>
-/// <param name="Red">The color filter.</param>
+/// <param name="Red">The color filter, in linear light.</param>
 /// <param name="Saturation">-100 to 100, or as in the game's goggles.</param>
 public readonly record struct Grade(float Darkest, float After, float Red, float Green, float Blue, float? Saturation);
 
