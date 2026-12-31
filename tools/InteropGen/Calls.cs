@@ -15,7 +15,7 @@ internal static class Calls
     private const string FieldsOf = "fields ";
     private const int VirtualTable = 0x138; // Where the table begins in the game's classes (Unity 2022).
 
-    /// <param name="lines">Regexes for "Namespace.Type::Method", "callers " in front prints who calls them instead, "implements " in front of a regex for an interface prints the types that have it, "fields " in front also prints which fields a method may touch, which numbers it compares with and where it branches to. Names are as in the game, so an async body is in "Type/&lt;Method&gt;d__1::MoveNext".</param>
+    /// <param name="lines">Regexes for "Namespace.Type::Method", "callers " in front prints who calls them instead, "implements " in front of a regex for an interface prints the types that have it, "fields " in front also prints which fields a method may touch, which virtual methods it probably calls, which numbers it compares with and where it branches to. Names are as in the game, so an async body is in "Type/&lt;Method&gt;d__1::MoveNext".</param>
     public static void Print(ApplicationAnalysisContext app, IReadOnlyCollection<string> lines)
     {
         PrintCalls(app, lines.Where(l => !l.StartsWith(CallersOf) && !l.StartsWith(TypesWith) && !l.StartsWith(FieldsOf)).Select(ToRegex).ToList());

@@ -258,10 +258,7 @@ internal sealed class Ak : IFeature
         var bullets = BulletHandler.instance.Bullets;
         var before = bullets.Count;
         controller.TriggerFireWeapon(); // Shakes the gamepad.
-        var loaded = ammo._currentCount;
-        controller.FireWeapon();
-        if (ammo._currentCount == loaded)
-            controller.OnAmmoSpent(); // In case the game leaves this to the animation, which is stopped below.
+        controller.FireWeapon(); // Also takes the round out and shows the flash.
         // The game's animation of the hunting rifle must not begin: it would shoot a second time.
         controller.ClearTriggeredAttack();
         _mine.Shoot();
