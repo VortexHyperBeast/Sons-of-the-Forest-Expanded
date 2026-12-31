@@ -493,7 +493,8 @@ internal static class HomePrinters
         if (laptop != _shown && laptop != null)
             Tell(laptop);
         _shown = laptop;
-        if (laptop is { Disturbed: false } && InputSystem.InputMapping.@default.Reload.WasPerformedThisFrame())
+        // Not the reload key: on the keyboard that is R, with which the game chooses the plan here. Both are X on a gamepad.
+        if (laptop is { Disturbed: false } && InputSystem.InputMapping.@default.Place.WasPerformedThisFrame())
             Next(laptop);
     }
 
@@ -501,7 +502,7 @@ internal static class HomePrinters
     {
         var text = laptop.Disturbed
             ? "No connection: another laptop is on the same wires"
-            : $"Printer {laptop.Printers.IndexOf(Chosen(laptop)) + 1} of {laptop.Printers.Count}. Reload key: next printer";
+            : $"Printer {laptop.Printers.IndexOf(Chosen(laptop)) + 1} of {laptop.Printers.Count}. {GyroHud.Key(InputSystem.InputMapping.@default.Place)}: next printer";
         if (HudGui._instance)
             HudGui._instance.DisplayGeneralMessage(text, MessageSeconds, null);
     }
