@@ -44,6 +44,17 @@ internal static class Face
     private static readonly List<(Transform Place, float Since)> Late = new();
     private static long _cost;
 
+    /// <summary>How the player turns him.</summary>
+    internal static readonly Turning Turn = new();
+
+    /// <summary>How clearly somebody is to be seen, 0 to 1.</summary>
+    internal static float Seen => _body != null ? _shine : 0;
+
+    /// <summary>The middle of the picture on the screen, 0 to 1 from the left: next to the list on a wide screen, too.</summary>
+    internal static float Across => 0.5f + (HeadAcross - 0.5f) * Mathf.Min(Aspect, 16f / 9) / Aspect;
+
+    private static float Aspect => Screen.height > 0 ? (float)Screen.width / Screen.height : 16f / 9;
+
     /// <summary>Who is to be seen, null for nobody.</summary>
     internal static int? Wanted { get; private set; }
 
@@ -79,11 +90,12 @@ internal static class Face
 
         Shine();
         _body.SetActive(_shine > 0);
-        var yaw = 14 + Mathf.Sin(now * 0.45f) * 22;
+        Turn.Update(now, dt);
+        var yaw = Turn.Yaw;
         _turn.localRotation = Quaternion.Euler(0, yaw, 0);
         // The head turns less than the body: it goes on looking at the player.
         if (_head)
-            _head.rotation = _turn.rotation * Quaternion.Euler(Mathf.Sin(now * 0.7f) * 1.5f, -yaw * 0.45f, Mathf.Sin(now * 0.31f) * 1.2f) * _headBase;
+            _head.rotation = _turn.rotation * Quaternion.Euler(Mathf.Sin(now * 0.7f) * 1.5f, Turning.Head(yaw), Mathf.Sin(now * 0.31f) * 1.2f) * _headBase;
     }
 
     private static float Size => 2 * Distance * Mathf.Tan(_fov * 0.5f * Mathf.Deg2Rad) / BodyHigh;
@@ -358,9 +370,8 @@ internal static class Face
         var size = Size;
         var high = size * BodyHigh;
         var (right, up, ahead) = (_look * Vector3.right, _look * Vector3.up, _look * Vector3.forward);
-        var aspect = Screen.height > 0 ? (float)Screen.width / Screen.height : 16f / 9;
         // The place of the head stays the same next to the list on a wide screen.
-        var across = (HeadAcross - 0.5f) * Mathf.Min(aspect, 16f / 9);
+        var across = (HeadAcross - 0.5f) * Mathf.Min(Aspect, 16f / 9);
         var face = _at + ahead * Distance + right * (across * high) + up * ((HeadUp - 0.5f) * high);
         var body = _body.transform;
         body.localScale = Vector3.one * size;
@@ -464,6 +475,15 @@ internal static class Face
         var good = string.Equals(Looks.Name(_shown.Value), name, StringComparison.OrdinalIgnoreCase) && _shine >= 1 && Skins.Count >= 3 && Skins.All(s => s && s.isVisible) && _jacket.childCount > 0
             && _eyesOff < EyeSlack && at.z > 0 && at.x is > 0.5f and < 0.85f && at.y is > 0.4f and < 0.8f;
         return $"{(good ? "PASS" : "FAIL")} {Told()}, head at {at.x:0.00} {at.y:0.00}, {at.z:0.0} m away";
+    }
+
+    /// <summary>What the player sees of him: his front or his back, measured at the body itself.</summary>
+    internal static string Side(string side)
+    {
+        if (_turn == null)
+            return "FAIL nobody is shown";
+        var off = Mathf.Abs(Mathf.DeltaAngle(_turn.localEulerAngles.y, 0));
+        return $"{((off > 90) == (side == "back") ? "PASS" : "FAIL")} turned {off:0} degrees away";
     }
 
     private static string Told() => $"{(_shown is { } n ? Looks.Name(n) : "somebody")} is shown, {Skins.Count} parts ({Skins.Count(s => s && s.isVisible)} seen), jacket {(_jacket != null && _jacket.childCount > 0 ? "on" : "missing")}, eyes {_eyesOff * 100:0.0} cm off, light {_shine:0.0}, put together in {_cost} ms";

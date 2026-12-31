@@ -621,7 +621,7 @@ public static partial class Title
                 var over = -1;
                 for (var i = 0; i < Lines.Count; i++)
                     if (RectTransformUtility.RectangleContainsScreenPoint(Lines[i].Rt, p, null)) over = i;
-                if (moved && over >= 0) _sel = over;
+                if (moved && over >= 0 && !_dragging) _sel = over;
                 if (over >= 0 && click) { Press(over); return true; }
             }
         }
@@ -673,8 +673,9 @@ public static partial class Title
     public static void Clear()
     {
         _built = false;
-        _choosing = false;
+        _choosing = _dragging = false;
         Face.Clear();
+        Face.Turn.Reset();
         Unstage();
         if (_logo && _logoParent)
         {
