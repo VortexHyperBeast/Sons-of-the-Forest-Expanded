@@ -22,6 +22,7 @@ Fixes in nearly every part again, none of them run in the game yet. Expect about
 - Look closely at: everybody who is led must walk now (`creatures`, `kelvin`, `virginia`, `trade`, `peace`, `kidnap`, `cunning`; the lines `walks:`); nobody falls off the Knight V (`knightv`, `deaths` part 3); the Knight V in the open inventory (picture `knightbag-open`); the torch in the fist (`torch-left`, `torch-axe`); the gyrocopter takes off, flies and lands by itself (`gyro-*`); each part of the printer runs by itself; a log placed and a soup cooked from storage (`storage`, picture `storage-pot`).
 - Not in the round, after it if there is time: save this test world and load it again, then `console run knightbag-reload.txt`. Only a world of this test, never another save.
 
+- After test-run451: `river-solo` goes to real rivers; `gyro-solo` rolls over uneven ground too; the world goes on while the inventory or a menu is open (`TEST-COOP-FIXES.md`, steps 1 to 3 on one PC).
 - New part `storage-carts-solo` (5 minutes): carts as storage, meat from storage onto a fire without a pot (picture `storage-grill`).
 
 ## Only the newest batch
