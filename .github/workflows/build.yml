@@ -96,6 +96,7 @@ jobs:
           ./Mods/ExpandedTestConsole.dll
           ./Mods/ExpandedTestConsole.pdb
           ./Mods/ExpandedTestConsole/manifest.json
+          ./TEST-AK.md
           ./TEST-CARTS.md
           ./TEST-CONSOLE.md
           ./TEST-COOP-FIXES.md
@@ -134,6 +135,9 @@ jobs:
           ./batch-round.txt
           ./build.txt
           ./carry-solo.txt
+          ./ak-guest.txt
+          ./ak-host.txt
+          ./ak-solo.txt
           ./carts-guest.txt
           ./carts-host.txt
           ./carts-solo.txt

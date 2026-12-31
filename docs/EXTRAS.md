@@ -18,6 +18,7 @@ Read only the section you need. Bears, old mutants, ziplines: `CREATURES.md`. "R
 | view distance, river logs | `ViewDistance.cs`, `RiverLogs.cs` | TEST-VIEW-RIVER |
 | printers | `Printers.cs`, `Printer*.cs`, `BunkerPrinters.cs`, `HomePrinters.cs`, `Wire.cs` | TEST-PRINTER |
 | gyrocopter | `Gyros.cs`, `Gyro*.cs`, `Logic/Gyro*.cs` | TEST-GYRO |
+| ak-74 | `Ak*.cs`, `Logic/Ak*.cs`, files `Ak/`, made by `tools/ak/` | TEST-AK |
 | (own mod) | `mods/ExpandedMenus/`: `Look/` = changed Modern UI (MIT), `Game/Characters.cs` | TEST-MENUS |
 
 ## Buildings, traps, sleep (read)
@@ -67,3 +68,11 @@ Pages are per player and only come by printing, also in creative mode. A broken 
 
 ## Menus
 A mod of its own, so that a menu broken by a game update cannot stop the core. `THIRD-PARTY.md` stays in every package. The game's buttons must stay active when hidden: the test console presses them. Look: `PlayerRaceSystem`, 8 in `PlayerRace.Race`, drawn in `BoltPlayerSetup.LocalAttached`, a saved world brings its own through `ApplyRace`. Background = the game's cave in red light; the helicopter one was refused, do not bring it back.
+
+## AK-74 (read in the calls and files, nothing run)
+- Item 8395 is a copy of the hunting rifle (361) with its own model; pickup prefab 8390760. Rifle ammo (387), whose limit in the bag goes up to 180. The game keeps doing bullets, casings, sound of the shot, saving of the loaded rounds and telling the others.
+- `RangedWeaponController.CheckFireInput` is replaced for it: automatic, 650 per minute, 30 rounds. The bullet that was just made is turned to the middle of the view plus a spread: 0.1 to 0.55 degrees aimed, 1.1 to 2.8 from the hip, more while walking. Recoil goes through `SimpleMouseRotator.OffsetTargetAngles`.
+- `SetIsReloading(true)` is replaced: our animation runs and `ReloadAmmo` is called when the magazine sits. Hands: the game's own, put onto the rifle by `AkHand` after the animator, also on other players (`ak` in the shared state says who reloads).
+- Damage: `Gun.Assault` in `GunRules`, decided on the host by what the shooter holds (`Ak.IsShotBy`). One hit in the head kills every cannibal, also with a helmet. Body: normal ones 1, big ones 2. Mutants and bosses: the game's damage x1.15.
+- Lies in the Residential bunker next to the katana, golden mask or a suit, whichever a player sees first; one per player and world. If somebody owns those already: at the way in from the caves.
+- Not in the quick-select bag; the inventory and number keys work as with the rifle. Virginia does not use it.

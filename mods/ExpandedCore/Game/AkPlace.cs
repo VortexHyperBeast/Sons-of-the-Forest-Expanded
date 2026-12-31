@@ -30,6 +30,7 @@ internal static class AkPlace
     private static GameObject _sign;
     private static Vector3? _spot;
     private static bool _have, _told;
+    private static bool _test; // The test player owns one already and has emptied the bunker.
     private static float _nextLook, _nextAsk;
     private static string _readFrom;
 
@@ -86,7 +87,7 @@ internal static class AkPlace
             Share();
         }
 
-        if (_have || !Settings.AssaultRifleOn || LocalPlayer.Inventory.Owns(AkItem.Id))
+        if (_have || !Settings.AssaultRifleOn || (!_test && LocalPlayer.Inventory.Owns(AkItem.Id)))
         {
             Remove();
             return;
@@ -137,7 +138,7 @@ internal static class AkPlace
     {
         Remove();
         Finds.Clear();
-        (_spot, _have, _told, _nextLook, _nextAsk, _readFrom) = (null, false, false, 0f, 0f, null);
+        (_spot, _have, _told, _nextLook, _nextAsk, _readFrom, _test) = (null, false, false, 0f, 0f, null, false);
     }
 
     /// <summary>On the host. Everybody gets one per world, however often they ask.</summary>
@@ -220,7 +221,7 @@ internal static class AkPlace
             return;
         }
 
-        var emptied = Marks.Any(m => LocalPlayer.Inventory.Owns(m));
+        var emptied = _test || Marks.Any(m => LocalPlayer.Inventory.Owns(m));
         if (!emptied)
             return;
         if (!_told)
@@ -270,6 +271,14 @@ internal static class AkPlace
         {
             case "found":
                 return _spot is { } at ? FormattableString.Invariant($"PASS it lies at {at.x:0.0} {at.y:0.0} {at.z:0.0}, shown {IsShown}, this player has one {_have}, {Finds.Count} taken") : $"FAIL no place yet, looks for {string.Join(", ", Marks)}";
+            case "entrance":
+                var ground = Terrain.activeTerrain;
+                if (ground == null)
+                    return "FAIL no ground";
+                var there = new Vector3(Entrance.x, 0f, Entrance.y);
+                there.y = ground.SampleHeight(there) + ground.transform.position.y + 1.5f;
+                LocalPlayer.Transform.position = there;
+                return FormattableString.Invariant($"PASS at {there.x:0} {there.y:0} {there.z:0}");
             case "goto" when _spot is { } spot:
                 LocalPlayer.Transform.position = spot + new Vector3(0.8f, 0.6f, 0f);
                 return "PASS";
@@ -284,10 +293,10 @@ internal static class AkPlace
             case "forget" when Host:
                 Finds.Clear();
                 Session.State.Remove(SpotName);
-                (_have, _told, _spot) = (false, false, null);
+                (_have, _told, _spot, _test) = (false, false, null, true);
                 return "PASS nobody has found it";
             default:
-                return "FAIL core ak place found, goto, take, had, forget (host)";
+                return "FAIL core ak place found, entrance, goto, take, had, forget (host)";
         }
     }
 }

@@ -1,0 +1,27 @@
+# Host, guest in the game, new world, after ak-solo.txt went well: console run ak-host.txt
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core cannibals level off
+enemies clear
+goto apart
+core ak give
+hold AK-74M
+  until 20 ak held
+core note ak1
+# The guest holds one: seen on this PC, then he reloads
+until 60 expect ak2
+  until 20 ak others
+  picture ak-guest
+  wait 3
+  picture ak-guest-reloads
+core ak fire 1
+wait 2
+core ak reload
+wait 5
+core note ak3
+# The guest shoots: the host decides about the damage
+core guns watch
+until 180 expect ak4
+core status

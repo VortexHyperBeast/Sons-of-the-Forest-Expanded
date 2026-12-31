@@ -1,6 +1,7 @@
 using System.Reflection;
 using Ballistics;
 using HarmonyLib;
+using RedLoader;
 using Sons.Ai.Vail;
 using Sons.Input;
 using Sons.Multiplayer;
@@ -48,7 +49,7 @@ internal sealed class Ak : IFeature
     private static string _state = "", _told = "", _doing = "";
 
     // For tests.
-    private static bool _testFires;
+    private static bool _testFires, _testAims;
     private static int _shots;
     private static float _firstShot, _lastShot, _turned, _worstOff;
 
@@ -146,7 +147,7 @@ internal sealed class Ak : IFeature
         Recoil.Clear();
         AkPlace.Reset();
         Safe.Reset();
-        _ready = _testFires = false;
+        _ready = _testFires = _testAims = false;
         _state = _told = "";
         _nextLook = _nextOthers = 0f;
     }
@@ -217,6 +218,13 @@ internal sealed class Ak : IFeature
     private static void Shooting(RangedWeaponController controller)
     {
         StopTestFire();
+        if (_testAims)
+        {
+            // What the game does while the button is held (read in its calls, the animator's name is a guess).
+            controller._IsAiming_k__BackingField = true;
+            LocalPlayer.Animator.SetBool("aimWeapon", true);
+        }
+
         var now = Time.time;
         var pressed = _testFires || GameInput.InputMapping.@default.PrimaryAction.IsPressed();
         var first = pressed && !_wasPressed;
@@ -466,7 +474,7 @@ internal sealed class Ak : IFeature
 
     // ---- tests ----
 
-    private const string Help = "FAIL core ak give, status, look, held, gone, rounds 30, empty, fire SECONDS (then: rate, straight), reload, reloading, aims, seat X Y Z RX RY RZ, hands on|off, others, place ..., known";
+    private const string Help = "FAIL core ak give, status, look, held, gone, rounds 30, empty, fire SECONDS (then: rate, straight), reload, reloading, aim on|off, aims, seat X Y Z RX RY RZ, hands on|off, others, place ..., known";
 
     private static void Count(float now)
     {
@@ -545,6 +553,15 @@ internal sealed class Ak : IFeature
                 return "PASS";
             case "reloading":
                 return $"{(_mine.Reloads ? "PASS" : "FAIL")} {_mine.Describe()}";
+            case "aim" when words.Length == 2:
+                _testAims = words[1] == "on";
+                if (!_testAims)
+                {
+                    _mine.Controller._IsAiming_k__BackingField = false;
+                    LocalPlayer.Animator.SetBool("aimWeapon", false);
+                }
+
+                return $"PASS aiming {words[1]}";
             case "aims":
                 var (degrees, off) = _mine.Sights();
                 return FormattableString.Invariant($"{(_mine.Controller.IsAiming && degrees < 1f && off < 0.5f ? "PASS" : "FAIL")} aims {_mine.Controller.IsAiming}, sights {degrees:0.0} degrees and {off:0.0} cm off the middle");

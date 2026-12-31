@@ -32,6 +32,7 @@ virginia-death-solo | virginia
 new world
 carts-solo | carts, logs
 gyro-solo | gyrocopter
+ak-solo | ak-74, guns
 printer-solo | printers
 repair-solo | repairs
 traps-solo | traps, repairs
