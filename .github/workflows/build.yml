@@ -110,6 +110,7 @@ jobs:
           ./TEST-CORE.md
           ./TEST-CREATURES.md
           ./TEST-DIVE.md
+          ./TEST-EVENTS.md
           ./TEST-FLASHLIGHT.md
           ./TEST-GOGGLES.md
           ./TEST-GUNS.md
@@ -161,6 +162,7 @@ jobs:
           ./dive-guest.txt
           ./dive-host.txt
           ./dive-solo.txt
+          ./events-solo.txt
           ./flashlight-guest.txt
           ./flashlight-host.txt
           ./flashlight-solo.txt

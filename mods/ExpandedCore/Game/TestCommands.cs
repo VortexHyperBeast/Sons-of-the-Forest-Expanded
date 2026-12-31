@@ -59,6 +59,7 @@ public static class TestCommands
             "tribes" => Tribes.Test(rest),
             "peace" => Peace.Test(rest),
             "trade" => Trading.Test(rest),
+            "events" => IslandEvents.Test(rest),
             "repair" => Repairs.Test(rest),
             "traps" => Traps.Test(rest),
             "map" => MapMarks.Test(rest),

@@ -140,6 +140,9 @@ internal static class PeaceCall
             Call(Session.Myself);
     }
 
+    /// <summary>Everybody near enough hears a horn from there.</summary>
+    internal static void Horn(Vector3 place) => Everybody(HornName, PeaceNews.PackPlace(place.x, place.z));
+
     private static void HearHorn(string text)
     {
         Prepare();
@@ -326,7 +329,7 @@ internal static class PeaceCall
     private static void MayAsk(PeaceBook book)
     {
         var hours = Tribes.Hours;
-        if (!Settings.AllyPleas.Value || hours < book.NextPlea)
+        if (!Settings.AllyPleas.Value || hours < book.NextPlea || IslandEvents.Fights)
             return;
         // A world from before this was built.
         if (book.NextPlea <= 0f)
@@ -426,7 +429,7 @@ internal static class PeaceCall
     }
 
     /// <summary>He goes for whoever is nearest, an ally of the players or a player. Once he fights he decides himself.</summary>
-    private static void Drive(int id)
+    internal static void Drive(int id)
     {
         var data = VailWorldSimulation.Instance().FindWorldActor(id);
         var body = data == null ? null : VailActorManager.FindActiveActor(data);
