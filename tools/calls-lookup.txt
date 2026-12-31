@@ -1,12 +1,10 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them
-.*::OnEvent\(?.*VailArmorBreak.*
-.*VailArmorBreakEvent::.*
-callers .*VailArmorBreakEvent::(Raise|Create|get_SlotId|get_Slot.*|get_Velocity|get_Target)
-Sons\.Wearable\.Armour\.NpcArmourSystem::(SetupArmor|OnEnable|SetCurrentTier|Sons_Ai_Vail_IArmorSystem_BreakArmorSlot|Sons\.Ai\.Vail\.IArmorSystem\.BreakArmorSlot|RemoveInactiveArmorPieces|SetupActiveArmorPieces|SeasonChanged)
-Sons\.Wearable\.Armour\.NpcArmourSystem.*ArmourSlotInfo::.*
-callers Sons\.Wearable\.Armour\.NpcArmourSystem::(SetupArmor|SetCurrentTier)
-callers Sons\.Wearable\.Armour\.NpcArmourSystem.*ArmourSlotInfo::BreakArmorPiece
-callers .*IArmorSystem.*::.*BreakArmorSlot
-VailRagdollEvent::Raise
-callers VailRagdollEvent::(Raise|Create)
+Sons\.Ai\.Vail\.VailActor::(ReceivedArmorBreak|OnImpactClient|OnImpactServer)
+callers Sons\.Ai\.Vail\.VailActor::ReceivedArmorBreak
+CoopClientCallbacks::OnEvent
+Bolt\.EventDispatcher::.*
+CoopServerCallbacks::OnEvent
+VailHitEvent::(Create|Raise)
+Sons\.Wearable\.Armour\.NpcArmourPiece::SendArmourBreakEvent
+callers Sons\.Wearable\.Armour\.NpcArmourPiece::OnBreak

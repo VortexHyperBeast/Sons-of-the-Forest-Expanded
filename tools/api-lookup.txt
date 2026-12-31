@@ -1,6 +1,5 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-.*Bolt\.GlobalTargets
-.*GlobalTargets
+names .*(GlobalTargets|VailArmorBreakEvent|ReceivedArmorBreak).*
+Bolt\.GlobalTargets
 .*VailArmorBreakEvent
-Sons\.Wearable\.Armour\.NpcArmourSystem(/.*)?
