@@ -47,8 +47,14 @@ public sealed class AkPose
     {
         if (share <= 0f)
             return;
+        var sign = 1f;
         for (var i = 0; i < Size; i++)
-            Values[i] += (Sign(Values, to.Values, i) * to.Values[i] - Values[i]) * share;
+        {
+            // Once per rotation: its first numbers are already changed when the next ones come.
+            if (StartOfTurn(i) is var start && (start < 0 || start == i))
+                sign = Sign(Values, to.Values, i);
+            Values[i] += (sign * to.Values[i] - Values[i]) * share;
+        }
     }
 
     /// <summary>The same rotation can be written in two ways that must not be mixed.</summary>

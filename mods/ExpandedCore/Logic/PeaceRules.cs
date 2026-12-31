@@ -33,6 +33,10 @@ public enum Deed
     Helped,
     /// <summary>Did not come when the ally asked for help.</summary>
     Ignored,
+    /// <summary>Brought what the tribe asked for.</summary>
+    Granted,
+    /// <summary>The ally asked for something and did not get it.</summary>
+    Refused,
     /// <summary>Hit Kelvin or Virginia before their eyes.</summary>
     HitCompanion,
     /// <summary>Hit a friend again after the warning.</summary>
@@ -121,6 +125,8 @@ public static class PeaceRules
         Deed.Traded => 4f,
         Deed.Helped => 15f,
         Deed.Ignored => -10f,
+        Deed.Granted => 14f,
+        Deed.Refused => -5f,
         Deed.HitCompanion => -8f,
         Deed.HitFriend => -20f,
         Deed.Killed => -25f,

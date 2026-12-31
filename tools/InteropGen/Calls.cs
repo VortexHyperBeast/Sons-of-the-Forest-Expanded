@@ -13,8 +13,9 @@ internal static class Calls
     private const string CallersOf = "callers ";
     private const string TypesWith = "implements ";
     private const string FieldsOf = "fields ";
+    private const int VirtualTable = 0x138; // Where the table begins in the game's classes (Unity 2022).
 
-    /// <param name="lines">Regexes for "Namespace.Type::Method", "callers " in front prints who calls them instead, "implements " in front of a regex for an interface prints the types that have it, "fields " in front also prints which fields a method may touch, which numbers it compares with and where it branches to. Names are as in the game, so an async body is in "Type/&lt;Method&gt;d__1::MoveNext".</param>
+    /// <param name="lines">Regexes for "Namespace.Type::Method", "callers " in front prints who calls them instead, "implements " in front of a regex for an interface prints the types that have it, "fields " in front also prints which fields a method may touch, which virtual methods it probably calls, which numbers it compares with and where it branches to. Names are as in the game, so an async body is in "Type/&lt;Method&gt;d__1::MoveNext".</param>
     public static void Print(ApplicationAnalysisContext app, IReadOnlyCollection<string> lines)
     {
         PrintCalls(app, lines.Where(l => !l.StartsWith(CallersOf) && !l.StartsWith(TypesWith) && !l.StartsWith(FieldsOf)).Select(ToRegex).ToList());
@@ -80,7 +81,7 @@ internal static class Calls
     private static void Print(ApplicationAnalysisContext app, MethodAnalysisContext method, string name, bool withFields)
     {
         var fields = withFields ? FieldsNear(method.DeclaringType) : null;
-        Console.WriteLine($"API calls {name}");
+        Console.WriteLine($"API calls {name}{(withFields && method.Definition != null ? $"  (virtual slot {method.Definition.slot})" : "")}");
         method.EnsureRawBytes();
         var start = method.UnderlyingPointer;
         var bytes = method.RawBytes.ToArray();
@@ -103,6 +104,12 @@ internal static class Calls
             if (withFields && instruction.IsJccShortOrNear)
             {
                 Console.WriteLine($"API      {instruction.IP - start:x}: if {instruction.ConditionCode} on to {instruction.NearBranchTarget - start:x}");
+                lines++;
+            }
+
+            if (withFields && VirtualNote(instruction, method.DeclaringType) is { } call)
+            {
+                Console.WriteLine($"API      {instruction.IP - start:x}: {call}");
                 lines++;
             }
 
@@ -155,6 +162,23 @@ internal static class Calls
         }
 
         return name == null || name == "length?" ? null : $"{(instruction.Op0Kind == OpKind.Memory ? "sets" : "reads")} {name}";
+    }
+
+    /// <summary>A call through the table of virtual methods. The names are only right if the object is of this type.</summary>
+    private static string VirtualNote(Instruction instruction, TypeAnalysisContext type)
+    {
+        if (!instruction.IsCallNearIndirect && !instruction.IsJmpNearIndirect || instruction.Op0Kind != OpKind.Memory || instruction.MemoryBase is Register.RIP or Register.None || instruction.MemoryIndex != Register.None)
+            return null;
+        var place = (int)instruction.MemoryDisplacement32 - VirtualTable;
+        if (place < 0 || place % 16 != 0)
+            return $"indirect call at {instruction.MemoryDisplacement32:x}";
+        for (var at = type; at != null; at = at.BaseType)
+        {
+            if (at.Methods.FirstOrDefault(m => m.Definition != null && m.Definition.slot == place / 16) is { } found)
+                return $"virtual {NameOf(found)}?";
+        }
+
+        return $"virtual call, slot {place / 16}";
     }
 
     /// <summary>A constant put into an argument register, such as "edx=1".</summary>

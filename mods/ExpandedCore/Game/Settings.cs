@@ -69,6 +69,7 @@ public static class Settings
     public static ConfigEntry<bool> Mutants;
     public static ConfigEntry<bool> Ziplines;
     public static ConfigEntry<bool> Bears;
+    public static ConfigEntry<bool> EventSupplies, EventWish, EventSiege;
     public static ConfigEntry<bool> SaveForEveryone;
     public static ConfigEntry<bool> GuestSaves;
     public static ConfigEntry<bool> StorageCraft;
@@ -89,6 +90,7 @@ public static class Settings
     public static ConfigEntry<bool> MeltCollectors;
     public static ConfigEntry<string> SolarSound;
     public static KeybindConfigEntry ReportKey;
+    public static KeybindConfigEntry HelpKey;
     public static ConfigEntry<string> ItemsLogs;
     public static ConfigEntry<string> ItemsSticks;
     public static ConfigEntry<string> ItemsRocks;
@@ -132,9 +134,12 @@ public static class Settings
     internal static RiverSpeed RiverSpeed => RiverSpeeds.Of(BoltNetwork.isClient ? SharedText("riverLogs") : RiverLogs.Value);
     internal static bool PrintersOn => Shared("printers", HomePrinters);
 
+    /// <summary>All entries by their names in the file.</summary>
+    internal static ConfigCategory Category { get; private set; }
+
     internal static void Init()
     {
-        var category = ConfigSystem.CreateFileCategory("ExpandedCore", "Sons of the Forest Expanded", "ExpandedCore.cfg");
+        var category = Category = ConfigSystem.CreateFileCategory("ExpandedCore", "Sons of the Forest Expanded", "ExpandedCore.cfg");
         OnlyAllowed = category.CreateEntry("only_allowed_players", false, "Only allowed players",
             "Host: only players on your list may join. When you switch it on in a running game, everybody who is playing is added to the list. More: \"Allow players in game\" in this mod's menu.");
         Backups = category.CreateEntry("backups", true, "Back up worlds",
@@ -149,7 +154,7 @@ public static class Settings
         Virginia = category.CreateEntry("virginia", true, "Virginia fights and guards",
             "Host: Virginia shoots at enemies with the guns you gave her, has more health than a player, and guards a player on the ground while a friend helps them up. She goes down instead of dying: stay next to her for 5 seconds to help her up, or she gets up alone after 3 minutes. Only a player can kill her, by hitting her again and again while she is on the ground.");
         HoldFireKey = category.CreateKeybindEntry("hold_fire_key", EInputKey.h, "Virginia: hold your fire",
-            $"Tells Virginia not to shoot, or that she may shoot again. She hears you within {VirginiaRules.HearsAt:0} m. On a gamepad look at her and press both sticks at the same time.");
+            $"Tells Virginia not to shoot, or that she may shoot again. She hears you within {VirginiaRules.HearsAt:0} m. On a gamepad look at her and hold LB.");
         Kelvin = category.CreateEntry("kelvin", true, "Kelvin learns and gets braver",
             "Host: Kelvin goes down instead of dying, gets better at work he does often and braver when you treat him well. He runs to you when he is afraid, spares trees at your walls and near a tree symbol on the map, and works through a list. Off: as in the game.");
         KelvinRevives = category.CreateEntry("kelvin_revives", true, "Kelvin helps players up",
@@ -159,7 +164,7 @@ public static class Settings
         KelvinCanDie = category.CreateEntry("kelvin_can_die", false, "Kelvin can die",
             "Host: off means that Kelvin only goes down. Stay next to him for 5 seconds to help him up, or he gets up alone after 3 minutes.");
         KelvinKey = category.CreateKeybindEntry("kelvin_key", EInputKey.k, "Kelvin's list",
-            "Next to Kelvin: a window to give him several things to do, one after the other. On a gamepad press both sticks at the same time.");
+            "Next to Kelvin: a window to give him several things to do, one after the other. On a gamepad hold LB.");
         Kidnapping = category.CreateEntry("kidnapping", true, "Tribes kidnap Kelvin",
             "Host: when Kelvin is down and nobody is with him, a hostile tribe may pull him away, at most every 5 days. Stop them, or free him from their camp; it is on the map. Needs \"Kelvin learns and gets braver\" and \"Tribes talk about you\".");
         Cannibals = category.CreateEntry("cannibals", nameof(Cunning.Smart), "Cannibals in fights",
@@ -272,23 +277,30 @@ public static class Settings
             "Host: cannibals ride your ziplines when that brings them to you sooner. A hit makes them fall off.");
         Bears = category.CreateEntry("bears", true, "Brown bears",
             "Host: a few brown bears live on the island. They warn you, then they attack. Small cannibals run from them, others fight them. Off: they are moose.");
+        EventSupplies = category.CreateEntry("event_supplies", true, "Event: lost supplies",
+            "Host: every 3 to 10 days something happens on the island. Sometimes a crate full of useful things lies somewhere, and cannibals want it too.");
+        EventWish = category.CreateEntry("event_wish", true, "Event: a tribe's wish",
+            "Host: sometimes a tribe that tolerates you asks for food or materials. Bring them to its camp for respect and a reward.");
+        EventSiege = category.CreateEntry("event_siege", true, "Event: night siege",
+            "Host: sometimes a tribe that hates you storms your base in three waves. Walls can be destroyed. Never in peaceful worlds.");
         SaveForEveryone = category.CreateEntry("save_for_everyone", true, "Save for everyone",
             "Host: when you save the world, every player is saved too, and everybody sees \"3/3 saved\" or who is missing.");
         GuestSaves = category.CreateEntry("guests_save_world", true, "Guests save the world too",
             "Host: when a guest saves, the world is saved as well, in a save slot of its own with \"(shared)\" in its name. Your own saves are never written over by this.");
         StorageCraft = category.CreateEntry("craft_from_storage", true, "Craft from storage near by",
             $"Host: crafting and blueprints also use what lies on shelves and in holders within {StorageRules.Reach:0} m. The backpack comes first. On the crafting mat a line offers what can be fetched; at a blueprint, just hold the build key.");
-        StorageKey = category.CreateKeybindEntry("storage_key", EInputKey.r, "Take from storage",
-            "In the inventory, with something on the crafting mat: fetches what is missing and lays it on the mat. Gamepad: press the left stick.");
-        StorageNextKey = category.CreateKeybindEntry("storage_next_key", EInputKey.x, "Next recipe from storage",
+        // R, X and P are used by the game (docs/CONTROLS.md). The names of these three entries are new, otherwise a saved file would keep the old keys.
+        StorageKey = category.CreateKeybindEntry("storage_take_key", EInputKey.f, "Take from storage",
+            "In the inventory, with something on the crafting mat: fetches what is missing and lays it on the mat. Also at a fire and for the next logs of a house. Gamepad: press the left stick, or hold RB while building.");
+        StorageNextKey = category.CreateKeybindEntry("storage_other_key", EInputKey.y, "Next recipe from storage",
             "Shows the next thing that could be crafted with things from storage. Gamepad: press the right stick.");
         TeamPanel = category.CreateEntry("team_panel", nameof(PanelShown.Always), "Team panel",
             "For you alone: your friends at the top left with health, distance and direction, and who is hungry, thirsty or down. WhenNeeded: only those who are hurt, down or far away.");
         TeamPanel.SetOptions(Enum.GetNames<PanelShown>());
         Pings = category.CreateEntry("pings", true, "Show places to friends",
             "Host: one key puts the place a player looks at on everybody's map for a minute. Looking at your feet or the sky means \"come here\", on the ground it means \"help\".");
-        PingKey = category.CreateKeybindEntry("ping_key", EInputKey.p, "Show a place",
-            "Also in the big map, at the cursor. On a gamepad press the right stick in the big map.");
+        PingKey = category.CreateKeybindEntry("show_place_key", EInputKey.o, "Show a place",
+            "Also in the big map, at the cursor. On a gamepad hold RB, in the big map press the right stick.");
         CarryMore = category.CreateEntry("carry_more", CarryRules.Usual, "Carry more",
             "Host: how many times as many materials, food and other small things fit into the bag. Never ammunition, arrows or bombs. 1: as in the game. When you lower it, what is too much is lost the next time the world is loaded.");
         CarryMore.SetRange(1, CarryRules.Most);
@@ -323,6 +335,8 @@ public static class Settings
             return entry;
         }
 
+        HelpKey = category.CreateKeybindEntry("help_key", EInputKey.f10, "Help page",
+            "Everything this mod can do, with its keys and buttons. Also in the pause menu and in the main menu.");
         ReportKey = category.CreateKeybindEntry("report_key", EInputKey.f8, "Bug report",
             "Saves a small report to UserData/ExpandedCore/reports. It holds no names, accounts or folders.");
     }

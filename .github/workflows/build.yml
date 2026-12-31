@@ -19,6 +19,9 @@ jobs:
       - name: Test the script for the test PCs
         shell: powershell
         run: ./tests/ally-test.ps1
+      - name: Test the installer for friends
+        shell: powershell
+        run: ./tests/install-test.ps1
       - name: Test the script of the test console
         shell: powershell
         run: ./tests/console-test.ps1
@@ -71,9 +74,11 @@ jobs:
           cp tools/ally.ps1 tools/console.ps1 tools/results.ps1 tools/*-round.cmd docs/TEST-*.md docs/steps/*.txt test/
           echo "test-run${{ github.run_number }}, commit ${GITHUB_SHA::7}" > test/build.txt
           cp THIRD-PARTY-NOTICES.md player/
+          cp tools/installer/Install.cmd tools/installer/install.ps1 tools/installer/READ-ME-FIRST.txt player/
           cp THIRD-PARTY-NOTICES.md test/
           # Only these files may ever leave the build: nothing made from the game.
           diff <(cd player && find . -type f | LC_ALL=C sort) - <<'F'
+          ./Install.cmd
           ./Mods/ExpandedCore.dll
           ./Mods/ExpandedCore.pdb
           ./Mods/ExpandedCore/manifest.json
@@ -81,7 +86,9 @@ jobs:
           ./Mods/ExpandedMenus.pdb
           ./Mods/ExpandedMenus/THIRD-PARTY.md
           ./Mods/ExpandedMenus/manifest.json
+          ./READ-ME-FIRST.txt
           ./THIRD-PARTY-NOTICES.md
+          ./install.ps1
           F
           diff <(cd test && find . -type f | LC_ALL=C sort) - <<'F'
           ./Mods/ExpandedCore.dll
@@ -104,6 +111,7 @@ jobs:
           ./TEST-CORE.md
           ./TEST-CREATURES.md
           ./TEST-DIVE.md
+          ./TEST-EVENTS.md
           ./TEST-FLASHLIGHT.md
           ./TEST-GOGGLES.md
           ./TEST-GUNS.md
@@ -155,6 +163,7 @@ jobs:
           ./dive-guest.txt
           ./dive-host.txt
           ./dive-solo.txt
+          ./events-solo.txt
           ./flashlight-guest.txt
           ./flashlight-host.txt
           ./flashlight-solo.txt
@@ -167,6 +176,7 @@ jobs:
           ./gyro-guest.txt
           ./gyro-host.txt
           ./gyro-solo.txt
+          ./help-solo.txt
           ./ice-guest.txt
           ./ice-host.txt
           ./ice-solo.txt
@@ -216,6 +226,7 @@ jobs:
           ./save-guest.txt
           ./save-host.txt
           ./save-solo.txt
+          ./short-round.txt
           ./solar-guest.txt
           ./solar-solo.txt
           ./solo-round.txt

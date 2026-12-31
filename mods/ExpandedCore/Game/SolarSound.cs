@@ -12,15 +12,19 @@ namespace ExpandedCore;
 
 /// <summary>
 /// Makes solar panels quieter for this player, and nothing else. No work per frame: the volume is set when the game
-/// starts a panel's sound, and set again on the known ones when the setting changes.
+/// updates a panel's sound, and set again on the known ones when the setting changes.
+///
+/// A panel has two hums (read in the game's code and files), both started by SolarPanel.UpdateSfx on every PC, which
+/// the panel's Refresh calls: ElectricGrid_batteryHum while it is wired to a grid and at work (the code every power
+/// source has, built into the panel's method), and electricFence_hum with the battery upgrade. The model has no sound
+/// emitter. The low-power warning pulse stays as in the game.
 /// </summary>
 internal sealed class SolarSound : IFeature
 {
     private static readonly VolumeBook Book = new();
     private static readonly SafeMode Safe = new();
     private static readonly Dictionary<IntPtr, SolarPanel> Panels = new();
-    private static readonly Dictionary<IntPtr, FMOD_StudioEventEmitter> Emitters = new();
-    private static readonly Dictionary<IntPtr, SonsFMODEventEmitter> OtherEmitters = new();
+    private static readonly Remembered<SolarHum> Setting = new(SolarVolume.Parse);
     private static bool _patched;
     private static bool _testCall;
     private static int _fromGame;
@@ -31,7 +35,7 @@ internal sealed class SolarSound : IFeature
 
     public void Update(float now)
     {
-        var hum = SolarVolume.Parse(Settings.SolarSound.Value);
+        var hum = Setting.Of(Settings.SolarSound.Value);
         if (hum == _hum)
             return;
         _hum = hum;
@@ -42,8 +46,6 @@ internal sealed class SolarSound : IFeature
     {
         Safe.Reset();
         Panels.Clear();
-        Emitters.Clear();
-        OtherEmitters.Clear();
         Book.Clear();
         _fromGame = 0;
     }
@@ -51,25 +53,17 @@ internal sealed class SolarSound : IFeature
     public static void Patch(HarmonyLib.Harmony harmony)
     {
         _hum = SolarVolume.Parse(Settings.SolarSound.Value);
-        HarmonyMethod Mine(string name) => new(typeof(SolarSound).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
-        void After(Type type, string method, string mine)
+        try
         {
-            try
-            {
-                var target = AccessTools.Method(type, method) ?? throw new MissingMethodException(type.Name, method);
-                harmony.Patch(target, postfix: Mine(mine));
-                _patched = true;
-            }
-            catch (Exception e)
-            {
-                CoreLog.Fail($"solar panel sound: {type.Name}.{method} stays as in the game: {e}");
-            }
+            var target = AccessTools.Method(typeof(SolarPanel), nameof(SolarPanel.UpdateSfx))
+                         ?? throw new MissingMethodException(nameof(SolarPanel), nameof(SolarPanel.UpdateSfx));
+            harmony.Patch(target, postfix: new HarmonyMethod(typeof(SolarSound).GetMethod(nameof(AfterPanelSound), BindingFlags.NonPublic | BindingFlags.Static)));
+            _patched = true;
         }
-
-        // The panel's own loop, and the sound emitters that the panel's model may carry.
-        After(typeof(SolarPanel), nameof(SolarPanel.UpdateSfx), nameof(AfterPanelSound));
-        After(typeof(FMOD_StudioEventEmitter), nameof(FMOD_StudioEventEmitter.StartEvent), nameof(AfterEmitter));
-        After(typeof(SonsFMODEventEmitter), nameof(SonsFMODEventEmitter.Play), nameof(AfterOtherEmitter));
+        catch (Exception e)
+        {
+            CoreLog.Fail($"solar panel sound stays as in the game: {e}");
+        }
     }
 
     private static void AfterPanelSound(SolarPanel __instance) => Guarded(() =>
@@ -77,27 +71,14 @@ internal sealed class SolarSound : IFeature
         if (!_testCall)
             _fromGame++;
         Panels[__instance.Pointer] = __instance;
-        Apply(__instance._batterySfxEventInstance);
+        ApplyTo(__instance);
     });
 
-    private static void AfterEmitter(FMOD_StudioEventEmitter __instance) => Guarded(() =>
+    private static void ApplyTo(SolarPanel panel)
     {
-        if (!OnPanel(__instance))
-            return;
-        Emitters[__instance.Pointer] = __instance;
-        Apply(__instance.evt);
-    });
-
-    private static void AfterOtherEmitter(SonsFMODEventEmitter __instance) => Guarded(() =>
-    {
-        if (!OnPanel(__instance))
-            return;
-        OtherEmitters[__instance.Pointer] = __instance;
-        Apply(__instance.instance);
-    });
-
-    private static bool OnPanel(Component sound) =>
-        sound.GetComponentInParent<SolarPanelStructure>() != null || sound.GetComponentInParent<SolarPanel>() != null;
+        Apply(panel._activeSfxEventInstance);
+        Apply(panel._batterySfxEventInstance);
+    }
 
     private static void Guarded(Action work)
     {
@@ -119,26 +100,19 @@ internal sealed class SolarSound : IFeature
         if (!sound.isValid())
             return;
         sound.getVolume(out var current);
-        sound.setVolume(Book.Apply(sound.handle, current, SolarVolume.Factor(_hum)));
+        var wanted = Book.Apply(sound.handle, current, SolarVolume.Factor(_hum));
+        if (wanted != current)
+            sound.setVolume(wanted);
     }
 
     private static void ApplyAll() => Guarded(() =>
     {
-        foreach (var panel in Alive(Panels))
-            Apply(panel._batterySfxEventInstance);
-        foreach (var emitter in Alive(Emitters))
-            Apply(emitter.evt);
-        foreach (var emitter in Alive(OtherEmitters))
-            Apply(emitter.instance);
+        // Forgets those the game has removed.
+        foreach (var key in Panels.Where(p => p.Value == null).Select(p => p.Key).ToList())
+            Panels.Remove(key);
+        foreach (var panel in Panels.Values)
+            ApplyTo(panel);
     });
-
-    /// <summary>Forgets those the game has removed.</summary>
-    private static List<T> Alive<T>(Dictionary<IntPtr, T> known) where T : UnityEngine.Object
-    {
-        foreach (var key in known.Where(p => p.Value == null).Select(p => p.Key).ToList())
-            known.Remove(key);
-        return known.Values.ToList();
-    }
 
     // ----- Test console: "core solar ..." -----
 
@@ -149,6 +123,9 @@ internal sealed class SolarSound : IFeature
         {
             case "place":
                 return Place();
+            case "game":
+                // Calls of the test itself are not counted.
+                return $"{(_fromGame > 0 ? "PASS" : "FAIL")} the game itself updated a panel's sound {_fromGame} times";
             case "battery":
                 return Battery();
             case "report":
@@ -159,7 +136,7 @@ internal sealed class SolarSound : IFeature
                 ApplyAll();
                 return $"PASS solar panel sound: {hum}";
             default:
-                return "FAIL core solar place, battery, report, report plain, set asingame, set quieter30, set silent";
+                return "FAIL core solar place, game, battery, report, report plain, set asingame, set quieter30, set silent";
         }
     }
 
@@ -199,8 +176,7 @@ internal sealed class SolarSound : IFeature
             .OrderBy(p => Vector3.Distance(p.transform.position, LocalPlayer.Transform.position));
 
     /// <summary>
-    /// Gives the nearest panel the battery upgrade and so its loop, the only sound a panel has. A panel without the
-    /// upgrade is silent in the game. Works on each PC for itself.
+    /// Gives the nearest panel the battery upgrade and so its second hum. Works on each PC for itself.
     /// </summary>
     private static string Battery()
     {
@@ -214,7 +190,7 @@ internal sealed class SolarSound : IFeature
         try
         {
             panel.UpdateSfx();
-            var how = "the game's own update started it";
+            var how = "the game's method started it, called by the test";
             if (!Playing(panel._batterySfxEventInstance))
             {
                 // So that the volume can still be measured. Which condition of the game was missing is in the answer.
@@ -258,11 +234,11 @@ internal sealed class SolarSound : IFeature
         var text = new StringBuilder();
         int panels = 0, playing = 0, wrong = 0;
 
-        void Line(string kind, string path, EventInstance sound)
+        void Line(string kind, string path, EventInstance sound, string why = "")
         {
             if (!sound.isValid())
             {
-                text.AppendLine($"  {kind} \"{path}\": not playing");
+                text.AppendLine($"  {kind} \"{path}\": not playing{why}");
                 return;
             }
 
@@ -270,7 +246,7 @@ internal sealed class SolarSound : IFeature
             sound.getPlaybackState(out var state);
             if (state == PLAYBACK_STATE.STOPPED)
             {
-                text.AppendLine($"  {kind} \"{path}\": stopped");
+                text.AppendLine($"  {kind} \"{path}\": stopped{why}");
                 return;
             }
 
@@ -287,7 +263,11 @@ internal sealed class SolarSound : IFeature
             panels++;
             text.AppendLine(FormattableString.Invariant($"panel {panels}, {Vector3.Distance(structure.transform.position, LocalPlayer.Transform.position):0} m away"));
             foreach (var panel in structure.GetComponentsInChildren<SolarPanel>(true))
-                Line("panel loop", panel._batterySfx, panel._batterySfxEventInstance);
+            {
+                var why = panel._powerGrid == null ? ", on no power grid" : panel._isActive ? "" : ", not at work";
+                Line("grid loop", panel._activeSfx, panel._activeSfxEventInstance, why);
+                Line("battery loop", panel._batterySfx, panel._batterySfxEventInstance, panel.HasBatteryUpgrade ? "" : ", no battery upgrade");
+            }
             foreach (var emitter in structure.GetComponentsInChildren<FMOD_StudioEventEmitter>(true))
                 Line("emitter", emitter.GetEventPath(), emitter.evt);
             foreach (var emitter in structure.GetComponentsInChildren<SonsFMODEventEmitter>(true))

@@ -50,12 +50,19 @@ public static class TribeRules
     public static float Nerves(bool brute, float cowardice) => brute ? 0.3f : 0.7f + 0.6f * Math.Clamp(cowardice, 0f, 100f) / 100f;
 
     /// <param name="rallied">A big one stands near and gives courage.</param>
-    public static float ScaredByKill(float nerves, bool rallied, bool headOrCruel) => (headOrCruel ? 38f : 28f) * nerves * (rallied ? 0.5f : 1f);
+    /// <param name="players">How many players fight them here. Several kill faster, so each death says less: otherwise a raid runs before it has begun.</param>
+    public static float ScaredByKill(float nerves, bool rallied, bool headOrCruel, int players) =>
+        (headOrCruel ? 38f : 28f) * nerves * (rallied ? 0.5f : 1f) / (1f + 0.35f * (Math.Clamp(players, 1, 4) - 1));
 
     public static float ScaredByArmour(float armour, float nerves, bool rallied) => armour < 0.1f ? 0f : 35f * armour * nerves * (rallied ? 0.5f : 1f);
 
-    /// <summary>What he feels at once because of the stories he knows.</summary>
-    public static float ScaredByStories(float tribeFear, float nerves) => tribeFear < 15f ? 0f : 0.5f * tribeFear * nerves;
+    /// <summary>He looks at one player after the other: only the strongest one counts, four players do not scare four times.</summary>
+    /// <param name="before">The strongest armour he has seen so far.</param>
+    public static float ScaredByMoreArmour(float armour, float before, float nerves, bool rallied) =>
+        Math.Max(0f, ScaredByArmour(armour, nerves, rallied) - ScaredByArmour(before, nerves, rallied));
+
+    /// <summary>What he feels at once because of the stories he knows. Whoever hates the players comes in spite of his fear.</summary>
+    public static float ScaredByStories(float tribeFear, float tribeHatred, float nerves) => tribeFear < 15f ? 0f : 0.5f * tribeFear * nerves * (1f - 0.5f * Math.Clamp(tribeHatred, 0f, 100f) / 100f);
     public static float AngryByStories(float tribeHatred) => tribeHatred < 15f ? 0f : 0.4f * tribeHatred;
 
     public const float Witnesses = 45f;
@@ -83,16 +90,46 @@ public static class TribeRules
         return Math.Clamp(chance + (armour >= 0.35f ? 0.35f * armour : 0f), 0f, 0.85f);
     }
 
+    /// <summary>The same for the next player he sees, so that several players do not roll the dice several times.</summary>
+    /// <param name="before">The highest chance so far.</param>
+    public static float RunsAfterAll(float chance, float before) => chance <= before ? 0f : (chance - before) / (1f - before);
+
     public static float SecondsToGetHome(float metres) => Math.Clamp(metres / WalksHome, 20f, 600f);
 
     /// <summary>How likely a raid does not come at all, 0 to 1. The game's own anger is not touched, it only ever rises.</summary>
     public static float StaysAway(float fear, float hatred) => fear < Matters ? 0f : MoodOf(fear, hatred) == Mood.AfraidAndHateful ? 0.5f * fear / 100f : 0.8f * fear / 100f;
 
-    /// <summary>Afraid and hateful: rare raids, but large ones.</summary>
-    public static int RaidSize(int size, float fear, float hatred) => size <= 0 ? size : MoodOf(fear, hatred) switch
+    /// <summary>So many come at most, unless the game itself sends more.</summary>
+    public const int LargestRaid = 14;
+    private const float PerPlayer = 0.25f;
+    public const float Together = 120f;
+
+    /// <summary>
+    /// The game sends more raids against several players, but never larger ones. Here a quarter more come for each further player who is there.
+    /// Hatred brings a few on top, afraid and hateful tribes come rarely but with the most. One player alone meets at most two more.
+    /// </summary>
+    /// <param name="players">See <see cref="PlayersTogether"/>.</param>
+    public static int RaidSize(int size, int players, float fear, float hatred)
     {
-        Mood.AfraidAndHateful => size + Math.Clamp((int)MathF.Ceiling(size * 0.6f), 1, 4),
-        Mood.Hateful => size + Math.Clamp((int)MathF.Ceiling(size * 0.3f), 1, 2),
-        _ => size,
-    };
+        if (size <= 0)
+            return size;
+        players = Math.Clamp(players, 1, 4);
+        var more = MoodOf(fear, hatred) switch
+        {
+            Mood.AfraidAndHateful => Math.Clamp((int)MathF.Ceiling(size * 0.6f), 1, Math.Min(players + 1, 4)),
+            Mood.Hateful => Math.Clamp((int)MathF.Ceiling(size * 0.3f), 1, Math.Min(players, 2)),
+            _ => 0,
+        };
+        return Math.Max(size, Math.Min(LargestRaid, (int)MathF.Round(size * (1f + PerPlayer * (players - 1)), MidpointRounding.AwayFromZero) + more));
+    }
+
+    /// <summary>How many players a raid has to deal with. Nobody knows to whom it goes, so it is the average over the players: somebody far from the others makes it smaller.</summary>
+    public static int PlayersTogether(IReadOnlyList<(float X, float Z)> players)
+    {
+        var sum = 0;
+        foreach (var player in players)
+            foreach (var other in players)
+                sum += Tactics.Distance(player.X, player.Z, other.X, other.Z) <= Together ? 1 : 0;
+        return players.Count == 0 ? 1 : Math.Max(1, sum / players.Count);
+    }
 }

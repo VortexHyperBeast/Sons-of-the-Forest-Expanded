@@ -10,12 +10,12 @@
 - Skills (trees, carrying, repairs, first aid), 5 levels, by doing: some blows of the axe count twice, work tires him less.
 - Remembers how each player treats him (by a hash, no account). Used to friendly tribes after a while next to them.
 - Spares trees within 3 m of a base, within 25 m of a tree symbol on the map, and near enemies.
-- List: next to him `K` or both sticks pressed; up to 8 of the game's own orders, once or again and again. A new order of a player ends it. Nothing to do for 3 minutes in a base: he does "maintain base" (`kelvin_routine`).
+- List: next to him `K` or LB held; up to 8 of the game's own orders, once or again and again. A new order of a player ends it. Nothing to do for 3 minutes in a base: he does "maintain base" (`kelvin_routine`).
 
 ## Kidnapping (`Logic/KidnapRules.cs`)
 - Kelvin down, no player within 12 m for 10 s, a hostile one within 20 m: 25 to 75 % by the tribe's hatred, at most every 5 days.
 - He is pulled towards their camp. 30 % damage or a player within 3.5 m of the one who pulls ends it. On his way there only a player next to Kelvin stops him, because he often comes out of a fight; one whom no player keeps busy is preferred. Gone at 45 m or after 90 s.
-- Prisoner: the game's state from after the crash (sits, takes no damage) in a camp at least 150 m away, orange symbol on everybody's map. 3 guards appear when a player is within 130 m. Free by the game's prompt or 5 s next to him; by himself after 4 days, or at peace with the tribe.
+- Prisoner: the game's state from after the crash (sits, takes no damage) in a camp at least 150 m away, orange symbol on everybody's map. 3 guards (4 against three players, 5 against four) appear when a player is within 130 m. Free by the game's prompt or 5 s next to him; by himself after 4 days, or at peace with the tribe.
 - Never Virginia. The rescue of stuck characters leaves a prisoner alone.
 
 ## Cannibals 5 to 8 (`Logic/HunterRules.cs`)

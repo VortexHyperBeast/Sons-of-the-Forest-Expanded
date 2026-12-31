@@ -1,6 +1,5 @@
 using TheForest.Utils;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using InputSystem = Sons.Input.InputSystem;
 
@@ -21,7 +20,7 @@ internal static class KelvinScreen
     private static JobList _list = new();
     private static int _row;
     private static float _nextFill;
-    private static bool _padHeld;
+    private static readonly PadHold Hold = new();
 
     public static bool IsOpen => _window is { IsOpen: true };
 
@@ -51,7 +50,7 @@ internal static class KelvinScreen
         _window.Finish();
     }
 
-    /// <summary>The key, or both sticks pressed on a gamepad.</summary>
+    /// <summary>The key, or LB held on a gamepad.</summary>
     public static void FromKey()
     {
         if (!Session.Ready || !LocalPlayer.IsInWorld || _window == null)
@@ -87,11 +86,9 @@ internal static class KelvinScreen
             return;
         if (!_window.IsBusy)
         {
-            var pad = Gamepad.current;
-            var held = pad != null && pad.leftStickButton.isPressed && pad.rightStickButton.isPressed;
-            if (held && !_padHeld && !VirginiaOrder.IsMeant && Kelvin.NearMe() < Reach)
+            var (held, alone) = Bumpers.Left;
+            if (Hold.Look(held, held && alone && !VirginiaOrder.IsMeant && Kelvin.NearMe() < Reach && Bumpers.Free, Time.unscaledTime))
                 FromKey();
-            _padHeld = held;
             return;
         }
 

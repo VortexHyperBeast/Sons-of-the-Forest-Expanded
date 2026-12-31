@@ -12,6 +12,17 @@ public sealed class AkTests
     }
 
     [Fact]
+    public void Half_way_between_two_far_rotations_all_four_numbers_go_the_same_way()
+    {
+        var (from, to) = (new AkPose(), new AkPose());
+        (from.Values[3], from.Values[6]) = (0.8f, 0.6f);
+        (to.Values[3], to.Values[6]) = (0.61f, -0.8f);
+        from.Mix(to, 0.5f);
+        Assert.Equal(0.705f, from.Values[3], 3);
+        Assert.Equal(-0.1f, from.Values[6], 3);
+    }
+
+    [Fact]
     public void The_file_has_all_parts_and_animations()
     {
         var shape = Shape();

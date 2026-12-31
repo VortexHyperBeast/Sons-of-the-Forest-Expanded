@@ -314,7 +314,7 @@ public sealed class PeaceTests
         Assert.Equal(2, PleaRules.Camp(new[] { 50f, 900f, 300f, 2000f }));
         Assert.Equal(-1, PleaRules.Camp(new[] { 50f, 2000f }));
         Assert.Equal(-1, PleaRules.Camp(Array.Empty<float>()));
-        Assert.Equal(new[] { 3, 4, 6, 6 }, new[] { 1, 2, 4, 8 }.Select(PleaRules.Attackers));
+        Assert.Equal(new[] { 3, 3, 4, 6, 7, 7 }, new[] { 0, 1, 2, 3, 4, 8 }.Select(PleaRules.Attackers));
     }
 
     [Fact]

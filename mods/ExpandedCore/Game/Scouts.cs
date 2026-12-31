@@ -438,9 +438,31 @@ internal sealed class Scouts : IFeature
         Say(FormattableString.Invariant($"{Raiders.Count} raiders go for the weak place at {weak.x:0} {weak.z:0}"));
     }
 
+    /// <summary>Attackers of a siege go for this wall, whether a scout saw it or not. Those of the wave before go on.</summary>
+    internal static void Storm(IEnumerable<int> attackers, Vector3 wall)
+    {
+        if (!Usable)
+            return;
+        if (_storm == null)
+            EndRaid();
+        _storm = wall;
+        foreach (var id in attackers)
+            Raiders.TryAdd(id, (IntPtr.Zero, 0f));
+        _raidUntil = Time.realtimeSinceStartup + RaidLasts;
+        Say(FormattableString.Invariant($"{Raiders.Count} attackers go for the wall at {wall.x:0} {wall.z:0}"));
+    }
+
+    internal static void StormEnds()
+    {
+        if (_storm != null)
+            EndRaid();
+    }
+
+    private static Vector3? _storm;
+
     private static void LeadRaid(float now)
     {
-        var weak = new Vector3(_book.X, _book.Y, _book.Z);
+        var weak = _storm ?? new Vector3(_book.X, _book.Y, _book.Z);
         var players = Tribes.PlayerPlaces;
         if (now > _raidUntil)
         {
@@ -471,7 +493,10 @@ internal sealed class Scouts : IFeature
         {
             // It is broken through, or was taken down: from here on they fight as always.
             Say("the weak place is open or gone");
+            var storm = _storm != null;
             EndRaid();
+            if (storm)
+                return;
             _book.Forget();
             Save();
             return;
@@ -520,6 +545,7 @@ internal sealed class Scouts : IFeature
         }
 
         Raiders.Clear();
+        _storm = null;
     }
 
     // ---- tests ----

@@ -1,0 +1,27 @@
+SONS OF THE FOREST EXPANDED - how to install (Windows, Steam)
+
+This is an unfinished fan mod. Before the first time: copy your save games somewhere safe
+(folder %USERPROFILE%\AppData\LocalLow\Endnight\SonsOfTheForest\Saves) and switch Steam Cloud
+off for the game.
+
+1. Unzip the whole download (right-click the zip, "Extract All"). Do not start anything from inside the zip.
+2. Close the game.
+3. Double-click Install.cmd. It finds the game by itself and asks before it installs.
+   Windows may warn that the file comes from the internet. Only go on ("More info", "Run anyway")
+   if you got the download from somebody you trust.
+4. If it says RedLoader is missing: RedLoader is the mod loader, made by somebody else. Download
+   RedLoader.zip, version 0.8.6, from its official page
+       https://github.com/ToniMacaroni/RedLoader/releases/tag/0.8.6
+   and unzip its contents into the game folder (the installer shows which one). Then start Install.cmd again.
+5. Start the game. The first start with RedLoader takes a few minutes.
+
+To update: unzip the new download, close the game, double-click its Install.cmd, type U.
+To remove the mod: double-click Install.cmd, type R. RedLoader stays; to remove it too, delete
+version.dll, doorstop_config.ini and the folder _Redloader from the game folder (other mods need it).
+
+Playing together: everyone needs the mod in the same version. Host from the game's own menu.
+Dedicated servers are not supported.
+
+What the installer does: it only writes and removes the mod's own files in the game's Mods folder.
+It does not touch save games or settings, downloads nothing and asks for no administrator rights.
+You can read it: install.ps1 is a plain text file.

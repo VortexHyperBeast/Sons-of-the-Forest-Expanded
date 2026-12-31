@@ -160,6 +160,17 @@ public sealed class RescueTests
         Assert.Equal(RescueStep.Teleport, Run(StuckWatch.NextStepAfter + Every, _ => At(0, trap: Trap.Water)));
     }
 
+    [Fact]
+    public void Without_a_place_far_from_the_middle_of_the_map_he_does_not_count_as_free()
+    {
+        Assert.Equal(RescueStep.Hop, Run(60, _ => At(500, trap: Trap.Water)));
+        _watch.NoPlace(_now);
+        var since = _now;
+        Assert.Equal(RescueStep.Teleport, Run(60, _ => At(500, trap: Trap.Water)));
+        Assert.False(_watch.Worked);
+        Assert.InRange(_now - since, 30, 30 + 2 * Every);
+    }
+
     [Theory]
     [InlineData(1u, 1u, 2u, 1u)] // He can walk there: this ground.
     [InlineData(1u, 3u, 1u, 1u)] // The goal is on a rock, he stands where the players are.

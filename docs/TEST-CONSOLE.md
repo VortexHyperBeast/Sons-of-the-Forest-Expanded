@@ -99,6 +99,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `store shelf`, `store pot`, `store cook`, `store cooked`, `store leave` | host | a shelf that takes food for the pot (up to six kinds are tried); pot with water on the nearest fire and the food bag open; all but one thing of a recipe in the pot, the last one on the shelf; starts cooking; closes the bag |
 | `store grill`, `store fire 433 2` | both | the food bag open at the nearest fire without a pot; so many of this item lie on it (a guest only counts the places that are taken) |
 | `store far`, `store back` | both | 60 to 100 m away from the shelf and back |
+| `goggles shows PICTURE enemy friend animal` | both | a picture taken before has these colors in it and is not one bright area (`nobody`: no orange) |
 | `goggles on`, `goggles off` | both | gives, puts on or takes off the game's night vision goggles, with batteries |
 | `film NAME 6 at Moose` | both | 2 to 12 pictures shortly after each other, `NAME-1.png` and so on; the view follows him |
 | `picture NAME`, `picture NAME at MaleCannibal` | both | the game saves a picture of the screen in `UserData/ExpandedTestConsole/pictures`; `at` looks at the nearest character of this type first |

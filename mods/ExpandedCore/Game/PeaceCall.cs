@@ -107,7 +107,7 @@ internal static class PeaceCall
     {
         var pressed = _pressed;
         _pressed = false;
-        // On a gamepad only in the big map: outside of it both sticks belong to Virginia and Kelvin. Holding is as clear as pressing a key twice.
+        // On a gamepad only in the big map: outside of it a press of the stick is running. Holding is as clear as pressing a key twice.
         var held = MapScreen.IsOpen && Gamepad.current is { } pad && pad.leftStickButton.isPressed;
         if (!held)
             (_stickSince, _stickUsed) = (now, false);
@@ -139,6 +139,9 @@ internal static class PeaceCall
         else
             Call(Session.Myself);
     }
+
+    /// <summary>Everybody near enough hears a horn from there.</summary>
+    internal static void Horn(Vector3 place) => Everybody(HornName, PeaceNews.PackPlace(place.x, place.z));
 
     private static void HearHorn(string text)
     {
@@ -326,7 +329,7 @@ internal static class PeaceCall
     private static void MayAsk(PeaceBook book)
     {
         var hours = Tribes.Hours;
-        if (!Settings.AllyPleas.Value || hours < book.NextPlea)
+        if (!Settings.AllyPleas.Value || hours < book.NextPlea || IslandEvents.Fights)
             return;
         // A world from before this was built.
         if (book.NextPlea <= 0f)
@@ -374,7 +377,7 @@ internal static class PeaceCall
         var players = Tribes.PlayerPlaces;
         var nearest = players.Count == 0 ? float.MaxValue : players.Min(p => Vector3.Distance(p, camp));
         if (!plea.Fights && nearest < PleaRules.BeginsWithin)
-            plea = Begin(book, plea, camp, players.Count);
+            plea = Begin(book, plea, camp, players.Count(p => Vector3.Distance(p, camp) < PleaRules.CameWithin));
         else if (plea.Fights)
             plea = plea with { Attackers = plea.Attackers.Where(id => Stands(id, camp, players)).ToList() };
         // Nobody left is not the same as nobody there yet.
@@ -426,7 +429,7 @@ internal static class PeaceCall
     }
 
     /// <summary>He goes for whoever is nearest, an ally of the players or a player. Once he fights he decides himself.</summary>
-    private static void Drive(int id)
+    internal static void Drive(int id)
     {
         var data = VailWorldSimulation.Instance().FindWorldActor(id);
         var body = data == null ? null : VailActorManager.FindActiveActor(data);

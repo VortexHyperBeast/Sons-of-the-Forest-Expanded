@@ -34,7 +34,8 @@ internal sealed class CatchUp : IFeature
     private static float _askedAt;
     private static int _next;
     private static bool _wholeRound, _placesLeft;
-    private static float _offerLeft, _held;
+    private static float _offerLeft;
+    private static readonly PadHold Hold = new();
     private static bool _checked;
     private static string _welcome = "";
     private float _nextLook, _since = -1f;
@@ -131,7 +132,7 @@ internal sealed class CatchUp : IFeature
         _askedAt = 0f;
         _next = 0;
         _wholeRound = _placesLeft = _checked = false;
-        _offerLeft = _held = _nextLook = 0f;
+        _offerLeft = _nextLook = 0f;
         _welcome = "";
         _since = -1f;
         Offer = null;
@@ -142,7 +143,7 @@ internal sealed class CatchUp : IFeature
         if (!LocalPlayer.IsInWorld || _mine == null)
             return;
         if (Offer != null)
-            HeldPad();
+            HeldPad(now);
         if (now < _nextLook)
             return;
         _nextLook = now + LookEvery;
@@ -328,9 +329,7 @@ internal sealed class CatchUp : IFeature
         if (!InPlay)
             return;
         _offerLeft -= LookEvery;
-        Offer = FriendToGoTo() is { } friend ? $"{Pings.KeyName()}{(Gamepad.current == null ? "" : " or hold the right stick")}: go to {friend.Mate.Name}" : null;
-        if (Offer == null)
-            _held = 0f;
+        Offer = FriendToGoTo() is { } friend ? $"{Pings.KeyName()}{(Gamepad.current == null ? "" : " or hold RB")}: go to {friend.Mate.Name}" : null;
     }
 
     /// <summary>The host first, he is most likely at the base. Nobody in a cave: the way out may be closed to a newcomer.</summary>
@@ -341,13 +340,11 @@ internal sealed class CatchUp : IFeature
             .OrderBy(f => f.Who == Session.Myself ? 0 : 1).FirstOrDefault();
     }
 
-    private static void HeldPad()
+    private static void HeldPad(float now)
     {
-        _held = Gamepad.current is { } pad && pad.rightStickButton.isPressed ? _held + Time.unscaledDeltaTime : 0f;
-        if (_held < HoldFor)
-            return;
-        _held = 0f;
-        TakeKey();
+        var (held, alone) = Bumpers.Right;
+        if (Hold.Look(held, held && alone && !StoragePrompt.IsShown && Bumpers.Free, now, HoldFor))
+            TakeKey();
     }
 
     /// <summary>The key for pings was pressed. While there is an offer it means yes.</summary>

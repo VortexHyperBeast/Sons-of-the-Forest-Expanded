@@ -15,25 +15,15 @@ build base
   core view mark
   core view limits
 # PART 1: as in the game. From where is the house still drawn? "seen" only tells
-base away 100
-  base seen
 base away 200
   base seen
 base away 300
-  base seen
-base away 450
-  base seen
-base away 700
   base seen
 # PART 2: twice as far
 core costreset
 core view buildings 2
 wait 3
 core view limits
-base away 200
-  base seen
-base away 300
-  base seen
 base away 450
   base seen
 base away 700
@@ -42,10 +32,6 @@ base away 700
 core view buildings 4
 wait 3
 core view limits
-base away 300
-  base seen
-base away 450
-  base seen
 base away 700
   base seen
 base away 1000

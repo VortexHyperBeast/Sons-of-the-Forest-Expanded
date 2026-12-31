@@ -52,8 +52,7 @@ public static class Tactics
     public static int AttackersPerPlayer(Cunning level, int players) => level switch
     {
         Cunning.Off => int.MaxValue,
-        Cunning.Normal => 2,
-        Cunning.Smart => players > 1 ? 2 : 3, // With friends more of them attack at once anyway.
+        Cunning.Normal or Cunning.Smart => 2, // Two with turns strike about as often as six do in the game, three were half as much again.
         _ => 4,
     };
 

@@ -364,7 +364,7 @@ internal sealed class Kidnapping : IFeature
         var players = Tribes.PlayerPlaces;
         var nearest = players.Count == 0 ? 999f : players.Min(p => Vector3.Distance(p, camp));
         if (!_captive.Guarded && nearest < KidnapRules.GuardsComeAt)
-            Guard(camp, hours);
+            Guard(camp, hours, KidnapRules.Guards(players.Count(p => Vector3.Distance(p, camp) < KidnapRules.GuardsComeAt + 70f)));
         var him = VailActorManager.FindActiveActor(VailActorTypeId.Robby);
         if (him == null)
         {
@@ -456,10 +456,10 @@ internal sealed class Kidnapping : IFeature
         Kelvin.Tell(news);
     }
 
-    private static void Guard(Vector3 camp, float hours)
+    private static void Guard(Vector3 camp, float hours, int guards)
     {
         var came = 0;
-        for (var i = 0; i < 12 && came < KidnapRules.Guards; i++)
+        for (var i = 0; i < 12 && came < guards; i++)
         {
             if (Wild.OnRing(camp, 8f, 18f) is not { } place || Wild.Spawn(Peace.GuardKinds[came % Peace.GuardKinds.Length], place) is not { } data)
                 continue;

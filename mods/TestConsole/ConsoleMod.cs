@@ -8,7 +8,7 @@ namespace ExpandedTestConsole;
 /// <summary>Takes commands from console.ps1 one after another and writes one PASS or FAIL line for each.</summary>
 public sealed class ConsoleMod : SonsMod, IOnUpdateReceiver
 {
-    private const float LookEvery = 0.5f;
+    private const float LookEvery = 0.1f, AskEvery = 0.5f;
 
     private Inbox _inbox;
     private string _allowFile;
@@ -66,14 +66,17 @@ public sealed class ConsoleMod : SonsMod, IOnUpdateReceiver
 
         if (now >= _nextLook)
         {
-            _nextLook = now + LookEvery;
+            _nextLook = now + AskEvery;
             if (_inbox.IsAbandoned(ConsoleLog.CommandId, DateTime.UtcNow))
                 _job.Cancel("cancelled, console.ps1 stopped waiting for it");
         }
 
         _job.Update(now);
         if (_job.Finished)
+        {
             Finish(_job.Error);
+            _nextLook = 0f;
+        }
     }
 
     private void TakeCommand()

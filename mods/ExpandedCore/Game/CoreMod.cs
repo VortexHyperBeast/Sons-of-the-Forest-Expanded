@@ -53,6 +53,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
                 SettingsRegistry.CreateSettings(this, null, typeof(Settings));
                 Settings.ReportKey.Notify(Report.FromKey);
                 Parts.AfterSettings();
+                Help.Init();
             }
 
             new Thread(WatchForFreezes) { IsBackground = true, Name = "Expanded freeze watch" }.Start();
@@ -156,6 +157,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             CreaturePatches(harmony);
             BearBody.Read(folder);
         }, inGame: BearBody.LoadAhead);
+        Parts.Add("world events", () => new IslandEvents(), _ => IslandEvents.Init());
     }
 
     /// <summary>Several features share them.</summary>

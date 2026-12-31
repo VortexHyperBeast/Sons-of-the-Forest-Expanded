@@ -14,6 +14,7 @@ internal sealed class Parts
     private readonly List<string> _on = new();
     private readonly List<string> _off = new();
     private readonly List<string> _broken = new();
+    private readonly List<string> _players = new();
     private readonly List<(string Name, Action Act)> _afterSettings = new();
     private readonly List<(string Name, Action Act)> _inGame = new();
 
@@ -39,7 +40,10 @@ internal sealed class Parts
         }
 
         if (personal && Server.IsDedicated)
+        {
+            _players.Add(name);
             return;
+        }
 
         try
         {
@@ -85,6 +89,9 @@ internal sealed class Parts
     public void AfterSettings() => DoAll(_afterSettings);
 
     public void InGame() => DoAll(_inGame);
+
+    /// <summary>It was started and is not in off.txt, or runs at each player's PC while this is a server.</summary>
+    public bool Runs(string name) => _on.Contains(name) || _players.Contains(name);
 
     /// <summary>Only if this feature is on.</summary>
     public void Do(string name, Action act)

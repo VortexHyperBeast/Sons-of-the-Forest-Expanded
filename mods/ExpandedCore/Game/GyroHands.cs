@@ -11,6 +11,7 @@ internal sealed partial class Gyros
     private const float Reach = 4.6f;
     private const float AddEvery = 0.22f;
     private const float HoldToTakeDown = 1.5f;
+    private const float ShortPress = 0.4f;
     private const float HoldToJump = 0.8f;
     private const float SlowEnough = 2.5f;
     private const float AnswerWithin = 3f;
@@ -24,7 +25,7 @@ internal sealed partial class Gyros
     private static float _leftUntil;
     private static float _nextAdd;
     private static float _askedToSit;
-    private static float _heldSince = -1f;
+    private static float _heldSince = -1f, _repairSince = -1f;
     private static string _hudText = "";
     private static float _nextHud;
 
@@ -76,7 +77,7 @@ internal sealed partial class Gyros
             _nextHud = now + HudEvery;
             var list = string.Join("   ", missing.Select(i => $"{GyroBook.Materials[i].Name} {data.Have[i]}/{GyroBook.Materials[i].Count}"));
             var what = next < 0 ? "You have nothing of what is missing" : $"{GyroHud.Key(keys.Take)} add {GyroBook.Materials[missing[next]].Name}";
-            _hudText = $"Gyrocopter: {list}\n{what}     {GyroHud.Key(keys.Utility)} hold to take it down";
+            _hudText = $"Gyrocopter: {list}\n{what}     {GyroHud.Key(keys.Place)} hold to take it down";
         }
 
         GyroHud.Say(_hudText);
@@ -117,15 +118,18 @@ internal sealed partial class Gyros
             if (view.Health < GyroFlight.FullHealth)
                 lines.Add($"Condition {view.Health:0} %, {(repairs ? $"{GyroHud.Key(keys.Reload)} repair with Duct Tape" : "Duct Tape repairs it")}");
             if (data.Empty)
-                lines.Add($"{GyroHud.Key(keys.Utility)} hold to take it down");
+                lines.Add($"{GyroHud.Key(keys.Place)} hold to take it down");
             _hudText = string.Join("     ", lines);
         }
 
         GyroHud.Say(_hudText);
+        // On a gamepad X is both: a short press repairs, holding takes it down.
+        if (keys.Reload.WasPressedThisFrame())
+            _repairSince = now;
+        if (repairs && keys.Reload.WasReleasedThisFrame() && now - _repairSince < ShortPress)
+            Repair(view);
         if (data.Empty && TakesDown(view, keys, now))
             return;
-        if (repairs && keys.Reload.WasPressedThisFrame())
-            Repair(view);
         if (!free)
             return;
         GyroHud.Sign(view.Position + view.Pose.Turn() * (seat == Gyro.Pilot ? GyroShape.PilotSeat : GyroShape.PassengerSeat).ToUnity() + Vector3.up * 0.3f);
@@ -145,7 +149,8 @@ internal sealed partial class Gyros
 
     private static bool TakesDown(View view, Sons.Input.SonsInputMapping.DefaultActions keys, float now)
     {
-        if (!keys.Utility.IsPressed())
+        // X as for the game's own buildings. Its "utility" button has no key at all on a keyboard.
+        if (!keys.Place.IsPressed())
         {
             _heldSince = -1f;
             return false;
@@ -155,6 +160,8 @@ internal sealed partial class Gyros
             _heldSince = now;
         if (_heldSince == 0f)
             return true; // Done with this press.
+        if (now - _heldSince < ShortPress)
+            return true;
         GyroHud.Say($"Taking it down {Math.Min(1f, (now - _heldSince) / HoldToTakeDown) * 100f:0} %. You get the materials back.");
         if (now - _heldSince >= HoldToTakeDown)
         {

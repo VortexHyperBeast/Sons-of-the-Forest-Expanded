@@ -121,6 +121,14 @@ until 10 virginia down
   until 90 virginia up
 core virginia status
 core cost
+# A raid is larger for two players who are together (docs/BALANCE.md)
+enemies clear
+goto partner
+core tribes force calm
+core tribes count
+core tribes raid
+  until 30 tribes forplayers
+core tribes last
 # As players will have it
 enemies clear
 core cannibals level smart
