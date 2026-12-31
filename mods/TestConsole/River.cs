@@ -1,3 +1,4 @@
+using ExpandedCore;
 using Sons.Gameplay;
 using TheForest;
 using TheForest.Utils;
@@ -11,150 +12,106 @@ internal static class River
     private const int LogId = 78;
     private const float Deep = 0.8f;
     private const float DeepOnTheWay = 0.6f; // A log floats.
-    private const float LeastSlope = 0.005f; // A lake is flat.
-    private const float MostSlope = 0.15f; // No waterfall.
-    private const int TriesEach = 400;
     private const float StepLength = 2f;
-    private const int MostSteps = 15;
+    private const int MostSteps = 40;
     private const int GoodSteps = 8; // The test wants 12 m.
-    private const int FlatSteps = 3; // Rivers have flat pieces: there a log goes on as before.
-    private const int MostSlopes = 40;
+    private const float AboveTheWater = 15f;
 
+    /// <summary>
+    /// Starts of long, wide and deep pieces of the island's rivers, read from the game's own files (scene Site02StreamsAndLakes).
+    /// A river there is a row of tilted boxes, each one looking down the river.
+    /// </summary>
+    private static readonly (string Name, Vector3 Place)[] Known =
+    {
+        ("StreamC", new Vector3(-998.7f, 116.0f, -92.8f)),
+        ("StreamF", new Vector3(-983.4f, 225.5f, -656.2f)),
+        ("StreamV", new Vector3(1755.3f, 22.3f, -139.4f)),
+        ("StreamU", new Vector3(1612.4f, 38.4f, -13.0f)),
+        ("StreamE", new Vector3(-1420.8f, 20.9f, 374.8f)),
+        ("StreamH", new Vector3(-1120.7f, 49.0f, 722.6f)),
+        ("StreamC", new Vector3(-1047.9f, 149.7f, -298.6f)),
+        ("StreamB", new Vector3(-856.7f, 116.2f, -18.2f)),
+    };
+
+    private static int _first; // The place that was good is taken again, so that the parts of the test can be compared.
     private static Vector3 _start;
     private static Vector3 _way;
 
-    /// <summary>Into the nearest place from which the water flows on for 16 m and is deep enough for a log all the way.</summary>
+    /// <summary>To the first known river that is deep enough for a log for 16 m, one after the other.</summary>
     public static IEnumerable<Step> GoTo()
     {
         World.RequireWorld();
-        var me = LocalPlayer.Transform.position;
-        var water = LayerMask.NameToLayer("Water");
-        var found = new List<(Vector3 Place, Vector3 Way, int Steps, string Text)>();
-        int meshes = 0, flat = 0, steep = 0, shallow = 0, deep = 0;
-        var slopes = new List<(MeshCollider Water, Vector3 Place)>();
-        var colliders = UnityEngine.Object.FindObjectsOfType<MeshCollider>().Where(c => c != null && c.enabled && c.gameObject.layer == water).ToList();
-        foreach (var collider in colliders)
+        for (var i = 0; i < Known.Length; i++)
         {
-            meshes++;
-            var bounds = collider.bounds;
-            var random = new System.Random(1);
-            var here = 0;
-            for (var i = 0; i < TriesEach && here < 10; i++)
-            {
-                var from = new Vector3(bounds.min.x + bounds.size.x * random.NextSingle(), 0f, bounds.min.z + bounds.size.z * random.NextSingle());
-                if (!Surface(collider, from, out var point, out var normal))
-                    continue;
-                if (Judge(collider, point, normal))
-                    here++;
-            }
+            var at = (_first + i) % Known.Length;
+            var (name, place) = Known[at];
+            World.Jump(place + Vector3.up);
+            yield return Step.Wait(2f);
+            var steps = Follow(place, out var start, out var way, out var text);
+            ConsoleLog.Info($"river {name} at {World.Format(place)}: {text}");
+            if (steps < GoodSteps)
+                continue;
+            (_first, _start, _way) = (at, start, way);
+            // Beside the start and not in the way of the logs.
+            foreach (var step in World.GoTo(start - way * 3f + Vector3.up * 0.5f))
+                yield return step;
+            yield break;
         }
 
-        // Rivers are narrow, so few of the tries above hit one. Around each slope that was hit it is looked at closely.
-        foreach (var (collider, middle) in slopes.OrderBy(s => Vector3.Distance(s.Place, me)).ToList())
-        {
-            for (var x = -12; x <= 12; x += 3)
-            {
-                for (var z = -12; z <= 12; z += 3)
-                {
-                    if ((x != 0 || z != 0) && Surface(collider, middle + new Vector3(x, 0f, z), out var point, out var normal))
-                        Judge(collider, point, normal);
-                }
-            }
-
-            if (found.Count(f => f.Steps >= GoodSteps) >= 5)
-                break;
-        }
-
-        bool Judge(MeshCollider collider, Vector3 point, Vector3 normal)
-        {
-            var slope = new Vector2(normal.x, normal.z).magnitude;
-            var depth = DepthAt(point);
-            if (slope <= LeastSlope)
-                flat++;
-            else if (slope >= MostSlope)
-                steep++;
-            else
-            {
-                if (slopes.Count < MostSlopes && slopes.All(s => Vector3.Distance(s.Place, point) > 15f))
-                    slopes.Add((collider, point));
-                if (depth <= Deep)
-                    shallow++;
-                else if (depth >= 6f)
-                    deep++;
-                else
-                {
-                    var steps = Follow(colliders, point, out var way);
-                    found.Add((point, way, steps, FormattableString.Invariant($"\"{collider.name}\", slope {slope:0.000}, {depth:0.0} m deep, flows on for {steps * StepLength:0} m")));
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        ConsoleLog.Info($"{found.Count} places in rivers, {found.Count(f => f.Steps >= GoodSteps)} of them long enough; {meshes} waters, left out: {flat} flat, {steep} steep, {shallow} too shallow, {deep} too deep; {slopes.Count} slopes looked at closely");
-        foreach (var other in found.OrderByDescending(f => f.Steps).Take(4))
-            ConsoleLog.Info($"possible: {other.Text} at {World.Format(other.Place)}");
-        if (found.Count == 0)
-            throw new CommandFailed("no river found");
-        var good = found.Where(f => f.Steps >= GoodSteps).ToList();
-        var best = good.Count > 0 ? good.MinBy(f => Vector3.Distance(f.Place, me)) : found.MaxBy(f => f.Steps);
-        ConsoleLog.Info($"river {best.Text} at {World.Format(best.Place)}");
-        if (best.Steps < GoodSteps)
-            throw new CommandFailed("no river here is deep enough for 16 m: this says nothing about the logs");
-        (_start, _way) = (best.Place, best.Way);
-        // Beside the start and not in the way of the logs.
-        return World.GoTo(best.Place - best.Way * 3f + Vector3.up * 0.5f);
+        _way = Vector3.zero;
+        throw new CommandFailed($"none of {Known.Length} known rivers is deep enough for 16 m: this says nothing about the logs");
     }
 
     private static float DepthAt(Vector3 surface) => surface.y - Endnight.Environment.TerrainUtilities.GetTerrainHeight(surface);
 
-    private static bool Surface(MeshCollider water, Vector3 at, out Vector3 point, out Vector3 normal)
+    /// <summary>Down the river, 2 m at a time and near its middle. The longest piece that is deep enough all the way.</summary>
+    private static int Follow(Vector3 from, out Vector3 start, out Vector3 way, out string text)
     {
-        var bounds = water.bounds;
-        (point, normal) = (default, default);
-        if (at.x < bounds.min.x || at.x > bounds.max.x || at.z < bounds.min.z || at.z > bounds.max.z)
-            return false;
-        at.y = bounds.max.y + 5f;
-        if (!water.Raycast(new Ray(at, Vector3.down), out var hit, bounds.size.y + 10f))
-            return false;
-        (point, normal) = (hit.point, hit.normal);
-        return true;
-    }
-
-    /// <summary>Downhill along the surface, 2 m at a time, until it is flat for long, shallow or over.</summary>
-    private static int Follow(List<MeshCollider> waters, Vector3 from, out Vector3 way)
-    {
-        way = Vector3.zero;
+        var water = 1 << LayerMask.NameToLayer("Water");
+        (start, way) = (from, Vector3.zero);
         var place = from;
-        var last = Vector3.zero;
-        var flat = 0;
-        for (var step = 0; step < MostSteps; step++)
+        int longest = 0, length = 0, steps = 0;
+        var deepest = 0f;
+        var (runStart, runWay) = (from, Vector3.zero);
+        var end = "80 m looked at";
+        for (; steps < MostSteps; steps++)
         {
-            var on = false;
-            var normal = Vector3.zero;
-            foreach (var water in waters)
+            if (!Physics.Raycast(place + Vector3.up * AboveTheWater, Vector3.down, out var hit, AboveTheWater * 2f, water, QueryTriggerInteraction.Collide))
             {
-                if (!Surface(water, place, out var point, out var up) || Math.Abs(point.y - place.y) > 1.5f)
-                    continue;
-                (on, place, normal) = (true, point, up);
+                end = "no more water";
                 break;
             }
 
-            var down = new Vector3(normal.x, 0f, normal.z);
-            if (!on || DepthAt(place) < DeepOnTheWay || down.magnitude >= MostSlope)
-                return step - flat;
-            if (down.magnitude > LeastSlope)
-                (last, flat) = (down.normalized, 0);
-            else if (++flat > FlatSteps || last == Vector3.zero)
-                return step + 1 - flat;
-            down = last;
-            if (step == 0)
-                way = down;
-            place += down * StepLength;
+            var box = hit.collider;
+            if (!RiverRules.IsRiver(box.name))
+            {
+                end = $"then \"{box.name}\"";
+                break;
+            }
+
+            var down = box.transform.forward;
+            down.y = 0f;
+            down = down.normalized;
+            place = hit.point;
+            var depth = DepthAt(place);
+            deepest = Math.Max(deepest, depth);
+            if (depth < (length == 0 ? Deep : DeepOnTheWay))
+                length = 0;
+            else
+            {
+                if (length == 0)
+                    (runStart, runWay) = (place, down);
+                if (++length > longest)
+                    (longest, start, way) = (length, runStart, runWay);
+            }
+
+            var right = new Vector3(down.z, 0f, -down.x);
+            var off = Vector3.Dot(box.bounds.center - place, right);
+            place += down * StepLength + right * Math.Clamp(off * 0.3f, -1f, 1f);
         }
 
-        return MostSteps - flat;
+        text = FormattableString.Invariant($"followed for {steps * StepLength:0} m ({end}), falls {from.y - place.y:0.0} m, up to {deepest:0.0} m deep, deep enough for {longest * StepLength:0} m from {World.Format(start)}");
+        return longest;
     }
 
     /// <summary>By the game's own command, then laid on the water at the start of the piece of river that was found.</summary>

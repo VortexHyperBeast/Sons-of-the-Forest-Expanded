@@ -52,6 +52,12 @@ public sealed class RiverRules
         _ => 0f,
     };
 
+    /// <summary>The game builds a river as a row of boxes with such names ("_StreamAColliderDeep0028_"). Each one looks down the river.</summary>
+    public static bool IsRiver(string water) => water != null && water.StartsWith("_Stream", StringComparison.Ordinal);
+
+    /// <summary>The surface alone does not say where to: a flat piece of a river, or a lake.</summary>
+    public static bool IsFlat(float normalX, float normalZ) => !(Length(normalX, normalZ) > LeastSlope);
+
     /// <summary>Where the water goes: its own movement if the game knows it, else downhill.</summary>
     public bool Flow(float flowX, float flowZ, float normalX, float normalZ, float seconds)
     {
