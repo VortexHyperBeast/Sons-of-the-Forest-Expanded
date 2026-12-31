@@ -197,6 +197,7 @@ jobs:
           ./repair-guest.txt
           ./repair-host.txt
           ./repair-solo.txt
+          ./rescue-solo.txt
           ./result-lines.txt
           ./results.ps1
           ./resume-round.cmd

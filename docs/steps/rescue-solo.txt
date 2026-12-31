@@ -1,0 +1,56 @@
+# One PC alone, new world (console host alone): console run rescue-solo.txt, about 15 minutes
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core bears off
+core cannibals level off
+core tribes off
+core kidnap off
+core scouts off
+enemies clear
+goto apart
+core costreset
+core kelvin on
+core virginia order quiet
+# PART 1: the nudge on its own. path: the game must look for a new way because of it; edge: it brings him back onto the ground
+follow kelvin
+  stuck kelvin path
+    rescued kelvin nudge
+  stuck kelvin edge
+    rescued kelvin nudge
+# PART 2: a rock or hollow of this map without a way out. Nothing is held, only the ground
+follow kelvin
+  stuck kelvin closed
+    rescued kelvin
+# PART 3: under the map. The game's own help is taken back, so only the rescue counts
+follow kelvin
+  stuck kelvin map
+    rescued kelvin
+# PART 4: deep water, first Kelvin, then Virginia
+goto apart
+follow kelvin
+  stuck kelvin water
+    rescued kelvin
+stuck off
+goto apart
+follow virginia
+  stuck virginia water
+    rescued virginia
+  stuck virginia closed
+    rescued virginia
+  stuck virginia map
+    rescued virginia
+stuck off
+# PART 5: left alone, nobody is moved
+goto apart
+follow kelvin
+  core rescue forget kelvin
+  wait 60
+  core rescue quiet kelvin
+core cost
+core virginia order ends
+core tribes on
+core kidnap on
+core scouts on
+core bears on

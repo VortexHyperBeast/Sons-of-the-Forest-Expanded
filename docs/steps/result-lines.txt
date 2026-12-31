@@ -1,6 +1,8 @@
 # Lines of the logs that go into a part's result file even when nothing failed (tools/results.ps1)
 # part or * | core or console | pattern
 kelvin-solo | core | INFO (kelvin|walks):
+rescue-solo | core | INFO rescue: (Kelvin|Virginia|worked|did not work)
+rescue-solo | console | held \(|closed ground|the game had looked
 kidnap-solo | core | INFO (kelvin|walks|kidnapping):
 cunning-solo | core | INFO (hunters|scouts|walks):
 peace-solo | core | INFO walks:
