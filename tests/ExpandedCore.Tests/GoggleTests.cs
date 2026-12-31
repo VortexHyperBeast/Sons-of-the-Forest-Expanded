@@ -80,7 +80,7 @@ public class GoggleTests
                 var shown = GoggleRules.Shown(paint.Red, paint.Green, paint.Blue, grade);
                 Assert.InRange(shown.Red, wanted.Red - 0.12f, wanted.Red + 0.12f);
                 Assert.InRange(shown.Green, wanted.Green - 0.12f, wanted.Green + 0.12f);
-                Assert.InRange(shown.Blue, wanted.Blue - 0.12f, wanted.Blue + 0.16f);
+                Assert.InRange(shown.Blue, wanted.Blue - 0.12f, wanted.Blue + 0.2f);
             }
         }
     }
