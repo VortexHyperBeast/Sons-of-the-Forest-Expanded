@@ -306,6 +306,21 @@ internal sealed class Tribes : IFeature
     internal static TribeBook Book => Usable && _readFrom == Worlds.Data ? _book : null;
     internal static IEnumerable<(VailActor Actor, int Id, int Tribe)> NearPeople => Members.Values.Where(HasBody).Select(m => (m.Actor, m.Id, m.Tribe));
     internal static IEnumerable<(Vector3 Place, int Tribe)> Camps => Villages.Select(v => (v.Place, _book.TribeAt(v.Place.x, v.Place.z)));
+    /// <summary>Villages under the open sky in which people of this tribe live, or lived.</summary>
+    internal static List<CannibalVillage> HomesOf(int tribe)
+    {
+        var homes = new List<CannibalVillage>();
+        foreach (var zone in VailWorldSimulation.Instance()._vailZoneBases)
+        {
+            var village = zone == null ? null : zone.TryCast<CannibalVillage>();
+            // Creepy ones are caves full of other enemies.
+            if (village != null && village.GetFamilyId() != 0 && !village.IsCreepy && TribeHere(village.GetCenterPosition()) == tribe)
+                homes.Add(village);
+        }
+
+        return homes;
+    }
+
     /// <summary>The tribe of the nearest village, as for everybody who lives here: close to a border the middle of another tribe can be nearer.</summary>
     internal static int TribeHere(float x, float z) => TribeHere(new Vector3(x, 0f, z));
     /// <summary>Seen from above, because a camp is remembered without its height.</summary>

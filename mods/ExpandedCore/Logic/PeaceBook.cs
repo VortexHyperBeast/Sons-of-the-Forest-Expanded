@@ -3,6 +3,11 @@ using System.Text;
 
 namespace ExpandedCore;
 
+/// <summary>Somebody of a friendly tribe who died and whose place is still empty.</summary>
+/// <param name="Type">The game's number of what he was.</param>
+/// <param name="At">Hours of the world.</param>
+public sealed record Fallen(int Tribe, float X, float Z, int Type, float At);
+
 /// <summary>
 /// What each tribe thinks of the players as a group: respect, who is the ally, which camps were found. The fear and hatred of single
 /// players are in <see cref="TribeBook"/>, whose numbers of the tribes are used here. Kept in the world as text.
@@ -20,12 +25,15 @@ public sealed class PeaceBook
         public float ClosedUntil;
         public bool Met;
         public float NextGift;
+        /// <summary>When somebody new came last.</summary>
+        public float Joined;
     }
 
     private readonly Entry[] _tribes;
     private readonly int[] _rivals;
     private readonly List<(float X, float Z)> _camps = new();
     private readonly List<(int Id, int Tribe, float Until, bool Guard)> _strangers = new();
+    private readonly List<Fallen> _fallen = new();
 
     /// <param name="centres">Where the tribes live, in their order.</param>
     public PeaceBook(IReadOnlyList<(float X, float Z)> centres)
@@ -145,6 +153,7 @@ public sealed class PeaceBook
             entry.ClosedUntil = Math.Max(entry.ClosedUntil, hours + closes);
         if (tribe == Ally && (entry.Respect < PeaceRules.FriendlyFrom || entry.ClosedUntil > hours))
             (Ally, Plea) = (-1, null);
+        ForgetTheDead(tribe, hours);
         return (before, BondOf(tribe, hours));
     }
 
@@ -163,6 +172,8 @@ public sealed class PeaceBook
             Put(old, Math.Min(RespectOf(old, hours), PeaceRules.LeftAlly), hours);
         if (_rivals[tribe] is >= 0 and var rival)
             Put(rival, RespectOf(rival, hours) - PeaceRules.RivalLoses, hours);
+        for (var other = 0; other < Count; other++)
+            ForgetTheDead(other, hours);
         return old;
     }
 
@@ -177,6 +188,8 @@ public sealed class PeaceBook
         _tribes[tribe].ClosedUntil = 0f;
         _tribes[tribe].NextGift = 0f;
         _tribes[tribe].Met = true;
+        _tribes[tribe].Joined = 0f;
+        ForgetTheDead(tribe, hours);
     }
 
     public bool GiftIsDue(int tribe, float hours) => BondOf(tribe, hours) >= Bond.Friendly && hours >= _tribes[tribe].NextGift;
@@ -194,6 +207,51 @@ public sealed class PeaceBook
             return false;
         _camps.Add((x, z));
         return true;
+    }
+
+    // ---- new members ----
+
+    /// <summary>Those whose place is empty, the first who died first.</summary>
+    public IReadOnlyList<Fallen> Dead => _fallen;
+
+    /// <summary>Somebody of the tribe died. Only friends of the players find somebody new for him.</summary>
+    /// <returns>True when somebody will come for him.</returns>
+    public bool Fell(int tribe, float x, float z, int type, float hours)
+    {
+        if (BondOf(tribe, hours) < Bond.Friendly || _fallen.Count(f => f.Tribe == tribe) >= PeaceRules.MostFallen)
+            return false;
+        _fallen.Add(new Fallen(tribe, x, z, type, hours));
+        return true;
+    }
+
+    /// <summary>For whom somebody new can come now, null when it is too early. One at a time in each tribe.</summary>
+    public Fallen Due(float hours)
+    {
+        for (var i = 0; i < _fallen.Count; i++)
+        {
+            var dead = _fallen[i];
+            var isFirst = true;
+            for (var j = 0; j < i; j++)
+                isFirst &= _fallen[j].Tribe != dead.Tribe;
+            if (isFirst && hours >= Math.Max(dead.At, _tribes[dead.Tribe].Joined) + PeaceRules.JoinsAfter(BondOf(dead.Tribe, hours)))
+                return dead;
+        }
+
+        return null;
+    }
+
+    /// <summary>His place is taken, or there is none any more.</summary>
+    public void Replaced(Fallen dead, float hours)
+    {
+        if (_fallen.Remove(dead))
+            _tribes[dead.Tribe].Joined = hours;
+    }
+
+    /// <summary>The players do not have to fight the same enemies again.</summary>
+    private void ForgetTheDead(int tribe, float hours)
+    {
+        if (_fallen.Count > 0 && BondOf(tribe, hours) == Bond.Hostile)
+            _fallen.RemoveAll(f => f.Tribe == tribe);
     }
 
     // ---- people away from home ----
@@ -240,7 +298,7 @@ public sealed class PeaceBook
     {
         var text = new StringBuilder(Format);
         foreach (var t in _tribes)
-            text.Append(Line("B", t.Respect, t.Hours, t.ClosedUntil, t.Met ? 1 : 0, t.NextGift));
+            text.Append(Line("B", t.Respect, t.Hours, t.ClosedUntil, t.Met ? 1 : 0, t.NextGift, t.Joined));
         text.Append(Line("A", Ally, NextGuards, NextCall, NextPlea));
         if (Plea != null)
             text.Append('\n').Append("P|").Append(Plea.Save());
@@ -248,6 +306,8 @@ public sealed class PeaceBook
             text.Append(Line("C", x, z));
         foreach (var (id, tribe, until, guard) in _strangers)
             text.Append(Line("S", id, tribe, until, guard ? 1 : 0));
+        foreach (var dead in _fallen)
+            text.Append(Line("F", dead.Tribe, dead.X, dead.Z, dead.Type, dead.At));
         return text.ToString();
     }
 
@@ -262,6 +322,7 @@ public sealed class PeaceBook
         var tribes = new List<Entry>();
         var camps = new List<(float, float)>();
         var strangers = new List<(int, int, float, bool)>();
+        var fallen = new List<Fallen>();
         var (ally, guards, call, ask) = (-1, 0f, 0f, 0f);
         Plea plea = null;
         try
@@ -273,7 +334,7 @@ public sealed class PeaceBook
                 switch (cells[0])
                 {
                     case "B":
-                        tribes.Add(new Entry { Respect = Math.Clamp(Number(1), 0f, 100f), Hours = Number(2), ClosedUntil = Number(3), Met = Whole(4) == 1, NextGift = Number(5) });
+                        tribes.Add(new Entry { Respect = Math.Clamp(Number(1), 0f, 100f), Hours = Number(2), ClosedUntil = Number(3), Met = Whole(4) == 1, NextGift = Number(5), Joined = cells.Length > 6 ? Number(6) : 0f });
                         break;
                     case "A":
                         (ally, guards) = (Whole(1), Number(2));
@@ -289,6 +350,9 @@ public sealed class PeaceBook
                         break;
                     case "S":
                         strangers.Add((Whole(1), Whole(2), Number(3), Whole(4) == 1));
+                        break;
+                    case "F":
+                        fallen.Add(new Fallen(Whole(1), Number(2), Number(3), Whole(4), Number(5)));
                         break;
                 }
             }
@@ -307,6 +371,8 @@ public sealed class PeaceBook
         _camps.AddRange(camps);
         _strangers.Clear();
         _strangers.AddRange(strangers.Where(s => Knows(s.Item2)));
+        _fallen.Clear();
+        _fallen.AddRange(fallen.Where(f => Knows(f.Tribe)));
         return true;
     }
 }

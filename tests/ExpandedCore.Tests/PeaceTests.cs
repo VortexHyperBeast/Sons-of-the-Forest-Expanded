@@ -396,4 +396,94 @@ public sealed class PeaceTests
         Assert.InRange(Math.Abs(samples[0]) + Math.Abs(samples[^1]), 0, 600);
         Assert.True(samples.Zip(samples.Skip(1), (a, b) => Math.Abs(a - b)).Max() < 14000);
     }
+
+    [Fact]
+    public void Dead_friends_are_replaced_one_after_the_other()
+    {
+        var book = With(0, 90f);
+        book.Accept(0, 0f);
+        Assert.True(book.Fell(0, 10f, 20f, 5, 100f));
+        Assert.True(book.Fell(0, 11f, 21f, 6, 101f));
+        Assert.Null(book.Due(123f));
+        var first = book.Due(124f);
+        Assert.Equal(new Fallen(0, 10f, 20f, 5, 100f), first);
+        book.Replaced(first, 130f);
+        Assert.Null(book.Due(153f)); // A day after the last one, not after his death.
+        Assert.Equal(6, book.Due(154f).Type);
+        book.Replaced(book.Due(154f), 154f);
+        Assert.Empty(book.Dead);
+        Assert.Null(book.Due(9999f));
+    }
+
+    [Fact]
+    public void Friends_need_longer_and_tribes_do_not_wait_for_each_other()
+    {
+        var book = With(0, 70f);
+        book.Force(2, 90f, 0f);
+        book.Accept(2, 0f);
+        Assert.True(book.Fell(0, 0f, 0f, 1, 10f));
+        Assert.True(book.Fell(2, 0f, 0f, 2, 11f));
+        Assert.Equal(2, book.Due(35f).Tribe);
+        book.Replaced(book.Due(35f), 35f);
+        Assert.Null(book.Due(57f));
+        Assert.Equal(0, book.Due(58f).Tribe);
+    }
+
+    [Fact]
+    public void Nobody_comes_for_the_dead_of_enemies()
+    {
+        var book = With(0, 50f);
+        Assert.False(book.Fell(0, 0f, 0f, 1, 10f));
+        Assert.False(book.Fell(-1, 0f, 0f, 1, 10f));
+        book.Force(0, 70f, 10f);
+        Assert.True(book.Fell(0, 0f, 0f, 1, 10f));
+        // Less trust: he waits until they are friends again.
+        book.Do(0, Deed.HitFriend, 11f);
+        Assert.Single(book.Dead);
+        Assert.Null(book.Due(500f));
+        book.Do(0, Deed.Helped, 501f);
+        Assert.NotNull(book.Due(501f));
+        book.Do(0, Deed.Betrayed, 502f);
+        Assert.Empty(book.Dead);
+    }
+
+    [Fact]
+    public void Only_some_dead_are_remembered()
+    {
+        var book = With(0, 70f);
+        Assert.Equal(PeaceRules.MostFallen, Enumerable.Range(0, 50).Count(i => book.Fell(0, 0f, 0f, 1, i)));
+    }
+
+    [Fact]
+    public void The_world_keeps_the_dead()
+    {
+        var book = With(0, 70f);
+        book.Fell(0, 1.5f, -2f, 5, 10f);
+        book.Fell(0, 3f, 4f, 6, 12f);
+        book.Replaced(book.Due(60f), 60f);
+        var text = book.Save();
+        var back = Book();
+        Assert.True(back.Load(text));
+        Assert.Equal(text, back.Save());
+        Assert.Equal(new[] { new Fallen(0, 3f, 4f, 6, 12f) }, back.Dead);
+        Assert.Null(back.Due(107f));
+        Assert.NotNull(back.Due(108f));
+        Assert.False(back.Load(text + "\nF|0|1|2"));
+        Assert.True(back.Load(text + "\nF|99|1|2|3|4"));
+        Assert.Single(back.Dead);
+        // Worlds of older versions.
+        var old = string.Join('\n', text.Split('\n').Where(l => !l.StartsWith("F|")).Select(l => l.StartsWith("B|") ? l[..l.LastIndexOf('|')] : l));
+        Assert.True(back.Load(old));
+        Assert.Empty(back.Dead);
+        Assert.Equal(Bond.Friendly, back.BondOf(0, 60f));
+    }
+
+    [Fact]
+    public void Somebody_new_lives_in_the_nearest_camp_with_room_that_nobody_sees()
+    {
+        Assert.Null(PeaceRules.HomeForNew(Array.Empty<(float, int, float)>()));
+        Assert.Null(PeaceRules.HomeForNew(new[] { (10f, 12, 500f) }));
+        Assert.Equal(-1, PeaceRules.HomeForNew(new[] { (10f, 12, 500f), (20f, 0, 129f) }));
+        Assert.Equal(2, PeaceRules.HomeForNew(new[] { (10f, 0, 20f), (300f, 0, 500f), (200f, 11, 130f), (100f, 12, 500f) }));
+    }
 }

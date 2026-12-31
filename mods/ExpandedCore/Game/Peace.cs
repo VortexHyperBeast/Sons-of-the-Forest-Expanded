@@ -103,11 +103,11 @@ internal sealed class Peace : IFeature
     /// <summary>For tests.</summary>
     internal sealed class Counts
     {
-        public int Called, Asked, Helped, Lost, Ignored, OnSight, Escorted, Refused, Calmed, Warned, Spared, BackedOff, Food, Gifts, Guards, HelpOrders, HelpTook, HelpHits, Provoked, Forgiven, Kept;
+        public int Called, Asked, Helped, Lost, Ignored, OnSight, Escorted, Refused, Calmed, Warned, Spared, BackedOff, Food, Gifts, Guards, HelpOrders, HelpTook, HelpHits, Provoked, Forgiven, Kept, Fell, Joined;
 
         public override string ToString() => $"attacks refused {Refused}, calmed {Calmed}, warned {Warned}, spared {Spared}, backed off {BackedOff}, food {Food}, gifts {Gifts}, guards sent {Guards}, " +
                                              $"orders to help {HelpOrders} (game took {HelpTook}), blows of allies {HelpHits}, provoked {Provoked}, hits forgiven {Forgiven}, people at peace at most {Kept}, " +
-                                             $"called {Called}, asked for help {Asked}, helped {Helped}, lost {Lost}, ignored {Ignored}, rivals saw the cloth {OnSight}, walked with players {Escorted}";
+                                             $"called {Called}, asked for help {Asked}, helped {Helped}, lost {Lost}, ignored {Ignored}, rivals saw the cloth {OnSight}, walked with players {Escorted}, friends died {Fell}, new members {Joined}";
     }
 
     /// <summary>Normal men, the ones that "spawn MaleCannibal" brings.</summary>
@@ -303,6 +303,7 @@ internal sealed class Peace : IFeature
         Cloth.Reset();
         AllyCloth.Reset();
         PeaceCall.Reset();
+        PeaceMembers.Reset();
         PeaceMap.Reset();
     }
 
@@ -381,6 +382,7 @@ internal sealed class Peace : IFeature
                 Doing = "guards";
                 Guards();
                 PeaceCall.Update(now);
+                PeaceMembers.Update(now);
                 break;
             case 4:
                 Doing = "news";
@@ -1093,9 +1095,9 @@ internal sealed class Peace : IFeature
 
         var body = People.Where(p => p.Value.Id == id).Select(p => p.Key).FirstOrDefault();
         var kept = body == IntPtr.Zero ? null : People[body];
-        if (kept == null && !TribeById.ContainsKey(id))
+        int? known = kept != null ? kept.Tribe : TribeById.TryGetValue(id, out var near) ? near : _book.TribeOf(id);
+        if (known is not { } of)
             return;
-        var of = kept?.Tribe ?? TribeById[id];
         if (kept != null)
             People.Remove(body);
         TribeById.Remove(id);
@@ -1105,6 +1107,7 @@ internal sealed class Peace : IFeature
         {
             if (kept is { Bond: Bond.Allied })
                 Say("One of your allies died.");
+            Mourn(of, dead, place, hours);
             return;
         }
 
@@ -1122,12 +1125,25 @@ internal sealed class Peace : IFeature
                 Say($"You killed one of your friends. {NameOf(of)} will not forget it.");
                 Tribes.Hates(of, Tribes.KillerOf(id));
             }
+
+            // Whoever was killed on purpose has made enemies of them: nobody comes for him.
+            Mourn(of, dead, place, hours);
         }
 
         // The enemy of my enemy.
         var rival = _book.RivalOf(of);
         if (rival >= 0 && TribesNear(place, Together).Contains(rival))
             Once(rival, Deed.FoughtRival, hours, e => e.RivalAt, e => e.RivalAt = hours);
+    }
+
+    /// <summary>Friends find somebody new for him: <see cref="PeaceMembers"/>.</summary>
+    private static void Mourn(int tribe, WorldSimActor dead, Vector3 place, float hours)
+    {
+        if (!_book.Fell(tribe, place.x, place.z, (int)dead.TypeId, hours))
+            return;
+        _changed = true;
+        Count.Fell++;
+        Note($"{dead.TypeId} {dead.UniqueId} of the {Tribes.Book.NameOf(tribe)} died, somebody new will come");
     }
 
     private static HashSet<int> TribesNear(Vector3 place, float within) =>
@@ -1189,6 +1205,8 @@ internal sealed class Peace : IFeature
             return worn;
         if (PeaceCall.Test(what) is { } called)
             return called;
+        if (PeaceMembers.Test(what) is { } member)
+            return member;
         if (BoltNetwork.isClient)
             return "FAIL only the host knows";
         if (what is "on" or "off")
@@ -1282,6 +1300,10 @@ internal sealed class Peace : IFeature
                 return Check(Count.OnSight >= number);
             case "escorted":
                 return Check(Count.Escorted >= number);
+            case "fell":
+                return Check(Count.Fell >= number, $"{PeaceMembers.Describe()}; {Count}");
+            case "joined":
+                return Check(Count.Joined >= number, $"{PeaceMembers.Describe()}; {Count}");
             case "send":
                 return Check(Send(-1, hours) > 0, state);
             case "hit":
@@ -1301,7 +1323,7 @@ internal sealed class Peace : IFeature
                 var again = new PeaceBook(tribes.Centres);
                 return Check(again.Load(saved) && again.Save() == saved, $"{saved.Length} letters");
             default:
-                return "FAIL core peace on, off, watch, unwatch, count, last, status, make hostile|wary|tolerated|friendly|allied, offer, is X, ally 95, respect 10, camphere, kept 1, quiet, spared, backedoff, warned, food, gift, forgiven, provoked, helped, hits, guards, send, call, called, plea, asked, attack, beat, late, helpedcamp, ignored, wear on, wear off, worn 1, onsight, escorted, hit, enemy, cloth 1, nocloth, icons camp, noicons, saved";
+                return "FAIL core peace on, off, watch, unwatch, count, last, status, make hostile|wary|tolerated|friendly|allied, offer, is X, ally 95, respect 10, camphere, kept 1, quiet, spared, backedoff, warned, food, gift, forgiven, provoked, helped, hits, guards, send, call, called, plea, asked, attack, beat, late, helpedcamp, ignored, wear on, wear off, worn 1, onsight, escorted, lose, fell, joined, member, visit, hit, enemy, cloth 1, nocloth, icons camp, noicons, saved";
         }
     }
 
