@@ -1,4 +1,7 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also numbers, fields and branches
-fields Sons\.Ai\.Vail\.VailZoneBase::(GetPopulation|SpawnActor|OnAddActor)
-callers Sons\.Ai\.Vail\.VailWorldSimulation::FamilyCount
+fields Sons\.Electricity\.SolarPanel::(UpdateSfx|Refresh|UpdatePanelReadout|OnDestroy)
+fields Sons\.Electricity\.PowerGenerator::(Refresh|OnDisable|SetActivePowerGrid|UpdateLowPowerState)
+fields Sons\.Electricity\.PowerSource::(UpdateSfx|Refresh|OnEnable|Start|Awake|OnDisable|SetActivePowerGrid)
+fields Construction\.SolarPanelStructure::(CheckForBatteryUpgrade|SetupElectricitySystem)
+fields Sons\.Electricity\.PowerGrid::(.*Refresh.*|.*Source.*)

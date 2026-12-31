@@ -1,7 +1,5 @@
-# Regexes for names of scenes, assets and objects, printed when the commit message has [assets]
-# "tree <file regex> <regex>" prints what is below matching objects, "roots <file regex>" the top objects of a scene
-# "keys <regex>" by which names an asset is loaded, "texts <class>" the texts and the data (hex) of such scripts
-# "lights <file regex>" the numbers of its lights and cameras
-# The next line says which bundles are downloaded too, the one after it which files to name
-# bundles .*(playervariation|playera|tacticaljacketwearable|hoodiewearable).*\.bundle$
+# files (?i)solar|electric|construction|buildingcomp|structure
+# bundles (?i).*(solar|electric).*\.bundle$
+texts SolarPanel
+tree . ^(SolarPanel|SolarPanel[A-Za-z]*Prefab|ElectricBattery[A-Za-z]*)$
 ^zzz$

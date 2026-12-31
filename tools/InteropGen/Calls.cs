@@ -80,7 +80,7 @@ internal static class Calls
     private static void Print(ApplicationAnalysisContext app, MethodAnalysisContext method, string name, bool withFields)
     {
         var fields = withFields ? FieldsNear(method.DeclaringType) : null;
-        Console.WriteLine($"API calls {name}");
+        Console.WriteLine($"API calls {name}{(withFields && method.Definition != null ? $"  (virtual slot {method.Definition.slot})" : "")}");
         method.EnsureRawBytes();
         var start = method.UnderlyingPointer;
         var bytes = method.RawBytes.ToArray();
@@ -103,6 +103,14 @@ internal static class Calls
             if (withFields && instruction.IsJccShortOrNear)
             {
                 Console.WriteLine($"API      {instruction.IP - start:x}: if {instruction.ConditionCode} on to {instruction.NearBranchTarget - start:x}");
+                lines++;
+            }
+
+            // A virtual call loads the method from the table of the class: 0x138 and 16 bytes a slot.
+            if (withFields && instruction.MemoryBase is not (Register.RIP or Register.RSP or Register.RBP or Register.None) &&
+                instruction.MemoryIndex == Register.None && instruction.MemoryDisplacement32 is >= 0x138 and < 0x800 && instruction.MemoryDisplacement32 % 16 == 8)
+            {
+                Console.WriteLine($"API      {instruction.IP - start:x}: table of the class, virtual slot {(instruction.MemoryDisplacement32 - 0x138) / 16}");
                 lines++;
             }
 
