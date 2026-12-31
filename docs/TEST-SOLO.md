@@ -1,9 +1,9 @@
 # Combined solo round: every feature, one PC
 
-Console commands only. The script starts the game, opens private new worlds (never an old save), runs every part, and goes on by itself after a crash. About 3 hours, nobody has to watch. `console X` = `powershell -ExecutionPolicy Bypass -File console.ps1 X`, `ally X` the same with `ally.ps1`.
+Console commands only. The script starts the game, opens private new worlds (never an old save), runs every part, and goes on by itself after a crash. Nobody has to watch. Times, all estimated from round 9: `round short` about 1 hour, all of it a bit under 3 hours (before: about 3 and a half). `console X` = `powershell -ExecutionPolicy Bypass -File console.ps1 X`, `ally X` the same with `ally.ps1`.
 
 1. Game closed. Unzip `ExpandedTest.zip` into a new folder. `console install`, then `ally check`: all PASS, old saves unchanged. If not, stop and report.
-2. `console round new` in a process of its own that keeps running (a round lasts longer than most time limits). Do not touch the game meanwhile.
+2. `console round short` (only what was never proven and matters most), then `console round rest` (all other parts, nothing twice); `console round new` = both in one go. In a process of its own that keeps running (a round lasts longer than most time limits). Do not touch the game meanwhile.
 3. To look in between: `UserData/ExpandedTestConsole/round-report.txt` in the game folder has one line per finished part.
 4. Pause: double-click "Pause the test round" on the desktop (`console pause`), or close the game in the normal way. The round writes its files, closes the game and stays closed; the report says `PAUSED in X`. "Go on with the test round" (`console round`, without `new`) begins part X again in a new world, with all features on. A pause is no crash.
 5. The end is `ROUND done`. The script then closes the game and runs `ally check` itself. `FAIL` there: report that before anything else.
@@ -16,8 +16,13 @@ Console commands only. The script starts the game, opens private new worlds (nev
 Each thread reads only its own part: `git fetch origin test-results && git show FETCH_HEAD:latest/kelvin-solo.md` (`latest/overview.md` for all). `latest/` has the newest result of every part, `runs/` every round. Wanted lines of the logs that should always be in a part's file: a line in `docs/steps/result-lines.txt`.
 `core cost` over its limit is a NOTE and the part stays OK; only `basics-solo` (idle) fails for it. Single long frames of our own (3 ms or more) are listed in each part and the longest in the overview.
 
+## Order, and where to stop
+What was never proven comes first, then what changed, then what mostly worked. Too little time: pause after `virginia-death-solo`, the parts after it mostly passed before.
+The script waits 1.2 s after every command that changes something, as long as it always did at least, and not at all after commands that only look (`-Settle 2` gives more). If parts that used to pass now fail with "not yet" kinds of reasons, try one again alone with `-Settle 2` before looking for a fault.
+`items-solo` said OK in the last round but had tested nothing: the game counted 0 of the scattered things. Now it fails there and leaves out the rest.
+
 ## New since the last round (test-run420: 2 h 50 min, 3 of 36 parts OK, no real crash)
-Fixes in nearly every part again, none of them run in the game yet. Expect about 3 and a half hours (estimated). Same steps as above; besides that:
+Fixes in nearly every part again, none of them run in the game yet. Same steps as above; besides that:
 - `console round new` clears `off.txt`: torch, placed torches and goggles were off for the second half of the last round, because the game had been closed by hand. To close it by hand is a pause now, no crash.
 - Look closely at: everybody who is led must walk now (`creatures`, `kelvin`, `virginia`, `trade`, `peace`, `kidnap`, `cunning`; the lines `walks:`); nobody falls off the Knight V (`knightv`, `deaths` part 3); the Knight V in the open inventory (picture `knightbag-open`); the torch in the fist (`torch-left`, `torch-axe`); the gyrocopter takes off, flies and lands by itself (`gyro-*`); each part of the printer runs by itself; a log placed and a soup cooked from storage (`storage`, picture `storage-pot`).
 - Not in the round, after it if there is time: save this test world and load it again, then `console run knightbag-reload.txt`. Only a world of this test, never another save.
@@ -30,7 +35,7 @@ Fixes in nearly every part again, none of them run in the game yet. Expect about
 - New part `rescue-solo` (about 15 minutes): Kelvin and Virginia stuck in deep water, under the map, on closed ground of the map, a step beside the walkable ground, and the new path alone. `got out before any rescue` = the game was faster, that proves nothing and is no fault of the mod.
 
 ## Only the newest batch
-`console round batch` instead of `console round new` in step 2 runs only the parts in `batch-round.txt`, about an hour and a half (estimated, not measured). All else is the same; `console round` without a word goes on with the round that was begun last. After fixes run it again from the beginning with `console round batch`. A new batch: put its parts into `docs/steps/batch-round.txt`.
+`console round batch` instead of step 2 runs only the parts in `batch-round.txt`, about an hour and a half (estimated, not measured). All else is the same; `console round` without a word goes on with the round that was begun last. After fixes run it again from the beginning with `console round batch`. A new batch: put its parts into `docs/steps/batch-round.txt`.
 
 Batch of 2026-12-28: `retest-solo` (part 3: calls for help), `virginia-solo` ("hold fire", time between shots, both guns), `virginia-death-solo` (last in the first world: only a player can kill her), `peace-solo` (parts 12 to 15: horn, camps in need, cloth for players), `creatures-solo` (bears), `storage-solo` (log houses and cooking).
 

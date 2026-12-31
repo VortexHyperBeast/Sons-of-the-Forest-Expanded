@@ -109,7 +109,11 @@ internal static class LooseItems
             throw new CommandFailed("nothing could be put down");
         // Round of test-run420: thousands lay there and 0 were counted, so no limit was ever at work and the part "passed".
         if (Total() == 0)
-            throw new CommandFailed($"{made} lie there but the game counts none of them, so its limit proves nothing here");
+        {
+            // Things put themselves on the game's list by this mark (read in the calls).
+            var marked = UnityEngine.Object.FindObjectsOfType<SpawnedObjectTag>().Count;
+            throw new CommandFailed($"{made} lie there but the game counts none of them, so its limit proves nothing here; {marked} thing(s) near carry its mark for counting");
+        }
     }
 
     private static IEnumerable<Step> Clear()

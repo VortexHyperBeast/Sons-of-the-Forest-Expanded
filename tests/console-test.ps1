@@ -146,5 +146,9 @@ try {
 finally {
     Stop-Job $player; Remove-Job $player
 }
+# "round rest" leaves out what "round short" did, so the short list has to be the beginning of the long one.
+$lists = @(foreach ($name in 'short', 'solo') { , @(Get-Content (Join-Path $PSScriptRoot "../docs/steps/$name-round.txt") | Where-Object { $_ -and -not $_.StartsWith('#') }) })
+$gone = @($lists[1] -match '\|' | ForEach-Object { ($_ -split '\|')[0].Trim() } | Where-Object { -not (Test-Path (Join-Path $PSScriptRoot "../docs/steps/$_.txt")) })
+if ($gone.Count -or ($lists[0] -join "`n") -ne ($lists[1][0..($lists[0].Count - 1)] -join "`n")) { $script:failed++; Write-Output "BAD  short-round.txt is not the beginning of solo-round.txt, or parts have no file: $gone" }
 if ($script:failed) { Write-Output "$script:failed steps failed"; exit 1 }
 Write-Output 'all steps passed'
