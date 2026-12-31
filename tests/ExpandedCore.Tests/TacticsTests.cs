@@ -65,7 +65,7 @@ public sealed class TacticsTests
 
     [Theory]
     [InlineData(Cunning.Normal, 1, 2)]
-    [InlineData(Cunning.Smart, 1, 3)]
+    [InlineData(Cunning.Smart, 1, 2)]
     [InlineData(Cunning.Brutal, 1, 4)]
     public void Only_a_few_attack_at_once(Cunning level, int players, int most)
     {
@@ -74,6 +74,10 @@ public sealed class TacticsTests
         Assert.Equal(1, plan.Values.Count(o => o.Role == Role.Distract));
         Assert.Equal(8 - most - 1, plan.Values.Count(o => o.Role == Role.Flank));
     }
+
+    [Fact]
+    public void Two_at_once_for_each_player() =>
+        Assert.Equal(new[] { 2, 2, 2, 2 }, Enumerable.Range(1, 4).Select(n => Tactics.AttackersPerPlayer(Cunning.Smart, n)));
 
     [Fact]
     public void One_against_one_attacks() =>
@@ -102,7 +106,7 @@ public sealed class TacticsTests
         for (var t = 0; t < 100; t++)
         {
             var plan = Tactics.Plan(fighters, foes, Cunning.Smart);
-            Assert.Equal(3, plan.Values.Count(o => o.Role == Role.Attack));
+            Assert.Equal(2, plan.Values.Count(o => o.Role == Role.Attack));
             had.UnionWith(plan.Where(p => p.Value.Role == Role.Attack).Select(p => p.Key));
             fighters = fighters.Select(f => f with { Target = plan[f.Id].Target, Role = plan[f.Id].Role, Since = plan[f.Id].Role == f.Role ? f.Since + 0.5f : 0f }).ToList();
         }
@@ -179,10 +183,10 @@ public sealed class TacticsTests
     {
         var foes = new[] { new Foe(1, 0f, 0f, false, true, 0f, 1f) };
         var fighters = new List<Fighter> { new(9, 60f, 0f, 1, Role.Return, 2f, false) };
-        for (var i = 1; i <= 3; i++)
+        for (var i = 1; i <= 2; i++)
             fighters.Add(new Fighter(i, i, 5f, 1, Role.Attack, 1f, false));
         var orders = Tactics.Plan(fighters, foes, Cunning.Smart);
-        Assert.Equal(3, orders.Values.Count(o => o.Role == Role.Attack));
+        Assert.Equal(2, orders.Values.Count(o => o.Role == Role.Attack));
         Assert.Equal(new Order(1, Role.Return), orders[9]);
     }
 }

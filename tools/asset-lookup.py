@@ -130,7 +130,7 @@ for path in sorted(glob.glob(os.path.join(data, "level*")) + glob.glob(os.path.j
                 continue
             if kind in texts:
                 raw = obj.get_raw_data()
-                print("AST texts", base, obj.path_id, kind, obj.peek_name(), [m.decode() for m in re.findall(rb"[ -~]{4,}", raw)][:60], raw[:600 if len(raw) < 1500 else 0 if len(raw) > 60000 else 60000].hex())
+                print("AST texts", base, obj.path_id, kind, obj.peek_name(), [m.decode() for m in re.findall(rb"[ -~]{4,}", raw)][:60], raw[:600 if len(raw) < 1500 else 0].hex())
         if any(r.search(base) for r in lights):
             print("AST lights files", base, [(i + 1, e.path) for i, e in enumerate(next(iter(env.objects)).assets_file.externals)])
             for obj in env.objects:
