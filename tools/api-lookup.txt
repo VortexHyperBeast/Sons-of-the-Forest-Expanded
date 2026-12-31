@@ -1,6 +1,4 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names
-Sons\.Ai\.AiUtilities
-Sons\.Ai\.Vail\.(State|ProjectSettings)
-Sons\.Physics\.WaterUtilities
-Endnight\.Utilities\.PlayerLocation
+Sons\.Items\.Core\.PerishableItemData.*
+Sons\.Inventory\.ItemInstance

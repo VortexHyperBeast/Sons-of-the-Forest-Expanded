@@ -24,6 +24,7 @@ Fixes in nearly every part again, none of them run in the game yet. Expect about
 
 - After test-run451: `river-solo` goes to real rivers; `gyro-solo` rolls over uneven ground too; the world goes on while the inventory or a menu is open (`TEST-COOP-FIXES.md`, steps 1 to 3 on one PC).
 - New part `storage-carts-solo` (5 minutes): carts as storage, meat from storage onto a fire without a pot (picture `storage-grill`).
+- New part `rescue-solo` (about 15 minutes): Kelvin and Virginia stuck in deep water, under the map, on closed ground of the map, a step beside the walkable ground, and the new path alone. `got out before any rescue` = the game was faster, that proves nothing and is no fault of the mod.
 
 ## Only the newest batch
 `console round batch` instead of `console round new` in step 2 runs only the parts in `batch-round.txt`, about an hour and a half (estimated, not measured). All else is the same; `console round` without a word goes on with the round that was begun last. After fixes run it again from the beginning with `console round batch`. A new batch: put its parts into `docs/steps/batch-round.txt`.

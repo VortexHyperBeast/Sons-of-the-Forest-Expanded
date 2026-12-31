@@ -14,10 +14,13 @@ internal static class Landing
     private const float BodyMiddle = 1.1f;
     private const float DeepWater = 1f;
     private const float MostHop = 15f;
+    private const float ShoreReach = 8f;
+    private const float BesideReach = 2f;
     private const float FarAway = 60f;
     private const int Directions = 8;
 
     private static readonly float[] HopRings = { 0f, 4f, 7f, 10f };
+    private static readonly float[] ShoreRings = { 0f, 4f, 8f, 12f, 17f, 23f, 30f, 40f };
     private static readonly float[] PlayerRings = { 12f, 16f, 9f };
     private static readonly float[] GoalRings = { 2f, 5f, 9f };
     private static readonly float[] JustThere = { 0f };
@@ -27,15 +30,25 @@ internal static class Landing
     private static int _solid;
 
     /// <summary>The nearest clear ground that is connected with the goal, so that it does not end up in the same closed place.</summary>
-    public static Vector3? Hop(VailActor actor, Vector3 from, Vector3? goal, BadSpots spots)
+    public static Vector3? Hop(VailActor actor, Vector3 from, Vector3? goal, Vector3? player, bool inWater, BadSpots spots)
     {
-        var area = AreaOf(actor, goal ?? from);
         // Under the map the height says nothing.
         var ground = (int)actor.AreaMask == 0 ? Mathf.Max(from.y, Endnight.Environment.TerrainUtilities.GetTerrainHeight(from)) : from.y;
         var middle = new Vector3(from.x, ground, from.z);
-        foreach (var point in Rings(middle, HopRings, (goal ?? from) - from))
+        // Under the ground the nearest walkable one may be that of a cave, so it is asked for up here.
+        var area = WayOut.Ground(AreaOf(actor, middle), AreaOf(actor, goal), AreaOf(actor, player));
+        foreach (var ring in Rings(middle, inWater ? ShoreRings : HopRings, (goal ?? from) - from))
         {
-            var place = Stand(actor, point, area, MostHop);
+            var point = ring;
+            if (inWater && (int)actor.AreaMask == 0)
+            {
+                // The nearest ground below a swimmer is the bottom of the lake: only places on the shore are asked for.
+                point = Endnight.Environment.TerrainUtilities.GetTerrainPosition(ring);
+                if (WaterUtilities.WorldPositionDepthInWater(point, false) > DeepWater)
+                    continue;
+            }
+
+            var place = Stand(actor, point, area, inWater ? ShoreReach : MostHop);
             // Less than two metres away it would be stuck at the same thing again.
             if (place.HasValue && Vector3.Distance(place.Value, from) > 2f && !Blocked(from, place.Value, spots))
                 return place;
@@ -43,6 +56,16 @@ internal static class Landing
 
         return null;
     }
+
+    /// <summary>The walkable ground right next to somebody. Null when there is none.</summary>
+    public static Vector3? Beside(VailActor actor, Vector3 from) => Stand(actor, from, null, BesideReach);
+
+    /// <summary>Nobody can walk from this goal to the players.</summary>
+    public static bool IsClosed(VailActor actor, Vector3 goal, Vector3? player) => WayOut.Closed(AreaOf(actor, goal), AreaOf(actor, player));
+
+    /// <summary>A player there swims, or sits in something that does.</summary>
+    public static bool OverDeepWater(Vector3 place) =>
+        WaterUtilities.WorldPositionDepthInWater(Endnight.Environment.TerrainUtilities.GetTerrainPosition(place), false) > DeepWater;
 
     /// <summary>Some metres away from a player, behind them if possible.</summary>
     public static Vector3? NearPlayer(VailActor actor, Transform player, BadSpots spots)
@@ -119,9 +142,11 @@ internal static class Landing
     }
 
     /// <summary>All ground that one can walk to from this point has the same number. Null when unknown.</summary>
-    private static uint? AreaOf(VailActor actor, Vector3 point)
+    private static uint? AreaOf(VailActor actor, Vector3? point)
     {
-        var node = AiUtilities.GetNearestNode(point, actor.GetNavGraphMask(), false)?.node;
+        if (point == null)
+            return null;
+        var node = AiUtilities.GetNearestNode(point.Value, actor.GetNavGraphMask(), false)?.node;
         return node == null ? null : node.Area;
     }
 

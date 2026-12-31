@@ -11,6 +11,7 @@ peace-solo | peace, tribes, cannibals, map
 trade-solo | trading, peace, tribes, map
 virginia-solo | virginia
 kelvin-solo | kelvin
+rescue-solo | rescue
 kidnap-solo | kidnapping, kelvin, tribes, peace, map
 cunning-solo | hunters, scouts, cannibals, tribes, peace
 storage-solo | craft from storage

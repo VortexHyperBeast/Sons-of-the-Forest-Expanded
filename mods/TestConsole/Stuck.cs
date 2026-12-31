@@ -23,7 +23,11 @@ internal static class Stuck
 
     private const float RunSpeed = 2f;
 
+    /// <summary>The nudge moves somebody only as far as the walkable ground.</summary>
+    private const float EdgePlace = 0.25f;
+
     private static string _how;
+    private static int _waysBefore;
 
     /// <summary>Kelvin gets up if he is still hurt from the crash, and follows. Virginia is made a friend.</summary>
     public static IEnumerable<Step> Follow(VailActorTypeId type, bool partner)
@@ -61,13 +65,13 @@ internal static class Stuck
     }
 
     /// <summary>
-    /// path = a new path is enough; spot = must be put a few metres away; area = only far away it can walk again; map and water = put there and held.
+    /// path = a new path is enough; edge = a step beside the walkable ground; closed = a rock or hollow of this map that nobody can walk out of, not held at all; spot = must be put a few metres away; area = only far away it can walk again; map and water = put there and held.
     /// The player is moved away, so that there is somewhere to go.
     /// </summary>
     public static IEnumerable<Step> Put(VailActorTypeId type, string how)
     {
-        if (how is not ("path" or "spot" or "area" or "map" or "water"))
-            throw new CommandFailed("stuck kelvin path, spot, area, map or water, or stuck off");
+        if (how is not ("path" or "edge" or "closed" or "spot" or "area" or "map" or "water"))
+            throw new CommandFailed("stuck kelvin path, edge, closed, spot, area, map or water, or stuck off");
         World.RequireHost();
         Off();
         foreach (var step in World.Companion(type))
@@ -80,16 +84,25 @@ internal static class Stuck
         {
             "map" => Endnight.Environment.TerrainUtilities.GetTerrainPosition(actor.transform.position) + Vector3.down * DeepUnder,
             "water" => FindWater(actor.transform.position),
+            "edge" => FindEdge(actor),
+            "closed" => FindClosed(actor),
             _ => actor.transform.position,
         };
         if (!AiUtilities.RandomPointOnNavMeshRing(Flat(place, LocalPlayer.Transform.position.y), new Vector2(38f, 45f), out var away, true))
             throw new CommandFailed("found no place 40 m away for the player, start somewhere else");
         _how = how;
-        if (how is "map" or "water")
+        if (how is "map" or "water" or "edge" or "closed")
             actor.SetPositionAndRotation(place, actor.transform.rotation, true);
         if (Vector3.Distance(actor.transform.position, place) > 1f)
             throw new CommandFailed($"{type} could not be put to {World.Format(place)}");
-        Hold.Start(actor, how == "area" ? LargePlace : SmallPlace);
+        _waysBefore = -1;
+        // The game helps under the map and in water too. Here only the core counts, so its help is taken back.
+        if (how is "map" or "water")
+            Hold.Start(actor, SmallPlace, byCore: () => CoreCommands.Ask($"rescue quiet {NameOf(type)}") is var said && (said.Contains("hop ") || said.Contains("teleport ")));
+        else if (how == "edge")
+            Hold.Start(actor, EdgePlace, EdgePlace);
+        else if (how != "closed")
+            Hold.Start(actor, how == "area" ? LargePlace : SmallPlace);
         foreach (var step in World.GoTo(away + Vector3.up))
             yield return step;
         SendAway(type);
@@ -112,8 +125,15 @@ internal static class Stuck
             {
                 answer = CoreCommands.Ask(line);
                 if (Hold.Active && _how == "path" && answer.Contains("steps: nudge"))
-                    Hold.End(); // As if the new path led around the obstacle.
-                byGame = !Hold.Active && answer.Contains("no rescue");
+                {
+                    // Free only once the game really has a new way because of it, as if that led around the obstacle.
+                    if (_waysBefore < 0)
+                        _waysBefore = Hold.Ways;
+                    else if (Hold.Ways > _waysBefore && VailActorManager.FindActiveActor(type) is { _hasPath: true, _waitingForPath: false })
+                        Hold.End();
+                }
+
+                byGame = answer.Contains("no rescue") && (_how == "closed" ? OnPlayersGround(type) : !Hold.Active);
                 return byGame || Over(answer);
             });
             if (byGame || Over(answer))
@@ -124,7 +144,13 @@ internal static class Stuck
         }
 
         var held = Hold.Active;
-        var text = Hold.Describe();
+        var how = _how;
+        var text = how switch
+        {
+            "path" => $"the game had looked for {Math.Max(_waysBefore, 0)} ways by itself before the nudge; {Hold.Describe()}",
+            "closed" => "nothing held it, only the ground",
+            _ => Hold.Describe(),
+        };
         Off();
         if (byGame)
             throw new CommandFailed($"{type} got out before any rescue, so this proves nothing: {text}");
@@ -132,6 +158,8 @@ internal static class Stuck
             throw new CommandFailed($"{answer}; {text}");
         if (held)
             throw new CommandFailed($"the core says it worked, but {type} was still held: {answer}; {text}");
+        if (how == "closed" && !OnPlayersGround(type))
+            throw new CommandFailed($"the core says it worked, but {type} is still on ground without a way to the player: {answer}");
         if (by != null && !answer.Contains($"last step: {by}"))
             throw new CommandFailed($"expected {by} as the last step: {answer}; {text}");
         ConsoleLog.Info($"{answer[5..]}; {text}; now {Vector3.Distance(LocalPlayer.Transform.position, Body(type).transform.position):0} m from the player");
@@ -181,6 +209,52 @@ internal static class Stuck
     {
         var actor = VailActorManager.FindActiveActor(type);
         return actor != null ? actor : throw new CommandFailed($"{type} has no body near the player");
+    }
+
+    private static bool OnPlayersGround(VailActorTypeId type) =>
+        ExpandedCore.Wild.AreaAt(Body(type).transform.position) == ExpandedCore.Wild.AreaAt(LocalPlayer.Transform.position);
+
+    /// <summary>A place on the ground, a step away from where one can walk, as beside a rock or a trunk.</summary>
+    private static Vector3 FindEdge(VailActor actor)
+    {
+        foreach (var ground in Around(actor.transform.position, 3f, 60f, 3f))
+        {
+            var node = AiUtilities.GetNearestNode(ground, actor.GetNavGraphMask(), false);
+            if (node?.node == null || Mathf.Abs(node.position.y - ground.y) > 1f || WaterUtilities.WorldPositionDepthInWater(ground, false) > 0.2f)
+                continue;
+            if (Vector3.Distance(Flat(node.position, 0f), Flat(ground, 0f)) is > 0.7f and < 1.6f)
+                return ground;
+        }
+
+        throw new CommandFailed("no edge of the walkable ground within 60 m");
+    }
+
+    /// <summary>Walkable ground of this map without a way to where the player is.</summary>
+    private static Vector3 FindClosed(VailActor actor)
+    {
+        var open = ExpandedCore.Wild.AreaAt(LocalPlayer.Transform.position);
+        foreach (var ground in Around(actor.transform.position, 10f, 300f, 5f))
+        {
+            var node = AiUtilities.GetNearestNode(ground + Vector3.up * 3f, actor.GetNavGraphMask(), false);
+            if (node?.node == null || !node.node.Walkable || node.node.Area == open || Vector3.Distance(node.position, ground) > 8f || node.position.y < ground.y - 1f)
+                continue;
+            if (WaterUtilities.WorldPositionDepthInWater(node.position, false) < 0.2f)
+            {
+                ConsoleLog.Info($"closed ground number {node.node.Area}, the player's is {open}");
+                return node.position;
+            }
+        }
+
+        throw new CommandFailed("no closed ground within 300 m, start somewhere else");
+    }
+
+    private static IEnumerable<Vector3> Around(Vector3 from, float first, float last, float step)
+    {
+        for (var ring = first; ring <= last; ring += step)
+        {
+            for (var angle = 0; angle < 360; angle += 15)
+                yield return Endnight.Environment.TerrainUtilities.GetTerrainPosition(from + Quaternion.Euler(0f, angle, 0f) * Vector3.forward * ring);
+        }
     }
 
     public static Vector3 FindWater(Vector3 from)

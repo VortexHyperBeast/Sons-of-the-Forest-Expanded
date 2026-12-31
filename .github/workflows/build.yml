@@ -196,6 +196,7 @@ jobs:
           ./repair-solo.txt
           ./result-lines.txt
           ./results.ps1
+          ./rescue-solo.txt
           ./resume-round.cmd
           ./retest-solo.txt
           ./river-solo.txt
