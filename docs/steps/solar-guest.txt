@@ -2,6 +2,9 @@
 core ready
 goto partner
 wait 5
+# The guest's own game starts the sounds of the host's panels
+core solar game
+core solar report plain
 # The test's battery upgrade is only on the PC that set it
 core solar battery
 wait 3
