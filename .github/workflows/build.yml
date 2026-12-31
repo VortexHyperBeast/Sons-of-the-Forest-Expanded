@@ -98,6 +98,7 @@ jobs:
           ./Mods/ExpandedTestConsole/manifest.json
           ./TEST-CARTS.md
           ./TEST-CONSOLE.md
+          ./TEST-COOP-FIXES.md
           ./TEST-CORE.md
           ./TEST-CREATURES.md
           ./TEST-DIVE.md
