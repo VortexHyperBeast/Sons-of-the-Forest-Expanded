@@ -77,6 +77,16 @@ for key, node in materials.items():
             print("HEAT material", key[0], node["m_Name"], name, "queue", node.get("m_CustomRenderQueue"), sorted(words(node)), "off", node.get("disabledShaderPasses"),
                   {k: round(v, 3) for k, v in floats.items() if any(w in k for w in ("Blend", "ZTest", "ZWrite", "Cull", "Stencil", "Fog", "Alpha", "Surface", "Queue"))})
 
+drawn = collections.Counter()
+for obj in env.objects:
+    if "Renderer" in obj.type.name:
+        try:
+            node = obj.parse_as_object()
+            drawn[(obj.assets_file.objects[node.m_GameObject.m_PathID].parse_as_object().m_Layer, obj.type.name)] += 1
+        except Exception as e:
+            drawn[(-1, type(e).__name__)] += 1
+print("HEAT renderers by layer", sorted(drawn.items()))
+
 seen = collections.Counter()
 for obj in env.objects:
     if obj.type.name != "SkinnedMeshRenderer":
@@ -101,4 +111,5 @@ for obj in env.objects:
         seen[("cannot read", 0, 0, 0, type(e).__name__)] += 1
 print("HEAT skins", sum(seen.values()), "layers", collections.Counter({k[1]: 0 for k in seen}) and dict(collections.Counter(k[1] for k in seen.elements())), "with a collider", sum(1 for k in seen.elements() if k[3]))
 for (name, layer, rendering, solid, looks), count in sorted(seen.items(), key=lambda e: e[0][0])[:700]:
-    print("HEAT skin", count, name, "layer", layer, "light layers", rendering, "colliders", solid, "|", looks[:300])
+    if "-v" in sys.argv:
+        print("HEAT skin", count, name, "layer", layer, "light layers", rendering, "colliders", solid, "|", looks[:300])

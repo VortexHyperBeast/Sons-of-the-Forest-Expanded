@@ -1,4 +1,6 @@
 # Methods whose calls are printed when the commit message has [api]: regex for "Namespace.Type::Method"
 # "callers <regex>" prints which methods call them, "fields <regex>" also numbers, fields and branches
-fields Sons\.Ai\.Vail\.VailZoneBase::(GetPopulation|SpawnActor|OnAddActor)
-callers Sons\.Ai\.Vail\.VailWorldSimulation::FamilyCount
+callers UnityEngine\.Camera::set_layerCull(Distances|Spherical)
+callers UnityEngine\.Camera::set_cullingMask
+fields Sons\..*NightVisionGoggles::.*
+callers UnityEngine\.GameObject::set_layer
