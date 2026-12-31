@@ -1,14 +1,10 @@
 # Game types to print in the build log when the commit message has [api]
 # "names <regex>" prints only the type names, "body <regex>" what the loader's own methods call ("Type::Method")
-Sons\.Player\.InventoryProps/PropDefinition(Override)?
-Sons\.Input\.SonsInputMapping/DefaultActions
-Sons\.Weapon\.RangedWeapon/Ammo
-(Ballistics\.)?(BulletInfo|AmmoProperties)
-.*\.(AmmoProperties|ProjectileInfo|SimpleMouseRotator)
-(ProjectileInfo|SimpleMouseRotator|ProjectileTrajectoryOffsetData)
-Sons\.Items\.Core\.(ItemUiData|ItemData/.*)
-Sons\.Weapon\.(MuzzleFlash|WeaponMods|AimStimuli|FireAudio)
-Sons\.Inventory\.QuickSelectLayoutItem
-BuildOutQuickSelectLayoutItems
-members .*(AimSensitiv|LookRotation|PunchRotation|CameraShake|SetRotationRange).*
-body SonsSdk\.ItemTools(/ItemBuilder)?::(SetupHeld|SetupPickup|AddInventoryItem|RegisterItem|CreateAndRegisterItem|.*AddItemToGroup.*)
+Ballistics\.(Bullet|BulletData|BulletHandler|TrajectoryData).*
+.*\.?ItemUiData
+.*\.?ProjectileTransformConstraint
+Sons\.Gameplay\.PickUp
+.*\.CoopDynamicPickup(WithInstanceModules)?
+(Sons\.Animation\.)?PlayerAnimatorControl
+members TheForest\.Utils\.LocalPlayer.*(Running|Sprint|Rotator|CamTr|MainCam|Aim|Animator).*
+members .*FirstPersonCharacter.*([Rr]unning|[Cc]rouch|[Ss]print).*
