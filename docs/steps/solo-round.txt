@@ -6,6 +6,7 @@ menus-title | menus
 new world
 basics-solo |
 menus-solo | menus
+help-solo |
 retest-solo | guns, cannibals, tribes
 guns-solo | guns, virginia, cannibals
 peace-solo | peace, tribes, cannibals, map

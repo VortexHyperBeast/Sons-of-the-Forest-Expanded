@@ -101,6 +101,7 @@ There is **no player release yet**. The pre-releases on the Releases page are te
 | Torch in the left hand | `J` | Choose it in the inventory |
 | Take missing things from storage | `R` | Left stick |
 | Next recipe from storage | `X` | Right stick |
+| Help page: everything the mod can do | `F10` | Help in the pause menu |
 | Bug report (no names or folders in it) | `F8` | |
 
 Trading and storing the Knight V use the game's own interact button. Keys can be changed in the settings.

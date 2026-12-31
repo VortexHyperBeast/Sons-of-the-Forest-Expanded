@@ -166,6 +166,7 @@ jobs:
           ./gyro-guest.txt
           ./gyro-host.txt
           ./gyro-solo.txt
+          ./help-solo.txt
           ./ice-guest.txt
           ./ice-host.txt
           ./ice-solo.txt

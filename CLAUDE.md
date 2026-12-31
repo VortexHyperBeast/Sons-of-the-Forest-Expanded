@@ -28,7 +28,7 @@ Read this first every session; update it when things change (replace old lines).
 - `tools/ai-lookup.py` + `tools/ai-lookup.txt`: with `[ai]` in the commit message `ai-lookup.yml` prints what characters can do (states, groups, thoughts, conditions).
 - `tools/carry-lookup.py`: with `[ai] [carry]` it prints the first frame of a player clip (bones, hands) and where the held logs and planks lie in it, in metres.
 
-New feature: a class that is an `IFeature`, added in `CoreMod.AddParts` with its name for `off.txt`; host values through `Session.State.Set/Get`; saved text in `Worlds.Data.Parts`; do nothing unless `Session.Ready`; host decides (`!BoltNetwork.isClient`). A guest asks with `Session.Ask`, the host answers in `Session.OnRequest` and trusts nothing in it; one player is told with `Session.Tell` / `OnAnswer`. Message topics 1 to 7 are taken. New test files go into the lists in `build.yml`.
+New feature: a class that is an `IFeature`, added in `CoreMod.AddParts` with its name for `off.txt`, a line in `HelpBook.All`; host values through `Session.State.Set/Get`; saved text in `Worlds.Data.Parts`; do nothing unless `Session.Ready`; host decides (`!BoltNetwork.isClient`). A guest asks with `Session.Ask`, the host answers in `Session.OnRequest` and trusts nothing in it; one player is told with `Session.Tell` / `OnAnswer`. Message topics 1 to 7 are taken. New test files go into the lists in `build.yml`.
 
 ## Build (GitHub Actions only, about 3 minutes)
 - `build.yml` runs on every push to `claude/**`. It downloads 3 files of the free dedicated server (app 2465200) with DepotDownloader, makes the C# reference files with RedLoader's own Cpp2IL and Il2CppInterop, compiles, and throws them away.
@@ -36,7 +36,9 @@ New feature: a class that is an `IFeature`, added in `CoreMod.AddParts` with its
 - Reference files come from the server program. The proof mod built from them loads on both test PCs.
 
 ## Facts
-- Keys taken by our mod: F8, H (Virginia: hold fire), J, K, N, P, U (call allies), and R, X in the inventory. Gamepad: both bumpers = goggles; both sticks = Virginia when looking at her, else Kelvin's list next to him; left stick held in the big map = call allies, right stick there = ping. One press must never do two things.
+- **All keys and gamepad buttons stand in one list, `mods/ExpandedCore/Logic/Controls.cs`, and every feature has a line in `Logic/HelpBook.cs`: the help page in the game (F10, pause bar, main menu) is made from both.** Change them with the feature; `HelpTests` fails when a setting, a part or a key is missing there. Which features the host has off reaches guests as `help-off` in the shared state. The menus draw it (`Look/HelpPage.cs`); the two mods only share the names `ExpandedCore.help` and `ExpandedMenus.help` in `AppDomain`. Not run in the game yet: `help-solo`, `docs/TEST-MENUS.md` 16 to 20.
+- Escape and B reach the pause menu through `PauseMenu.OnBack`, which only closes it (read in the calls).
+- Keys taken by our mod: F10, F8, H (Virginia: hold fire), J, K, N, P, U (call allies), and R, X in the inventory. Gamepad: both bumpers = goggles; both sticks = Virginia when looking at her, else Kelvin's list next to him; left stick held in the big map = call allies, right stick there = ping. One press must never do two things.
 - RedLoader packets are not re-sent when lost, and the host relays them unchecked: confirm (`Delivery.cs`) and validate on the host.
 - RedLoader's first start on a PC downloads Unity files and makes its own reference files: it takes minutes.
 - `CoopServerCallbacks.Connected` = a guest connected to the host; `connection.Disconnect(CoopKickToken)` = what the game uses to kick.
