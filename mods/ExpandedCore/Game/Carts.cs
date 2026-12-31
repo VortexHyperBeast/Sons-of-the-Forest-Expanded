@@ -231,7 +231,8 @@ internal sealed class Carts : IFeature
                 thing.Draw(cart);
             }
 
-            CartPrompt.Warm(things[0]);
+            if (!Server.IsDedicated)
+                CartPrompt.Warm(things[0]);
             CartTow.Warm(things[0], things[1]);
         }
         catch (Exception e)
@@ -276,7 +277,8 @@ internal sealed class Carts : IFeature
         CartTow.KeepDriving();
         Stare();
         _doing = "prompt";
-        CartPrompt.Update(now);
+        if (!Server.IsDedicated)
+            CartPrompt.Update(now);
         if (!CartScreen.IsBusy)
             return;
         _doing = "window";
