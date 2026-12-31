@@ -317,8 +317,14 @@ internal sealed class RiverLogs : IFeature
     {
         var logs = Swimming.Where(l => l.InRiver && l.Physics != null).ToList();
         var now = logs.Count == 0 ? new[] { "no log of this PC in a river" } : logs.Take(6).Select(l => FormattableString.Invariant(
-            $"log at {Flat(l.Physics.velocity):0.0} m/s, best {l.Best:0.0}, {Flat(l.Physics.position - l.From):0} m from its start in {l.Last - l.Since:0} s, height {l.Physics.position.y - l.From.y:0.0} m, {l.Water.CachedWaterHeight - l.Physics.position.y:0.0} m under the surface, in "{(l.Water.LastWaterCollider == null ? "?" : l.Water.LastWaterCollider.name)}", water {Depth(l.Physics.position, l.Water.CachedWaterHeight):0.0} m deep, fastest up {l.Highest:0.0} m/s{(l.Rules.Jammed ? ", lies against something" : "")}"));
+            $"log at {Flat(l.Physics.velocity):0.0} m/s, best {l.Best:0.0}, {Flat(l.Physics.position - l.From):0} m from its start in {l.Last - l.Since:0} s, height {l.Physics.position.y - l.From.y:0.0} m, {l.Water.CachedWaterHeight - l.Physics.position.y:0.0} m under the surface, in {WaterName(l)}, water {Depth(l.Physics.position, l.Water.CachedWaterHeight):0.0} m deep, fastest up {l.Highest:0.0} m/s{(l.Rules.Jammed ? ", lies against something" : "")}"));
         return string.Join("; ", now.Concat(Ended));
+    }
+
+    private static string WaterName(Floating log)
+    {
+        var water = log.Water.LastWaterCollider;
+        return water == null ? "unknown water" : water.name;
     }
 
     private static float Flat(Vector3 way) => MathF.Sqrt(way.x * way.x + way.z * way.z);
