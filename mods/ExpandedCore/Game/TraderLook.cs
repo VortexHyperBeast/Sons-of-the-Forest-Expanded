@@ -91,7 +91,7 @@ internal static class TraderLook
             ShowIcons();
         }
 
-        At = All.Count == 0 || TradeScreen.IsBusy || CartScreen.IsBusy || MapScreen.IsBusy || CartPrompt.At != null || !Sons.Input.InputSystem.InputMapping.@default.enabled ? null : Best();
+        At = All.Count == 0 || !LocalPlayer.IsInWorld || TradeScreen.IsBusy || CartScreen.IsBusy || MapScreen.IsBusy || CartPrompt.At != null || !Sons.Input.InputSystem.InputMapping.@default.enabled ? null : Best();
         ShowPrompt();
         if (At != null && Sons.Input.InputSystem.InputMapping.@default.Use.WasPressedThisFrame())
             TradeScreen.Open(At);

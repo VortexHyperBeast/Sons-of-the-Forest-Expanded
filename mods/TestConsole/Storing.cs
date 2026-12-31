@@ -32,6 +32,8 @@ internal static class Storing
             "place" => StoringMore.Place(),
             "shelf" => StoringMore.Shelf(),
             "pot" => StoringMore.Pot(),
+            "grill" => StoringMore.Grill(),
+            "fire" when item > 0 => StoringMore.OnFire(item, number),
             "cook" => StoringMore.Cook(),
             "cooked" => StoringMore.Cooked(),
             "leave" => StoringMore.Leave(),
@@ -45,7 +47,7 @@ internal static class Storing
             "fill" when item > 0 => Fill(item),
             "plan" when item > 0 => Plan(item, number),
             "built" when item > 0 => Built(item, number),
-            _ => throw new CommandFailed("store holder ITEM, put ITEM N, open, close, mat ITEM N, craft NAME, empty ITEM, fill ITEM, plan ITEM N, hold 5, built ITEM N, place, shelf, pot, cook, cooked, leave, far, back"),
+            _ => throw new CommandFailed("store holder ITEM, put ITEM N, open, close, mat ITEM N, craft NAME, empty ITEM, fill ITEM, plan ITEM N, hold 5, built ITEM N, place, shelf, pot, cook, cooked, grill, fire ITEM N, leave, far, back"),
         };
     }
 

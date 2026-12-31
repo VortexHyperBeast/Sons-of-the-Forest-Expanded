@@ -68,7 +68,7 @@ internal sealed class Kelvin : IFeature
     private float _nextThought, _nextPeople, _nextEnemies, _nextFeel, _nextSave;
     private float _fightSeen = -1f;
     private WorldData _readFrom;
-    private string _shown;
+    private readonly NewsReader _heard = new();
     private Stat _fear, _anger;
 
     public string Name => "kelvin";
@@ -150,7 +150,7 @@ internal sealed class Kelvin : IFeature
         Lines.Clear();
         Book = new KelvinBook();
         _readFrom = null;
-        _shown = null;
+        _heard.Reset();
         _wasDown = Watching = false;
         _hurtAt = _hitByPlayerAt = _runsUntil = 0f;
         _fightSeen = -1f;
@@ -159,7 +159,7 @@ internal sealed class Kelvin : IFeature
 
     public void Update(float now)
     {
-        if (!Session.Ready || !LocalPlayer.IsInWorld)
+        if (!Session.Ready || !PlayerView.IsThere)
             return;
         Doing = "is pulled";
         KelvinRevive.Follow();
@@ -593,14 +593,8 @@ internal sealed class Kelvin : IFeature
 
     private void ShowNews()
     {
-        var news = Session.State.Get(SharedName);
-        if (news == _shown)
-            return;
-        // What happened before this player came is over.
-        var first = _shown == null && BoltNetwork.isClient;
-        _shown = news;
-        var text = news?.Split('|', 2).ElementAtOrDefault(1);
-        if (first || string.IsNullOrEmpty(text) || (text == HelpingText && !(NearMe() < 10f)))
+        var text = _heard.Next(Session.State.Get(SharedName), BoltNetwork.isClient);
+        if (text == null || (text == HelpingText && !(NearMe() < 10f)))
             return;
         SonsTools.ShowMessage(text, 6f);
     }

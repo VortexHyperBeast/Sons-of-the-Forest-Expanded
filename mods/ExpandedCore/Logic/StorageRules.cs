@@ -63,6 +63,11 @@ public static class StorageRules
     public static int ForFreeBuilding(bool inArms, int inBag, int room, int inStorage) => ForBuilding(inArms ? MostOfOne : NextPieces, inBag, room, inStorage);
 
     /// <summary>
+    /// Food for the free places of a fire without a pot. Whoever has some of it raw in the bag sees it there and lays it on by hand: the bag comes first.
+    /// </summary>
+    public static int ForGrill(int freePlaces, int rawInBag, int room, int inStorage) => ForBuilding(freePlaces, rawInBag, room, inStorage);
+
+    /// <summary>
     /// The recipes that use everything that is in already. Another one would leave something over, and in a pot that is lost.
     /// </summary>
     public static bool UsesAll(IReadOnlyList<Things> recipe, IEnumerable<int> lying) => lying.All(item => recipe.Any(t => t.Item == item && t.Count > 0));

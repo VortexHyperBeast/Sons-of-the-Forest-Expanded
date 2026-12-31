@@ -257,7 +257,7 @@ internal sealed class Cannibals : IFeature
 
     public void Update(float now)
     {
-        if (!Usable || (Level == Cunning.Off && !Watching) || !LocalPlayer.IsInWorld || Time.timeScale == 0f)
+        if (!Usable || (Level == Cunning.Off && !Watching) || !PlayerView.IsThere || Time.timeScale == 0f)
         {
             if (Members.Count > 0)
                 Forget();

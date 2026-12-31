@@ -140,7 +140,7 @@ internal sealed class Tribes : IFeature
     private float _nextSave;
     private float _lastLook;
     private PlayerArmourSystem _armour;
-    private string _shown;
+    private readonly NewsReader _heard = new();
 
     public string Name => "tribes";
     public string Doing { get; private set; } = "";
@@ -151,7 +151,7 @@ internal sealed class Tribes : IFeature
     private static (int Id, string Player) LastKiller;
     /// <summary>Who raids right now, null when the raid did not ask <see cref="BeforeRaid"/>.</summary>
     private static int? _raiding;
-    private static bool Usable => _patched && !Safe.Off && Settings.Tribes.Value && Session.Ready && !BoltNetwork.isClient && LocalPlayer.IsInWorld;
+    private static bool Usable => _patched && !Safe.Off && Settings.Tribes.Value && Session.Ready && !BoltNetwork.isClient && PlayerView.IsThere;
     internal static float Hours => VailWorldSimulation.Instance().TimeInHours;
 
     public HookMeter Hooks => Hooked;
@@ -233,7 +233,7 @@ internal sealed class Tribes : IFeature
         _book = null;
         _readFrom = null;
         _armour = null;
-        _shown = null;
+        _heard.Reset();
         _changed = false;
         _raiding = null;
         _nextRunner = _nextLook = _nextPlayers = _nextSave = _lastLook = _bestRating = 0f;
@@ -243,7 +243,7 @@ internal sealed class Tribes : IFeature
 
     public void Update(float now)
     {
-        if (Session.Ready && LocalPlayer.IsInWorld)
+        if (Session.Ready && PlayerView.IsThere)
             ShowNews();
         if (!Usable)
         {
@@ -1106,14 +1106,8 @@ internal sealed class Tribes : IFeature
 
     private void ShowNews()
     {
-        var news = Session.State.Get(SharedName);
-        if (news == _shown)
-            return;
-        // What happened before this player came is over.
-        var first = _shown == null && BoltNetwork.isClient;
-        _shown = news;
-        var text = news?.Split('|', 2).ElementAtOrDefault(1);
-        if (first || string.IsNullOrEmpty(text) || !Settings.TribeNews.Value)
+        var text = _heard.Next(Session.State.Get(SharedName), BoltNetwork.isClient);
+        if (text == null || !Settings.TribeNews.Value)
             return;
         Doing = "shows a message";
         SonsTools.ShowMessage(text, 6f);

@@ -110,6 +110,9 @@ internal sealed class PotBench : IBench
 
     public static bool IsAtFire => _fire != null;
 
+    /// <summary>The fire at which the player has the food bag open.</summary>
+    public static CookingSurface Fire => _fire;
+
     private static CookingPot PotOf(CookingSurface fire) =>
         fire != null && fire._cookingPot is { IsActive: true, IsCooking: false, IsCooked: false } pot && pot.GetIsValid() ? pot : null;
 

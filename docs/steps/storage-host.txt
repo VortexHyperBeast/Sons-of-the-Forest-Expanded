@@ -31,5 +31,22 @@ store plan 392 6
   until 90 storage has 392 0
 wait 5
 core storage none
+# PART 4: the guest makes a torch with a stick from a cart, then lays meat from the cart on the fire
+store empty 392
+store empty 433
+core carts make
+wait 3
+core ice fire
+core ice light
+give 392 3
+core carts put cargo 392 3
+give 433 2
+core carts put cargo 433 2
+until 5 carts has cargo 433 2
+  core note storage4
+  until 120 carts has cargo 392 2
+  until 120 carts has cargo 433 0
+  wait 5
+  core storage none
 core storage status
 core cost

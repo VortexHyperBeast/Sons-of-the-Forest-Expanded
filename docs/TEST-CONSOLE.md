@@ -75,7 +75,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `base hurt 10` | host | everything built within 40 m has 10 % health, only the number |
 | `base away 200` | both | goes 200 m away from the remembered building, if possible to where no hill is in between |
 | `base seen`, `base seen NAME` | both | looks at the remembered building for 6 s and asks `core view seen` meanwhile; with a name also takes a picture |
-| `river`, `river log 2` | both | goes into the nearest flowing water; drops logs in front of this player |
+| `river`, `river log 2` | both | goes to one of 8 known rivers, the first that is deep enough for 16 m; lays logs onto it |
 | `hours 4` | host | the clock goes on by 4 hours at once |
 | `trap place spring` | host | builds that trap, 8 to 25 m away; kinds: animal, spring, mace, spin, grind, bone, swatter, uber, spear, radio |
 | `trap trigger mace`, `trap hand mace` | host, both | the nearest one goes off with nobody in it; is reset as by hand |
@@ -96,6 +96,7 @@ Names of items and characters: spaces and capitals do not matter ("modern axe" i
 | `store plan 392 6`, `store hold 10`, `store built 392 4` | host plans, both use | a blueprint that wants at least 6; the build key held at the nearest one; the number of pieces in it |
 | `store place` | both | looks at up to 24 places on the ground and builds in what is in the hand, by the game's free building with its button; three places are tried, and if none will do it says what the game sees |
 | `store shelf`, `store pot`, `store cook`, `store cooked`, `store leave` | host | a shelf that takes food for the pot (up to six kinds are tried); pot with water on the nearest fire and the food bag open; all but one thing of a recipe in the pot, the last one on the shelf; starts cooking; closes the bag |
+| `store grill`, `store fire 433 2` | both | the food bag open at the nearest fire without a pot; so many of this item lie on it (a guest only counts the places that are taken) |
 | `store far`, `store back` | both | 60 to 100 m away from the shelf and back |
 | `goggles on`, `goggles off` | both | gives, puts on or takes off the game's night vision goggles, with batteries |
 | `film NAME 6 at Moose` | both | 2 to 12 pictures shortly after each other, `NAME-1.png` and so on; the view follows him |

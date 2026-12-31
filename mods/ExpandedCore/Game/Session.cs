@@ -310,9 +310,10 @@ internal sealed class Session : IFeature
         }
 
         guest.Accepted = true;
-        guest.Link.Send(Topic.Welcome, SharedState.Pack(Version));
+        // The welcome comes last: with it the guest's features begin, and they need the host's settings from their first moment.
         foreach (var (name, value) in State.Values)
             guest.Link.Send(Topic.State, SharedState.Pack(name, value));
+        guest.Link.Send(Topic.Welcome, SharedState.Pack(Version));
         CoreLog.Pass($"host: {guest.Name} has the same version {Version}, {State.Values.Count} shared value(s) sent");
     }
 

@@ -1,6 +1,6 @@
 # Save for everyone, craft, cook and build from nearby storage (step 10)
 
-**Works in the game on one PC** (round of test-run352): the shared slot, "2/2 saved" and who is missing with a pretended guest, crafting, the line that offers, a blueprint, fetching four logs. Changed after it and **not run again**: how a guest's wish is saved. Never run: free building, the pot, two PCs. "Read" = read in the game's calls. Test: `TEST-SAVE-STORAGE.md`. Names in `off.txt`: `save for everyone`, `craft from storage`.
+**Works in the game on one PC** (round of test-run352): the shared slot, "2/2 saved" and who is missing with a pretended guest, crafting, the line that offers, a blueprint, fetching four logs. Changed after it and **not run again**: how a guest's wish is saved. Never run: free building, the pot, a fire without a pot, carts as storage, two PCs. "Read" = read in the game's calls. Test: `TEST-SAVE-STORAGE.md`. Names in `off.txt`: `save for everyone`, `craft from storage`.
 
 ## Save for everyone (`SaveForAll.cs`, rules `Logic/SaveRound.cs`)
 - The host saves in the game's own way: the mod sees it and asks every guest to save too. Everybody reads "3/3 saved", or who is not saved and why.
@@ -15,6 +15,8 @@
 - Building: hold the build key at a blueprint. When the next thing it wants is not in the bag, it comes from the shelf, as many as are missing and fit. Logs too, as many as the player can carry.
 - Houses of free logs: when the last log (plank, stone, stick...) in the hands was built in and more lie within 20 m, a line offers the next ones for 25 s: R (left stick held 0.6 s, a press is running) takes as many as the arms hold, or up to 10 of what lies in the bag. Never by itself: the player may be done.
 - Cooking: the pot is on the fire, the food bag open, something in the pot. The line offers recipes that use **everything** that is in it, soups only when there is water. R takes what is missing and puts it into the pot, the bag first. The cog is clicked as always. Raw and slightly old food is taken, never dried, cooked or rotten food. How fresh a piece was is lost, as in the game's own pot; if the player closes the bag too early, the food is in the backpack as fresh.
+- Fire without a pot, food bag open: the line offers raw food from storage for the free places ("cook 2 Meat from storage"), only what this fire takes. R lays it on, X shows the next food. Whoever has the same food raw in the bag is not offered it: the bag comes first.
+- **Cargo carts and golf carts are storage** for all of this, as shelves are, wherever the cart stands within 20 m. Things go back into the cart when they did not fit. Piles of a broken cart do not count, they are for picking up. No setting of its own: `craft_from_storage` and the carts' setting.
 - Shelves where every place takes anything count too. What lies on a fire does not.
 - The bag comes first. Weapons, tools and special things (a gun with a scope) are never taken from storage.
 - Only the host takes things out, one request after the other, all or nothing for crafting, from the nearest shelf first, within 25 m of where it sees the player. It remembers what it gave until the player says that it arrived. What does not fit goes back; if somebody leaves in between, everything goes back; if the shelf is full or gone, it lies on the ground.
@@ -29,10 +31,11 @@
 
 - Free building: `ConstructionManager.ItemManager.ConsumeModuleProfileItem` is the one place that takes the piece from the player, called when the piece is in place (`ActiveModuleInfo.PlaceActionCompleted`).
 - Pot: `CookingSurface.OpenInteractionReceiver` / `CloseInteractionReceiver` = the food bag opened and closed at a fire. `CookingPot.AddItem` puts something in on every PC for itself, `BeginCooking` tells the host. `_availableRecipes` = recipes with any of the things in it.
+- Fire without a pot (read): `CookingSurface.TryGetAvailableCookingSpot(item, out _)` says whether a food may lie there; it is also true for everything as soon as there is a pot, and for what makes the fire burn better (`_stokingItems`). `TryAddItem` lays it on, a guest sends `FireCookEvent` to the host. Each place is a `CookingSurfaceHookPoint`.
 - Food is a special thing (`PerishableItemInstanceModule`). A shelf (`ItemStorageController`) has a `StructureStorage` per place; `OnStorageContentsChanged` makes it look right and frees the place.
 
 ## Not built
-The grill without a pot (one piece at a time, nothing to combine), free-form furniture and drying racks as storage (the first is not kept the same on all PCs), things in carts, bags and crates of the wilderness, the red and grey numbers in the building list (they still count only the bag).
+Free-form furniture and drying racks as storage (the first is not kept the same on all PCs), bags and crates of the wilderness, the red and grey numbers in the building list (they still count only the bag).
 
 ## Only a run can tell
 - Do the keys R and X do something else in the open inventory? Does the line cover something?

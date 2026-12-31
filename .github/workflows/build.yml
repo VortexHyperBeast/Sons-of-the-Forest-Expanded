@@ -209,6 +209,7 @@ jobs:
           ./solar-guest.txt
           ./solar-solo.txt
           ./solo-round.txt
+          ./storage-carts-solo.txt
           ./storage-guest.txt
           ./storage-host.txt
           ./storage-solo.txt

@@ -60,6 +60,7 @@ internal sealed class StorageCraft : IFeature
         // Sorting and grouping of our own values is compiled at its first use.
         _ = StorageRules.Offers(new[] { new[] { new Things(1, 2), new Things(2, 1) } }, _ => 0, _ => 1, _ => 5, _ => true);
         _ = Stores.Near(LocalPlayer.Transform.position, StorageRules.Reach);
+        Stores.Warm();
         return true;
     }
 
@@ -70,6 +71,7 @@ internal sealed class StorageCraft : IFeature
         Stores.Reset();
         StorageBuild.Reset();
         PotBench.Reset();
+        StorageGrill.Reset();
         StoragePrompt.Hide();
         _near = new List<Stores.Store>();
         _waiting = null;
@@ -112,14 +114,24 @@ internal sealed class StorageCraft : IFeature
         if (bench != null)
         {
             Doing = bench.Food ? "cooking pot" : "crafting mat";
+            StorageGrill.Forget();
             AtBench(bench, now);
             return;
         }
 
         _mat = "";
         Offers.Clear();
+        if (PotBench.IsAtFire && !LocalPlayer.IsInInventory)
+        {
+            Doing = "fire";
+            if (TradeScreen.IsBusy || CartScreen.IsBusy || !StorageGrill.Update(now))
+                StoragePrompt.Hide();
+            return;
+        }
+
+        StorageGrill.Forget();
         Doing = "building";
-        if (LocalPlayer.IsInInventory || PotBench.IsAtFire || !StorageBuild.Update(now))
+        if (LocalPlayer.IsInInventory || !StorageBuild.Update(now))
             StoragePrompt.Hide();
         if (now - _heldAt < HeldFor && now >= _nextBuild)
         {
@@ -398,9 +410,10 @@ internal sealed class StorageCraft : IFeature
             case "status":
                 var near = Stores.Near(LocalPlayer.Transform.position, StorageRules.Reach);
                 return $"INFO {(Settings.StorageCraftOn ? "on" : "off")}, {Stores.Count} place(s) known, {near.Count} near; fetched {_count.Fetched}, crafts {_count.Crafts}, refused {_count.Refused}, back {_count.Back}, " +
-                       $"on the way {Out.Count}; offers {Offers.Count}{(Offers.Count == 0 ? "" : $": {string.Join(" / ", Offers.Select(Describe))}")}; prompt {StoragePrompt.Describe()}; {StorageBuild.Describe()}; last message \"{_said}\"";
+                       $"on the way {Out.Count}; offers {Offers.Count}{(Offers.Count == 0 ? "" : $": {string.Join(" / ", Offers.Select(Describe))}")}; prompt {StoragePrompt.Describe()}; {StorageBuild.Describe()}; {StorageGrill.Describe()}; last message \"{_said}\"";
             case "count":
                 _count = default;
+                StorageGrill.Laid = 0;
                 return "PASS counted from now on";
             case "has" when words.Length == 3:
                 var there = Stores.Near(LocalPlayer.Transform.position, StorageRules.Reach).Sum(s => s.Plain(item));
@@ -425,6 +438,14 @@ internal sealed class StorageCraft : IFeature
                 return Check(StorageBuild.Pieces >= number, StorageBuild.Describe());
             case "next":
                 return Check(StorageBuild.Fetch(), $"asked, {StorageBuild.Describe()}");
+            case "grill":
+                return Check(StorageGrill.Count >= number, StorageGrill.Describe());
+            case "nogrill":
+                return Check(StorageGrill.Count == 0, StorageGrill.Describe());
+            case "lay":
+                return Check(StorageGrill.Fetch(string.Join(' ', words.Skip(1))), $"asked, {StorageGrill.Describe()}");
+            case "laid":
+                return Check(StorageGrill.Laid == number, StorageGrill.Describe());
             case "offers":
                 return Check(Offers.Count >= number, $"{Offers.Count} offer(s){(Offers.Count == 0 ? "" : $", first {Describe(Offers[0])}")}");
             case "nooffer":
@@ -456,7 +477,7 @@ internal sealed class StorageCraft : IFeature
                 Settings.StorageCraft.Value = words[0] == "on";
                 return $"PASS craft from storage: {words[0]}";
             default:
-                return "FAIL core storage status, count, on, off, has ITEM N, bag ITEM N, mat ITEM N, offers N, nooffer, pot ITEM N, food ITEM N, used ITEM, pieces N, next, prompt, noprompt, take, take torch, fetched N, refused N, none, ask ITEM:N";
+                return "FAIL core storage status, count, on, off, has ITEM N, bag ITEM N, mat ITEM N, offers N, nooffer, pot ITEM N, food ITEM N, used ITEM, pieces N, next, grill N, nogrill, lay, lay ITEM, laid N, prompt, noprompt, take, take torch, fetched N, refused N, none, ask ITEM:N";
         }
     }
 }

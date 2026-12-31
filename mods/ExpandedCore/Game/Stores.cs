@@ -4,34 +4,72 @@ using Sons.Gameplay.Cooking;
 using Sons.Inventory;
 using SonsSdk;
 using UnityEngine;
-using Freshness = Sons.Items.Core.PerishableItemData.State;
 
 namespace ExpandedCore;
 
-/// <summary>Shelves and holders that players built. Known from the moment the game makes one, so nothing has to be searched for in the whole world.</summary>
+/// <summary>Shelves and holders that players built, and the crates of carts. Shelves are known from the moment the game makes one, so nothing has to be searched for in the whole world.</summary>
 internal static class Stores
 {
-    /// <summary>One place for things, on a structure that the game itself keeps the same on every PC.</summary>
-    public sealed class Store
+    /// <summary>A place for things that everybody near by may use.</summary>
+    public abstract class Store
     {
-        public StructureStorage Storage;
-        public Component Structure;
-        public float Distance;
+        public float Distance { get; init; }
 
-        public bool Alive => Storage != null && Structure != null;
-        private ItemInstanceManager Inside => Storage.ItemInstanceManager;
-        public int All(int item) => Inside.GetItemCount(item);
+        public abstract bool Alive { get; }
+        public abstract Vector3 Place { get; }
+
+        /// <summary>Somebody has it open and sees what is in it.</summary>
+        public abstract bool Busy { get; }
+        public abstract IEnumerable<int> Items { get; }
+        public abstract int All(int item);
 
         /// <summary>Without those that are special: they would come out as plain ones.</summary>
-        public int Plain(int item)
+        public abstract int Plain(int item);
+
+        /// <summary>For the pot and the fire: plain ones and food that is raw or a little old. What was dried, cooked or has gone bad stays where it is.</summary>
+        public abstract int Food(int item);
+
+        /// <returns>How many really left it.</returns>
+        public abstract int Take(int item, int count, bool food);
+
+        /// <returns>How many fitted.</returns>
+        public abstract int Put(int item, int count);
+    }
+
+    /// <summary>One place on a structure that the game itself keeps the same on every PC.</summary>
+    private sealed class Shelf : Store
+    {
+        public StructureStorage Storage { get; init; }
+        public Component Structure { get; init; }
+
+        public override bool Alive => Storage != null && Structure != null;
+        public override Vector3 Place => Storage.transform.position;
+        private ItemInstanceManager Inside => Storage.ItemInstanceManager;
+        public override int All(int item) => Inside.GetItemCount(item);
+
+        public override IEnumerable<int> Items
+        {
+            get
+            {
+                var found = new List<int>();
+                if (Alive && Inside != null)
+                {
+                    foreach (var item in Inside._itemsMap.Keys)
+                        found.Add(item);
+                }
+
+                return found;
+            }
+        }
+
+        public override int Plain(int item)
         {
             if (!Alive || Inside == null || !Inside._itemsMap.TryGetValue(item, out var items) || items == null)
                 return 0;
             return items.Count - (items.UniqueInstances?.Count ?? 0);
         }
 
-        /// <summary>For the pot: plain ones and food that is raw or a little old. What was dried, cooked or has gone bad stays where it is.</summary>
-        public int Food(int item) => Plain(item) + Raw(item).Count;
+        public override int Food(int item) => Plain(item) + Raw(item).Count;
 
         private List<ItemInstance> Raw(int item)
         {
@@ -40,15 +78,14 @@ internal static class Stores
                 return found;
             foreach (var instance in items.UniqueInstances)
             {
-                if (instance != null && instance.TryGetModule<PerishableItemInstanceModule>(out var state) && state._currentState is Freshness.None or Freshness.Raw or Freshness.Stale)
+                if (CartItems.IsRaw(instance))
                     found.Add(instance);
             }
 
             return found;
         }
 
-        /// <returns>How many really left it.</returns>
-        public int Take(int item, int count, bool food)
+        public override int Take(int item, int count, bool food)
         {
             var plain = Math.Min(count, Plain(item));
             var before = All(item);
@@ -66,8 +103,7 @@ internal static class Stores
             return gone;
         }
 
-        /// <returns>How many fitted.</returns>
-        public int Put(int item, int count)
+        public override int Put(int item, int count)
         {
             if (!Alive || Inside == null)
                 return 0;
@@ -110,7 +146,28 @@ internal static class Stores
                 group.RefreshItems(item);
         }
 
-        public bool Busy => Structure.TryCast<ScrewStructureWithStorage>()?.IsBusy() ?? Structure.TryCast<ScrewStructureWithStorageMobile>()?.IsBusy() ?? true;
+        public override bool Busy => Structure.TryCast<ScrewStructureWithStorage>()?.IsBusy() ?? Structure.TryCast<ScrewStructureWithStorageMobile>()?.IsBusy() ?? true;
+    }
+
+    /// <summary>The crates of a golf cart or a cargo cart. Only the host changes what is in them, in its book.</summary>
+    private sealed class Crates : Store
+    {
+        public int Id { get; init; }
+        public Vector3 At { get; init; }
+
+        private Cart Cart => Carts.Usable(Id);
+        public override bool Alive => Cart != null;
+        public override Vector3 Place => At;
+
+        /// <summary>Whoever looks into a cart is told when somebody was faster.</summary>
+        public override bool Busy => false;
+        public override IEnumerable<int> Items => Cart?.Things.Keys.Select(ExpandedCore.Cart.ItemOf).Distinct().ToList() ?? new List<int>();
+        public override int All(int item) => Cart?.CountOf(item) ?? 0;
+        public override int Plain(int item) => Cart?.CountOf(item, IsPlain) ?? 0;
+        public override int Food(int item) => Cart?.CountOf(item, CartItems.IsRawKey) ?? 0;
+        public override int Take(int item, int count, bool food) => Carts.TakeAny(Id, item, count, food ? CartItems.IsRawKey : IsPlain);
+        public override int Put(int item, int count) => Carts.PutBack(Id, item, count);
+        private static bool IsPlain(string key) => ExpandedCore.Cart.SpecialOf(key) == "";
     }
 
     private static readonly List<StructureStorage> Known = new();
@@ -118,6 +175,13 @@ internal static class Stores
     public static int Count => Known.Count;
 
     public static void Reset() => Known.Clear();
+
+    /// <summary>What crates do is compiled at its first use, also when there is no cart near.</summary>
+    public static void Warm()
+    {
+        var none = new Crates();
+        _ = none.Items.Count() + none.Plain(1) + none.Food(1) + none.Take(1, 1, true) + none.Put(1, 1);
+    }
 
     /// <summary>Nearest first. Not for every frame.</summary>
     public static List<Store> Near(Vector3 place, float reach)
@@ -140,16 +204,18 @@ internal static class Stores
                 structure = storage.GetComponentInParent<ScrewStructureWithStorageMobile>();
             // Others are not kept the same on all PCs, or belong to no player. What lies on a fire is being cooked.
             if (structure != null && structure.GetComponentInChildren<CookingSurface>(true) == null)
-                found.Add(new Store { Storage = storage, Structure = structure, Distance = distance });
+                found.Add(new Shelf { Storage = storage, Structure = structure, Distance = distance });
         }
 
+        foreach (var (id, at) in Carts.UsableNear(place, reach))
+            found.Add(new Crates { Id = id, At = at, Distance = Vector3.Distance(at, place) });
         return found.OrderBy(s => s.Distance).ToList();
     }
 
     /// <summary>Back to where it came from, otherwise to another place for it, otherwise onto the ground.</summary>
     public static void GiveBack(Store from, Things things, Vector3 player)
     {
-        var place = from.Alive ? from.Storage.transform.position : player;
+        var place = from.Alive ? from.Place : player;
         var left = things.Count - from.Put(things.Item, things.Count);
         if (left > 0)
         {

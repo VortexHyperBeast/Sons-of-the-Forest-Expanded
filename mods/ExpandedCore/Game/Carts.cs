@@ -251,7 +251,7 @@ internal sealed class Carts : IFeature
     public void Update(float now)
     {
         _doing = "";
-        if (!_patched || !Session.Ready || !LocalPlayer.IsInWorld)
+        if (!_patched || !Session.Ready || !PlayerView.IsThere)
             return;
         var me = LocalPlayer.Transform.position;
         if (now >= _nextLook || (me - _lookedFrom).sqrMagnitude > JumpedOver * JumpedOver)
@@ -270,6 +270,9 @@ internal sealed class Carts : IFeature
             _nextLook = whole ? now + (calm ? LookEveryFar : LookEvery) : now;
         }
 
+        // The host keeps the carts for everybody, but only the plain view has a prompt.
+        if (!LocalPlayer.IsInWorld)
+            return;
         CartTow.KeepDriving();
         Stare();
         _doing = "prompt";
@@ -388,8 +391,12 @@ internal sealed class Carts : IFeature
     {
         foreach (var thing in Objects)
         {
-            if (thing.Alive && thing.Kind != CartKind.Pile && Book.Carts.TryGetValue(thing.Id, out var cart))
-                cart.Place = thing.Place;
+            if (!thing.Alive || thing.Kind == CartKind.Pile || !Book.Carts.TryGetValue(thing.Id, out var cart))
+                continue;
+            cart.Place = thing.Place;
+            // It can get its network number after it was found, and guests know a cart by nothing else.
+            if (thing.Net is { Length: > 0 } net)
+                Book.SetNet(cart, net);
         }
     }
 
@@ -474,7 +481,12 @@ internal sealed class Carts : IFeature
         _doing = "finds the carts";
         foreach (var thing in Objects)
         {
-            if (thing.Id != 0 || thing.Kind == CartKind.Pile || thing.Net is not { Length: > 0 } net)
+            if (thing.Kind == CartKind.Pile || thing.Net is not { Length: > 0 } net)
+                continue;
+            // Another one by now, after the host had to give it a new number.
+            if (thing.Id != 0 && Shown.TryGetValue(thing.Id, out var known) && known.Net != "" && known.Net != net)
+                thing.Id = 0;
+            if (thing.Id != 0)
                 continue;
             if (Shown.Values.FirstOrDefault(c => c.Net == net && c.Kind == thing.Kind) is not { } cart)
                 continue;
@@ -605,6 +617,46 @@ internal sealed class Carts : IFeature
 
         return asked;
     }
+
+    // ---- crafting, building and cooking with what is in them ----
+
+    /// <summary>The host looks into its book, guests at what they were told.</summary>
+    internal static Cart Usable(int id)
+    {
+        var cart = BoltNetwork.isClient ? Shown.GetValueOrDefault(id) : _readFrom != null ? Book.Carts.GetValueOrDefault(id) : null;
+        return Settings.CartsOn && cart is { Kind: not CartKind.Pile } ? cart : null;
+    }
+
+    /// <summary>Carts with something in them. The host knows the last place also of one that sleeps far away from it, next to a guest.</summary>
+    internal static List<(int Id, Vector3 At)> UsableNear(Vector3 place, float reach)
+    {
+        var found = new List<(int, Vector3)>();
+        foreach (var id in (BoltNetwork.isClient ? Shown.Keys : Book.Carts.Keys))
+        {
+            if (Usable(id) is not { Empty: false } cart)
+                continue;
+            Vector3 at;
+            if (ObjectOf(id) is { } thing)
+                at = thing.Root.position;
+            else if (!BoltNetwork.isClient)
+                at = new Vector3(cart.Place.X, cart.Place.Y, cart.Place.Z);
+            else
+                continue;
+            if (Vector3.Distance(at, place) <= reach)
+                found.Add((id, at));
+        }
+
+        return found;
+    }
+
+    /// <summary>Only on the host.</summary>
+    internal static int TakeAny(int id, int item, int count, Func<string, bool> may) =>
+        BoltNetwork.isClient || Usable(id) == null ? 0 : Book.TakeAny(id, item, count, may);
+
+    /// <summary>Only on the host.</summary>
+    /// <returns>How many fitted.</returns>
+    internal static int PutBack(int id, int item, int count) =>
+        BoltNetwork.isClient || Usable(id) is not { } cart ? 0 : Book.Put(id, Cart.Key(item), count, CartItems.MostOf(cart.Kind, item));
 
     /// <summary>What this cart could be hitched to, 0 for nothing.</summary>
     public static int PullerFor(int id)

@@ -162,6 +162,42 @@ internal static class StoringMore
         if (!pot.HasWater)
             pot._liquidVolume.Refill(Recipes().GetCleanWaterRecipe());
         yield return Step.Until("water in the pot", 5f, () => pot.HasWater);
+        foreach (var step in OpenBag())
+            yield return step;
+    }
+
+    /// <summary>The food bag open at the nearest fire, which must have no pot.</summary>
+    public static IEnumerable<Step> Grill()
+    {
+        _fire = Near<CookingSurface>().FirstOrDefault(f => !f.HasCookingPot) ?? throw new CommandFailed("no fire without a pot near");
+        foreach (var step in OpenBag())
+            yield return step;
+    }
+
+    /// <summary>How many of this item lie on the fire. A guest does not know what lies there, only that a place is taken.</summary>
+    public static IEnumerable<Step> OnFire(int item, int number)
+    {
+        var fire = _fire != null ? _fire : throw new CommandFailed("first: store grill");
+        int Lying()
+        {
+            var lying = 0;
+            foreach (var place in fire._cookingSurfaceHookPoints)
+            {
+                if (place != null && !place.IsAvailable() && (BoltNetwork.isClient || place.GetItemInstance()?._itemID == item))
+                    lying++;
+            }
+
+            return lying;
+        }
+
+        yield return Step.WaitUpTo(5f, () => Lying() == number);
+        if (Lying() != number)
+            throw new CommandFailed($"{Lying()} of item {item} on the fire, not {number}");
+        ConsoleLog.Info($"{number} of item {item} on the fire");
+    }
+
+    private static IEnumerable<Step> OpenBag()
+    {
         if (World.Amount(FoodBagId) == 0)
             LocalPlayer.Inventory.AddItem(FoodBagId, 1, true, false, null);
         World.LookAt(_fire.transform.position);
@@ -240,7 +276,7 @@ internal static class StoringMore
     public static IEnumerable<Step> Leave()
     {
         if (_fire == null)
-            throw new CommandFailed("first: store pot");
+            throw new CommandFailed("first: store pot or grill");
         if (_bag != null)
             _bag.PutAway();
         yield return Step.WaitUpTo(5f, () => LocalPlayer.CurrentView == PlayerInventory.PlayerViews.World);

@@ -29,7 +29,7 @@ internal static class AllyCloth
     /// <summary>On the host: what each guest wants, by the key that stays the same.</summary>
     private static readonly Dictionary<string, bool> Guests = new();
     private static readonly Dictionary<string, Worn> All = new();
-    private static readonly HashSet<string> WithoutArms = new();
+    private static readonly Dictionary<string, int> WithoutArms = new(); // How often none were found: a body can still be loading.
     private static bool? _told;
     private static float _nextLook;
 
@@ -102,15 +102,15 @@ internal static class AllyCloth
 
         foreach (var (net, tribe) in wanted)
         {
-            if (All.ContainsKey(net) || WithoutArms.Contains(net) || Find(net) is not (var animator, var body))
+            if (All.ContainsKey(net) || WithoutArms.GetValueOrDefault(net) >= Cloth.Tries || Find(net) is not (var animator, var body))
                 continue;
             // The arm's bones can be on a layer that no camera draws.
             var skin = animator.GetComponentInChildren<SkinnedMeshRenderer>();
             var bands = Cloth.Bands(animator, body, tribe, Thick, skin == null ? null : skin.gameObject.layer).ToList();
             if (bands.Count == 0)
             {
-                WithoutArms.Add(net);
-                CoreLog.Fail("peace: no arms found on a player, who wears no cloth");
+                if ((WithoutArms[net] = WithoutArms.GetValueOrDefault(net) + 1) >= Cloth.Tries)
+                    CoreLog.Fail("peace: no arms found on a player, who wears no cloth");
                 continue;
             }
 

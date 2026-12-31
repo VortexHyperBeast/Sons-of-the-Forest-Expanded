@@ -13,6 +13,7 @@ internal static class KelvinJobs
 {
     private const string ListName = "kelvin-list";
     private const string DataName = "kelvin-list";
+    private const string SwitchedOff = "This is switched off.";
     private const float LooksEvery = 1f;
     private const float FirstLook = 4f; // An order needs a moment to begin.
     private const float LongestJob = 900f;
@@ -38,9 +39,12 @@ internal static class KelvinJobs
         Session.OnRequest(ListName, (who, text) =>
         {
             // From another PC: only known words and known orders do anything.
-            if (Kelvin.On && text is { Length: < 40 })
-                Do(text, null);
+            if (text is not { Length: < 40 })
+                return;
+            if ((Kelvin.On ? Do(text, Session.KeyOf(who)) : SwitchedOff) is { } problem)
+                Session.Tell(who, ListName, problem);
         });
+        Session.OnAnswer(ListName, KelvinScreen.Say);
     }
 
     public static void Reset()
@@ -150,7 +154,7 @@ internal static class KelvinJobs
     {
         if (BoltNetwork.isClient)
             return Session.Ask(ListName, what) ? null : "The host does not answer.";
-        return Kelvin.On ? Do(what, Tribes.KeyOf(Endnight.Utilities.PlayerLocation.LocalPlayerLocation)) : "This is switched off.";
+        return Kelvin.On ? Do(what, Tribes.KeyOf(Endnight.Utilities.PlayerLocation.LocalPlayerLocation)) : SwitchedOff;
     }
 
     private static string Do(string what, string who)
