@@ -433,8 +433,8 @@ public static class HelpPage
             foreach (var button in entry.Buttons)
             {
                 var line = new Line { Table = table };
-                (line.Key, line.KeyText) = Plate(piece.Rt, button.Key);
-                (line.Pad, line.PadText) = Plate(piece.Rt, button.Pad);
+                (line.Key, line.KeyText) = Plate(piece.Rt, button.Key, 4);
+                (line.Pad, line.PadText) = Plate(piece.Rt, button.Pad, 15);
                 line.What = Text("What", piece.Rt, _regular, table ? 20f : 18f, 0.2f);
                 line.What.text = button.What;
                 line.What.color = new Color(1f, 1f, 1f, table ? 0.85f : 0.55f);
@@ -455,11 +455,11 @@ public static class HelpPage
         return t;
     }
 
-    /// <summary>A key or button on a small plate. Without one: a line in the list, nothing below a feature.</summary>
-    private static (RectTransform, TextMeshProUGUI) Plate(Transform parent, string text)
+    /// <summary>A key on a square plate, a button of the gamepad on a round one. Without a text there is nothing to be seen.</summary>
+    private static (RectTransform, TextMeshProUGUI) Plate(Transform parent, string text, int round)
     {
         var plate = Img("Plate", parent, new Color(1f, 1f, 1f, text == "" ? 0f : 0.1f));
-        plate.sprite = Gfx.Rounded(4);
+        plate.sprite = Gfx.Rounded(round);
         plate.type = Image.Type.Sliced;
         var t = Text("Button", plate.transform, _bold, 18f, 0.5f);
         t.alignment = TextAlignmentOptions.Center;
