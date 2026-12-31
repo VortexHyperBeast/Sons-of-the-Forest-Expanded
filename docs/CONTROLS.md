@@ -16,7 +16,7 @@ Every key and button of the mod, when it works, and why it does not clash. The h
 | Goggles: night vision, thermal | `N` (`goggle_key`) | `LB` + `RB` | Wearing them, not with the GPS in the hand; the bumpers not in a golf cart |
 | Open the big map | `N` (`map_key`), or hold middle mouse button | Hold `View` | GPS in the hand |
 | Torch in the left hand | `J` (`torch_key`) | Choose it in the inventory | |
-| Open a cart, trade | `E` | `A` | Looking at the crates or the trader |
+| Open a cart, trade, crate of an event | `E` | `A` | Looking at the crates or the trader |
 | Take the gyrocopter's page, the AK-74; put the Knight V away | `E` | `A` | The line or sign is there |
 | Printer at home: next printer | `X` | `X` | At a laptop with more than one printer |
 | Bug report | `F8` (`report_key`) | Button in the mod's settings | |

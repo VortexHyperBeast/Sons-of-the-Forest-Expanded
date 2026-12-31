@@ -1,0 +1,150 @@
+# One PC alone, new world (console host alone): console run events-solo.txt, about 12 minutes
+# World events: lost supplies, a tribe's wish, a night siege. Raids, bears and traders stay out of the way
+# Indented lines belong to the line above them and are skipped when it failed
+god on
+time day
+core ready
+core bears off
+core trade off
+core scouts off
+core virginia order quiet
+core cannibals level smart
+enemies clear
+goto apart
+core costreset
+core tribes on
+core tribes force calm
+core peace on
+core peace make hostile
+core events on
+# PART 1: the clock is set, nothing happens before its time. When it is over, one of them is chosen: here only supplies are possible
+until 15 events clock
+core events count
+core events due
+until 20 events is supplies
+core events saved
+# PART 2: supplies near by: message, picture on the map, crate, enemies, a share in the bag, the prize on the ground
+core events count
+core events start supplies
+  until 40 events said lost supplies
+  until 10 events icon
+  ! core events found
+  core events go 40
+    until 15 events found
+    until 15 events came 3
+    until 10 events crate
+    picture events-crate
+  enemies clear
+  core events go 2
+    core events look
+    until 10 events prompt
+    picture events-crate-near
+      core events use
+        until 10 events won
+        until 15 events got 7
+        core events prizes 3
+        until 5 events nocrate
+        until 5 events noicon
+    core events look off
+# PART 3: a full bag: what does not fit lies on the ground
+core events count
+core events start supplies
+  core events go 2
+    until 15 events found
+    enemies clear
+    until 10 events crate
+    core events use
+      until 10 events won
+      until 15 events ground 1
+# PART 4: nobody comes: they are gone
+core events count
+core events start supplies
+  core events late
+  until 10 events ignored
+  core events none
+# PART 5: a wish, brought in two parts
+enemies clear
+core peace make tolerated
+core events count
+core events start wish
+  until 40 events said asks you for
+  until 10 events icon
+  core events go 2
+    until 10 events crate
+    core events look
+    until 10 events prompt
+    ! core events use
+    core events bring 1
+    core events use
+      until 40 events said still missing
+      core events is wish
+      core events saved
+    core events bring
+    core events use
+      until 10 events won
+      until 15 events got 4
+      core events prizes 2
+      core peace is tolerated
+    core events look off
+# PART 6: a wish that is not granted
+core events count
+core events start wish
+  core events late
+  until 10 events ignored
+# PART 7: a siege of a small house: horn, three waves, the tribe is afraid afterwards
+enemies clear
+goto apart
+build base
+time 18:30
+core peace make hostile
+core tribes force hateful
+# Half of each wave goes for the weakest wall
+core scouts on
+core events count
+core events start siege
+  until 40 events said will storm your base
+  until 10 events icon
+  # No raid of the game on top of it
+  core tribes count
+  core tribes raid
+  ! core tribes allowed 1
+  core events late
+  until 15 events waves 1
+  until 10 events came 2
+  picture events-siege at MaleCannibal
+  until 60 events near
+  until 60 events beat
+    wait 3
+    core events late
+    until 15 events waves 2
+    core events saved
+    until 60 events near
+    until 60 events beat
+    wait 3
+    core events late
+    until 15 events waves 3
+    until 60 events near
+    picture events-siege-last at MaleCannibal
+    until 90 events cleared
+      until 10 events won
+      until 15 events got 5
+      core events prizes 3
+      core events none
+      core events noicon
+core cost
+# PART 8: a siege that nobody stays for
+core tribes force hateful
+core events count
+core events start siege
+  core events late
+  until 15 events waves 1
+  core events leave
+  until 90 events lost
+enemies clear
+core tribes force calm
+core tribes off
+core peace make hostile
+core cannibals level off
+core bears on
+core trade on
+core virginia order ends

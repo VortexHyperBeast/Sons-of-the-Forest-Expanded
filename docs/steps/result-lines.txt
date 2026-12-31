@@ -6,6 +6,7 @@ rescue-solo | console | held \(|closed ground|the game had looked
 kidnap-solo | core | INFO (kelvin|walks|kidnapping):
 cunning-solo | core | INFO (hunters|scouts|walks):
 peace-solo | core | INFO walks:
+events-solo | core | INFO (events|scouts):
 trade-solo | core | INFO (walks|trading):
 creatures-solo | core | INFO (walks|ziplines):
 knightbag-solo | core | INFO knight v

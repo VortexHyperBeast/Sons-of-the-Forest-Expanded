@@ -28,6 +28,7 @@ public static class Controls
         new("storage_take", "Fetch what is missing from storage", "storage_take_key", Pad: "Press left stick, hold RB to build"),
         new("storage_next", "Next recipe from storage", "storage_other_key", Pad: "Press right stick"),
         new("cart_open", "Open a cart", Pad: "{0}", Action: "Use", ActionKey: "E", ActionPad: "A"),
+        new("event_crate", "Open the crate of an event", Pad: "{0}", Action: "Use", ActionKey: "E", ActionPad: "A"),
         new("trade", "Trade with the one with the bag", Pad: "{0}", Action: "Use", ActionKey: "E", ActionPad: "A"),
         new("knight_store", "Put the Knight V into your inventory", Pad: "{0}", Action: "Take", ActionKey: "E", ActionPad: "A"),
         new("gyro_seat", "Get into the gyrocopter", Pad: "{0}", Action: "Take", ActionKey: "E", ActionPad: "A"),

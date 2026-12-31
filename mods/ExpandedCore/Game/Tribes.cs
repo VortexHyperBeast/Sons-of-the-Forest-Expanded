@@ -241,6 +241,7 @@ internal sealed class Tribes : IFeature
         _heard.Reset();
         _changed = false;
         _raiding = null;
+        RaidAt = 0f;
         _nextRunner = _nextLook = _nextPlayers = _nextSave = _lastLook = _bestRating = 0f;
         Count = new Counts();
         Watching = Certain = false;
@@ -377,6 +378,23 @@ internal sealed class Tribes : IFeature
         _book.Set(tribe, player, _book.Of(tribe, player, Hours) with { Hatred = 100f }, Hours);
         _changed = true;
     }
+
+    /// <summary>A siege was beaten: the fear is large, and the hatred no longer enough for the next one.</summary>
+    internal static void Fears(int tribe)
+    {
+        if (tribe < 0 || _book == null)
+            return;
+        foreach (var player in Players)
+        {
+            var now = _book.Of(tribe, player.Key, Hours);
+            _book.Set(tribe, player.Key, new Opinion(Math.Max(80f, now.Fear), Math.Min(20f, now.Hatred)), Hours);
+        }
+
+        _changed = true;
+    }
+
+    /// <summary>When the game last sent a raid, 0 for never.</summary>
+    internal static float RaidAt { get; private set; }
 
     // ---- the world ----
 
@@ -1042,6 +1060,12 @@ internal sealed class Tribes : IFeature
     {
         if (!Usable || _book == null || ev == null || ev.type != VailWorldEventData.TypeOfEvent.Cannibal)
             return true;
+        if (IslandEvents.Fights)
+        {
+            __result = true;
+            return false;
+        }
+
         try
         {
             // The game may ask again for the same one: the answer stays.
@@ -1088,6 +1112,7 @@ internal sealed class Tribes : IFeature
     private static void BeforeParty(VailWorldEvents.RunningEvent evt, out (VailWorldEventData.SearchPartyEvent Event, int Least, int Most) __state)
     {
         __state = default;
+        RaidAt = Time.realtimeSinceStartup;
         if (!Usable || _book == null)
             return;
         try

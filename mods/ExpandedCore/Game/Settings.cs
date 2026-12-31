@@ -69,6 +69,7 @@ public static class Settings
     public static ConfigEntry<bool> Mutants;
     public static ConfigEntry<bool> Ziplines;
     public static ConfigEntry<bool> Bears;
+    public static ConfigEntry<bool> EventSupplies, EventWish, EventSiege;
     public static ConfigEntry<bool> SaveForEveryone;
     public static ConfigEntry<bool> GuestSaves;
     public static ConfigEntry<bool> StorageCraft;
@@ -276,6 +277,12 @@ public static class Settings
             "Host: cannibals ride your ziplines when that brings them to you sooner. A hit makes them fall off.");
         Bears = category.CreateEntry("bears", true, "Brown bears",
             "Host: a few brown bears live on the island. They warn you, then they attack. Small cannibals run from them, others fight them. Off: they are moose.");
+        EventSupplies = category.CreateEntry("event_supplies", true, "Event: lost supplies",
+            "Host: every 3 to 10 days something happens on the island. Sometimes a crate full of useful things lies somewhere, and cannibals want it too.");
+        EventWish = category.CreateEntry("event_wish", true, "Event: a tribe's wish",
+            "Host: sometimes a tribe that tolerates you asks for food or materials. Bring them to its camp for respect and a reward.");
+        EventSiege = category.CreateEntry("event_siege", true, "Event: night siege",
+            "Host: sometimes a tribe that hates you storms your base in three waves. Walls can be destroyed. Never in peaceful worlds.");
         SaveForEveryone = category.CreateEntry("save_for_everyone", true, "Save for everyone",
             "Host: when you save the world, every player is saved too, and everybody sees \"3/3 saved\" or who is missing.");
         GuestSaves = category.CreateEntry("guests_save_world", true, "Guests save the world too",

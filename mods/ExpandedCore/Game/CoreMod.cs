@@ -143,6 +143,7 @@ public sealed class CoreMod : SonsMod, IOnUpdateReceiver, IOnBeforeLoadSaveRecei
             CreaturePatches(harmony);
             BearBody.Read(folder);
         }, inGame: BearBody.LoadAhead);
+        Parts.Add("world events", () => new IslandEvents(), _ => IslandEvents.Init());
     }
 
     /// <summary>Several features share them.</summary>

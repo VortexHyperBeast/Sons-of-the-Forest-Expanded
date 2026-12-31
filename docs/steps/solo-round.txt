@@ -21,6 +21,7 @@ creatures-solo | bears, ziplines, old mutants
 # Changed since the last round
 new world
 peace-solo | peace, tribes, cannibals, map
+events-solo | world events, tribes, peace, cannibals, map
 help-solo |
 rescue-solo | rescue
 cunning-solo | hunters, scouts, cannibals, tribes, peace
