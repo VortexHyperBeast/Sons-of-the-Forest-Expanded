@@ -34,35 +34,62 @@ Expand-Archive (Join-Path $Packages 'ExpandedCore.zip') $server -Force
 
 $log = "$server/UserData/ExpandedCore/core.log"
 function Lines($file) { if (Test-Path $file) { @(Get-Content $file) } else { @() } }
+
+# What the loader and the game write, wherever they put it.
+function Logs {
+    @(Get-ChildItem "$server/_RedLoader" -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.log', '.txt' }) +
+    @(Get-ChildItem $server -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.log' }) +
+    @(Get-ChildItem $data -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.log', '.txt' }) +
+    @(Get-ChildItem "$env:USERPROFILE/AppData/LocalLow/Endnight" -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.log', '.txt' })
+}
+
+function Tell-Logs([int]$tail) {
+    foreach ($file in Logs) {
+        Write-Output "==== $($file.Name), $($file.Length) bytes: errors and the loader's words"
+        Lines $file.FullName | Select-String -Pattern 'error|exception|\[Expanded\]' | Select-Object -First 60 | ForEach-Object { $_.Line }
+        Write-Output '---- the end'
+        Lines $file.FullName | Select-Object -Last $tail
+    }
+}
+
+# Starts the server. Ends after the minutes with the world up, or early when nothing moves any more.
 function Run([string]$what, [int]$most) {
     Write-Output "==== $what"
     $before = (Lines $log).Count
     $game = Start-Process "$server/SonsOfTheForestDS.exe" "-userdatapath `"$data`"" -WorkingDirectory $server -PassThru
-    $end = (Get-Date).AddMinutes($most); $up = $null
+    $end = (Get-Date).AddMinutes($most); $up = $null; $quiet = 0; $size = 0; $used = 0.0; $said = Get-Date
     while ((Get-Date) -lt $end -and -not $game.HasExited) {
         Start-Sleep 5
+        $game.Refresh()
+        if ($game.HasExited) { break }
         if (-not $up -and (Lines $log | Select-Object -Skip $before | Select-String 'the world is up')) {
             $up = Get-Date
             Write-Output "world up after $([int]($up - $game.StartTime).TotalSeconds) s, memory $([int]($game.WorkingSet64 / 1MB)) MB"
             $end = $up.AddMinutes($Minutes)
         }
-        $game.Refresh()
+        $now = (Logs | Measure-Object Length -Sum).Sum; $cpu = $game.TotalProcessorTime.TotalSeconds
+        $quiet = if ($now -eq $size -and $cpu - $used -lt 0.2) { $quiet + 1 } else { 0 }
+        ($size, $used) = ($now, $cpu)
+        if (((Get-Date) - $said).TotalSeconds -ge 60) {
+            $said = Get-Date
+            Write-Output "$([int]($said - $game.StartTime).TotalSeconds) s: processor $([int]$cpu) s, memory $([int]($game.WorkingSet64 / 1MB)) MB, logs $now bytes"
+        }
+        if (-not $up -and $quiet -ge 24) { Write-Output 'FAIL nothing has moved for two minutes'; break }
     }
     if ($game.HasExited) { Write-Output "FAIL the server ended by itself, code $($game.ExitCode)" }
-    else { Write-Output "processor time $([int]$game.TotalProcessorTime.TotalSeconds) s, memory $([int]($game.WorkingSet64 / 1MB)) MB"; Stop-Process -Id $game.Id; $game.WaitForExit() }
+    else {
+        Write-Output "processor time $([int]$game.TotalProcessorTime.TotalSeconds) s, memory $([int]($game.WorkingSet64 / 1MB)) MB"
+        if (-not $up) { Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "window of $($_.ProcessName): $($_.MainWindowTitle)" } }
+        Stop-Process -Id $game.Id; $game.WaitForExit()
+    }
     if (-not $up) { Write-Output 'FAIL the world never came up' }
     Lines $log | Select-Object -Skip $before | Select-Object -First 400
 }
 
 Run 'first start, new world' 20
-$loaderLogs = Get-ChildItem $server -Recurse -Include 'Latest.log', 'Player.log', 'sotf_log*.txt' -ErrorAction SilentlyContinue
-$loaderLogs += Get-ChildItem $data -Recurse -Include '*.txt', '*.log' -ErrorAction SilentlyContinue
-foreach ($file in $loaderLogs) {
-    Write-Output "==== $($file.Name), $($file.Length) bytes: errors and the loader's words"
-    Lines $file.FullName | Select-String -Pattern 'error|exception|\[Expanded\]|===|\|\|\||mod ' | Select-Object -First 80 | ForEach-Object { $_.Line }
-    Write-Output "---- the end"
-    Lines $file.FullName | Select-Object -Last 15
-}
+$cameUp = [bool](Lines $log | Select-String 'the world is up')
+Tell-Logs $(if ($cameUp) { 15 } else { 60 })
+if (-not $cameUp) { exit 1 }
 Write-Output '==== saved'
 Get-ChildItem $data -Recurse -File | Select-Object -First 40 | ForEach-Object { "$($_.FullName.Substring($data.Length)) $($_.Length)" }
 Run 'second start, the same world' 12
