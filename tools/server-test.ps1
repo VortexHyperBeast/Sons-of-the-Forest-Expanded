@@ -95,7 +95,11 @@ function Run([string]$what, [int]$most) {
 }
 
 Run 'first start, new world' 14
-if (-not (Lines $log | Select-String 'the world is up')) { Run 'started again, new world' 10 }
+# Its checks make one missing file at each start.
+foreach ($i in 1..5) {
+    if (-not (Logs | Where-Object { Lines $_.FullName | Select-String 'Please restart the server' })) { break }
+    Run "started again ($i), new world" 14
+}
 $cameUp = [bool](Lines $log | Select-String 'the world is up')
 Tell-Logs $(if ($cameUp) { 15 } else { 60 })
 if (-not $cameUp) { exit 1 }
