@@ -77,13 +77,10 @@ internal sealed class Ak : IFeature
         Patch(harmony, typeof(RangedWeaponController), nameof(RangedWeaponController.SetIsReloading), nameof(BeforeReloading), null);
         Patch(harmony, typeof(RangedWeaponController), nameof(RangedWeaponController.OnFireWeaponNetwork), null, nameof(OthersShot));
         Patch(harmony, typeof(CoopPlayerRemoteSetup), nameof(CoopPlayerRemoteSetup.AddHeldItem), nameof(BeforeOthersHold), null);
-        foreach (var method in AccessTools.GetDeclaredMethods(typeof(InventoryProps)))
-        {
-            // Also when the game puts it into the hand while it loads a world.
-            if (method.Name == nameof(InventoryProps.EquipItemAsProp))
-                harmony.Patch(method, new HarmonyMethod(typeof(Ak).GetMethod(nameof(BeforeHold), BindingFlags.NonPublic | BindingFlags.Static)));
-        }
-
+        // Also when the game puts it into the hand while it loads a world. The versions with an ItemInstance have a Nullable, which patches do not take well.
+        var hold = new HarmonyMethod(typeof(Ak).GetMethod(nameof(BeforeHold), BindingFlags.NonPublic | BindingFlags.Static));
+        harmony.Patch(AccessTools.Method(typeof(PlayerInventory), nameof(PlayerInventory.TryEquip), new[] { typeof(int), typeof(bool), typeof(bool), typeof(bool) }), hold);
+        harmony.Patch(AccessTools.Method(typeof(PlayerInventory), nameof(PlayerInventory.EquipPreviouslyHeldItems)), hold);
         _patched = true;
     }
 
@@ -468,11 +465,11 @@ internal sealed class Ak : IFeature
         }
     }
 
-    private static void BeforeHold(InventoryProps __instance)
+    private static void BeforeHold(PlayerInventory __instance)
     {
         try
         {
-            AkItem.TeachHands(__instance);
+            AkItem.TeachHands(__instance.InventoryProps);
         }
         catch (Exception e)
         {
